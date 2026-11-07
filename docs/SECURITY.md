@@ -86,16 +86,18 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [ ] Dependabot alerts on the GitHub repo *(Amandeep)*
 
 **While building login and screens**
-- [ ] Limits on OTP requests per phone number and per IP address (Supabase Auth rate limits)
-- [ ] Security headers (content security policy, frame protection, HSTS)
+- [ ] Limits on OTP requests per phone number and per IP address (Supabase Auth rate limits) *(Amandeep: Authentication → Rate Limits)*
+- [x] Security headers (content security policy, frame protection, HSTS)
 - [ ] Profile photos in a private storage bucket, with size and type limits
 - [ ] Server-side validation of every form, in addition to the database checks
-- [ ] Error messages that don't reveal whether a phone number is registered
+- [x] Error messages that don't reveal whether a phone number is registered
+- [x] WhatsApp OTP hook accepts only requests signed by Supabase, rejects replays, never logs codes or full numbers
+- [x] Login redirects can only go to our own pages (no open redirects)
 - [ ] After account erasure, delete the login from Supabase Auth (server-side admin call)
 
 **Before the team uses it**
 - [ ] Permanent WhatsApp system-user token, stored as a secret
-- [ ] Privacy notice page, and the consent step at first login
+- [x] Privacy notice page, and the consent step at first login
 - [ ] Weekly database backup to a private location (the free Supabase plan has no automatic backups)
 - [ ] Admin account protected with two-factor authentication
 - [ ] Data breach plan: who to notify, and how quickly (DPDP requires notifying affected users and the Data Protection Board)

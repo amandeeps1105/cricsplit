@@ -1,0 +1,90 @@
+/**
+ * Sends a login code using an approved WhatsApp "authentication" template
+ * (with a copy-code button) through the WhatsApp Cloud API.
+ */
+
+export interface WhatsAppConfig {
+  accessToken: string;
+  phoneNumberId: string;
+  template: string;
+  language: string;
+  apiVersion: string;
+}
+
+export function whatsappConfigFromEnv(): WhatsAppConfig {
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  if (!accessToken || !phoneNumberId) {
+    throw new Error("WhatsApp is not configured: set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.");
+  }
+  return {
+    accessToken,
+    phoneNumberId,
+    template: process.env.WHATSAPP_OTP_TEMPLATE ?? "cricsplit_login",
+    language: process.env.WHATSAPP_OTP_LANGUAGE ?? "en",
+    apiVersion: process.env.WHATSAPP_API_VERSION ?? "v23.0",
+  };
+}
+
+/** The request body for an authentication template with a copy-code button. */
+export function otpTemplateMessage(phoneDigits: string, otp: string, template: string, language: string) {
+  return {
+    messaging_product: "whatsapp",
+    to: phoneDigits,
+    type: "template",
+    template: {
+      name: template,
+      language: { code: language },
+      components: [
+        { type: "body", parameters: [{ type: "text", text: otp }] },
+        { type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: otp }] },
+      ],
+    },
+  };
+}
+
+export class WhatsAppSendError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+export async function sendOtpViaWhatsApp(
+  phone: string,
+  otp: string,
+  config: WhatsAppConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const to = phone.replace(/[^0-9]/g, "");
+  if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
+  if (!/^[0-9]{4,10}$/.test(otp)) throw new WhatsAppSendError("Invalid code", 400);
+
+  const res = await fetchImpl(
+    `https://graph.facebook.com/${config.apiVersion}/${config.phoneNumberId}/messages`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(otpTemplateMessage(to, otp, config.template, config.language)),
+    },
+  );
+  if (!res.ok) {
+    // Meta's error code and message only: never the code, token or full number.
+    let detail = "";
+    try {
+      const body = (await res.json()) as { error?: { code?: number; message?: string } };
+      detail = body.error ? ` (${body.error.code}: ${body.error.message})` : "";
+    } catch {
+      /* ignore */
+    }
+    throw new WhatsAppSendError(`WhatsApp rejected the message${detail}`, res.status);
+  }
+}
+
+/** "919876543210" -> "91******3210", for logs. */
+export function maskPhone(phone: string): string {
+  const d = phone.replace(/[^0-9]/g, "");
+  return d.length <= 6 ? "****" : d.slice(0, 2) + "*".repeat(d.length - 6) + d.slice(-4);
+}

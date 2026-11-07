@@ -1,0 +1,111 @@
+import type { Metadata } from "next";
+import { Brand } from "@/components/Brand";
+import { ui } from "@/components/ui";
+import { APP } from "@/config/app";
+
+export const metadata: Metadata = { title: "Privacy notice" };
+
+const sections: { title: string; body: React.ReactNode }[] = [
+  {
+    title: "What we store",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Your name, and a photo if you add one.</li>
+        <li>Your mobile number, to log you in with a WhatsApp code and so captains can add you to teams.</li>
+        <li>Your UPI ID, if you add it, so teammates can pay you.</li>
+        <li>The matches you play, your share of each, and your payments, to work out who owes what.</li>
+        <li>Your Pay Score, worked out from how quickly you pay.</li>
+      </ul>
+    ),
+  },
+  {
+    title: "What we don't store",
+    body: (
+      <p>
+        No bank account or card details, address, date of birth, contacts or location. Money never passes through{" "}
+        {APP.name}: you pay your treasurer directly by UPI or cash.
+      </p>
+    ),
+  },
+  {
+    title: "Who can see what",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <strong>Your teammates</strong> see your name, role and Pay Score. They don't see your phone number, your UPI
+          ID (unless you're captain or treasurer) or what you owe.
+        </li>
+        <li>
+          <strong>Captains and treasurers</strong> of teams you play for, now or in the past, see your phone number, UPI
+          ID and your payment history across your teams.
+        </li>
+        <li>
+          <strong>Other {APP.name} players</strong> can look up your public score card: name, photo and Pay Score only.
+        </li>
+        <li>
+          <strong>Nobody</strong> can download a list of players.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Added by your captain",
+    body: (
+      <p>
+        A captain can add you with your name and number before you sign up, so your matches are recorded. When you log
+        in with that number, the profile becomes yours. If the details are wrong, or you'd rather not be added, contact
+        your captain or email us.
+      </p>
+    ),
+  },
+  {
+    title: "How it's protected",
+    body: (
+      <p>
+        Data is encrypted in transit and at rest, and access rules are enforced by the database itself, not just the
+        app. Every change to matches and payments is recorded with who made it. We use WhatsApp only to send your login
+        code.
+      </p>
+    ),
+  },
+  {
+    title: "Your rights",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>See your data on your dashboard, and correct your name and UPI ID at any time.</li>
+        <li>
+          Delete your account. If you owe nothing, your personal details are erased straight away. If you still owe a
+          team money, deletion completes once that's settled or your captain writes it off. Past match amounts stay,
+          without your name, so team totals still add up.
+        </li>
+        <li>
+          Questions or complaints:{" "}
+          <a className={ui.link} href={`mailto:${APP.supportEmail}`}>
+            {APP.supportEmail}
+          </a>
+          . We reply within 7 days.
+        </li>
+      </ul>
+    ),
+  },
+];
+
+export default function PrivacyPage() {
+  return (
+    <main className={ui.page}>
+      <div className={`${ui.shell} space-y-6`}>
+        <Brand />
+        <div className="space-y-1">
+          <h1 className={ui.h1}>Privacy notice</h1>
+          <p className={ui.hint}>In plain words: what {APP.name} keeps about you, and why. Last updated 8 November 2026.</p>
+        </div>
+        {sections.map((s) => (
+          <section key={s.title} className="space-y-2 text-[15px] leading-relaxed">
+            <h2 className="text-lg font-semibold">{s.title}</h2>
+            {s.body}
+          </section>
+        ))}
+      </div>
+    </main>
+  );
+}

@@ -12,6 +12,10 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    // Apostrophes in plain English copy ("don't", "you're") are fine in JSX.
+    rules: { "react/no-unescaped-entities": "off" },
+  },
+  {
     ignores: [
       "node_modules/**",
       ".next/**",
