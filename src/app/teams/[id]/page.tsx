@@ -72,11 +72,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             <div className="flex gap-5 text-right">
               <div>
                 <p className="text-[13px] text-board-text">Matches</p>
-                <p className="numerals text-[2.1rem] font-extrabold leading-[0.95]">{matches.length}</p>
+                <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{matches.length}</p>
               </div>
               <div>
                 <p className="text-[13px] text-board-text">Squad</p>
-                <p className="numerals text-[2.1rem] font-extrabold leading-[0.95]">{active.length}</p>
+                <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{active.length}</p>
               </div>
             </div>
           </div>

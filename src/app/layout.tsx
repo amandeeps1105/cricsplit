@@ -1,8 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/barlow-condensed/600.css";
-import "@fontsource/barlow-condensed/700.css";
-import "@fontsource/barlow-condensed/800.css";
-import "@fontsource-variable/archivo";
+import "@fontsource-variable/plus-jakarta-sans";
 import { APP } from "@/config/app";
 import { RotateNotice } from "@/components/RotateNotice";
 import "./globals.css";

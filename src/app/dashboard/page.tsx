@@ -70,9 +70,9 @@ export default async function DashboardPage() {
           <div className="text-right">
             <p className="text-[13px] font-medium text-board-text">Pay Score</p>
             {rated ? (
-              <p className="numerals text-[2.1rem] font-extrabold leading-[0.95] text-bail">{profile.pay_score}</p>
+              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95] text-bail">{profile.pay_score}</p>
             ) : (
-              <p className="numerals text-[2.1rem] font-extrabold leading-[0.95] text-white/70">
+              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95] text-white/70">
                 {Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/{MIN_DUES_FOR_SCORE}
               </p>
             )}

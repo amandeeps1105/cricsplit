@@ -51,7 +51,7 @@ export default async function PlayersPage({
         {captain && (
           <ActionForm action={addPlayer} className={`${ui.card} mt-5 space-y-3 p-4`} success="Player added.">
             <input type="hidden" name="team" value={id} />
-            <p className="font-display text-lg font-bold">Add a player</p>
+            <p className="font-display text-lg font-extrabold">Add a player</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="name" className={ui.input} placeholder="Name" maxLength={80} required aria-label="Player name" />
               <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required

@@ -21,8 +21,8 @@
   --color-ball-soft: #fbe9e7;
   --color-bail: #e7b43c;
 
-  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   @keyframes rise {
@@ -51,16 +51,22 @@ body {
   );
 }
 
-/* Scoreboard numerals: condensed, fixed-width digits so amounts line up. */
+/* Scoreboard numerals: heavy, fixed-width digits so amounts line up. */
 .numerals {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.03em;
 }
 
-:focus-visible {
-  outline: 3px solid var(--color-bail);
-  outline-offset: 2px;
+/* Headings set in the display face get tighter tracking. */
+.font-display { letter-spacing: -0.02em; }
+
+/* In the base layer so individual elements can override it. */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-bail);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

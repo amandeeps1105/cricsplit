@@ -133,7 +133,7 @@ export function ExpenseEditor({
           <span className="numerals text-4xl font-bold text-board-text">₹</span>
           <input id="amount" inputMode="decimal" autoComplete="off" placeholder="0" value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-            className="numerals w-full bg-transparent text-[3.4rem] font-extrabold leading-none text-white caret-bail outline-none focus-visible:outline-none placeholder:text-white/25"
+            className="numerals w-full bg-transparent text-[2.9rem] font-extrabold leading-none text-white caret-bail outline-none focus-visible:outline-none placeholder:text-white/25"
             autoFocus={!initial.expenseId} />
         </div>
       </div>

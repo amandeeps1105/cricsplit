@@ -3,8 +3,8 @@ export const ui = {
   page: "mx-auto w-full max-w-lg px-4 pb-28 pt-4 sm:px-6 sm:pt-8",
   shell: "",
   card: "rounded-2xl border border-line bg-white",
-  h1: "font-display text-[2rem] font-bold leading-none tracking-tight",
-  h2: "font-display text-xl font-bold tracking-tight",
+  h1: "font-display text-[1.85rem] font-extrabold leading-tight",
+  h2: "font-display text-xl font-extrabold tracking-tight",
   label: "mb-1.5 block text-sm font-semibold",
   hint: "text-sm text-muted",
   input:

@@ -22,7 +22,7 @@ export function TopBar({
         ) : (
           <span className="w-2" />
         )}
-        <p className="min-w-0 flex-1 truncate font-display text-lg font-bold">{title}</p>
+        <p className="min-w-0 flex-1 truncate font-display text-lg font-extrabold">{title}</p>
         {action}
       </div>
     </header>
@@ -61,7 +61,7 @@ export function BoardFigure({
   return (
     <div className="min-w-0">
       <p className="text-[13px] font-medium text-board-text">{label}</p>
-      <p className={`numerals ${color} ${size === "lg" ? "text-[3.4rem]" : "text-[2.1rem]"} font-extrabold leading-[0.95]`}>
+      <p className={`numerals ${color} ${size === "lg" ? "text-[2.9rem]" : "text-[1.85rem]"} font-extrabold leading-[0.95]`}>
         {value}
       </p>
     </div>
@@ -79,7 +79,7 @@ export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
     .join("") || "?";
   const tone = AVATAR_TONES[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length];
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${tone}`}
+    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${tone}`}
       style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden>
       {initials}
     </span>
@@ -99,7 +99,7 @@ export function Chip({ children, tone = "neutral" }: { children: React.ReactNode
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-2.5 mt-7 flex items-end justify-between gap-3">
-      <h2 className="font-display text-xl font-bold tracking-tight">{children}</h2>
+      <h2 className="font-display text-xl font-extrabold tracking-tight">{children}</h2>
       {action}
     </div>
   );

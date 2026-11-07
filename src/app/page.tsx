@@ -25,7 +25,7 @@ export default function Home() {
             </div>
             <span className="rounded-full bg-bail px-2.5 py-1 text-xs font-bold text-board">11 played</span>
           </div>
-          <p className="numerals mt-5 text-[3.6rem] font-extrabold leading-none">₹6,600</p>
+          <p className="numerals mt-5 text-[3.1rem] font-extrabold leading-none">₹6,600</p>
           <p className="text-sm text-board-text">Ground, balls and lunch, split automatically</p>
           <ul className="mt-5 divide-y divide-board-line border-t border-board-line">
             {sample.map((r) => (
@@ -42,7 +42,7 @@ export default function Home() {
       </section>
 
       <div className="mt-8 space-y-3">
-        <h1 className="font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight">
+        <h1 className="font-display text-[2.25rem] font-bold leading-[0.95] tracking-tight">
           Stop chasing the squad for match money.
         </h1>
         <p className="text-lg text-muted">

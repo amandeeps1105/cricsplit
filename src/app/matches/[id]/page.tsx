@@ -105,7 +105,7 @@ export default async function MatchPage({
             )}
             <div className="text-right">
               <p className="text-[13px] text-board-text">Played</p>
-              <p className="numerals text-[2.1rem] font-extrabold leading-[0.95]">{participants.length}</p>
+              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{participants.length}</p>
             </div>
           </div>
           <div className="mt-5 flex items-center justify-between border-t border-board-line pt-3 text-sm">
