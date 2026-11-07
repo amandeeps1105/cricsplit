@@ -1,0 +1,280 @@
+-- End-to-end permission and money tests. Any failed check aborts the run.
+\set QUIET on
+set client_min_messages = warning;
+
+create schema test;
+grant usage on schema test to authenticated, service_role;
+
+-- Run a statement and require that it fails with a message matching a pattern.
+create function test.expect_error(p_sql text, p_pattern text) returns void
+language plpgsql as $$
+begin
+  execute p_sql;
+  raise exception 'EXPECTED FAILURE did not happen: %', p_sql;
+exception when others then
+  if sqlerrm like 'EXPECTED FAILURE%' then raise; end if;
+  if sqlerrm !~* p_pattern then
+    raise exception 'Wrong error for "%": got "%", expected /%/', p_sql, sqlerrm, p_pattern;
+  end if;
+end;
+$$;
+
+create function test.eq(p_actual anyelement, p_expected anyelement, p_label text) returns void
+language plpgsql as $$
+begin
+  if p_actual is distinct from p_expected then
+    raise exception 'CHECK FAILED %: got %, expected %', p_label, p_actual, p_expected;
+  end if;
+end;
+$$;
+grant execute on all functions in schema test to authenticated, service_role;
+
+create table test.ids (name text primary key, id uuid);
+grant select on test.ids to authenticated, service_role;
+create function test.id(p text) returns uuid language sql stable as $$ select id from test.ids where name = p $$;
+grant execute on function test.id(text) to authenticated, service_role;
+
+-- Act as a signed-in user.
+create function test.login(p_auth uuid) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', p_auth::text, false)
+$$;
+grant execute on function test.login(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Sign-ups (as Supabase Auth would do them)
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) values
+  ('a0000000-0000-0000-0000-000000000001', '919000000001', now(), '{"full_name":"Amandeep"}'),
+  ('a0000000-0000-0000-0000-000000000002', '919000000002', now(), '{"full_name":"Vikram"}'),
+  ('a0000000-0000-0000-0000-000000000005', '919000000005', now(), '{"full_name":"Kabir"}'),
+  ('a0000000-0000-0000-0000-000000000009', '919000000009', now(), '{"full_name":"Olivia"}');
+insert into test.ids
+  select p.full_name, p.id from public.profiles p;
+insert into test.ids values
+  ('auth_aman',   'a0000000-0000-0000-0000-000000000001'),
+  ('auth_vikram', 'a0000000-0000-0000-0000-000000000002'),
+  ('auth_kabir',  'a0000000-0000-0000-0000-000000000005'),
+  ('auth_olivia', 'a0000000-0000-0000-0000-000000000009'),
+  ('auth_rahul',  'a0000000-0000-0000-0000-000000000003');
+
+select test.eq((select count(*) from public.profiles where verified_at is not null), 4::bigint, 'four verified profiles');
+
+-- ---------------------------------------------------------------------------
+-- Captain sets up the team
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_aman'));
+reset role;
+insert into test.ids values ('team_a', null);
+set role authenticated;
+
+do $$
+declare v_team uuid;
+begin
+  v_team := public.create_team('Office XI');
+  perform public.add_player(v_team, 'Vikram', '9000000002');
+  perform public.add_player(v_team, 'Rahul',  '98765 43210');
+  perform public.add_player(v_team, 'Sunil',  '+91 90000 00004');
+  -- Adding the same number twice does not duplicate.
+  perform public.add_player(v_team, 'Rahul again', '09876543210');
+  perform test.eq((select count(*) from public.team_members where team_id = v_team), 4::bigint, 'four members');
+  perform test.eq((select count(*) from public.profiles where verified_at is null), 2::bigint,
+                  'Rahul and Sunil are unverified (visible to teammates)');
+  perform test.eq((select full_name from public.profiles where phone = '919876543210'), 'Rahul', 'name kept');
+  perform test.expect_error($q$select public.add_player(null, 'X', '123')$q$, 'valid mobile');
+end $$;
+
+reset role;
+update test.ids set id = (select id from public.teams where name = 'Office XI') where name = 'team_a';
+insert into test.ids select 'Rahul', id from public.profiles where phone = '919876543210';
+insert into test.ids select 'Sunil', id from public.profiles where phone = '919000000004';
+set role authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Role checks
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Infosys', 'Ground 1', '{}')$q$, test.id('team_a')), 'captain or treasurer');
+select test.expect_error(format($q$select public.set_treasurer(%L, %L)$q$, test.id('team_a'), test.id('Vikram')), 'only the captain');
+select test.expect_error(format($q$select public.add_player(%L, 'Z', '9111111111')$q$, test.id('team_a')), 'only the captain');
+
+select test.login(test.id('auth_aman'));
+select public.set_treasurer(test.id('team_a'), test.id('Vikram'));
+
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.id('team_a'), test.id('Sunil')), 'only the captain');
+select test.expect_error(format($q$select public.set_treasurer(%L, null)$q$, test.id('team_a')), 'only the captain');
+
+-- Nobody can write tables directly, not even the captain.
+select test.login(test.id('auth_aman'));
+select test.expect_error(format($q$insert into public.expenses (match_id, team_id, amount_paise, category, paid_by, split_type) values (gen_random_uuid(), %L, 100, 'food', %L, 'all')$q$, test.id('team_a'), test.id('Amandeep')), 'permission denied');
+select test.expect_error(format($q$update public.teams set captain_id = %L$q$, test.id('Olivia')), 'permission denied');
+select test.expect_error($q$update public.profiles set is_admin = true$q$, 'permission denied');
+
+-- ---------------------------------------------------------------------------
+-- Treasurer runs a match
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_vikram'));
+do $$
+declare
+  v_team  uuid := test.id('team_a');
+  v_match uuid;
+  a uuid := test.id('Amandeep'); v uuid := test.id('Vikram'); r uuid := test.id('Rahul'); s uuid := test.id('Sunil');
+begin
+  v_match := public.create_match(v_team, current_date, 'Infosys', 'Ground 1', array[a, v, r, s]);
+
+  -- Ground ₹4,000 paid by the captain, split among all 4.
+  perform public.save_expense(null, v_match, 400000, 'ground', 'Ground fee', a, 'all', jsonb_build_array(
+    jsonb_build_object('player_id', a, 'amount_paise', 100000),
+    jsonb_build_object('player_id', v, 'amount_paise', 100000),
+    jsonb_build_object('player_id', r, 'amount_paise', 100000),
+    jsonb_build_object('player_id', s, 'amount_paise', 100000)));
+  -- Food ₹900 paid by the treasurer; Sunil didn't eat. Saving twice in one
+  -- transaction must work.
+  perform public.save_expense(null, v_match, 90000, 'food', 'Lunch', v, 'selected', jsonb_build_array(
+    jsonb_build_object('player_id', a, 'amount_paise', 30000),
+    jsonb_build_object('player_id', v, 'amount_paise', 30000),
+    jsonb_build_object('player_id', r, 'amount_paise', 30000)));
+
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s","amount_paise":900}]')$q$, v_match, v, r), 'do not add up');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s","amount_paise":1000}]')$q$, v_match, v, test.id('Olivia')), 'marked as playing');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'all', '[{"player_id":"%s","amount_paise":1000}]')$q$, v_match, v, r), 'every player');
+  perform test.expect_error(format($q$select public.set_participants(%L, array[%L, %L, %L]::uuid[])$q$, v_match, a, v, r), 'still has a share');
+
+  -- Draft matches don't create dues yet.
+  perform test.eq((select sum(owed_paise) from public.team_dues(v_team)), 0::numeric, 'no dues while draft');
+
+  perform public.finalize_match(v_match);
+  perform test.expect_error(format($q$select public.finalize_match(%L)$q$, v_match), 'already finalized');
+  perform test.expect_error(format($q$select public.delete_match(%L)$q$, v_match), 'only draft');
+
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = a), -270000::bigint, 'team owes captain ₹2,700');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = v), 40000::bigint, 'treasurer owes ₹400');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = r), 130000::bigint, 'Rahul owes ₹1,300');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = s), 100000::bigint, 'Sunil owes ₹1,000');
+  perform test.eq((select sum(balance_paise) from public.team_dues(v_team)), 0::numeric, 'team balances net to zero');
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- Rahul claims his profile
+-- ---------------------------------------------------------------------------
+reset role;
+-- Requesting an OTP creates the auth user before the code is confirmed:
+-- that must not link the profile.
+insert into auth.users (id, phone) values (test.id('auth_rahul'), '919876543210');
+select test.eq((select auth_user_id from public.profiles where id = test.id('Rahul')), null::uuid, 'not linked before OTP confirmed');
+update auth.users set phone_confirmed_at = now() where id = test.id('auth_rahul');
+select test.eq((select auth_user_id from public.profiles where id = test.id('Rahul')), test.id('auth_rahul'), 'linked after OTP confirmed');
+select test.eq((select verified_at is not null from public.profiles where id = test.id('Rahul')), true, 'Rahul verified');
+-- Someone requesting an OTP for Sunil's number without confirming claims nothing.
+insert into auth.users (phone) values ('919000000004');
+select test.eq((select verified_at from public.profiles where id = test.id('Sunil')), null::timestamptz, 'Sunil still unverified');
+set role authenticated;
+
+select test.login(test.id('auth_rahul'));
+do $$
+declare v_team uuid := test.id('team_a');
+begin
+  perform test.eq((select count(*) from public.expense_shares), 2::bigint, 'Rahul sees only his own shares');
+  perform test.eq((select count(*) from public.matches), 1::bigint, 'Rahul sees team matches');
+  perform test.expect_error(format($q$select * from public.team_dues(%L)$q$, v_team), 'only the captain or treasurer');
+  perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'Rahul sees his dues');
+  perform public.claim_payment(v_team, 130000, '412345678901');
+  perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'claim alone does not clear dues');
+  perform test.eq((select pending_claims_paise from public.player_dues()), 130000::bigint, 'claim shows as pending');
+  perform test.expect_error(format($q$select public.confirm_payment(%L)$q$, (select id from public.payments limit 1)), 'only the captain or treasurer');
+end $$;
+
+select test.login(test.id('auth_vikram'));
+select public.confirm_payment((select id from public.payments where player_id = test.id('Rahul')));
+select test.login(test.id('auth_rahul'));
+select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rahul settled after confirmation');
+
+-- Treasurer records Sunil's cash and reimburses the captain.
+select test.login(test.id('auth_vikram'));
+select public.record_payment(test.id('team_a'), test.id('Sunil'), 100000, 'in', 'cash', now() - interval '1 day', 'Cash at ground');
+select public.record_payment(test.id('team_a'), test.id('Amandeep'), 270000, 'out', 'upi', now(), 'Ground fee refund');
+select test.expect_error(format($q$select public.record_payment(%L, %L, 100, 'in', 'cash', now() + interval '2 days')$q$, test.id('team_a'), test.id('Sunil')), 'future');
+select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Sunil')), 0::bigint, 'Sunil settled in cash');
+select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Amandeep')), 0::bigint, 'captain reimbursed');
+
+-- ---------------------------------------------------------------------------
+-- Outsiders see nothing private
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_olivia'));
+select test.eq((select count(*) from public.matches), 0::bigint, 'outsider sees no matches');
+select test.eq((select count(*) from public.payments), 0::bigint, 'outsider sees no payments');
+select test.eq((select count(*) from public.profiles), 1::bigint, 'outsider sees only own profile');
+select test.eq((select count(*) from public.public_profiles), 6::bigint, 'public cards visible to everyone');
+select test.expect_error(format($q$select public.claim_payment(%L, 100, null)$q$, test.id('team_a')), 'not in this team');
+select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test.id('Rahul')), 'cannot see');
+select test.expect_error($q$select * from public.balances_for()$q$, 'permission denied');
+select test.expect_error($q$select * from public.score_dues$q$, 'permission denied');
+
+-- ---------------------------------------------------------------------------
+-- Second team: Rahul also plays for Kabir
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_kabir'));
+do $$
+declare
+  v_team  uuid := public.create_team('Weekend Warriors');
+  v_match uuid;
+  k uuid := test.id('Kabir'); r uuid;
+begin
+  r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
+  perform test.eq(r, test.id('Rahul'), 'same profile reused across teams');
+  v_match := public.create_match(v_team, current_date, 'TCS', null, array[k, r]);
+  perform public.save_expense(null, v_match, 100000, 'ground', null, k, 'all', jsonb_build_array(
+    jsonb_build_object('player_id', k, 'amount_paise', 50000),
+    jsonb_build_object('player_id', r, 'amount_paise', 50000)));
+  perform public.finalize_match(v_match);
+  -- Kabir manages Rahul, so he can see Rahul's history in Office XI too.
+  perform test.eq((select count(*) from public.player_dues(r)), 2::bigint, 'Kabir sees Rahul in both teams');
+  perform test.eq((select count(*) from public.payments where player_id = r), 1::bigint, 'Kabir sees Rahul''s Office XI payment');
+  perform test.eq((select count(*) from public.matches), 1::bigint, 'Kabir does not see Office XI matches directly');
+end $$;
+
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.player_dues(test.id('Rahul'))), 2::bigint, 'captain sees Rahul across teams');
+select test.eq((select count(*) from public.player_history(test.id('Rahul'))), 2::bigint, 'captain sees full match history');
+select test.eq((select balance_paise from public.player_dues(test.id('Rahul')) where team_name = 'Weekend Warriors'), 50000::bigint, 'dues in other team visible');
+-- But Kabir is not in Aman's team, so Aman cannot look Kabir up.
+select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test.id('Kabir')), 'cannot see');
+
+-- ---------------------------------------------------------------------------
+-- Removing a player keeps history and lets them pay
+-- ---------------------------------------------------------------------------
+select public.remove_player(test.id('team_a'), test.id('Rahul'));
+select test.eq((select status::text from public.team_members where player_id = test.id('Rahul') and team_id = test.id('team_a')), 'removed', 'Rahul marked removed');
+select test.eq((select count(*) from public.player_history(test.id('Rahul'))), 2::bigint, 'history kept after removal');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'X', null, array[%L]::uuid[])$q$, test.id('team_a'), test.id('Rahul')), 'active team members');
+select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.id('team_a'), test.id('Amandeep')), 'hand over captaincy');
+
+select test.login(test.id('auth_rahul'));
+select test.eq((select member_status::text from public.player_dues() where team_name = 'Office XI'), 'removed', 'Rahul sees he left');
+select public.claim_payment(test.id('team_a'), 100, 'UTR123456');
+select test.eq((select count(*) from public.matches where team_id = test.id('team_a')), 1::bigint, 'former member still sees old matches');
+
+-- ---------------------------------------------------------------------------
+-- Captaincy handover
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_aman'));
+select test.expect_error(format($q$select public.transfer_captaincy(%L, %L)$q$, test.id('team_a'), test.id('Sunil')), 'signed in at least once');
+select public.transfer_captaincy(test.id('team_a'), test.id('Vikram'));
+select test.eq((select treasurer_id from public.teams where id = test.id('team_a')), null::uuid, 'treasurer cleared when made captain');
+select test.expect_error(format($q$select public.rename_team(%L, 'Mine')$q$, test.id('team_a')), 'only the captain');
+select test.login(test.id('auth_vikram'));
+select public.rename_team(test.id('team_a'), 'Office XI 2026');
+
+-- ---------------------------------------------------------------------------
+-- Audit trail and scoring inputs
+-- ---------------------------------------------------------------------------
+reset role;
+select test.eq((select count(*) > 10 from public.audit_log where team_id = test.id('team_a')), true, 'changes are audited');
+select test.eq((select actor_id from public.audit_log where entity = 'payments' and action = 'insert' order by id limit 1), test.id('Rahul'), 'audit records who acted');
+set role service_role;
+select test.eq((select count(*) from public.score_dues where player_id = test.id('Rahul')), 2::bigint, 'score job sees Rahul''s dues');
+select test.eq((select sum(amount_paise) from public.score_credits where player_id = test.id('Amandeep')), 130000::numeric, 'captain credits: spent 4,000 minus 2,700 refunded');
+reset role;
+
+\echo 'permissions_test.sql: all checks passed'

@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CricSplit
 
-## Getting Started
+CricSplit splits cricket match costs among the players who played, and chases dues so the captain doesn't have to.
 
-First, run the development server:
+- **Full spec:** [docs/SPEC.md](docs/SPEC.md)
+- **App name and domain:** [src/config/app.ts](src/config/app.ts)
+
+## Project layout
+
+| Path | What's there |
+|---|---|
+| `src/lib/money/split.ts` | Expense splitting and rupee helpers |
+| `src/lib/money/balance.ts` | Player balances |
+| `src/lib/money/payScore.ts` | Pay Score (300–900) |
+| `supabase/migrations/` | Database tables, permission rules, and all actions |
+| `supabase/tests/` | Database tests for permissions and money flows |
+
+## Running locally
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in your Supabase keys
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test                     # splitting, balances, Pay Score
+npm run typecheck
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Database tests need a local Postgres 15+ (they create and drop a temporary database):
+PGHOST=localhost PGPORT=5432 PGUSER=postgres npm run db:test
+```
 
-## Learn More
+## Applying the database to Supabase
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open the Supabase dashboard, go to **SQL Editor**, and run each file in `supabase/migrations/` in order. Alternatively, run `supabase db push` with the Supabase CLI.

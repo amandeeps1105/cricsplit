@@ -1,0 +1,175 @@
+# CricSplit V1 Spec
+
+CricSplit splits cricket match costs among the players who played, tells each player what they owe, and tracks who has paid. Each player gets a public Pay Score for how quickly they pay.
+
+V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get it into real use.
+
+## 1. Scope
+
+**In V1**
+- Login (WhatsApp OTP, with Google as a backup), player profiles, and the public Pay Score
+- Teams; one player can be in any number of teams
+- Roles: Admin, Captain, Treasurer, Player
+- Matches, participants, expenses, three ways to split them, and per-player expenses
+- Paying by UPI link or cash, with the Treasurer confirming each payment
+- Team dues view, "my dues" view, and a player's history across teams
+- Reminders through WhatsApp share links
+
+**Later (Pro)**
+- Availability polls
+- Advance wallet
+- Payment gateway
+- Automatic WhatsApp reminders
+- Reports and exports
+- Reimbursement from the company
+- League mode
+
+## 2. Accounts and players
+
+- A player is identified by **phone number**. Numbers are stored as digits with the country code, e.g. `919876543210`. Entering 10 digits assumes India (+91).
+- When a captain adds a phone number that isn't in the app yet, an **unverified profile** is created on the spot. It can be added to matches, gets dues, and builds a Pay Score from the start.
+- The player **claims** that profile by logging in with the same number through a WhatsApp OTP. Everything recorded so far becomes theirs.
+- A profile is linked only **after the OTP is confirmed**. Requesting a code for someone else's number claims nothing.
+- While a profile is unverified, a captain of one of the player's teams can correct its name or number. Once it's verified, only the player can change them.
+- Google login is a backup. A Google user who later verifies a phone number is moved onto the captain-created profile for that number, but only if their Google profile has no teams or money recorded yet. Otherwise an admin merges the two.
+- At first login, the player accepts: *"Your payment history is visible to captains and treasurers of teams you join."*
+
+## 3. Roles and permissions
+
+| Action | Admin | Captain | Treasurer | Player |
+|---|:-:|:-:|:-:|:-:|
+| Create a team (you become its captain) | ✅ | ✅ | ✅ | ✅ |
+| Rename team, add players | | ✅ | | |
+| Appoint or remove the Treasurer | | ✅ | | |
+| Remove a player from the team | | ✅ | | |
+| Hand over captaincy | | ✅ | | |
+| Create or edit matches and participants | | ✅ | ✅ | |
+| Add, edit or delete expenses, including single-player ones | | ✅ | ✅ | |
+| Finalize a match | | ✅ | ✅ | |
+| Confirm or reject UPI claims, record cash and reimbursements | | ✅ | ✅ | |
+| See every member's dues in the team | ✅ | ✅ | ✅ | |
+| See a player's **full history across all their teams** | ✅ | of current or former members | of current or former members | own |
+| Claim "I paid" (UPI + UTR) | | ✅ | ✅ | ✅ (former members too) |
+| See a public Pay Score card | ✅ | ✅ | ✅ | ✅ |
+
+Rules:
+- If there's no Treasurer, the Captain does the treasurer's work.
+- A Captain can't remove himself. He hands over captaincy first.
+- The new captain must be an active member who has logged in at least once. If the Treasurer becomes captain, the Treasurer role is cleared.
+- Captains and Treasurers can look up **only** players who are or were in their team. There is no searching the whole app.
+- **Admin** is the app owner, set directly in the database (`profiles.is_admin`).
+
+## 4. Removed players
+
+- They're marked **"Former member · left <date>"**. All their history stays.
+- They can't be added to new matches.
+- They can still see and pay pending dues, and Captains and Treasurers can still confirm them.
+- Their Pay Score carries on, since it's global.
+- Adding them again reactivates the same membership.
+
+## 5. Matches and splitting
+
+Each match has two states:
+- **Draft:** fully editable, and no dues exist yet.
+- **Finalized:** dues go live and the Pay Score clock starts.
+
+Edits after finalizing are allowed. Every change is recorded in the audit log, and team members can see the change history of matches and expenses.
+
+Each expense has an amount, a category (ground, balls, umpire, food, drinks, travel, equipment, other), **who paid it upfront**, and one of three split types:
+
+| Split type | Who shares it |
+|---|---|
+| **Everyone** | Every player marked as playing |
+| **Selected** | Ticked players only, e.g. those who ate |
+| **One player** | A single player, e.g. their extra drink |
+
+**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Treasurer's** share, or to whoever paid upfront if the Treasurer isn't sharing that expense, or else to the first sharer. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
+
+**Example:** 12 players. Ground and balls ₹7,200 split among everyone, food ₹1,800 among 9 who ate, and a ₹60 drink for p1. That makes p1 owe ₹860, the other 8 who ate ₹800, and the 3 who didn't eat ₹600.
+
+## 6. Money and dues
+
+For each player in each team:
+
+```
+balance = shares owed (finalized matches)
+        - expenses they paid upfront (finalized matches)
+        - confirmed payments to the team
+        + confirmed reimbursements from the team
+```
+
+A positive balance means the player owes the team. A negative balance means the team owes the player, and the Treasurer pays it back and records the reimbursement. Across a team, all balances add up to zero.
+
+**Payments**
+- **UPI:** the player pays the Treasurer's UPI ID using the app's link, then taps **"I paid"** and adds the UTR. The payment shows as *pending* until the Treasurer confirms it.
+- **Cash:** the Treasurer records it with the date received. It counts as confirmed straight away.
+- A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
+
+## 7. Pay Score (300–900, public)
+
+- **One due** = one finalized match in which the player's total share is more than ₹0.
+- The clock starts at **finalization**, not on the match date.
+- **Paid time:** within each team, money is applied to the **oldest due first**. Money includes upfront spends, confirmed payments, and reimbursements counted as negative. A due is paid at the moment the player's money first covers it and all older dues. For UPI, the time used is when the player tapped "I paid", not when the Treasurer confirmed. For cash, it's the date received.
+- An advance paid before the match counts as paid instantly.
+- **Unpaid dues** count at their current delay, so the score drops while a payment is pending.
+
+| Days to pay | Points |
+|---|---|
+| 0–1 | 1.00 |
+| 2–3 | 0.85 |
+| 4–7 | 0.65 |
+| 8–14 | 0.35 |
+| 15–30 | 0.10 |
+| More than 30, or still unpaid | 0.00 |
+
+**Score** = `300 + 600 × weighted average points` over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. A player needs **at least 5 dues** to be rated; until then the card shows "Unrated · 3/5 matches".
+
+| Score | Tier |
+|---|---|
+| 800–900 | 🟢 Excellent |
+| 700–799 | 🔵 Good |
+| 550–699 | 🟡 Fair |
+| Below 550 | 🔴 Poor |
+
+The **public card** shows name, photo, verified badge, score, tier, number of dues rated, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it.
+
+Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
+
+## 8. Notifications (V1)
+
+- When a match is finalized, the Treasurer gets a **"Share to group"** button. It creates one WhatsApp message with everyone's amounts and a link.
+- There's also a **wa.me link** for each player: "Hi Rahul, your dues for 12 Nov vs Infosys: ₹860. Pay here: …"
+- An **overdue list** shows each overdue player with a one-tap reminder.
+- Push notifications work if the player adds the app to their home screen.
+
+## 9. Screens
+
+1. Login, then profile setup (name, UPI ID, photo, history-visibility consent)
+2. My Dashboard: total owed across teams, my teams, my Pay Score
+3. Team page: members, roles, and dues (dues for Captain and Treasurer only)
+4. Team settings: add player, appoint Treasurer, remove player, hand over captaincy
+5. Create or edit match: date, opponent, venue, who played
+6. Add expense: amount, category, who paid, split type, with a live preview of shares
+7. Match summary: everyone's share and status, and share/remind buttons
+8. Pay screen: amount, "Pay via UPI", "I paid" with UTR
+9. Confirm payments (Treasurer): pending claims, record cash and reimbursements
+10. Player profile: public card, plus history for those allowed to see it
+
+## 10. Technical decisions
+
+- **Stack:** Next.js (installable web app), Supabase (Postgres, Auth, Storage) in the Mumbai region, hosted on Vercel.
+- **Money** is stored as integer **paise**.
+- **Security:**
+  - Logged-in users can only **read** tables, and row-level security decides which rows.
+  - **All changes** go through database functions that check the user's role and validate the data. For example, shares must add up to the bill, sharers must be marked as playing, and a payment date can't be in the future.
+  - The splitting maths runs in the app (`split.ts`), and the database re-checks it.
+- **Audit log:** every change to teams, members, matches, expenses and payments, with who made it.
+- **Renaming the app:** change `src/config/app.ts` only.
+- **WhatsApp OTP:** Supabase Auth's "Send SMS" hook, sending the `cricsplit_login` authentication template through the WhatsApp Cloud API. No DLT registration is needed.
+
+## 11. Open items
+
+- Real WhatsApp number and the "CricSplit" display name, once the new SIM is active
+- Get the `cricsplit_login` template approved, and create a permanent access token
+- Google Cloud OAuth setup for the backup login
+- The scoring job's schedule (nightly, plus after each payment confirmation)
