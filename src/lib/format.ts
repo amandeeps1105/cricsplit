@@ -1,0 +1,24 @@
+const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const dateLongFmt = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** "12 Nov" from "2026-11-12" */
+export function shortDate(isoDate: string) {
+  return dateFmt.format(new Date(isoDate + "T12:00:00+05:30"));
+}
+
+/** "Thu 12 Nov 2026" */
+export function longDate(isoDate: string) {
+  const parts = Object.fromEntries(
+    dateLongFmt.formatToParts(new Date(isoDate + "T12:00:00+05:30")).map((p) => [p.type, p.value]),
+  );
+  return `${parts.weekday} ${parts.day} ${parts.month} ${parts.year}`;
+}
+
+/** Today in India as YYYY-MM-DD. */
+export function todayIST() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
+export function matchTitle(m: { opponent: string | null }) {
+  return m.opponent ? `vs ${m.opponent}` : "Match";
+}

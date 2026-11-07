@@ -21,7 +21,7 @@ export default async function WelcomePage() {
 
   return (
     <main className={ui.page}>
-      <div className={`${ui.shell} space-y-6`}>
+      <div className="space-y-6">
         <Brand href="/dashboard" />
         <div className="space-y-1">
           <h1 className={ui.h1}>Welcome to CricSplit</h1>

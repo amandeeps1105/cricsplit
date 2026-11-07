@@ -1,0 +1,56 @@
+import "server-only";
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { canManage, getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data";
+import type { EditorInitial, EditorPlayer } from "./ExpenseEditor";
+
+export async function loadEditor(matchId: string, expenseId: string | null) {
+  const supabase = await createClient();
+  const [match, me] = await Promise.all([getMatch(supabase, matchId), getMe(supabase)]);
+  if (!match) notFound();
+  const team = await getTeam(supabase, match.team_id);
+  if (!team) notFound();
+  if (!canManage(team, me)) redirect(`/matches/${matchId}`);
+
+  const [roster, detail] = await Promise.all([getRoster(supabase, team.id), getMatchDetail(supabase, matchId)]);
+  const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
+  const players: EditorPlayer[] = detail.participants
+    .map((p) => ({ id: p.player_id, name: names.get(p.player_id) ?? "Former player", waivedForMatch: p.waived }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  let initial: EditorInitial = {
+    expenseId: null,
+    amount: "",
+    category: detail.expenses.length === 0 ? "ground" : "food",
+    description: "",
+    paidBy: me ?? team.captain_id,
+    splitType: detail.expenses.length === 0 ? "all" : "selected",
+    selected: players.map((p) => p.id),
+    adjustments: {},
+  };
+
+  if (expenseId) {
+    const e = detail.expenses.find((x) => x.id === expenseId);
+    if (!e) notFound();
+    const ss = detail.shares.filter((s) => s.expense_id === expenseId);
+    initial = {
+      expenseId,
+      amount: String(e.amount_paise / 100),
+      category: e.category,
+      description: e.description ?? "",
+      paidBy: e.paid_by,
+      splitType: e.split_type,
+      selected: ss.map((s) => s.player_id),
+      adjustments: Object.fromEntries(
+        ss.filter((s) => s.adjustment !== "none").map((s) => [
+          s.player_id,
+          { mode: s.adjustment, fixed: s.fixed_paise !== null ? String(s.fixed_paise / 100) : "", reason: s.adjustment_reason ?? "" },
+        ]),
+      ),
+    };
+  }
+  // The person who paid may have left the match list; keep the choice valid.
+  if (!players.some((p) => p.id === initial.paidBy) && !players.length) initial.paidBy = team.captain_id;
+
+  return { match, team, players, initial, treasurerId: team.treasurer_id };
+}

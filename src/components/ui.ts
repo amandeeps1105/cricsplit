@@ -1,20 +1,28 @@
 /** Shared class names so every screen looks consistent. */
 export const ui = {
-  page: "min-h-dvh px-4 py-6 sm:py-10",
-  shell: "mx-auto w-full max-w-md",
-  card: "rounded-2xl border border-line bg-white p-5 shadow-sm",
-  h1: "text-2xl font-bold tracking-tight",
-  label: "block text-sm font-medium mb-1.5",
+  page: "mx-auto w-full max-w-lg px-4 pb-28 pt-4 sm:px-6 sm:pt-8",
+  shell: "",
+  card: "rounded-2xl border border-line bg-white",
+  h1: "font-display text-[2rem] font-bold leading-none tracking-tight",
+  h2: "font-display text-xl font-bold tracking-tight",
+  label: "mb-1.5 block text-sm font-semibold",
   hint: "text-sm text-muted",
   input:
     "w-full rounded-xl border border-line bg-white px-3.5 py-3 text-base outline-none transition " +
-    "focus:border-pitch-600 focus:ring-2 focus:ring-pitch-100 disabled:opacity-60",
+    "placeholder:text-muted/60 focus:border-outfield focus:ring-4 focus:ring-turf disabled:opacity-60",
   button:
-    "inline-flex w-full items-center justify-center rounded-xl bg-pitch-700 px-4 py-3 text-base font-semibold " +
-    "text-white transition hover:bg-pitch-800 disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-outfield px-4 py-3 text-base " +
+    "font-semibold text-white transition active:scale-[0.99] hover:bg-outfield-deep disabled:cursor-not-allowed disabled:opacity-60",
   buttonGhost:
-    "inline-flex w-full items-center justify-center rounded-xl border border-line bg-white px-4 py-3 text-base " +
-    "font-medium transition hover:bg-pitch-50 disabled:opacity-60",
-  error: "rounded-xl bg-red-50 px-3.5 py-2.5 text-sm text-red-800",
-  link: "font-medium text-pitch-700 underline-offset-2 hover:underline",
+    "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 " +
+    "text-base font-semibold transition hover:bg-turf disabled:opacity-60",
+  buttonSmall:
+    "inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-sm " +
+    "font-semibold transition hover:bg-turf disabled:opacity-60",
+  buttonDanger:
+    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-ball px-3 py-1.5 text-sm font-semibold text-white " +
+    "transition hover:brightness-95 disabled:opacity-60",
+  error: "rounded-xl bg-ball-soft px-3.5 py-2.5 text-sm text-ball",
+  success: "rounded-xl bg-turf px-3.5 py-2.5 text-sm text-outfield-deep",
+  link: "font-semibold text-outfield underline-offset-2 hover:underline",
 };

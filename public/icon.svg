@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <pattern id="mow" width="72" height="512" patternUnits="userSpaceOnUse" patternTransform="rotate(10)">
+      <rect width="36" height="512" fill="#ffffff" fill-opacity="0.05"/>
+    </pattern>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0b2a1d"/>
+  <rect width="512" height="512" rx="112" fill="url(#mow)"/>
+  <circle cx="256" cy="256" r="150" fill="#c42f2a"/>
+  <path d="M206 120c38 86 38 186 0 272" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="10" stroke-dasharray="4 18" stroke-linecap="round"/>
+  <path d="M306 120c-38 86-38 186 0 272" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="10" stroke-dasharray="4 18" stroke-linecap="round"/>
+  <path d="M256 92v328" stroke="#e7b43c" stroke-width="14" stroke-linecap="round"/>
+</svg>

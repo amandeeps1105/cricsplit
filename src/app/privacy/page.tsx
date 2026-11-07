@@ -93,7 +93,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
 export default function PrivacyPage() {
   return (
     <main className={ui.page}>
-      <div className={`${ui.shell} space-y-6`}>
+      <div className="space-y-6">
         <Brand />
         <div className="space-y-1">
           <h1 className={ui.h1}>Privacy notice</h1>

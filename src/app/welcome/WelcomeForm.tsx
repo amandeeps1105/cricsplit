@@ -9,9 +9,9 @@ export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: 
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfile, {});
 
   return (
-    <form action={action} className={`${ui.card} space-y-5`}>
+    <form action={action} className={`${ui.card} space-y-5 p-5`}>
       {addedByCaptain && (
-        <p className="rounded-xl bg-pitch-50 px-3.5 py-2.5 text-sm text-pitch-800">
+        <p className="rounded-xl bg-turf px-3.5 py-2.5 text-sm text-outfield-deep">
           Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.
         </p>
       )}
@@ -33,7 +33,7 @@ export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: 
         </p>
       </div>
       <label className="flex gap-3 rounded-xl border border-line p-3.5">
-        <input type="checkbox" name="consent" className="mt-0.5 h-5 w-5 shrink-0 accent-pitch-700" required />
+        <input type="checkbox" name="consent" className="mt-0.5 h-5 w-5 shrink-0 accent-outfield" required />
         <span className="text-sm">
           I understand that my <strong>payment history is visible to captains and treasurers</strong> of teams I play
           for, and my <strong>Pay Score is public</strong> to other CricSplit players. My phone number and UPI ID are

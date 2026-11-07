@@ -84,7 +84,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   }
 
   return (
-    <div className={ui.card}>
+    <div className={`${ui.card} p-5`}>
       {step === "phone" ? (
         <form onSubmit={onPhoneSubmit} className="space-y-4" noValidate>
           <div>
@@ -92,7 +92,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               Mobile number
             </label>
             <div className="flex gap-2">
-              <span className="flex items-center rounded-xl border border-line bg-pitch-50 px-3 text-base text-muted">
+              <span className="flex items-center rounded-xl border border-line bg-turf px-3 text-base text-muted">
                 +91
               </span>
               <input

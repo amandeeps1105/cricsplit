@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <main className={ui.page}>
-      <div className={`${ui.shell} space-y-6`}>
+      <div className="space-y-6">
         <Brand />
         <div className="space-y-1">
           <h1 className={ui.h1}>Log in</h1>

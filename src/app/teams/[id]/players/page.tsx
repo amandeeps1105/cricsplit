@@ -1,0 +1,152 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ActionForm } from "@/components/ActionForm";
+import { ConfirmSubmit, SubmitButton } from "@/components/forms";
+import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
+import { ui } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { getMe, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
+import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
+import { TIER_LABELS } from "@/lib/money/payScore";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Squad" };
+
+export default async function PlayersPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const { id } = await params;
+  const { new: isNew } = await searchParams;
+  const supabase = await createClient();
+  const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
+  if (!team) notFound();
+  const roster = await getRoster(supabase, id);
+  const captain = roleOf(team, me) === "captain";
+  const order = { captain: 0, treasurer: 1, player: 2 } as const;
+  const active = roster
+    .filter((r) => r.member_status === "active")
+    .sort((a, b) => order[a.role] - order[b.role] || a.full_name.localeCompare(b.full_name));
+  const former = roster.filter((r) => r.member_status === "removed");
+
+  return (
+    <>
+      <TopBar back={`/teams/${id}`} title="Squad" />
+      <main className={ui.page}>
+        <h1 className={ui.h1}>{team.name}</h1>
+        <p className={`${ui.hint} mt-1.5`}>
+          {active.length} player{active.length === 1 ? "" : "s"}
+          {captain ? ". Add anyone by mobile number; they can log in later with that number." : "."}
+        </p>
+
+        {isNew && (
+          <p className="mt-4 rounded-xl bg-[#fbf0d2] px-4 py-3 text-sm text-[#5c3f0a]">
+            Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.
+          </p>
+        )}
+
+        {captain && (
+          <ActionForm action={addPlayer} className={`${ui.card} mt-5 space-y-3 p-4`} success="Player added.">
+            <input type="hidden" name="team" value={id} />
+            <p className="font-display text-lg font-bold">Add a player</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input name="name" className={ui.input} placeholder="Name" maxLength={80} required aria-label="Player name" />
+              <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
+                aria-label="Mobile number" />
+            </div>
+            <SubmitButton pending="Adding…">Add to squad</SubmitButton>
+          </ActionForm>
+        )}
+
+        <SectionTitle>Players</SectionTitle>
+        <ul className={`${ui.card} divide-y divide-line`}>
+          {active.map((r) => (
+            <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain} />
+          ))}
+        </ul>
+
+        {former.length > 0 && (
+          <>
+            <SectionTitle>Former players</SectionTitle>
+            <ul className={`${ui.card} divide-y divide-line`}>
+              {former.map((r) => (
+                <li key={r.player_id} className="flex items-center gap-3 px-4 py-3 text-muted">
+                  <Avatar name={r.full_name} size={34} />
+                  <span className="flex-1 truncate">{r.full_name}</span>
+                  <Chip>Left the team</Chip>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
+        {captain && (
+          <>
+            <SectionTitle>Team name</SectionTitle>
+            <ActionForm action={renameTeam} className={`${ui.card} flex gap-2 p-3`} success="Saved.">
+              <input type="hidden" name="team" value={id} />
+              <input name="name" defaultValue={team.name} className={ui.input} maxLength={60} aria-label="Team name" />
+              <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Save</SubmitButton>
+            </ActionForm>
+          </>
+        )}
+      </main>
+    </>
+  );
+}
+
+function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; me: string | null; captain: boolean }) {
+  const isMe = r.player_id === me;
+  return (
+    <li className="px-4 py-3.5">
+      <div className="flex items-center gap-3">
+        <Avatar name={r.full_name} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">
+            {r.full_name}
+            {isMe && <span className="font-normal text-muted"> (you)</span>}
+          </p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {r.role === "captain" && <Chip tone="gold">Captain</Chip>}
+            {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
+            {!r.verified && <Chip>Not joined yet</Chip>}
+            {r.pay_tier ? <Chip tone="green">{TIER_LABELS[r.pay_tier]} payer</Chip> : r.verified && <Chip>Unrated</Chip>}
+            {r.phone && captain && <span className="text-xs text-muted">+{r.phone}</span>}
+          </div>
+        </div>
+      </div>
+      {captain && !isMe && (
+        <div className="mt-3 flex flex-wrap gap-2 pl-[52px]">
+          {r.role === "treasurer" ? (
+            <ActionForm action={setTreasurer} className="contents">
+              <input type="hidden" name="team" value={teamId} />
+              <input type="hidden" name="player" value="" />
+              <SubmitButton className={ui.buttonSmall}>Remove as treasurer</SubmitButton>
+            </ActionForm>
+          ) : (
+            <ActionForm action={setTreasurer} className="contents">
+              <input type="hidden" name="team" value={teamId} />
+              <input type="hidden" name="player" value={r.player_id} />
+              <SubmitButton className={ui.buttonSmall}>Make treasurer</SubmitButton>
+            </ActionForm>
+          )}
+          {r.verified && (
+            <ActionForm action={transferCaptaincy} className="contents">
+              <input type="hidden" name="team" value={teamId} />
+              <input type="hidden" name="player" value={r.player_id} />
+              <ConfirmSubmit label="Make captain" confirmLabel="Hand over" question="You'll stop being captain." />
+            </ActionForm>
+          )}
+          <ActionForm action={removePlayer} className="contents">
+            <input type="hidden" name="team" value={teamId} />
+            <input type="hidden" name="player" value={r.player_id} />
+            <ConfirmSubmit label="Remove" confirmLabel="Remove" question="Their history and dues stay." />
+          </ActionForm>
+        </div>
+      )}
+    </li>
+  );
+}

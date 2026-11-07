@@ -1,0 +1,66 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { friendly, type ActionResult } from "./result";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+export async function createTeam(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const name = str(form, "name");
+  if (!name) return { error: "Give your team a name." };
+  if (name.length > 60) return { error: "Keep the name under 60 characters." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_team", { p_name: name });
+  if (error) return { error: friendly(error) };
+  redirect(`/teams/${data}/players?new=1`);
+}
+
+export async function renameTeam(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const team = str(form, "team");
+  const name = str(form, "name");
+  if (!name) return { error: "Give your team a name." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("rename_team", { p_team: team, p_name: name });
+  if (error) return { error: friendly(error) };
+  revalidatePath(`/teams/${team}`, "layout");
+  return { ok: true };
+}
+
+export async function addPlayer(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const team = str(form, "team");
+  const name = str(form, "name");
+  const phone = str(form, "phone");
+  if (!name) return { error: "Enter the player's name." };
+  if (!phone) return { error: "Enter the player's mobile number." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("add_player", { p_team: team, p_full_name: name, p_phone: phone });
+  if (error) return { error: friendly(error) };
+  revalidatePath(`/teams/${team}`, "layout");
+  return { ok: true };
+}
+
+async function teamAction(form: FormData, fn: string, args: Record<string, unknown>): Promise<ActionResult> {
+  const team = str(form, "team");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(fn, { p_team: team, ...args });
+  if (error) return { error: friendly(error) };
+  revalidatePath(`/teams/${team}`, "layout");
+  return { ok: true };
+}
+
+export async function setTreasurer(_: ActionResult, form: FormData) {
+  const player = str(form, "player");
+  return teamAction(form, "set_treasurer", { p_player: player || null });
+}
+
+export async function removePlayer(_: ActionResult, form: FormData) {
+  return teamAction(form, "remove_player", { p_player: str(form, "player") });
+}
+
+export async function transferCaptaincy(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const result = await teamAction(form, "transfer_captaincy", { p_player: str(form, "player") });
+  if (result.error) return result;
+  redirect(`/teams/${str(form, "team")}`);
+}

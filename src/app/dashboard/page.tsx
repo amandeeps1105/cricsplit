@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Brand } from "@/components/Brand";
+import { BrandMark } from "@/components/Brand";
+import { BoardFigure, Chip, EmptyState, Scoreboard, SectionTitle } from "@/components/kit";
+import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -9,7 +12,6 @@ import { MIN_DUES_FOR_SCORE, TIER_LABELS } from "@/lib/money/payScore";
 import { signOut } from "./actions";
 
 export const dynamic = "force-dynamic";
-
 export const metadata: Metadata = { title: "My dashboard" };
 
 interface TeamDues {
@@ -20,12 +22,7 @@ interface TeamDues {
   pending_claims_paise: number;
 }
 
-const TIER_STYLES = {
-  excellent: "bg-emerald-100 text-emerald-900",
-  good: "bg-sky-100 text-sky-900",
-  fair: "bg-amber-100 text-amber-900",
-  poor: "bg-red-100 text-red-900",
-} as const;
+const TIER_TONE = { excellent: "green", good: "green", fair: "gold", poor: "red" } as const;
 
 export default async function DashboardPage() {
   const supabase = await createClient();
@@ -33,79 +30,129 @@ export default async function DashboardPage() {
   if (!profile) redirect("/login");
   if (!profile.history_consent_at) redirect("/welcome");
 
-  const { data } = await supabase.rpc("player_dues");
-  const teams = (data ?? []) as TeamDues[];
-  const owed = teams.reduce((sum, t) => sum + Math.max(0, Number(t.balance_paise)), 0);
-  const firstName = profile.full_name.split(" ")[0];
+  const [{ data }, { data: teamRows }] = await Promise.all([
+    supabase.rpc("player_dues"),
+    supabase.from("teams").select("id, captain_id, treasurer_id"),
+  ]);
+  const teams = ((data ?? []) as TeamDues[]).map((t) => ({ ...t, balance_paise: Number(t.balance_paise), pending_claims_paise: Number(t.pending_claims_paise) }));
+  const roles = new Map(
+    ((teamRows ?? []) as { id: string; captain_id: string; treasurer_id: string | null }[]).map((t) => [
+      t.id,
+      t.captain_id === profile.id ? "Captain" : t.treasurer_id === profile.id ? "Treasurer" : null,
+    ]),
+  );
+  const owed = teams.reduce((s, t) => s + Math.max(0, t.balance_paise), 0);
+  const owedToMe = teams.reduce((s, t) => s + Math.max(0, -t.balance_paise), 0);
+  const active = teams.filter((t) => t.member_status === "active");
+  const former = teams.filter((t) => t.member_status === "removed");
+  const rated = profile.pay_score !== null && profile.pay_tier !== null;
 
   return (
     <main className={ui.page}>
-      <div className={`${ui.shell} space-y-5`}>
-        <header className="flex items-center justify-between">
-          <Brand href="/dashboard" />
-          <form action={signOut}>
-            <button className="text-sm font-medium text-muted hover:text-ink">Log out</button>
-          </form>
-        </header>
-
-        <h1 className={ui.h1}>Hi {firstName}</h1>
-
-        <section className={`${ui.card} space-y-1`}>
-          <p className={ui.hint}>You owe across all teams</p>
-          <p className={`text-3xl font-bold ${owed > 0 ? "text-ball" : "text-pitch-700"}`}>{formatRupees(owed)}</p>
-          {owed === 0 && <p className="text-sm text-pitch-700">All settled.</p>}
-        </section>
-
-        <section className={`${ui.card} flex items-center justify-between gap-4`}>
+      <header className="mb-5 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <BrandMark size={34} />
           <div>
-            <p className={ui.hint}>Pay Score</p>
-            {profile.pay_score !== null && profile.pay_tier ? (
-              <p className="text-3xl font-bold">{profile.pay_score}</p>
+            <p className="text-sm text-muted">Welcome back</p>
+            <p className="font-display text-2xl font-bold leading-none">{profile.full_name.split(" ")[0]}</p>
+          </div>
+        </div>
+        <form action={signOut}>
+          <button className="rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-turf hover:text-ink">
+            Log out
+          </button>
+        </form>
+      </header>
+
+      <Scoreboard className="animate-rise">
+        <div className="flex items-end justify-between gap-4">
+          <BoardFigure label={owed > 0 ? "You owe" : "You owe nothing"} value={formatRupees(owed)} tone={owed > 0 ? "white" : "bail"} />
+          <div className="text-right">
+            <p className="text-[13px] font-medium text-board-text">Pay Score</p>
+            {rated ? (
+              <p className="numerals text-[2.1rem] font-extrabold leading-[0.95] text-bail">{profile.pay_score}</p>
             ) : (
-              <p className="text-lg font-semibold">
-                Unrated · {Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/{MIN_DUES_FOR_SCORE} matches
+              <p className="numerals text-[2.1rem] font-extrabold leading-[0.95] text-white/70">
+                {Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/{MIN_DUES_FOR_SCORE}
               </p>
             )}
           </div>
-          {profile.pay_tier && (
-            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${TIER_STYLES[profile.pay_tier]}`}>
-              {TIER_LABELS[profile.pay_tier]}
-            </span>
-          )}
-        </section>
+        </div>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-board-line pt-3 text-sm text-board-text">
+          <span>
+            {owedToMe > 0
+              ? `Your teams owe you ${formatRupees(owedToMe)}`
+              : owed > 0
+                ? `Across ${teams.filter((t) => t.balance_paise > 0).length} team${teams.filter((t) => t.balance_paise > 0).length === 1 ? "" : "s"}`
+                : "All square across your teams"}
+          </span>
+          <span className="font-semibold text-white">
+            {rated ? TIER_LABELS[profile.pay_tier!] : `Rated after ${MIN_DUES_FOR_SCORE} matches`}
+          </span>
+        </div>
+      </Scoreboard>
 
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">My teams</h2>
-          {teams.length === 0 ? (
-            <div className={`${ui.card} text-sm text-muted`}>
-              You're not in a team yet. When your captain adds you with this number, the team will show up here.
-            </div>
-          ) : (
-            <ul className={`${ui.card} divide-y divide-line p-0`}>
-              {teams.map((t) => (
-                <li key={t.team_id} className="flex items-center justify-between px-5 py-4">
-                  <div>
-                    <p className="font-medium">{t.team_name}</p>
-                    {t.member_status === "removed" && <p className="text-xs text-muted">Former member</p>}
+      <SectionTitle
+        action={
+          <Link href="/teams/new" className={ui.buttonSmall}>
+            <PlusIcon size={16} /> New team
+          </Link>
+        }
+      >
+        My teams
+      </SectionTitle>
+
+      {active.length === 0 ? (
+        <EmptyState title="No teams yet">
+          Captains: create your team and add your squad. Players: your team appears here once your captain adds this
+          number.
+        </EmptyState>
+      ) : (
+        <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+          {active.map((t) => (
+            <li key={t.team_id}>
+              <Link href={`/teams/${t.team_id}`} className="flex items-center gap-3 px-4 py-4 transition hover:bg-turf/50">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{t.team_name}</p>
+                  <div className="mt-1 flex gap-1.5">
+                    {roles.get(t.team_id) && <Chip tone="gold">{roles.get(t.team_id)}</Chip>}
+                    {t.pending_claims_paise > 0 && <Chip>{formatRupees(t.pending_claims_paise)} awaiting confirmation</Chip>}
                   </div>
-                  <div className="text-right">
-                    <p className={`font-semibold ${Number(t.balance_paise) > 0 ? "text-ball" : "text-pitch-700"}`}>
-                      {Number(t.balance_paise) > 0
-                        ? formatRupees(Number(t.balance_paise))
-                        : Number(t.balance_paise) < 0
-                          ? `Team owes you ${formatRupees(-Number(t.balance_paise))}`
-                          : "Settled"}
-                    </p>
-                    {Number(t.pending_claims_paise) > 0 && (
-                      <p className="text-xs text-muted">{formatRupees(Number(t.pending_claims_paise))} awaiting confirmation</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+                </div>
+                <Balance paise={t.balance_paise} />
+                <ChevronIcon size={18} className="text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {former.length > 0 && (
+        <>
+          <SectionTitle>Former teams</SectionTitle>
+          <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+            {former.map((t) => (
+              <li key={t.team_id} className="flex items-center gap-3 px-4 py-3.5">
+                <p className="min-w-0 flex-1 truncate text-muted">{t.team_name}</p>
+                <Balance paise={t.balance_paise} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {rated && (
+        <p className="mt-6 text-center text-sm text-muted">
+          Your Pay Score is <Chip tone={TIER_TONE[profile.pay_tier!]}>{TIER_LABELS[profile.pay_tier!]}</Chip>. Pay within a
+          day of each match to keep it high.
+        </p>
+      )}
     </main>
   );
+}
+
+function Balance({ paise }: { paise: number }) {
+  if (paise > 0) return <span className="numerals text-xl font-bold text-ball">{formatRupees(paise)}</span>;
+  if (paise < 0) return <span className="text-right text-sm font-semibold text-outfield">Owes you {formatRupees(-paise)}</span>;
+  return <span className="text-sm font-semibold text-outfield">Settled</span>;
 }

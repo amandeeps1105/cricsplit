@@ -1,0 +1,185 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Category } from "@/components/icons";
+
+export type Role = "captain" | "treasurer" | "player";
+export type SplitType = "all" | "selected" | "single";
+export type ShareAdjustment = "none" | "fixed" | "waived" | "charged";
+
+export interface Team {
+  id: string;
+  name: string;
+  captain_id: string;
+  treasurer_id: string | null;
+}
+
+export interface RosterRow {
+  player_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  verified: boolean;
+  member_status: "active" | "removed";
+  role: Role;
+  upi_id: string | null;
+  phone: string | null;
+  pay_score: number | null;
+  pay_tier: "excellent" | "good" | "fair" | "poor" | null;
+  dues_count: number;
+}
+
+export interface Match {
+  id: string;
+  team_id: string;
+  match_date: string;
+  opponent: string | null;
+  venue: string | null;
+  status: "draft" | "finalized";
+  finalized_at: string | null;
+}
+
+export interface Participant {
+  player_id: string;
+  waived: boolean;
+  waive_reason: string | null;
+}
+
+export interface Expense {
+  id: string;
+  match_id: string;
+  amount_paise: number;
+  category: Category;
+  description: string | null;
+  paid_by: string;
+  split_type: SplitType;
+  created_at: string;
+}
+
+export interface Share {
+  expense_id: string;
+  player_id: string;
+  amount_paise: number;
+  adjustment: ShareAdjustment;
+  fixed_paise: number | null;
+  adjustment_reason: string | null;
+}
+
+export interface DuesRow {
+  player_id: string;
+  full_name: string;
+  member_status: "active" | "removed";
+  verified: boolean;
+  owed_paise: number;
+  paid_in_paise: number;
+  written_off_paise: number;
+  pending_claims_paise: number;
+  balance_paise: number;
+}
+
+export async function getMe(supabase: SupabaseClient): Promise<string | null> {
+  const { data } = await supabase.rpc("me");
+  return (data as string | null) ?? null;
+}
+
+export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
+  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id").eq("id", teamId).maybeSingle();
+  return (data as Team | null) ?? null;
+}
+
+export async function getRoster(supabase: SupabaseClient, teamId: string): Promise<RosterRow[]> {
+  const { data } = await supabase.rpc("team_roster", { p_team: teamId });
+  return ((data ?? []) as RosterRow[]).map((r) => ({ ...r, dues_count: Number(r.dues_count) }));
+}
+
+export async function getTeamMatches(supabase: SupabaseClient, teamId: string): Promise<Match[]> {
+  const { data } = await supabase
+    .from("matches")
+    .select("id, team_id, match_date, opponent, venue, status, finalized_at")
+    .eq("team_id", teamId)
+    .order("match_date", { ascending: false })
+    .order("created_at", { ascending: false });
+  return (data ?? []) as Match[];
+}
+
+export async function getMatch(supabase: SupabaseClient, matchId: string): Promise<Match | null> {
+  const { data } = await supabase
+    .from("matches")
+    .select("id, team_id, match_date, opponent, venue, status, finalized_at")
+    .eq("id", matchId)
+    .maybeSingle();
+  return (data as Match | null) ?? null;
+}
+
+export async function getMatchDetail(supabase: SupabaseClient, matchId: string) {
+  const [{ data: parts }, { data: exps }] = await Promise.all([
+    supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
+    supabase
+      .from("expenses")
+      .select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at")
+      .eq("match_id", matchId)
+      .order("created_at"),
+  ]);
+  const expenses = ((exps ?? []) as Expense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
+  const ids = expenses.map((e) => e.id);
+  // Captains/treasurers see every share; players see only their own (database rules).
+  const { data: shareRows } = ids.length
+    ? await supabase
+        .from("expense_shares")
+        .select("expense_id, player_id, amount_paise, adjustment, fixed_paise, adjustment_reason")
+        .in("expense_id", ids)
+    : { data: [] };
+  const shares = ((shareRows ?? []) as Share[]).map((s) => ({
+    ...s,
+    amount_paise: Number(s.amount_paise),
+    fixed_paise: s.fixed_paise === null ? null : Number(s.fixed_paise),
+  }));
+  return { participants: (parts ?? []) as Participant[], expenses, shares };
+}
+
+/** Totals of the signed-in player's own shares, per match, for a team. */
+export async function getMySharesByMatch(supabase: SupabaseClient, me: string, matchIds: string[]) {
+  if (matchIds.length === 0) return new Map<string, number>();
+  const { data } = await supabase
+    .from("expense_shares")
+    .select("amount_paise, expenses!inner(match_id)")
+    .eq("player_id", me)
+    .in("expenses.match_id", matchIds);
+  const totals = new Map<string, number>();
+  for (const row of (data ?? []) as unknown as { amount_paise: number; expenses: { match_id: string } }[]) {
+    totals.set(row.expenses.match_id, (totals.get(row.expenses.match_id) ?? 0) + Number(row.amount_paise));
+  }
+  return totals;
+}
+
+export async function getMatchTotals(supabase: SupabaseClient, matchIds: string[]) {
+  if (matchIds.length === 0) return new Map<string, number>();
+  const { data } = await supabase.from("expenses").select("match_id, amount_paise").in("match_id", matchIds);
+  const totals = new Map<string, number>();
+  for (const e of (data ?? []) as { match_id: string; amount_paise: number }[]) {
+    totals.set(e.match_id, (totals.get(e.match_id) ?? 0) + Number(e.amount_paise));
+  }
+  return totals;
+}
+
+export async function getTeamDues(supabase: SupabaseClient, teamId: string): Promise<DuesRow[]> {
+  const { data, error } = await supabase.rpc("team_dues", { p_team: teamId });
+  if (error) return [];
+  return ((data ?? []) as DuesRow[]).map((d) => ({
+    ...d,
+    owed_paise: Number(d.owed_paise),
+    paid_in_paise: Number(d.paid_in_paise),
+    written_off_paise: Number(d.written_off_paise),
+    pending_claims_paise: Number(d.pending_claims_paise),
+    balance_paise: Number(d.balance_paise),
+  }));
+}
+
+export function roleOf(team: Team, playerId: string | null): Role {
+  if (!playerId) return "player";
+  if (team.captain_id === playerId) return "captain";
+  if (team.treasurer_id === playerId) return "treasurer";
+  return "player";
+}
+
+export function canManage(team: Team, playerId: string | null) {
+  return roleOf(team, playerId) !== "player";
+}
