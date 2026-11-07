@@ -11,7 +11,10 @@
  *   confirmed it.
  * - Unpaid dues count at their current delay, so the score drops while a
  *   payment is pending.
- * - Score = 300 + 600 x recency-weighted average points over the last 20 dues.
+ * - Score = 300 + 600 x weighted average points over the last 20 dues,
+ *   newest weighted most (1, 0.9, 0.81, ...).
+ * - Unpaid dues always count at full weight, however old they are, so a
+ *   player can't outrun a debt by playing enough matches elsewhere.
  * - Needs at least 5 dues to be rated.
  */
 
@@ -130,11 +133,12 @@ export function computePayScore(dues: Due[], credits: CreditEvent[], now: Date =
     return { rated: false, score: null, tier: null, duesCount, onTimePct, avgDaysToPay, resolved };
   }
 
-  const window = resolved.slice(0, SCORE_WINDOW);
   let weighted = 0;
   let weights = 0;
-  window.forEach((d, i) => {
-    const w = RECENCY_DECAY ** i;
+  resolved.forEach((d, i) => {
+    const unpaid = d.paidAt === null;
+    if (i >= SCORE_WINDOW && !unpaid) return;
+    const w = unpaid ? 1 : RECENCY_DECAY ** i;
     weighted += w * d.points;
     weights += w;
   });

@@ -124,6 +124,10 @@ A positive balance means the player owes the team. A negative balance means the 
 
 **Score** = `300 + 600 × weighted average points` over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. A player needs **at least 5 dues** to be rated; until then the card shows "Unrated · 3/5 matches".
 
+**Unpaid dues always count, at full weight (1), however old they are.** A player can't outrun a debt by playing 20 more matches elsewhere. Once he pays it, the due goes back to the normal last-20 rule, so old late payments fade away over time.
+
+**Playing for several teams:** oldest-first applies **within each team**. Paying Team B never clears dues owed to Team A, because that money went to a different treasurer. The score combines dues from all teams.
+
 | Score | Tier |
 |---|---|
 | 800–900 | 🟢 Excellent |

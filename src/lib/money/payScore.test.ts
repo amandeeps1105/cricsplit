@@ -149,6 +149,35 @@ describe("computePayScore", () => {
     expect(result.score).toBe(900);
   });
 
+  it("keeps counting an old unpaid due after 20 newer matches elsewhere", () => {
+    // Left team A owing ₹600, then played and paid on time 25 times for team B.
+    const owed: Due = { teamId: "a", matchId: "a-m1", finalizedAt: day(0), amountPaise: 60000 };
+    const elsewhere = weeklyDues(25, "b").map((d) => ({ ...d, finalizedAt: new Date(d.finalizedAt.getTime() + 7 * DAY) }));
+    const paidElsewhere = elsewhere.map((d) => ({ teamId: "b", at: d.finalizedAt, amountPaise: 60000 }));
+    const now = day(400);
+
+    const withDebt = computePayScore([owed, ...elsewhere], paidElsewhere, now);
+    expect(withDebt.resolved.findIndex((d) => d.matchId === "a-m1")).toBeGreaterThanOrEqual(20);
+    expect(withDebt.score!).toBeLessThan(900);
+    // One unpaid due at full weight against 20 perfect ones: clearly below 900.
+    expect(withDebt.score!).toBeLessThanOrEqual(875);
+
+    // Once he pays team A, the old due drops out of the window and he's back to 900.
+    const settled = computePayScore([owed, ...elsewhere], [...paidElsewhere, { teamId: "a", at: day(399), amountPaise: 60000 }], now);
+    expect(settled.score).toBe(900);
+  });
+
+  it("weighs an unpaid due fully even inside the window", () => {
+    const dues = weeklyDues(6);
+    // An unpaid due in another team, older than six on-time dues in team "t".
+    const open: Due = { teamId: "x", matchId: "x-m1", finalizedAt: day(-7), amountPaise: 60000 };
+    const credits = dues.map((d) => ({ teamId: "t", at: d.finalizedAt, amountPaise: 60000 }));
+    const result = computePayScore([open, ...dues], credits, day(60));
+    // 6 perfect dues (weights 1 .. 0.59) + 1 unpaid at weight 1 with 0 points.
+    const w = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + 0.9 ** i, 0);
+    expect(result.score).toBe(Math.round(300 + (600 * w) / (w + 1)));
+  });
+
   it("applies money to the oldest unpaid due first", () => {
     // Skipped match 1, paid match 2 on time: the payment clears match 1 (late),
     // and match 2 stays open.
