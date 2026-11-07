@@ -18,6 +18,12 @@
 create type public.member_status as enum ('active', 'removed');
 create type public.match_status as enum ('draft', 'finalized');
 create type public.split_type as enum ('all', 'selected', 'single');
+-- Per-player change to one expense:
+--   none:    normal share (or waived, if the player is waived for the match)
+--   fixed:   fee reduced to fixed_paise; the rest is split among the others
+--   waived:  pays nothing for this expense
+--   charged: pays a normal share of this expense even though waived for the match
+create type public.share_adjustment as enum ('none', 'fixed', 'waived', 'charged');
 create type public.expense_category as enum
   ('ground', 'balls', 'umpire', 'food', 'drinks', 'travel', 'equipment', 'other');
 create type public.payment_direction as enum ('in', 'out'); -- in: player -> team, out: team -> player
@@ -90,8 +96,12 @@ create table public.matches (
 create index on public.matches (team_id, match_date desc);
 
 create table public.match_participants (
-  match_id  uuid not null references public.matches (id) on delete cascade,
-  player_id uuid not null references public.profiles (id),
+  match_id     uuid not null references public.matches (id) on delete cascade,
+  player_id    uuid not null references public.profiles (id),
+  -- Waived for the whole match: pays nothing for shared expenses. The bill is
+  -- split among the others. Personal (single-player) extras still apply.
+  waived       boolean not null default false,
+  waive_reason text check (length(waive_reason) <= 100),
   primary key (match_id, player_id)
 );
 create index on public.match_participants (player_id);
@@ -114,10 +124,15 @@ create index on public.expenses (team_id);
 create index on public.expenses (paid_by);
 
 create table public.expense_shares (
-  expense_id   uuid not null references public.expenses (id) on delete cascade,
-  player_id    uuid not null references public.profiles (id),
-  amount_paise bigint not null check (amount_paise >= 0),
-  primary key (expense_id, player_id)
+  expense_id        uuid not null references public.expenses (id) on delete cascade,
+  player_id         uuid not null references public.profiles (id),
+  -- Worked out by resplit_expense() from the adjustments below. Never set directly.
+  amount_paise      bigint not null default 0 check (amount_paise >= 0),
+  adjustment        public.share_adjustment not null default 'none',
+  fixed_paise       bigint check (fixed_paise >= 0),
+  adjustment_reason text check (length(adjustment_reason) <= 100),
+  primary key (expense_id, player_id),
+  check ((adjustment = 'fixed') = (fixed_paise is not null))
 );
 create index on public.expense_shares (player_id);
 
@@ -591,6 +606,125 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- Splitting. compute_split must stay identical to allocate() in
+-- src/lib/money/split.ts (supabase/tests/split_parity.mjs checks this).
+--   p_sharers: [{"player_id": "...", "mode": "normal"|"fixed"|"waived", "fixed_paise": 30000}]
+--   p_absorbers: who takes the rounding difference, in order of preference.
+-- ---------------------------------------------------------------------------
+create function public.compute_split(p_amount bigint, p_sharers jsonb, p_absorbers uuid[])
+returns table (player_id uuid, amount_paise bigint)
+language plpgsql immutable set search_path = public as $$
+declare
+  v_fixed bigint;
+  v_n     bigint;
+  v_rem   bigint;
+  v_per   bigint := 0;
+  v_diff  bigint := 0;
+  v_abs   text;
+begin
+  if (select count(*) from jsonb_array_elements(p_sharers) x where x ->> 'mode' = 'fixed'
+        and coalesce((x ->> 'fixed_paise')::bigint, -1) < 0) > 0 then
+    raise exception 'A reduced fee must be zero or more';
+  end if;
+  select coalesce(sum((x ->> 'fixed_paise')::bigint) filter (where x ->> 'mode' = 'fixed'), 0),
+         count(*) filter (where x ->> 'mode' = 'normal')
+    into v_fixed, v_n
+  from jsonb_array_elements(p_sharers) x;
+
+  v_rem := p_amount - v_fixed;
+  if v_rem < 0 then raise exception 'The reduced fees add up to more than the bill'; end if;
+  if v_n = 0 and v_rem > 0 then raise exception 'At least one player has to pay the rest of this bill'; end if;
+
+  if v_n > 0 then
+    -- Nearest rupee per head, halves rounding up (integer maths only).
+    v_per := ((2 * v_rem + v_n * 100) / (2 * v_n * 100)) * 100;
+    if v_rem - v_per * (v_n - 1) < 0 then
+      v_per := (v_rem / (v_n * 100)) * 100;
+    end if;
+    v_diff := v_rem - v_per * v_n;
+
+    select a::text into v_abs
+    from unnest(p_absorbers) with ordinality as u(a, ord)
+    where a is not null and exists (
+      select 1 from jsonb_array_elements(p_sharers) x
+      where x ->> 'mode' = 'normal' and x ->> 'player_id' = a::text)
+    order by ord limit 1;
+    if v_abs is null then
+      select x ->> 'player_id' into v_abs from jsonb_array_elements(p_sharers) x
+      where x ->> 'mode' = 'normal' order by (x ->> 'player_id') collate "C" limit 1;
+    end if;
+  end if;
+
+  return query
+    select (x ->> 'player_id')::uuid,
+           case x ->> 'mode'
+             when 'fixed'  then (x ->> 'fixed_paise')::bigint
+             when 'waived' then 0::bigint
+             else v_per + case when x ->> 'player_id' = v_abs then v_diff else 0 end
+           end
+    from jsonb_array_elements(p_sharers) x;
+end;
+$$;
+
+-- Recalculates every share of one expense from its stored inputs: who plays,
+-- match waivers, and per-player reductions. Runs automatically whenever any
+-- of those change, so shares are always up to date.
+create function public.resplit_expense(p_expense uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  e           record;
+  v_treasurer uuid;
+  v_sharers   jsonb;
+begin
+  select ex.id, ex.match_id, ex.amount_paise, ex.paid_by, ex.split_type, t.treasurer_id
+    into e
+  from public.expenses ex join public.teams t on t.id = ex.team_id
+  where ex.id = p_expense;
+  if e.id is null then raise exception 'Expense not found'; end if;
+
+  if e.split_type = 'all' then
+    -- "Everyone" means everyone currently marked as playing.
+    delete from public.expense_shares s
+     where s.expense_id = p_expense
+       and not exists (select 1 from public.match_participants mp
+                       where mp.match_id = e.match_id and mp.player_id = s.player_id);
+    insert into public.expense_shares (expense_id, player_id)
+    select p_expense, mp.player_id from public.match_participants mp where mp.match_id = e.match_id
+    on conflict do nothing;
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+           'player_id', s.player_id,
+           'mode', case
+             when s.adjustment = 'fixed'  then 'fixed'
+             when s.adjustment = 'waived' then 'waived'
+             when s.adjustment = 'none' and mp.waived and e.split_type <> 'single' then 'waived'
+             else 'normal' end,
+           'fixed_paise', s.fixed_paise))
+    into v_sharers
+  from public.expense_shares s
+  join public.match_participants mp on mp.match_id = e.match_id and mp.player_id = s.player_id
+  where s.expense_id = p_expense;
+  if v_sharers is null then raise exception 'An expense needs at least one player'; end if;
+
+  update public.expense_shares s
+     set amount_paise = c.amount_paise
+    from public.compute_split(e.amount_paise, v_sharers, array[e.treasurer_id, e.paid_by]) c
+   where s.expense_id = p_expense and s.player_id = c.player_id;
+end;
+$$;
+
+create function public.resplit_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  for v_id in select id from public.expenses where match_id = p_match order by created_at loop
+    perform public.resplit_expense(v_id);
+  end loop;
+end;
+$$;
+
 create function public.set_participants(p_match uuid, p_players uuid[]) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -604,18 +738,40 @@ begin
                     where team_id = v_team and player_id = x.pid and status = 'active');
   if v_bad > 0 then raise exception 'Only active team members can be added to a match'; end if;
 
+  -- "Everyone" expenses re-split on their own; picked-player expenses need a
+  -- deliberate change.
   if exists (
     select 1 from public.expense_shares s join public.expenses e on e.id = s.expense_id
-    where e.match_id = p_match and s.player_id <> all (p_players)
+    where e.match_id = p_match and e.split_type <> 'all' and s.player_id <> all (p_players)
   ) then
-    raise exception 'Someone you unticked still has a share in an expense. Update that expense first.';
+    raise exception 'Someone you unticked is in an expense split among selected players. Update that expense first.';
   end if;
 
   delete from public.match_participants where match_id = p_match and player_id <> all (p_players);
   insert into public.match_participants (match_id, player_id)
   select p_match, pid from unnest(p_players) as x(pid)
   on conflict do nothing;
+  perform public.resplit_match(p_match);
   update public.matches set updated_at = now() where id = p_match;
+end;
+$$;
+
+-- Waive (or un-waive) a player's fees for a whole match, e.g. man of the
+-- match. Captain or treasurer. Logged.
+create function public.set_participant_waiver(p_match uuid, p_player uuid, p_waived boolean, p_reason text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid := public.assert_manager_of_match(p_match);
+begin
+  update public.match_participants
+     set waived = p_waived, waive_reason = case when p_waived then nullif(btrim(p_reason), '') end
+   where match_id = p_match and player_id = p_player;
+  if not found then raise exception 'That player is not marked as playing in this match'; end if;
+  perform public.resplit_match(p_match);
+  update public.matches set updated_at = now() where id = p_match;
+  insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+  values (v_team, public.me(), case when p_waived then 'waive' else 'unwaive' end, 'matches', p_match,
+          jsonb_build_object('player_id', p_player, 'reason', nullif(btrim(p_reason), '')));
 end;
 $$;
 
@@ -654,51 +810,52 @@ begin
 end;
 $$;
 
--- Creates or updates an expense with its shares. The app works out the split
--- (see src/lib/money/split.ts); this function checks that it is valid.
--- p_shares: [{"player_id": "...", "amount_paise": 60000}, ...]
+-- Creates or updates an expense. The database works out the shares.
+-- p_sharers:
+--   "all":      only players with a change need listing (others pay a normal share)
+--   "selected": every player sharing it
+--   "single":   exactly one player
+--   [{"player_id": "...", "adjustment": "none"|"fixed"|"waived"|"charged",
+--     "fixed_paise": 30000, "reason": "Short this week"}]
 create function public.save_expense(
   p_expense uuid, p_match uuid, p_amount_paise bigint, p_category public.expense_category,
-  p_description text, p_paid_by uuid, p_split_type public.split_type, p_shares jsonb
+  p_description text, p_paid_by uuid, p_split_type public.split_type, p_sharers jsonb
 ) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
-  v_team   uuid := public.assert_manager_of_match(p_match);
-  v_id     uuid := p_expense;
-  v_count  int;
-  v_sum    bigint;
-  v_parts  int;
+  v_team  uuid := public.assert_manager_of_match(p_match);
+  v_id    uuid := p_expense;
+  v_count int;
+  v_parts int;
 begin
   if p_amount_paise is null or p_amount_paise <= 0 then raise exception 'Amount must be more than zero'; end if;
   if not exists (select 1 from public.team_members where team_id = v_team and player_id = p_paid_by) then
     raise exception 'The person who paid must be in the team';
   end if;
 
-  create temp table if not exists _shares (player_id uuid, amount_paise bigint) on commit drop;
-  delete from _shares;
-  insert into _shares
-    select (x ->> 'player_id')::uuid, (x ->> 'amount_paise')::bigint
-    from jsonb_array_elements(coalesce(p_shares, '[]'::jsonb)) as x;
+  create temp table if not exists _sharers (
+    player_id uuid, adjustment public.share_adjustment, fixed_paise bigint, reason text
+  ) on commit drop;
+  delete from _sharers;
+  insert into _sharers
+    select (x ->> 'player_id')::uuid,
+           coalesce(nullif(x ->> 'adjustment', ''), 'none')::public.share_adjustment,
+           (x ->> 'fixed_paise')::bigint,
+           nullif(btrim(x ->> 'reason'), '')
+    from jsonb_array_elements(coalesce(p_sharers, '[]'::jsonb)) as x;
 
-  select count(*), count(distinct player_id), coalesce(sum(amount_paise), 0)
-    into v_count, v_parts, v_sum from _shares;
-  if v_count = 0 then raise exception 'An expense needs at least one player'; end if;
+  select count(*), count(distinct player_id) into v_count, v_parts from _sharers;
   if v_count <> v_parts then raise exception 'A player appears twice in this expense'; end if;
-  if exists (select 1 from _shares where amount_paise is null or amount_paise < 0) then
-    raise exception 'Shares cannot be negative';
-  end if;
-  if v_sum <> p_amount_paise then
-    raise exception 'Shares (%) do not add up to the bill (%)', v_sum, p_amount_paise;
-  end if;
-  if exists (select 1 from _shares s where not exists (
+  if exists (select 1 from _sharers s where not exists (
     select 1 from public.match_participants where match_id = p_match and player_id = s.player_id)) then
     raise exception 'Only players marked as playing can share an expense';
   end if;
+  if p_split_type <> 'all' and v_count = 0 then raise exception 'Pick at least one player for this expense'; end if;
   if p_split_type = 'single' and v_count <> 1 then
     raise exception 'A single-player expense needs exactly one player';
   end if;
-  if p_split_type = 'all' and v_count <> (select count(*) from public.match_participants where match_id = p_match) then
-    raise exception 'A split-among-everyone expense must include every player';
+  if exists (select 1 from _sharers where adjustment = 'fixed' and (fixed_paise is null or fixed_paise < 0)) then
+    raise exception 'A reduced fee must be zero or more';
   end if;
 
   if v_id is null then
@@ -714,9 +871,22 @@ begin
     delete from public.expense_shares where expense_id = v_id;
   end if;
 
-  insert into public.expense_shares (expense_id, player_id, amount_paise)
-  select v_id, player_id, amount_paise from _shares;
+  insert into public.expense_shares (expense_id, player_id, adjustment, fixed_paise, adjustment_reason)
+  select v_id, player_id, adjustment,
+         case when adjustment = 'fixed' then fixed_paise end,
+         case when adjustment <> 'none' then reason end
+  from _sharers;
+  perform public.resplit_expense(v_id);
   update public.matches set updated_at = now() where id = p_match;
+
+  -- Log reductions and waivers with the reason, so everyone can see who changed what.
+  if exists (select 1 from _sharers where adjustment <> 'none') then
+    insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+    select v_team, public.me(), 'adjust_shares', 'expenses', v_id,
+           jsonb_agg(jsonb_build_object('player_id', player_id, 'adjustment', adjustment,
+                                        'fixed_paise', fixed_paise, 'reason', reason))
+    from _sharers where adjustment <> 'none';
+  end if;
   return v_id;
 end;
 $$;
@@ -1071,3 +1241,5 @@ revoke execute on function public.balances_for(uuid, uuid) from authenticated;
 revoke execute on function public.handle_auth_user() from authenticated;
 revoke execute on function public.audit() from authenticated;
 revoke execute on function public.try_complete_deletion(uuid) from authenticated;
+revoke execute on function public.resplit_expense(uuid) from authenticated;
+revoke execute on function public.resplit_match(uuid) from authenticated;

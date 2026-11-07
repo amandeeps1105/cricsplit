@@ -124,22 +124,20 @@ begin
   v_match := public.create_match(v_team, current_date, 'Infosys', 'Ground 1', array[a, v, r, s]);
 
   -- Ground ₹4,000 paid by the captain, split among all 4.
-  perform public.save_expense(null, v_match, 400000, 'ground', 'Ground fee', a, 'all', jsonb_build_array(
-    jsonb_build_object('player_id', a, 'amount_paise', 100000),
-    jsonb_build_object('player_id', v, 'amount_paise', 100000),
-    jsonb_build_object('player_id', r, 'amount_paise', 100000),
-    jsonb_build_object('player_id', s, 'amount_paise', 100000)));
+  perform public.save_expense(null, v_match, 400000, 'ground', 'Ground fee', a, 'all', '[]');
+  perform test.eq((select count(*) from public.expense_shares es join public.expenses e on e.id = es.expense_id
+                   where e.match_id = v_match and es.amount_paise = 100000), 4::bigint, 'ground split ₹1,000 x 4');
   -- Food ₹900 paid by the treasurer; Sunil didn't eat. Saving twice in one
   -- transaction must work.
   perform public.save_expense(null, v_match, 90000, 'food', 'Lunch', v, 'selected', jsonb_build_array(
-    jsonb_build_object('player_id', a, 'amount_paise', 30000),
-    jsonb_build_object('player_id', v, 'amount_paise', 30000),
-    jsonb_build_object('player_id', r, 'amount_paise', 30000)));
+    jsonb_build_object('player_id', a), jsonb_build_object('player_id', v), jsonb_build_object('player_id', r)));
 
-  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s","amount_paise":900}]')$q$, v_match, v, r), 'do not add up');
-  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s","amount_paise":1000}]')$q$, v_match, v, test.id('Olivia')), 'marked as playing');
-  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'all', '[{"player_id":"%s","amount_paise":1000}]')$q$, v_match, v, r), 'every player');
-  perform test.expect_error(format($q$select public.set_participants(%L, array[%L, %L, %L]::uuid[])$q$, v_match, a, v, r), 'still has a share');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'all', '[{"player_id":"%s","adjustment":"fixed","fixed_paise":5000}]')$q$, v_match, v, r), 'more than the bill');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s"}]')$q$, v_match, v, test.id('Olivia')), 'marked as playing');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s"},{"player_id":"%s"}]')$q$, v_match, v, r, s), 'exactly one player');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'selected', '[]')$q$, v_match, v), 'at least one player');
+  -- Rahul is in the selected-player lunch, so he can't simply be unticked.
+  perform test.expect_error(format($q$select public.set_participants(%L, array[%L, %L, %L]::uuid[])$q$, v_match, a, v, s), 'selected players');
 
   -- Draft matches don't create dues yet.
   perform test.eq((select sum(owed_paise) from public.team_dues(v_team)), 0::numeric, 'no dues while draft');
@@ -154,6 +152,77 @@ begin
   perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = s), 100000::bigint, 'Sunil owes ₹1,000');
   perform test.eq((select sum(balance_paise) from public.team_dues(v_team)), 0::numeric, 'team balances net to zero');
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Waivers, reduced fees and automatic re-splitting (on a draft match)
+-- ---------------------------------------------------------------------------
+reset role;
+create function test.share(p_expense uuid, p_player uuid) returns bigint language sql stable as $$
+  select amount_paise from public.expense_shares where expense_id = p_expense and player_id = p_player
+$$;
+grant execute on function test.share(uuid, uuid) to authenticated;
+insert into test.ids select 'match1', id from public.matches where opponent = 'Infosys';
+set role authenticated;
+
+select test.login(test.id('auth_vikram'));
+do $$
+declare
+  v_team  uuid := test.id('team_a');
+  a uuid := test.id('Amandeep'); v uuid := test.id('Vikram'); r uuid := test.id('Rahul'); s uuid := test.id('Sunil');
+  m uuid; g uuid; f uuid; d uuid;
+begin
+  m := public.create_match(v_team, current_date, 'Practice', null, array[a, v, r, s]);
+  g := public.save_expense(null, m, 100000, 'ground', null, a, 'all', '[]');
+  f := public.save_expense(null, m, 30000, 'food', null, v, 'selected', jsonb_build_array(
+         jsonb_build_object('player_id', r), jsonb_build_object('player_id', s)));
+  d := public.save_expense(null, m, 6000, 'drinks', 'Extra cold drink', v, 'single', jsonb_build_array(jsonb_build_object('player_id', s)));
+  perform test.eq(test.share(g, s), 25000::bigint, '₹1,000 / 4 = ₹250');
+
+  -- Treasurer waives Sunil (man of the match): ground and food re-split, his own drink stays.
+  perform public.set_participant_waiver(m, s, true, 'Man of the match');
+  perform test.eq(test.share(g, s), 0::bigint, 'waived: pays no ground fee');
+  perform test.eq(test.share(g, a), 33300::bigint, '₹1,000 / 3 = ₹333');
+  perform test.eq(test.share(g, v), 33400::bigint, 'treasurer absorbs the ₹1 rounding');
+  perform test.eq(test.share(f, s), 0::bigint, 'waived: pays no food');
+  perform test.eq(test.share(f, r), 30000::bigint, 'Rahul covers the shared food');
+  perform test.eq(test.share(d, s), 6000::bigint, 'personal extra still charged');
+  perform test.eq((select count(*) from public.audit_log where action = 'waive' and entity_id = m), 1::bigint, 'waiver logged');
+
+  -- Reduce Rahul's ground fee to ₹100: the other ₹900 goes to Aman and Vikram.
+  perform public.save_expense(g, m, 100000, 'ground', null, a, 'all', jsonb_build_array(
+    jsonb_build_object('player_id', r, 'adjustment', 'fixed', 'fixed_paise', 10000, 'reason', 'Short this week')));
+  perform test.eq(test.share(g, r), 10000::bigint, 'reduced to ₹100');
+  perform test.eq(test.share(g, a), 45000::bigint, 'rest split: ₹450');
+  perform test.eq(test.share(g, s), 0::bigint, 'match waiver still applies after editing');
+  perform test.eq((select details -> 0 ->> 'reason' from public.audit_log where action = 'adjust_shares' and entity_id = g),
+                  'Short this week', 'reduction logged with reason');
+
+  -- Untick Aman: "everyone" expenses re-split automatically.
+  perform public.set_participants(m, array[v, r, s]);
+  perform test.eq(test.share(g, v), 90000::bigint, 'Vikram now covers ₹900');
+  perform test.eq((select count(*) from public.expense_shares where expense_id = g), 3::bigint, 'Aman dropped from ground fee');
+  -- Tick Aman again: he is back in.
+  perform public.set_participants(m, array[a, v, r, s]);
+  perform test.eq(test.share(g, a), 45000::bigint, 'Aman back in at ₹450');
+
+  -- Charge Sunil for the ground despite his match waiver.
+  perform public.save_expense(g, m, 100000, 'ground', null, a, 'all', jsonb_build_array(
+    jsonb_build_object('player_id', s, 'adjustment', 'charged')));
+  perform test.eq(test.share(g, s), 25000::bigint, 'charged normally for this expense');
+
+  -- Can't waive the only person on a personal extra.
+  perform test.expect_error(format($q$select public.save_expense(%L, %L, 6000, 'drinks', null, %L, 'single', '[{"player_id":"%s","adjustment":"waived"}]')$q$, d, m, v, s), 'rest of this bill');
+  -- Un-waive restores the normal split.
+  perform public.set_participant_waiver(m, s, false, null);
+  perform test.eq(test.share(f, s), 15000::bigint, 'un-waived: food split again');
+
+  perform public.delete_match(m);
+end $$;
+
+-- Outsiders can't waive anyone.
+select test.login(test.id('auth_olivia'));
+select test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'x')$q$,
+  test.id('match1'), test.id('Sunil')), 'captain or treasurer');
 
 -- ---------------------------------------------------------------------------
 -- Rahul claims his profile
@@ -246,9 +315,7 @@ begin
   r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
   perform test.eq(r, test.id('Rahul'), 'same profile reused across teams');
   v_match := public.create_match(v_team, current_date, 'TCS', null, array[k, r]);
-  perform public.save_expense(null, v_match, 100000, 'ground', null, k, 'all', jsonb_build_array(
-    jsonb_build_object('player_id', k, 'amount_paise', 50000),
-    jsonb_build_object('player_id', r, 'amount_paise', 50000)));
+  perform public.save_expense(null, v_match, 100000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(v_match);
   -- Kabir manages Rahul, so he can see Rahul's history in Office XI too.
   perform test.eq((select count(*) from public.player_dues(r)), 2::bigint, 'Kabir sees Rahul in both teams');
@@ -365,7 +432,7 @@ begin
   n := public.add_player(v_team, 'Neha', '9000000011');
   v_match := public.create_match(v_team, current_date, 'Wipro', null, array[test.id('Kabir'), n]);
   perform public.save_expense(null, v_match, 20000, 'balls', null, test.id('Kabir'), 'single',
-    jsonb_build_array(jsonb_build_object('player_id', n, 'amount_paise', 20000)));
+    jsonb_build_array(jsonb_build_object('player_id', n)));
   perform public.finalize_match(v_match);
 end $$;
 select test.login('a0000000-0000-0000-0000-000000000011');

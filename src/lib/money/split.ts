@@ -9,6 +9,14 @@
 
 export type SplitType = "all" | "selected" | "single";
 
+/**
+ * Per-player change to an expense:
+ * - fixed:  the captain/treasurer reduced this player's fee to a set amount.
+ * - waived: the player pays nothing for this expense.
+ * The rest of the bill is split equally among everyone else sharing it.
+ */
+export type Adjustment = { type: "fixed"; amountPaise: number } | { type: "waived" };
+
 export interface SplitInput {
   /** Total bill in paise. Must be a positive integer. */
   amountPaise: number;
@@ -21,10 +29,12 @@ export interface SplitInput {
    * Ignored for "all".
    */
   selectedIds?: string[];
+  /** Reduced or waived fees, by player id. Players must be among the sharers. */
+  adjustments?: Record<string, Adjustment>;
   /**
-   * Who absorbs the rounding difference, in order of preference. The first
-   * id that is among the sharers is used (normally: treasurer, then the
-   * person who paid). Falls back to the first sharer.
+   * Who absorbs the rounding difference, in order of preference (normally:
+   * treasurer, then the person who paid). Only players paying a normal share
+   * can absorb. Falls back to the normal sharer with the smallest id.
    */
   absorberPreference?: (string | null | undefined)[];
 }
@@ -37,6 +47,11 @@ export interface Share {
 export class SplitError extends Error {}
 
 const RUPEE = 100;
+
+/** Integer floor division for non-negative numbers (no floating-point rounding). */
+function idiv(a: number, b: number): number {
+  return (a - (a % b)) / b;
+}
 
 export function splitExpense(input: SplitInput): Share[] {
   const { amountPaise, participantIds, splitType } = input;
@@ -64,28 +79,73 @@ export function splitExpense(input: SplitInput): Share[] {
     if (selected.length === 0) {
       throw new SplitError("Pick at least one player for this expense.");
     }
-    // Keep the participant order so results are stable.
     sharers = participants.filter((id) => selected.includes(id));
   }
 
-  const n = sharers.length;
-  // Round each share to the nearest rupee. If the bill is so small that this
-  // would push the absorber below zero (e.g. ₹10 across 12 players), round
-  // down instead so the absorber covers the remainder.
-  let perHead = Math.round(amountPaise / n / RUPEE) * RUPEE;
-  if (amountPaise - perHead * (n - 1) < 0) {
-    perHead = Math.floor(amountPaise / n / RUPEE) * RUPEE;
+  const adjustments = input.adjustments ?? {};
+  for (const id of Object.keys(adjustments)) {
+    if (!sharers.includes(id)) {
+      throw new SplitError("You can only reduce or waive the fee of a player sharing this expense.");
+    }
   }
-  const shares: Share[] = sharers.map((playerId) => ({ playerId, amountPaise: perHead }));
 
-  const difference = amountPaise - perHead * n;
+  return allocate(
+    amountPaise,
+    sharers.map((playerId) => ({ playerId, adjustment: adjustments[playerId] })),
+    input.absorberPreference ?? [],
+  );
+}
+
+/**
+ * The core split, shared logic with the database function compute_split.
+ * Keep the two identical: supabase/tests/split_parity.mjs checks they agree.
+ */
+export function allocate(
+  amountPaise: number,
+  sharers: { playerId: string; adjustment?: Adjustment }[],
+  absorberPreference: (string | null | undefined)[],
+): Share[] {
+  let fixedTotal = 0;
+  for (const s of sharers) {
+    if (s.adjustment?.type === "fixed") {
+      const a = s.adjustment.amountPaise;
+      if (!Number.isInteger(a) || a < 0) throw new SplitError("A reduced fee must be zero or more.");
+      fixedTotal += a;
+    }
+  }
+  const remainder = amountPaise - fixedTotal;
+  if (remainder < 0) {
+    throw new SplitError("The reduced fees add up to more than the bill.");
+  }
+
+  const normal = sharers.filter((s) => !s.adjustment).map((s) => s.playerId);
+  if (normal.length === 0 && remainder > 0) {
+    throw new SplitError("At least one player has to pay the rest of this bill.");
+  }
+
+  const shares: Share[] = sharers.map((s) => ({
+    playerId: s.playerId,
+    amountPaise: s.adjustment?.type === "fixed" ? s.adjustment.amountPaise : 0,
+  }));
+  if (normal.length === 0) return shares;
+
+  const n = normal.length;
+  // Nearest rupee per head (halves round up). If the bill is so small that
+  // this would push the absorber below zero (e.g. ₹10 across 12 players),
+  // round down instead so the absorber covers the remainder.
+  let perHead = idiv(2 * remainder + n * RUPEE, 2 * n * RUPEE) * RUPEE;
+  if (remainder - perHead * (n - 1) < 0) {
+    perHead = idiv(remainder, n * RUPEE) * RUPEE;
+  }
+  for (const share of shares) if (normal.includes(share.playerId)) share.amountPaise = perHead;
+
+  const difference = remainder - perHead * n;
   if (difference !== 0) {
     const absorberId =
-      (input.absorberPreference ?? []).find((id): id is string => !!id && sharers.includes(id)) ??
-      sharers[0];
+      absorberPreference.find((id): id is string => !!id && normal.includes(id)) ??
+      [...normal].sort()[0];
     shares.find((s) => s.playerId === absorberId)!.amountPaise += difference;
   }
-
   return shares;
 }
 

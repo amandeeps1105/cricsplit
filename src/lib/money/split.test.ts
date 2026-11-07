@@ -128,3 +128,93 @@ describe("tiny bills", () => {
     expect(shares.reduce((s, x) => s + x.amountPaise, 0)).toBe(1000);
   });
 });
+
+describe("reduced and waived fees", () => {
+  const eleven = players(11);
+
+  it("waives 2 of 11 players and splits the bill among the other 9", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(6600),
+      participantIds: eleven,
+      splitType: "all",
+      adjustments: { p10: { type: "waived" }, p11: { type: "waived" } },
+      absorberPreference: ["p2"],
+    });
+    expect(sum(shares)).toBe(rupees(6600));
+    expect(shares.find((s) => s.playerId === "p10")!.amountPaise).toBe(0);
+    expect(shares.find((s) => s.playerId === "p11")!.amountPaise).toBe(0);
+    // 6600 / 9 = 733.33 -> ₹733 each, treasurer (p2) takes the extra ₹3.
+    expect(shares.find((s) => s.playerId === "p2")!.amountPaise).toBe(rupees(736));
+    expect(shares.filter((s) => !["p2", "p10", "p11"].includes(s.playerId)).every((s) => s.amountPaise === rupees(733))).toBe(true);
+  });
+
+  it("reduces one player's fee and spreads the rest over the others", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(6600),
+      participantIds: eleven,
+      splitType: "all",
+      adjustments: { p5: { type: "fixed", amountPaise: rupees(300) } },
+    });
+    expect(shares.find((s) => s.playerId === "p5")!.amountPaise).toBe(rupees(300));
+    expect(shares.filter((s) => s.playerId !== "p5").every((s) => s.amountPaise === rupees(630))).toBe(true);
+    expect(sum(shares)).toBe(rupees(6600));
+  });
+
+  it("combines waivers and reductions", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(6000),
+      participantIds: players(12),
+      splitType: "all",
+      adjustments: { p1: { type: "waived" }, p2: { type: "fixed", amountPaise: rupees(200) } },
+    });
+    // 5800 over the other 10 = ₹580 each.
+    expect(shares.find((s) => s.playerId === "p3")!.amountPaise).toBe(rupees(580));
+    expect(sum(shares)).toBe(rupees(6000));
+  });
+
+  it("works with selected-player expenses", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(900),
+      participantIds: eleven,
+      splitType: "selected",
+      selectedIds: ["p1", "p2", "p3"],
+      adjustments: { p3: { type: "waived" } },
+    });
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(450), rupees(450), 0]);
+  });
+
+  it("never lets the rounding fall on a waived or reduced player", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(1000),
+      participantIds: players(4),
+      splitType: "all",
+      adjustments: { p1: { type: "waived" }, p2: { type: "fixed", amountPaise: rupees(100) } },
+      absorberPreference: ["p1", "p2"],
+    });
+    expect(shares.find((s) => s.playerId === "p1")!.amountPaise).toBe(0);
+    expect(shares.find((s) => s.playerId === "p2")!.amountPaise).toBe(rupees(100));
+    expect(sum(shares)).toBe(rupees(1000));
+  });
+
+  it("rejects impossible adjustments", () => {
+    expect(() =>
+      splitExpense({ amountPaise: rupees(100), participantIds: ["a"], splitType: "single", selectedIds: ["a"], adjustments: { a: { type: "waived" } } }),
+    ).toThrow(/rest of this bill/);
+    expect(() =>
+      splitExpense({ amountPaise: rupees(100), participantIds: ["a", "b"], splitType: "all", adjustments: { a: { type: "fixed", amountPaise: rupees(150) } } }),
+    ).toThrow(/more than the bill/);
+    expect(() =>
+      splitExpense({ amountPaise: rupees(100), participantIds: ["a", "b"], splitType: "selected", selectedIds: ["a"], adjustments: { b: { type: "waived" } } }),
+    ).toThrow(/sharing this expense/);
+  });
+
+  it("allows everyone waived except a fixed amount that covers the bill exactly", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(500),
+      participantIds: ["a", "b"],
+      splitType: "all",
+      adjustments: { a: { type: "waived" }, b: { type: "fixed", amountPaise: rupees(500) } },
+    });
+    expect(shares).toEqual([{ playerId: "a", amountPaise: 0 }, { playerId: "b", amountPaise: rupees(500) }]);
+  });
+});

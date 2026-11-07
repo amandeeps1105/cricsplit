@@ -17,6 +17,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 
 **Later (Pro)**
 - Availability polls
+- "Pay later" option for part-payments (a player can already pay part and carry the rest as his balance)
 - Advance wallet
 - Payment gateway
 - Automatic WhatsApp reminders
@@ -88,9 +89,31 @@ Each expense has an amount, a category (ground, balls, umpire, food, drinks, tra
 | **Selected** | Ticked players only, e.g. those who ate |
 | **One player** | A single player, e.g. their extra drink |
 
-**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Treasurer's** share, or to whoever paid upfront if the Treasurer isn't sharing that expense, or else to the first sharer. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
+**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Treasurer's** share, or to whoever paid upfront if the Treasurer isn't paying a normal share of that expense, or else to one of the other players paying a normal share. A waived player or one with a reduced fee never takes the rounding. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
 
 **Example:** 12 players. Ground and balls ₹7,200 split among everyone, food ₹1,800 among 9 who ate, and a ₹60 drink for p1. That makes p1 owe ₹860, the other 8 who ate ₹800, and the 3 who didn't eat ₹600.
+
+**Automatic re-splitting:** shares are worked out by the database. Whenever players are ticked or unticked, or a waiver or reduced fee changes, every expense in the match re-splits immediately. "Everyone" expenses follow whoever is ticked. Unticking a player who is in a selected-players expense (like lunch) asks you to update that expense first.
+
+### Reducing a fee
+
+The captain or treasurer can set a player's share of an expense to a fixed amount, with an optional reason ("short this week"). The rest of the bill is split equally among everyone else sharing it.
+
+*Example:* ₹6,600 ground fee, 11 players, Rahul reduced to ₹300. The other 10 pay ₹630 each.
+
+### Waiving a player
+
+The captain or treasurer can mark a player **Waived** for a match, with an optional reason ("Man of the match").
+- He pays nothing towards that match's **shared** expenses (everyone or selected), and they're split among the others.
+- **Personal extras** (single-player expenses, like his own extra drink) are still his. To cover those too, delete the extra or change it to a shared expense.
+- To charge a waived player for one particular expense, set him to "charged" on that expense.
+- Fees can also be waived for just one expense instead of the whole match.
+
+*Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the treasurer pays ₹736 to absorb the rounding.
+
+**Pay Score:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
+
+**Transparency:** players see "Waived · Man of the match" or "Reduced to ₹300" next to the name. Every waiver and reduction is recorded in the change history, with who made it and the reason.
 
 ## 6. Money and dues
 
