@@ -1,0 +1,31 @@
+# CricSplit Roadmap
+
+What's built, what's next, and what's saved for later. Update this as plans change.
+
+## Next up (V1)
+
+1. **Paying and confirming:** the player's Pay screen (UPI link with the amount filled in, "I paid" with UTR) and the treasurer's Confirm payments screen (confirm or reject claims, record cash, record refunds).
+2. **Edit my profile** (requested 8 Nov 2026)
+   - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
+   - Edit name and UPI ID.
+   - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's card and in the squad list.
+   - Delete account (the rules are already built in the database).
+3. **Dark mode** (requested 8 Nov 2026)
+   - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
+   - The choice is remembered on the device.
+   - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
+4. **Pay Score job:** recalculates scores nightly and after each confirmed payment.
+5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
+6. **Google sign-in** as a backup login.
+
+## Pro version (later)
+
+- **Themes** (requested 8 Nov 2026): team colour themes, e.g. pick your team's kit colours for its pages, plus a few ready-made themes. Built on the colour tokens already in `globals.css`, so it's a palette swap, not a redesign.
+- "Pay later" option for part-payments
+- Advance wallet / team kitty
+- Payment gateway (automatic confirmation)
+- Automatic WhatsApp reminders
+- Availability polls before matches
+- Reports and exports, company reimbursement
+- League mode
+- Spreading a written-off amount across the team, instead of leaving it with whoever paid upfront
