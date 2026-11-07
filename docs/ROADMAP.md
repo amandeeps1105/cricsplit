@@ -7,8 +7,10 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 1. **Paying and confirming:** the player's Pay screen (UPI link with the amount filled in, "I paid" with UTR) and the treasurer's Confirm payments screen (confirm or reject claims, record cash, record refunds).
 2. **Edit my profile** (requested 8 Nov 2026)
    - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
+   - **Decided:** the photo is public, shown on the public score card with the name and Pay Score (same as the rest of the public card).
    - Edit name and UPI ID.
-   - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's card and in the squad list.
+   - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
+   - **Decided:** just these four for now. Batting hand and bowling style wait for player feedback.
    - Delete account (the rules are already built in the database).
 3. **Dark mode** (requested 8 Nov 2026)
    - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
