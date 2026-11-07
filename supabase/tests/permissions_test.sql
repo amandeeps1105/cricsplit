@@ -299,4 +299,81 @@ select test.eq((select count(*) from public.score_dues where player_id = test.id
 select test.eq((select sum(amount_paise) from public.score_credits where player_id = test.id('Amandeep')), 130000::numeric, 'captain credits: spent 4,000 minus 2,700 refunded');
 reset role;
 
+-- ---------------------------------------------------------------------------
+-- Account deletion
+-- ---------------------------------------------------------------------------
+reset role;
+insert into test.ids select 'team_b', id from public.teams where name = 'Weekend Warriors';
+set role authenticated;
+
+-- A captain must hand over first.
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.request_account_deletion()$q$, 'hand over captaincy');
+
+-- Olivia owes nothing: erased straight away, and her login no longer works.
+select test.login(test.id('auth_olivia'));
+select test.eq(public.request_account_deletion(), 'deleted', 'no dues: deleted at once');
+select test.expect_error($q$select * from public.player_dues()$q$, 'sign in');
+
+-- Rahul still owes Weekend Warriors ₹500: request waits.
+select test.login(test.id('auth_rahul'));
+select test.eq(public.request_account_deletion(), 'pending', 'dues outstanding: pending');
+select test.eq((select full_name from public.profiles where id = test.id('Rahul')), 'Rahul', 'details kept while pending');
+select public.cancel_account_deletion();
+select test.eq((select deletion_requested_at from public.profiles where id = test.id('Rahul')), null::timestamptz, 'request can be cancelled');
+select test.eq(public.request_account_deletion(), 'pending', 'requested again');
+
+-- Only the captain can write off, with a reason; then deletion completes.
+select test.expect_error(format($q$select public.write_off_dues(%L, %L, 'x')$q$, test.id('team_b'), test.id('Rahul')), 'only the captain');
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select public.write_off_dues(%L, %L, '  ')$q$, test.id('team_b'), test.id('Rahul')), 'give a reason');
+select test.expect_error(format($q$select public.record_payment(%L, %L, 100, 'in', 'write_off', now())$q$, test.id('team_b'), test.id('Rahul')), 'write_off_dues');
+select test.eq(public.write_off_dues(test.id('team_b'), test.id('Rahul'), 'Left the company'), 50000::bigint, 'wrote off ₹500');
+select test.expect_error(format($q$select public.write_off_dues(%L, %L, 'again')$q$, test.id('team_b'), test.id('Rahul')), 'owes nothing');
+
+reset role;
+select test.eq((select full_name from public.profiles where id = test.id('Rahul')), 'Former player', 'name erased');
+select test.eq((select phone is null and upi_id is null and auth_user_id is null and deleted_at is not null
+                from public.profiles where id = test.id('Rahul')), true, 'phone, UPI and login removed');
+select test.eq((select count(*) from public.team_members where player_id = test.id('Rahul') and status = 'active'), 0::bigint, 'removed from all teams');
+set role authenticated;
+
+-- Team records still add up, under "Former player".
+select test.login(test.id('auth_kabir'));
+select test.eq((select balance_paise from public.team_dues(test.id('team_b')) where player_id = test.id('Rahul')), 0::bigint, 'Rahul''s balance cleared');
+-- The written-off ₹500 is a loss: Kabir, who paid upfront, is still owed it.
+select test.eq((select sum(balance_paise) from public.team_dues(test.id('team_b'))), -50000::numeric, 'write-off shows as team loss');
+select test.eq((select written_off_paise from public.team_dues(test.id('team_b')) where player_id = test.id('Rahul')), 50000::bigint, 'write-off visible to captain');
+select test.eq((select full_name from public.team_roster(test.id('team_b')) where player_id = test.id('Rahul')), 'Former player', 'roster shows Former player');
+
+-- A write-off never counts as a payment for the Pay Score.
+reset role;
+set role service_role;
+select test.eq((select count(*) from public.score_credits where player_id = test.id('Rahul') and team_id = test.id('team_b')), 0::bigint, 'write-off not a score credit');
+reset role;
+
+-- Paying in full also completes a pending deletion automatically.
+insert into auth.users (id, phone, phone_confirmed_at) values ('a0000000-0000-0000-0000-000000000011', '919000000011', now());
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+do $$
+declare
+  v_team uuid := test.id('team_b');
+  n uuid;
+  v_match uuid;
+begin
+  n := public.add_player(v_team, 'Neha', '9000000011');
+  v_match := public.create_match(v_team, current_date, 'Wipro', null, array[test.id('Kabir'), n]);
+  perform public.save_expense(null, v_match, 20000, 'balls', null, test.id('Kabir'), 'single',
+    jsonb_build_array(jsonb_build_object('player_id', n, 'amount_paise', 20000)));
+  perform public.finalize_match(v_match);
+end $$;
+select test.login('a0000000-0000-0000-0000-000000000011');
+select test.eq(public.request_account_deletion(), 'pending', 'Neha owes ₹200');
+select public.claim_payment(test.id('team_b'), 20000, 'NEHAUTR001');
+select test.login(test.id('auth_kabir'));
+select public.confirm_payment((select id from public.payments where team_id = test.id('team_b') and status = 'claimed'));
+reset role;
+select test.eq((select full_name from public.profiles where phone is null and deleted_at is not null and id <> test.id('Rahul') and id <> test.id('Olivia')), 'Former player', 'deleted once dues paid');
+
 \echo 'permissions_test.sql: all checks passed'

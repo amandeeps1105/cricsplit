@@ -67,6 +67,11 @@ Rules:
 - Their Pay Score carries on, since it's global.
 - Adding them again reactivates the same membership.
 
+## 4a. Deleting an account and writing off dues
+
+- **Deleting an account:** a player can delete his account. If he owes nothing, his personal details are erased at once and he appears as "Former player". If he still owes money, deletion waits until his dues are paid or written off. Full rules are in [SECURITY.md](SECURITY.md#7-account-deletion-decided).
+- **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Pay Score.
+
 ## 5. Matches and splitting
 
 Each match has two states:
@@ -95,6 +100,7 @@ For each player in each team:
 balance = shares owed (finalized matches)
         - expenses they paid upfront (finalized matches)
         - confirmed payments to the team
+        - amounts written off by the captain
         + confirmed reimbursements from the team
 ```
 

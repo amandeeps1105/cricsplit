@@ -21,7 +21,9 @@ create type public.split_type as enum ('all', 'selected', 'single');
 create type public.expense_category as enum
   ('ground', 'balls', 'umpire', 'food', 'drinks', 'travel', 'equipment', 'other');
 create type public.payment_direction as enum ('in', 'out'); -- in: player -> team, out: team -> player
-create type public.payment_method as enum ('upi', 'cash');
+-- write_off: captain cancels dues the player will never pay. Clears the balance
+-- but never counts as a payment for the Pay Score.
+create type public.payment_method as enum ('upi', 'cash', 'write_off');
 create type public.payment_status as enum ('claimed', 'confirmed', 'rejected');
 
 -- ---------------------------------------------------------------------------
@@ -46,7 +48,10 @@ create table public.profiles (
   dues_count         int not null default 0,
   on_time_pct        int,
   avg_days_to_pay    numeric(6, 1),
-  score_updated_at   timestamptz
+  score_updated_at   timestamptz,
+  -- Account deletion (see docs/SECURITY.md section 7)
+  deletion_requested_at timestamptz,
+  deleted_at         timestamptz           -- personal details erased; row kept so totals add up
 );
 
 create table public.teams (
@@ -763,15 +768,16 @@ $$;
 
 create function public.confirm_payment(p_payment uuid) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_team uuid;
+declare v_team uuid; v_player uuid;
 begin
-  select team_id into v_team from public.payments where id = p_payment;
+  select team_id, player_id into v_team, v_player from public.payments where id = p_payment;
   if v_team is null or not public.is_manager(v_team) then
     perform public.deny('Only the captain or treasurer can confirm payments');
   end if;
   update public.payments set status = 'confirmed', confirmed_at = now(), confirmed_by = public.me()
    where id = p_payment and status = 'claimed';
   if not found then raise exception 'Only pending payments can be confirmed'; end if;
+  perform public.try_complete_deletion(v_player);
 end;
 $$;
 
@@ -803,12 +809,14 @@ begin
     raise exception 'That player is not in this team';
   end if;
   if p_paid_at > now() + interval '5 minutes' then raise exception 'Payment date cannot be in the future'; end if;
+  if p_method = 'write_off' then raise exception 'Use write_off_dues to write off dues'; end if;
   insert into public.payments
     (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by)
   values
     (p_team, p_player, p_amount_paise, p_direction, p_method, nullif(btrim(p_note), ''), 'confirmed',
      coalesce(p_paid_at, now()), v_me, now(), v_me)
   returning id into v_id;
+  perform public.try_complete_deletion(p_player);
   return v_id;
 end;
 $$;
@@ -817,13 +825,14 @@ $$;
 -- Dues
 -- Must match src/lib/money/balance.ts:
 --   balance = shares (finalized matches) - paid upfront (finalized matches)
---           - confirmed payments in + confirmed reimbursements out
+--           - confirmed payments in - written off + confirmed reimbursements out
 -- Positive: player owes the team.
 -- ---------------------------------------------------------------------------
 create function public.balances_for(p_team uuid default null, p_player uuid default null)
 returns table (
   team_id uuid, player_id uuid, owed_paise bigint, paid_upfront_paise bigint,
-  paid_in_paise bigint, reimbursed_paise bigint, pending_claims_paise bigint, balance_paise bigint
+  paid_in_paise bigint, written_off_paise bigint, reimbursed_paise bigint,
+  pending_claims_paise bigint, balance_paise bigint
 )
 language sql stable security definer set search_path = public as $$
   with people as (
@@ -844,15 +853,18 @@ language sql stable security definer set search_path = public as $$
   ),
   pays as (
     select team_id, player_id,
-      sum(amount_paise) filter (where status = 'confirmed' and direction = 'in')  as paid_in,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'in' and method <> 'write_off') as paid_in,
+      sum(amount_paise) filter (where status = 'confirmed' and method = 'write_off') as written_off,
       sum(amount_paise) filter (where status = 'confirmed' and direction = 'out') as paid_out,
       sum(amount_paise) filter (where status = 'claimed'   and direction = 'in')  as pending
     from public.payments group by 1, 2
   )
   select p.team_id, p.player_id,
          coalesce(o.amt, 0)::bigint, coalesce(u.amt, 0)::bigint,
-         coalesce(x.paid_in, 0)::bigint, coalesce(x.paid_out, 0)::bigint, coalesce(x.pending, 0)::bigint,
-         (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) + coalesce(x.paid_out, 0))::bigint
+         coalesce(x.paid_in, 0)::bigint, coalesce(x.written_off, 0)::bigint,
+         coalesce(x.paid_out, 0)::bigint, coalesce(x.pending, 0)::bigint,
+         (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
+          + coalesce(x.paid_out, 0))::bigint
   from people p
   left join owed o    on o.team_id = p.team_id and o.player_id = p.player_id
   left join upfront u on u.team_id = p.team_id and u.player_id = p.player_id
@@ -864,8 +876,8 @@ revoke execute on function public.balances_for(uuid, uuid) from public, anon, au
 create function public.team_dues(p_team uuid)
 returns table (
   player_id uuid, full_name text, member_status public.member_status, verified boolean,
-  owed_paise bigint, paid_upfront_paise bigint, paid_in_paise bigint, reimbursed_paise bigint,
-  pending_claims_paise bigint, balance_paise bigint
+  owed_paise bigint, paid_upfront_paise bigint, paid_in_paise bigint, written_off_paise bigint,
+  reimbursed_paise bigint, pending_claims_paise bigint, balance_paise bigint
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -874,7 +886,7 @@ begin
   end if;
   return query
     select b.player_id, pr.full_name, tm.status, pr.verified_at is not null,
-           b.owed_paise, b.paid_upfront_paise, b.paid_in_paise, b.reimbursed_paise,
+           b.owed_paise, b.paid_upfront_paise, b.paid_in_paise, b.written_off_paise, b.reimbursed_paise,
            b.pending_claims_paise, b.balance_paise
     from public.balances_for(p_team, null) b
     join public.profiles pr on pr.id = b.player_id
@@ -888,14 +900,16 @@ $$;
 create function public.player_dues(p_player uuid default null)
 returns table (
   team_id uuid, team_name text, member_status public.member_status,
-  owed_paise bigint, paid_in_paise bigint, pending_claims_paise bigint, balance_paise bigint
+  owed_paise bigint, paid_in_paise bigint, written_off_paise bigint, pending_claims_paise bigint,
+  balance_paise bigint
 )
 language plpgsql stable security definer set search_path = public as $$
 declare v_player uuid := coalesce(p_player, public.require_me());
 begin
   if not public.can_view_player(v_player) then perform public.deny('You cannot see this player''s dues'); end if;
   return query
-    select b.team_id, t.name, tm.status, b.owed_paise, b.paid_in_paise, b.pending_claims_paise, b.balance_paise
+    select b.team_id, t.name, tm.status, b.owed_paise, b.paid_in_paise, b.written_off_paise,
+           b.pending_claims_paise, b.balance_paise
     from public.balances_for(null, v_player) b
     join public.teams t on t.id = b.team_id
     join public.team_members tm on tm.team_id = b.team_id and tm.player_id = b.player_id
@@ -926,6 +940,90 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------
+-- Account deletion (docs/SECURITY.md section 7)
+--  * Owes nothing in any team: personal details are erased straight away.
+--  * Still owes money: the request waits, and completes automatically once
+--    the dues are paid or the captain writes them off.
+-- The row is kept as "Former player" so match totals still add up.
+-- The app's server also deletes the login from Supabase Auth afterwards.
+-- ---------------------------------------------------------------------------
+create function public.try_complete_deletion(p_player uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = p_player and deletion_requested_at is not null and deleted_at is null
+  ) then
+    return false;
+  end if;
+  if exists (select 1 from public.balances_for(null, p_player) where balance_paise > 0) then
+    return false;
+  end if;
+
+  update public.teams set treasurer_id = null where treasurer_id = p_player;
+  update public.team_members set status = 'removed', left_at = now()
+   where player_id = p_player and status = 'active';
+  update public.profiles
+     set full_name = 'Former player', phone = null, upi_id = null, avatar_url = null,
+         auth_user_id = null, history_consent_at = null, deleted_at = now()
+   where id = p_player;
+  return true;
+end;
+$$;
+
+-- Player asks to delete their account. Returns 'deleted' or 'pending'.
+create function public.request_account_deletion() returns text
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me();
+begin
+  if exists (select 1 from public.teams where captain_id = v_me) then
+    perform public.deny('Hand over captaincy of your teams before deleting your account');
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = v_me;
+  return case when public.try_complete_deletion(v_me) then 'deleted' else 'pending' end;
+end;
+$$;
+
+create function public.cancel_account_deletion() returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set deletion_requested_at = null
+  where id = public.require_me() and deleted_at is null;
+$$;
+
+-- Captain cancels what a player owes the team (e.g. he left and won't pay).
+-- Kept as a record, never counted as paid for the Pay Score.
+create function public.write_off_dues(p_team uuid, p_player uuid, p_reason text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_balance bigint;
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can write off dues'); end if;
+  if coalesce(btrim(p_reason), '') = '' then raise exception 'Give a reason for the write-off'; end if;
+  select balance_paise into v_balance from public.balances_for(p_team, p_player);
+  if v_balance is null or v_balance <= 0 then raise exception 'This player owes nothing to the team'; end if;
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by)
+  values
+    (p_team, p_player, v_balance, 'in', 'write_off', btrim(p_reason), 'confirmed', now(), public.me(), now(), public.me());
+  perform public.try_complete_deletion(p_player);
+  return v_balance;
+end;
+$$;
+
+-- Admin: handle a deletion request received by email (e.g. from someone a
+-- captain added who never signed up). Same rules as above.
+create function public.admin_request_deletion(p_player uuid) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if exists (select 1 from public.teams where captain_id = p_player) then
+    raise exception 'This player is a captain; captaincy must be handed over first';
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = p_player;
+  return case when public.try_complete_deletion(p_player) then 'deleted' else 'pending' end;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Pay Score inputs (used by the scoring job with the service role)
 -- ---------------------------------------------------------------------------
 create view public.score_dues as
@@ -942,7 +1040,7 @@ create view public.score_credits as
   union all
   select player_id, team_id, paid_at,
          case direction when 'in' then amount_paise else -amount_paise end
-  from public.payments where status = 'confirmed';
+  from public.payments where status = 'confirmed' and method <> 'write_off';
 
 
 -- ---------------------------------------------------------------------------
@@ -956,7 +1054,8 @@ grant select on
 to authenticated;
 -- Internal columns (login id, admin flag, who created the row) stay hidden.
 grant select (id, full_name, phone, upi_id, avatar_url, verified_at, history_consent_at, created_at,
-              pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
+              pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at,
+              deletion_requested_at, deleted_at)
   on public.profiles to authenticated;
 grant select on all tables in schema public to service_role;
 grant update (pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
@@ -971,3 +1070,4 @@ grant execute on all functions in schema public to authenticated;
 revoke execute on function public.balances_for(uuid, uuid) from authenticated;
 revoke execute on function public.handle_auth_user() from authenticated;
 revoke execute on function public.audit() from authenticated;
+revoke execute on function public.try_complete_deletion(uuid) from authenticated;

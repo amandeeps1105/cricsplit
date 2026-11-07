@@ -207,6 +207,15 @@ describe("computeBalances", () => {
     expect(balances.get("vikram")!.balancePaise).toBe(-30000);
   });
 
+  it("clears a written-off balance without counting it as paid", () => {
+    const balances = computeBalances(
+      [{ playerId: "a", amountPaise: 50000 }],
+      [],
+      [{ playerId: "a", amountPaise: 50000, direction: "in", status: "confirmed", method: "write_off" }],
+    );
+    expect(balances.get("a")).toMatchObject({ balancePaise: 0, writtenOffPaise: 50000, paidInPaise: 0 });
+  });
+
   it("ignores rejected payments", () => {
     const balances = computeBalances(
       [{ playerId: "a", amountPaise: 1000 }],

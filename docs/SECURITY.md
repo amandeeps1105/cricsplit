@@ -70,7 +70,7 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 |---|---|
 | See their data | My Dashboard and their own history page |
 | Correct it | Edit their name, UPI ID and photo. Captains can fix a wrong name or number only until the player verifies. |
-| Erase it | Request from Settings or by emailing hello@cricsplit.com. **Decision pending:** see section 7. |
+| Erase it | Request from Settings, or by emailing hello@cricsplit.com. See section 7. |
 | Complaints | hello@cricsplit.com, answered within 7 days |
 
 ## 6. Checklist by stage
@@ -81,6 +81,7 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [x] Permission tests run against a real database
 - [x] Secrets kept out of the code
 - [x] Patched dependencies
+- [x] Account deletion that protects unpaid dues
 - [ ] Two-factor authentication on GitHub, Vercel, Supabase, Cloudflare, GoDaddy and Meta *(Amandeep)*
 - [ ] Dependabot alerts on the GitHub repo *(Amandeep)*
 
@@ -90,6 +91,7 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [ ] Profile photos in a private storage bucket, with size and type limits
 - [ ] Server-side validation of every form, in addition to the database checks
 - [ ] Error messages that don't reveal whether a phone number is registered
+- [ ] After account erasure, delete the login from Supabase Auth (server-side admin call)
 
 **Before the team uses it**
 - [ ] Permanent WhatsApp system-user token, stored as a secret
@@ -104,12 +106,18 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [ ] Error monitoring that removes personal data from reports
 - [ ] Formal privacy policy and terms
 
-## 7. Open decision: account deletion vs. unpaid dues
+## 7. Account deletion (decided)
 
-DPDP gives people the right to have their data erased. But if a player could delete their account while owing money, that would wipe out a team's records of what it's owed.
+DPDP gives people the right to have their data erased. Deleting an account must not wipe out what a player owes a team, so:
 
-**Proposed rule:**
-- If a player owes nothing, deleting the account **anonymises** them: name becomes "Former player", and phone, UPI ID and photo are removed. Their past amounts stay as anonymous entries, so team totals still add up.
-- If they still owe money, the deletion request is accepted but completed only once their dues are cleared or the captain writes them off.
+- **Owes nothing in any team:** personal details are erased straight away. Name becomes "Former player", and phone, UPI ID, photo and the login link are removed. His past match amounts stay as anonymous entries, so team totals still add up. He's marked as having left every team.
+- **Still owes money:** the request is recorded and waits. It completes automatically once his dues are paid and confirmed, or the captain **writes them off** with a reason.
+- **A captain** must hand over captaincy before deleting his account.
+- He can cancel a pending request.
+- If a team owes **him** money (a refund), the app warns him before he deletes, because the refund is given up.
+- After erasure, the app's server also deletes his login from Supabase Auth.
+- Someone a captain added who never signed up can ask by email. The admin applies the same rules (`admin_request_deletion`).
 
-Confirm before this is built.
+**Write-offs** are kept as a record ("written off: left the company"). They clear the balance but **never count as a payment** for the Pay Score. The written-off amount is a loss to the team: whoever paid upfront for that expense is still owed it.
+
+Database functions: `request_account_deletion`, `cancel_account_deletion`, `write_off_dues`, `admin_request_deletion`. Tested in `supabase/tests/permissions_test.sql`.

@@ -4,6 +4,7 @@
  *   balance = shares owed
  *           - expenses they paid for upfront
  *           - confirmed payments they made to the team
+ *           - dues the captain wrote off
  *           + confirmed reimbursements the team paid back to them
  *
  * Positive: the player owes the team. Negative: the team owes the player.
@@ -26,6 +27,8 @@ export interface LedgerPayment {
   /** "in": player paid the team. "out": team paid the player back. */
   direction: "in" | "out";
   status: "claimed" | "confirmed" | "rejected";
+  /** A write-off clears the balance but is never treated as a payment for the Pay Score. */
+  method?: "upi" | "cash" | "write_off";
 }
 
 export interface PlayerBalance {
@@ -33,6 +36,7 @@ export interface PlayerBalance {
   owedPaise: number;
   paidUpfrontPaise: number;
   paidInPaise: number;
+  writtenOffPaise: number;
   reimbursedPaise: number;
   /** Claimed but not yet confirmed by the treasurer. Not counted in balance. */
   pendingClaimsPaise: number;
@@ -53,6 +57,7 @@ export function computeBalances(
         owedPaise: 0,
         paidUpfrontPaise: 0,
         paidInPaise: 0,
+        writtenOffPaise: 0,
         reimbursedPaise: 0,
         pendingClaimsPaise: 0,
         balancePaise: 0,
@@ -68,12 +73,13 @@ export function computeBalances(
     const b = get(p.playerId);
     if (p.status === "claimed" && p.direction === "in") b.pendingClaimsPaise += p.amountPaise;
     if (p.status !== "confirmed") continue;
-    if (p.direction === "in") b.paidInPaise += p.amountPaise;
+    if (p.method === "write_off") b.writtenOffPaise += p.amountPaise;
+    else if (p.direction === "in") b.paidInPaise += p.amountPaise;
     else b.reimbursedPaise += p.amountPaise;
   }
 
   for (const b of balances.values()) {
-    b.balancePaise = b.owedPaise - b.paidUpfrontPaise - b.paidInPaise + b.reimbursedPaise;
+    b.balancePaise = b.owedPaise - b.paidUpfrontPaise - b.paidInPaise - b.writtenOffPaise + b.reimbursedPaise;
   }
   return balances;
 }
