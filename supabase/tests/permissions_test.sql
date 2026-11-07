@@ -190,6 +190,26 @@ select public.confirm_payment((select id from public.payments where player_id = 
 select test.login(test.id('auth_rahul'));
 select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rahul settled after confirmation');
 
+-- ---------------------------------------------------------------------------
+-- Personal data: teammates see only what they need
+-- ---------------------------------------------------------------------------
+select public.update_my_profile('Rahul', 'rahul@okaxis');
+select test.login(test.id('auth_vikram'));
+select public.update_my_profile('Vikram', 'vikram@okhdfc');
+
+select test.login(test.id('auth_rahul'));
+select test.eq((select count(*) from public.profiles), 1::bigint, 'player reads only his own full profile');
+select test.eq((select upi_id from public.team_roster(test.id('team_a')) where role = 'treasurer'), 'vikram@okhdfc', 'player sees treasurer UPI to pay');
+select test.eq((select phone from public.team_roster(test.id('team_a')) where role = 'treasurer'), null::text, 'player does not see teammates'' phones');
+select test.eq((select count(phone) from public.team_roster(test.id('team_a'))), 1::bigint, 'player sees only his own phone');
+select test.eq((select count(*) from public.team_roster(test.id('team_a'))), 4::bigint, 'player sees full team list');
+select test.expect_error($q$select auth_user_id from public.profiles$q$, 'permission denied');
+select test.expect_error($q$select is_admin from public.profiles$q$, 'permission denied');
+
+select test.login(test.id('auth_vikram'));
+select test.eq((select phone from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), '919876543210', 'treasurer sees phones for reminders');
+select test.eq((select upi_id from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'rahul@okaxis', 'treasurer sees UPI for refunds');
+
 -- Treasurer records Sunil's cash and reimburses the captain.
 select test.login(test.id('auth_vikram'));
 select public.record_payment(test.id('team_a'), test.id('Sunil'), 100000, 'in', 'cash', now() - interval '1 day', 'Cash at ground');
@@ -205,7 +225,9 @@ select test.login(test.id('auth_olivia'));
 select test.eq((select count(*) from public.matches), 0::bigint, 'outsider sees no matches');
 select test.eq((select count(*) from public.payments), 0::bigint, 'outsider sees no payments');
 select test.eq((select count(*) from public.profiles), 1::bigint, 'outsider sees only own profile');
-select test.eq((select count(*) from public.public_profiles), 6::bigint, 'public cards visible to everyone');
+select test.eq((select count(*) from public.public_profile(test.id('Rahul'))), 1::bigint, 'public card of one player is visible');
+select test.eq((select pay_tier from public.public_profile(test.id('Rahul'))), null::text, 'public card has score fields only');
+select test.expect_error(format($q$select * from public.team_roster(%L)$q$, test.id('team_a')), 'not in this team');
 select test.expect_error(format($q$select public.claim_payment(%L, 100, null)$q$, test.id('team_a')), 'not in this team');
 select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test.id('Rahul')), 'cannot see');
 select test.expect_error($q$select * from public.balances_for()$q$, 'permission denied');

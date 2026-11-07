@@ -1,0 +1,115 @@
+# CricSplit: Data Protection and Security
+
+CricSplit stores people's phone numbers, UPI IDs and payment records. This document sets out what is stored, who can see it, how it is protected, and what has to be in place before each stage of launch. It follows the principles of India's Digital Personal Data Protection Act, 2023 (DPDP): collect only what's needed, use it only for its stated purpose, ask for consent, keep it secure, and respect people's rights over their data.
+
+## 1. What we store, and why
+
+| Data | Why it's needed | Stored where |
+|---|---|---|
+| Name, photo | Showing players in teams | `profiles` |
+| Phone number | Login (WhatsApp OTP), adding players, reminders | `profiles`, Supabase Auth |
+| UPI ID | So teammates can pay the treasurer, and refunds | `profiles` |
+| Email (Google login only) | Backup login | Supabase Auth only, **not** copied into the app's tables |
+| Match shares, payments, UTR numbers | Working out dues | `expense_shares`, `payments` |
+| Pay Score and stats | Public reliability rating | `profiles` (cached) |
+| Change history | Trust and disputes | `audit_log` |
+
+**Not collected:** no addresses, dates of birth, bank account numbers, card details, contacts or location. Money never passes through CricSplit; players pay each other directly by UPI or cash.
+
+## 2. Who sees what
+
+| Data | Self | Teammates | Captain / Treasurer of the player's teams | Any logged-in user | Admin |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Name, photo, role | ✅ | ✅ | ✅ | ✅ (score card) | ✅ |
+| Pay Score, tier, stats | ✅ | ✅ | ✅ | ✅ (one player at a time) | ✅ |
+| Phone number | ✅ | ❌ | ✅ | ❌ | ✅ |
+| UPI ID | ✅ | Captain's and treasurer's only | ✅ | ❌ | ✅ |
+| Dues and payments | ✅ | ❌ | ✅ (all teams, after consent) | ❌ | ✅ |
+
+The public score card can only be looked up **one player at a time**. There is no way to list or download all players.
+
+These rules are enforced **inside the database**, not just hidden in the app's screens. Someone who bypasses the app and queries the database directly still gets only what this table allows. Automated tests in `supabase/tests/permissions_test.sql` check each row of this table.
+
+## 3. How it's protected
+
+**Access control**
+- Every table has row-level security switched on. Logged-in users can only read; every change goes through a database function that checks their role and validates the data.
+- Internal columns (login ID, admin flag) are hidden from users even on rows they can see.
+- Captains and treasurers can only look up players who are or were in their team. There's no searching the whole app.
+
+**Login**
+- WhatsApp OTP, with Google as a backup. No passwords to leak.
+- A captain-created profile is linked to a login only **after** the OTP is confirmed.
+- Supabase Auth handles sessions, token refresh and OTP expiry.
+
+**Encryption**
+- **In transit:** HTTPS everywhere (Vercel and Supabase).
+- **At rest:** Supabase encrypts its database and file storage.
+
+**Secrets**
+- API keys, the WhatsApp token and the database password are never stored in the code or on GitHub. They live in Vercel and Supabase settings.
+- The Supabase service-role key (which bypasses the permission rules) is used only on the server, never sent to a browser.
+
+**Software**
+- Dependencies are kept on patched versions. GitHub Dependabot alerts flag new vulnerabilities.
+- Each update is tested before it goes live.
+
+**Records**
+- Every change to teams, members, matches, expenses and payments is logged with who made it.
+- Payments are rejected or reversed, never deleted, so the money trail stays complete.
+
+## 4. Consent and transparency
+
+- At first login, the player sees and accepts: *"Your payment history is visible to captains and treasurers of teams you join."* (`history_consent_at`)
+- A short privacy notice explains what's stored and why, linked from the login page.
+- Players added by a captain have their name and phone number stored before they sign up. They're told this, and given the choice to correct or delete it, when they first log in.
+
+## 5. Player rights
+
+| Right | How it works |
+|---|---|
+| See their data | My Dashboard and their own history page |
+| Correct it | Edit their name, UPI ID and photo. Captains can fix a wrong name or number only until the player verifies. |
+| Erase it | Request from Settings or by emailing hello@cricsplit.com. **Decision pending:** see section 7. |
+| Complaints | hello@cricsplit.com, answered within 7 days |
+
+## 6. Checklist by stage
+
+**Now (during development)**
+- [x] Row-level security on all tables, with writes only through role-checked functions
+- [x] Data minimisation: no email copy, phones and UPI IDs hidden from teammates, no player listing
+- [x] Permission tests run against a real database
+- [x] Secrets kept out of the code
+- [x] Patched dependencies
+- [ ] Two-factor authentication on GitHub, Vercel, Supabase, Cloudflare, GoDaddy and Meta *(Amandeep)*
+- [ ] Dependabot alerts on the GitHub repo *(Amandeep)*
+
+**While building login and screens**
+- [ ] Limits on OTP requests per phone number and per IP address (Supabase Auth rate limits)
+- [ ] Security headers (content security policy, frame protection, HSTS)
+- [ ] Profile photos in a private storage bucket, with size and type limits
+- [ ] Server-side validation of every form, in addition to the database checks
+- [ ] Error messages that don't reveal whether a phone number is registered
+
+**Before the team uses it**
+- [ ] Permanent WhatsApp system-user token, stored as a secret
+- [ ] Privacy notice page, and the consent step at first login
+- [ ] Weekly database backup to a private location (the free Supabase plan has no automatic backups)
+- [ ] Admin account protected with two-factor authentication
+- [ ] Data breach plan: who to notify, and how quickly (DPDP requires notifying affected users and the Data Protection Board)
+
+**Before going public (Pro)**
+- [ ] Supabase Pro: daily backups and point-in-time recovery
+- [ ] Independent security review
+- [ ] Error monitoring that removes personal data from reports
+- [ ] Formal privacy policy and terms
+
+## 7. Open decision: account deletion vs. unpaid dues
+
+DPDP gives people the right to have their data erased. But if a player could delete their account while owing money, that would wipe out a team's records of what it's owed.
+
+**Proposed rule:**
+- If a player owes nothing, deleting the account **anonymises** them: name becomes "Former player", and phone, UPI ID and photo are removed. Their past amounts stay as anonymous entries, so team totals still add up.
+- If they still owe money, the deletion request is accepted but completed only once their dues are cleared or the captain writes them off.
+
+Confirm before this is built.

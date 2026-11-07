@@ -33,8 +33,7 @@ create table public.profiles (
   full_name          text not null check (length(btrim(full_name)) between 1 and 80),
   -- E.164 digits without '+', e.g. 919876543210 (same format Supabase Auth uses)
   phone              text unique check (phone ~ '^[1-9][0-9]{7,14}$'),
-  email              text,
-  upi_id             text check (upi_id is null or upi_id ~ '^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$'),
+  upi_id             text check (upi_id is null or upi_id ~ '^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$'),
   avatar_url         text,
   is_admin           boolean not null default false,
   verified_at        timestamptz,          -- null = added by a captain, not yet claimed
@@ -198,16 +197,6 @@ language sql stable security definer set search_path = public as $$
       )
 $$;
 
-create function public.shares_team_with_me(p_player uuid) returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (
-    select 1
-    from public.team_members a
-    join public.team_members b on b.team_id = a.team_id
-    where a.player_id = public.me() and b.player_id = p_player
-  )
-$$;
-
 -- Normalizes "98765 43210", "+91-9876543210" or "09876543210" to 919876543210.
 create function public.normalize_phone(p_phone text) returns text
 language plpgsql immutable as $$
@@ -270,11 +259,11 @@ begin
     if v_claimable is not null then
       -- Claim the profile a captain created for this number.
       update public.profiles
-         set auth_user_id = new.id, verified_at = now(), email = coalesce(email, new.email)
+         set auth_user_id = new.id, verified_at = now()
        where id = v_claimable;
     else
-      insert into public.profiles (auth_user_id, full_name, phone, email, verified_at)
-      values (new.id, v_name, v_phone, new.email, now())
+      insert into public.profiles (auth_user_id, full_name, phone, verified_at)
+      values (new.id, v_name, v_phone, now())
       on conflict (phone) do nothing;
     end if;
     return new;
@@ -291,7 +280,7 @@ begin
          and not exists (select 1 from public.expenses where paid_by = v_current) then
         delete from public.profiles where id = v_current;
         update public.profiles
-           set auth_user_id = new.id, verified_at = now(), email = coalesce(email, new.email)
+           set auth_user_id = new.id, verified_at = now()
          where id = v_claimable;
       end if;
     else
@@ -361,8 +350,11 @@ alter table public.expense_shares     enable row level security;
 alter table public.payments           enable row level security;
 alter table public.audit_log          enable row level security;
 
+-- Full profile rows (phone, UPI ID): only yourself, admins, and captains or
+-- treasurers of a team the player is or was in. Teammates get names via
+-- team_roster(); everyone else only sees the public score card.
 create policy profiles_read on public.profiles for select to authenticated
-  using (public.can_view_player(id) or public.shares_team_with_me(id));
+  using (public.can_view_player(id));
 
 create policy teams_read on public.teams for select to authenticated
   using (public.is_member(id) or public.is_admin());
@@ -398,11 +390,53 @@ create policy audit_read on public.audit_log for select to authenticated
     or (public.is_member(team_id) and entity in ('matches', 'expenses'))
   );
 
--- Public player card: score and stats only. Never phone, UPI, amounts or teams.
-create view public.public_profiles as
-  select id, full_name, avatar_url, verified_at is not null as verified,
-         pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at
-  from public.profiles;
+-- Public score card for one player: score and stats only. Never phone, UPI,
+-- amounts or teams. Deliberately a single-player lookup, not a list, so
+-- nobody can download the whole player directory.
+create function public.public_profile(p_player uuid)
+returns table (
+  id uuid, full_name text, avatar_url text, verified boolean, pay_score int, pay_tier text,
+  dues_count int, on_time_pct int, avg_days_to_pay numeric, score_updated_at timestamptz
+)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name, p.avatar_url, p.verified_at is not null, p.pay_score, p.pay_tier,
+         p.dues_count, p.on_time_pct, p.avg_days_to_pay, p.score_updated_at
+  from public.profiles p
+  where p.id = p_player and auth.uid() is not null
+$$;
+
+-- Team list for any current or former member. Shows only what teammates
+-- need: names, roles and scores. The captain's and treasurer's UPI IDs are
+-- shown so people can pay them. Phone numbers and other players' UPI IDs
+-- are shown only to the captain and treasurer (for reminders and refunds).
+create function public.team_roster(p_team uuid)
+returns table (
+  player_id uuid, full_name text, avatar_url text, verified boolean,
+  member_status public.member_status, role text, upi_id text, phone text,
+  pay_score int, pay_tier text, dues_count int
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_manager boolean := public.is_manager(p_team) or public.is_admin();
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then
+    perform public.deny('You are not in this team');
+  end if;
+  return query
+    select p.id, p.full_name, p.avatar_url, p.verified_at is not null, tm.status,
+           case when p.id = t.captain_id then 'captain'
+                when p.id = t.treasurer_id then 'treasurer'
+                else 'player' end,
+           case when v_manager or p.id in (t.captain_id, t.treasurer_id) or p.id = public.me()
+                then p.upi_id end,
+           case when v_manager or p.id = public.me() then p.phone end,
+           p.pay_score, p.pay_tier, p.dues_count
+    from public.team_members tm
+    join public.profiles p on p.id = tm.player_id
+    join public.teams t on t.id = tm.team_id
+    where tm.team_id = p_team
+    order by tm.status, p.full_name;
+end;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- Profile actions
@@ -917,9 +951,13 @@ create view public.score_credits as
 -- ---------------------------------------------------------------------------
 revoke all on all tables in schema public from anon, authenticated;
 grant select on
-  public.profiles, public.teams, public.team_members, public.matches, public.match_participants,
-  public.expenses, public.expense_shares, public.payments, public.audit_log, public.public_profiles
+  public.teams, public.team_members, public.matches, public.match_participants,
+  public.expenses, public.expense_shares, public.payments, public.audit_log
 to authenticated;
+-- Internal columns (login id, admin flag, who created the row) stay hidden.
+grant select (id, full_name, phone, upi_id, avatar_url, verified_at, history_consent_at, created_at,
+              pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
+  on public.profiles to authenticated;
 grant select on all tables in schema public to service_role;
 grant update (pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
   on public.profiles to service_role;

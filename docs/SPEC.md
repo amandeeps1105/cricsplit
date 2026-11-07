@@ -135,7 +135,7 @@ A positive balance means the player owes the team. A negative balance means the 
 | 550–699 | 🟡 Fair |
 | Below 550 | 🔴 Poor |
 
-The **public card** shows name, photo, verified badge, score, tier, number of dues rated, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it.
+The **public card** shows name, photo, verified badge, score, tier, number of dues rated, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
 Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
 
@@ -167,6 +167,7 @@ Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, an
   - Logged-in users can only **read** tables, and row-level security decides which rows.
   - **All changes** go through database functions that check the user's role and validate the data. For example, shares must add up to the bill, sharers must be marked as playing, and a payment date can't be in the future.
   - The splitting maths runs in the app (`split.ts`), and the database re-checks it.
+- **Data protection:** see [SECURITY.md](SECURITY.md) for who sees what and how personal data is protected.
 - **Audit log:** every change to teams, members, matches, expenses and payments, with who made it.
 - **Renaming the app:** change `src/config/app.ts` only.
 - **WhatsApp OTP:** Supabase Auth's "Send SMS" hook, sending the `cricsplit_login` authentication template through the WhatsApp Cloud API. No DLT registration is needed.
