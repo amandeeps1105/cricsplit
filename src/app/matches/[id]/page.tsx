@@ -22,10 +22,10 @@ export default async function MatchPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ finalized?: string; reopened?: string }>;
+  searchParams: Promise<{ finalized?: string }>;
 }) {
   const { id } = await params;
-  const { finalized: justFinalized, reopened: justReopened } = await searchParams;
+  const { finalized: justFinalized } = await searchParams;
   const supabase = await createClient();
   const [match, me, { participants, expenses, shares }] = await Promise.all([
     getMatch(supabase, id),
@@ -124,12 +124,6 @@ export default async function MatchPage({
         {justFinalized && (
           <p className={`${ui.success} mt-4`} role="status">
             Match finalized. Dues are live; share them with the team below.
-          </p>
-        )}
-
-        {justReopened && draft && (
-          <p className={`${ui.success} mt-4`} role="status">
-            Match reopened. Make your changes, then finalize again to bring the dues back.
           </p>
         )}
 

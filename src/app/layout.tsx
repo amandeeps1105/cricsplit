@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { NavProgress } from "@/components/NavProgress";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import { APP } from "@/config/app";
@@ -37,6 +39,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="antialiased">
         <div className="app-root">{children}</div>
         <TabBar />
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <Splash />
         <RotateNotice />
       </body>
