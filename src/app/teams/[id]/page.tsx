@@ -21,18 +21,23 @@ const ROLE_LABEL = { captain: "Captain", treasurer: "Treasurer", player: null } 
 export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
+  // Two rounds of queries, each run in parallel.
+  const [team, me, roster, matches, { data: myDues }] = await Promise.all([
+    getTeam(supabase, id),
+    getMe(supabase),
+    getRoster(supabase, id),
+    getTeamMatches(supabase, id),
+    supabase.rpc("player_dues"),
+  ]);
   if (!team) notFound();
 
   const manager = canManage(team, me);
-  const [roster, matches, dues] = await Promise.all([
-    getRoster(supabase, id),
-    getTeamMatches(supabase, id),
-    manager ? getTeamDues(supabase, id) : Promise.resolve([]),
-  ]);
   const ids = matches.map((m) => m.id);
-  const [totals, mine] = await Promise.all([getMatchTotals(supabase, ids), me ? getMySharesByMatch(supabase, me, ids) : new Map<string, number>()]);
-  const { data: myDues } = await supabase.rpc("player_dues");
+  const [dues, totals, mine] = await Promise.all([
+    manager ? getTeamDues(supabase, id) : Promise.resolve([]),
+    getMatchTotals(supabase, ids),
+    me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
+  ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
   const iCollect = me === collector;
@@ -140,7 +145,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               const share = mine.get(m.id);
               return (
                 <li key={m.id}>
-                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-turf/50">
+                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-turf/50 active:bg-turf">
                     <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-board py-1.5 text-white">
                       <span className="numerals text-xl font-extrabold leading-none">{day}</span>
                       <span className="text-[11px] text-board-text">{mon}</span>

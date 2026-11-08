@@ -21,10 +21,11 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refreshes the session if needed. Must run before any redirect decision.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refreshes the session if needed and checks it. getClaims verifies the
+  // login token locally when the project uses signing keys (no round trip to
+  // the auth server on every tap), and falls back to asking the server.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.includes(path);

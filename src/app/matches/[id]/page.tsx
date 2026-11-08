@@ -27,13 +27,13 @@ export default async function MatchPage({
   const { id } = await params;
   const { finalized: justFinalized } = await searchParams;
   const supabase = await createClient();
-  const [match, me] = await Promise.all([getMatch(supabase, id), getMe(supabase)]);
-  if (!match) notFound();
-  const [team, roster, { participants, expenses, shares }] = await Promise.all([
-    getTeam(supabase, match.team_id),
-    getRoster(supabase, match.team_id),
+  const [match, me, { participants, expenses, shares }] = await Promise.all([
+    getMatch(supabase, id),
+    getMe(supabase),
     getMatchDetail(supabase, id),
   ]);
+  if (!match) notFound();
+  const [team, roster] = await Promise.all([getTeam(supabase, match.team_id), getRoster(supabase, match.team_id)]);
   if (!team) notFound();
 
   const manager = canManage(team, me);
@@ -155,7 +155,7 @@ export default async function MatchPage({
               return (
                 <li key={e.id}>
                   {manager ? (
-                    <Link href={`/matches/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-turf/50">
+                    <Link href={`/matches/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-turf/50 active:bg-turf">
                       {row}
                       <ChevronIcon size={18} className="text-muted" />
                     </Link>

@@ -27,14 +27,13 @@ const TIER_TONE = { excellent: "green", good: "green", fair: "gold", poor: "red"
 
 export default async function DashboardPage() {
   const supabase = await createClient();
-  const profile = await getMyProfile(supabase);
-  if (!profile) redirect("/login");
-  if (!profile.history_consent_at) redirect("/welcome");
-
-  const [{ data }, { data: teamRows }] = await Promise.all([
+  const [profile, { data }, { data: teamRows }] = await Promise.all([
+    getMyProfile(supabase),
     supabase.rpc("player_dues"),
     supabase.from("teams").select("id, captain_id, treasurer_id"),
   ]);
+  if (!profile) redirect("/login");
+  if (!profile.history_consent_at) redirect("/welcome");
   const teamInfo = (teamRows ?? []) as { id: string; captain_id: string; treasurer_id: string | null }[];
   const roles = new Map(
     teamInfo.map((t) => [t.id, t.captain_id === profile.id ? "Captain" : t.treasurer_id === profile.id ? "Treasurer" : null]),
@@ -121,7 +120,7 @@ export default async function DashboardPage() {
         <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
           {active.map((t) => (
             <li key={t.team_id}>
-              <Link href={`/teams/${t.team_id}`} className="flex items-center gap-3 px-4 py-4 transition hover:bg-turf/50">
+              <Link href={`/teams/${t.team_id}`} className="flex items-center gap-3 px-4 py-4 transition hover:bg-turf/50 active:bg-turf">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{t.team_name}</p>
                   <div className="mt-1 flex gap-1.5">
