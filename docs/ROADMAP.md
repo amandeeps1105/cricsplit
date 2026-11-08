@@ -4,6 +4,8 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
+- Pay Grade calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
 - Profile photo upload and several player types per player (e.g. Batsman + Wicket-keeper), 8 Nov 2026
 - Buttons, labels, tags and titles in Capitalised Words; headlines and explanations stay as sentences, 8 Nov 2026
 - Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
@@ -28,7 +30,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
    - The choice is remembered on the device.
    - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
-4. **Pay Grade job:** recalculates scores nightly and after each confirmed payment.
+4. ~~Pay Grade job~~ **Built 8 Nov 2026.**
 5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
 6. ~~Google sign-in~~ **Built 8 Nov 2026.**
 7. **Automatic WhatsApp invites:** when the captain adds an unregistered number, send the invite from the CricSplit number automatically. Needs an approved utility template and the real number. Until then the captain taps "Invite on WhatsApp".

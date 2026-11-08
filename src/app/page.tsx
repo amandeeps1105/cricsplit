@@ -13,7 +13,7 @@ const sample = [
 
 const points = [
   { title: "Split in seconds", body: "Tick who played and add the costs. Everyone's share is worked out, even with waivers and reduced fees." },
-  { title: "Pay with one tap", body: "Players get a UPI link with the amount filled in. The treasurer confirms with a tap." },
+  { title: "Pay with one tap", body: "Players get a UPI link with the amount filled in. The treasurer approves with a tap." },
   { title: "Graded A+ to E", body: "Every player gets a Pay Grade for how quickly they settle up. Nobody likes being an E." },
 ];
 

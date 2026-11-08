@@ -13,5 +13,7 @@ describe("UTR", () => {
     expect(cleanUtr(" 4123 4567 8901 ")).toBe("412345678901");
     expect(isValidUtr("412345678901")).toBe(true);
     expect(isValidUtr("12")).toBe(false);
+    expect(isValidUtr("AB1234567890")).toBe(false);
+    expect(cleanUtr("UTR: 4123-4567-8901-99")).toBe("412345678901");
   });
 });

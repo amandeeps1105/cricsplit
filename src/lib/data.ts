@@ -204,18 +204,22 @@ export interface Payment {
   amount_paise: number;
   direction: "in" | "out";
   method: "upi" | "cash" | "write_off";
+  pay_app: string | null;
   utr: string | null;
   note: string | null;
   status: "claimed" | "confirmed" | "rejected";
   paid_at: string;
   rejected_reason: string | null;
+  /** The captain/treasurer marked the player's own claim "Not received" (a late mark). */
+  not_received: boolean;
+  created_at: string;
 }
 
 /** A team's payments. Captains/treasurers get everyone's; players get their own (database rules). */
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason")
+    .select("id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, not_received, created_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);
@@ -241,4 +245,21 @@ export async function getMyTeams(supabase: SupabaseClient) {
   ]);
   const teams = ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, me) }));
   return { me, teams, managed: teams.filter((t) => t.role !== "player") };
+}
+
+/** Payments In Review across the teams I manage, for the Home and Payments tabs. */
+export async function getInReviewCounts(supabase: SupabaseClient, teamIds: string[]) {
+  const counts = new Map<string, number>();
+  if (teamIds.length === 0) return counts;
+  const { data } = await supabase.from("payments").select("team_id").eq("status", "claimed").in("team_id", teamIds);
+  for (const r of (data ?? []) as { team_id: string }[]) counts.set(r.team_id, (counts.get(r.team_id) ?? 0) + 1);
+  return counts;
+}
+
+/** How many of each player's "I've paid" claims came back "Not received" in this team (captain/treasurer only). */
+export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: string) {
+  const counts = new Map<string, number>();
+  const { data } = await supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true);
+  for (const r of (data ?? []) as { player_id: string }[]) counts.set(r.player_id, (counts.get(r.player_id) ?? 0) + 1);
+  return counts;
 }

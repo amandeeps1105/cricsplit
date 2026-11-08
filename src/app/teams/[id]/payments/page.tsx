@@ -5,7 +5,8 @@ import { SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getMe, getRoster, getTeam, getTeamDues, getTeamPayments } from "@/lib/data";
+import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments } from "@/lib/data";
+import { paymentMethodLabel } from "@/lib/upi";
 import { confirmPayment, recordPayment } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
@@ -14,8 +15,6 @@ import { RejectControl } from "./RejectControl";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
 
-const METHOD = { upi: "UPI", cash: "Cash", write_off: "Write-off" } as const;
-
 export default async function PaymentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
@@ -23,7 +22,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   if (!team) notFound();
   if (!canManage(team, me)) redirect(`/teams/${id}/pay`);
 
-  const [roster, payments, dues] = await Promise.all([getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id)]);
+  const [roster, payments, dues, notReceived] = await Promise.all([
+    getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
+  ]);
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = payments.filter((p) => p.status === "claimed");
@@ -41,7 +42,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       <TopBar back={`/teams/${id}`} title="Payments" />
       <main className={ui.page}>
         <h1 className={ui.h1}>Payments</h1>
-        <p className={`${ui.hint} mt-1.5`}>Confirm what players say they've paid, and record cash or refunds.</p>
+        <p className={`${ui.hint} mt-1.5`}>Approve what players say they've paid, and record cash or refunds.</p>
 
         <div className={`${ui.card} mt-5 flex items-center justify-between gap-3 p-4`}>
           <div>
@@ -60,10 +61,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         </div>
 
         <SectionTitle>
-          To confirm {pending.length > 0 && <span className="numerals ml-1 text-ball">{pending.length}</span>}
+          In Review {pending.length > 0 && <span className="numerals ml-1 text-ball">{pending.length}</span>}
         </SectionTitle>
         {pending.length === 0 ? (
-          <EmptyState title="Nothing waiting">When a player taps "I've paid", it shows up here.</EmptyState>
+          <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
         ) : (
           <ul className={`${ui.card} divide-y divide-line`}>
             {pending.map((p) => (
@@ -73,9 +74,14 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
                     <p className="text-xs text-muted">
-                      {shortDateTime(p.paid_at)}
-                      {p.utr ? `, UTR ${p.utr}` : ", no UTR given"}
+                      {paymentMethodLabel(p)}, paid {shortDateTime(p.paid_at)}
                     </p>
+                    {p.utr && <p className="numerals text-sm font-semibold tracking-wider">UTR {p.utr}</p>}
+                    {(notReceived.get(p.player_id) ?? 0) > 0 && (
+                      <p className="mt-0.5 text-xs font-semibold text-ball">
+                        {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
+                      </p>
+                    )}
                   </div>
                   <span className="numerals text-xl font-bold">{formatRupees(p.amount_paise)}</span>
                 </div>
@@ -84,7 +90,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="payment" value={p.id} />
                     <SubmitButton className={ui.buttonSmallPrimary} pending="…">
-                      Confirm received
+                      Approve
                     </SubmitButton>
                   </ActionForm>
                   <RejectControl teamId={id} paymentId={p.id} label="Not received" />
@@ -159,7 +165,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.direction === "out" && <span className="font-normal text-muted"> (paid back)</span>}
                     </p>
                     <p className="text-xs text-muted">
-                      {METHOD[p.method]}, {shortDateTime(p.paid_at)}
+                      {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.note ? `. ${p.note}` : ""}
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
@@ -170,7 +176,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.direction === "out" ? "−" : ""}
                       {formatRupees(p.amount_paise)}
                     </p>
-                    {p.status === "rejected" ? <Chip tone="red">Reversed</Chip> : <Chip tone="green">Confirmed</Chip>}
+                    {p.status === "rejected" ? <Chip tone="red">{p.not_received ? "Not received" : "Reversed"}</Chip> : <Chip tone="green">Paid</Chip>}
                   </div>
                 </div>
                 {p.status === "confirmed" && p.method !== "write_off" && (

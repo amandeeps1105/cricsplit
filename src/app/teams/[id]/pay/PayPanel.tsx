@@ -6,7 +6,7 @@ import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
-import { cleanUtr, upiLink } from "@/lib/upi";
+import { cleanUtr, isValidUtr, PAY_OPTIONS, upiLink } from "@/lib/upi";
 
 export function PayPanel({
   teamId,
@@ -22,7 +22,10 @@ export function PayPanel({
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [copied, setCopied] = useState(false);
   const [utr, setUtr] = useState("");
+  const [how, setHow] = useState<string>("");
+  const cash = how === "cash";
   const paise = parseRupees(amount) ?? 0;
+  const ready = paise > 0 && how !== "" && (cash || isValidUtr(utr));
 
   async function copy() {
     if (!payee.upiId) return;
@@ -82,21 +85,47 @@ export function PayPanel({
 
       <section className={`${ui.card} p-5`}>
         <p className="text-sm font-semibold capitalize text-muted">2. Tell {payee.name.split(" ")[0]} you've paid</p>
-        <ActionForm action={claimPayment} className="mt-3 space-y-3">
+        <ActionForm action={claimPayment} className="mt-3 space-y-4">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="amount" value={amount} />
+          <input type="hidden" name="how" value={how} />
           <div>
-            <label htmlFor="utr" className={ui.label}>
-              UPI reference (UTR) <span className="font-normal text-muted">(recommended)</span>
-            </label>
-            <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
-              placeholder="12-digit number from your UPI app" className={ui.input} maxLength={35} />
-            <p className={`${ui.hint} mt-1.5`}>Find it under the payment's details in your UPI app. It helps {payee.name.split(" ")[0]} match your payment quickly.</p>
+            <p className={ui.label}>How did you pay?</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How did you pay?">
+              {PAY_OPTIONS.map((o) => {
+                const on = how === o.value;
+                return (
+                  <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setHow(o.value)}
+                    className={`rounded-full border px-3.5 py-2 text-sm font-bold transition active:scale-95 ${
+                      on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-white text-ink"
+                    }`}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <SubmitButton pending="Sending…" disabled={paise <= 0}>
-            I've paid {paise > 0 ? formatRupees(paise) : ""}
+          {how !== "" && !cash && (
+            <div>
+              <label htmlFor="utr" className={ui.label}>UPI reference (UTR)</label>
+              <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
+                autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`} required
+                aria-describedby="utr-hint" />
+              <p id="utr-hint" className={`${ui.hint} mt-1.5`}>
+                {utr.length > 0 && utr.length < 12
+                  ? `${utr.length} of 12 digits`
+                  : "Open the payment in your UPI app and copy the UPI reference or UTR number."}
+              </p>
+            </div>
+          )}
+          {cash && <p className={ui.hint}>{payee.name.split(" ")[0]} will approve it once they have the cash.</p>}
+          <SubmitButton pending="Sending…" disabled={!ready}>
+            Submit {paise > 0 ? formatRupees(paise) : ""} for review
           </SubmitButton>
-          <p className={`${ui.hint} text-center`}>Your payment counts from now. It's marked confirmed once they check it.</p>
+          <p className={`${ui.hint} text-center`}>
+            Your payment time is locked the moment you submit. It shows In Review until {payee.name.split(" ")[0]} approves it, and
+            your grade uses the time you paid.
+          </p>
         </ActionForm>
       </section>
     </div>

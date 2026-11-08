@@ -85,11 +85,43 @@ describe("resolveDues", () => {
 });
 
 describe("computePayGrade", () => {
-  it("stays unrated below 5 dues", () => {
-    const result = computePayGrade(weeklyDues(4), [{ teamId: "t", at: day(30), amountPaise: 240000 }], day(40));
-    expect(result.rated).toBe(false);
-    expect(result.grade).toBeNull();
-    expect(result.duesCount).toBe(4);
+  it("is unrated with no dues", () => {
+    const result = computePayGrade([], [], day(40));
+    expect(result).toMatchObject({ rated: false, grade: null, duesCount: 0 });
+  });
+
+  it("rates from the very first match", () => {
+    const result = computePayGrade(weeklyDues(1), [{ teamId: "t", at: day(0, 2), amountPaise: 60000 }], day(10));
+    expect(result).toMatchObject({ rated: true, grade: "A+", duesCount: 1 });
+  });
+
+  it("leaves a due out of the grade while its payment is In Review", () => {
+    const dues = weeklyDues(2);
+    const credits: CreditEvent[] = [
+      { teamId: "t", at: day(0, 2), amountPaise: 60000 },
+      // Second match: paid on day 8 (1 day after), not approved yet; it's now day 30.
+      { teamId: "t", at: day(8), amountPaise: 60000, inReview: true },
+    ];
+    const pending = computePayGrade(dues, credits, day(30));
+    expect(pending.resolved.map((d) => d.inReview)).toEqual([true, false]);
+    expect(pending).toMatchObject({ grade: "A+", duesCount: 1 });
+    // Approved: counts at the locked time (1 day), not day 30.
+    const approved = computePayGrade(dues, credits.map((c) => ({ ...c, inReview: false })), day(30));
+    expect(approved).toMatchObject({ grade: "A+", duesCount: 2, avgDaysToPay: 0.5 });
+    // Not received: unpaid since day 7 (23 days late) plus one late mark.
+    const rejected = computePayGrade(dues, credits.slice(0, 1), day(30), [day(29)]);
+    expect(rejected.duesCount).toBe(2);
+    expect(rejected.grade).toBe("D"); // (late mark 0 + unpaid 0.1 + first match 1 x 0.81) / 2.81
+  });
+
+  it("makes a fake UTR cost more than paying late", () => {
+    const dues = weeklyDues(6);
+    const onTime = dues.map((d) => ({ teamId: "t", at: new Date(d.finalizedAt.getTime() + 3600_000), amountPaise: 60000 }));
+    const honest = computePayGrade(dues, onTime, day(50));
+    const faked = computePayGrade(dues, onTime, day(50), [day(36)]);
+    expect(honest.grade).toBe("A+");
+    expect(faked.grade).not.toBe("A+");
+    expect(faked.points!).toBeLessThan(honest.points!);
   });
 
   it("gives A+ to someone who always pays the same day", () => {

@@ -5,7 +5,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMe, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
+import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { formatPhone } from "@/lib/format";
@@ -29,7 +29,10 @@ export default async function PlayersPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
-  const roster = await getRoster(supabase, id);
+  const [roster, notReceived] = await Promise.all([
+    getRoster(supabase, id),
+    canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
+  ]);
   const captain = roleOf(team, me) === "captain";
   const order = { captain: 0, treasurer: 1, player: 2 } as const;
   const active = roster
@@ -76,7 +79,7 @@ export default async function PlayersPage({
         <SectionTitle>Players</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {active.map((r) => (
-            <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
+            <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain} notReceived={notReceived.get(r.player_id) ?? 0}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
@@ -111,7 +114,7 @@ export default async function PlayersPage({
   );
 }
 
-function PlayerRow({ r, teamId, me, captain, invite }: { r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null }) {
+function PlayerRow({ r, teamId, me, captain, invite, notReceived }: { r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number }) {
   const isMe = r.player_id === me;
   return (
     <li className="px-4 py-3.5">
@@ -127,7 +130,8 @@ function PlayerRow({ r, teamId, me, captain, invite }: { r: RosterRow; teamId: s
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
             {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
-            {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade].toLowerCase()}</Chip> : r.verified && <Chip>Unrated</Chip>}
+            {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>Not rated yet</Chip>}
+            {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
             {r.phone && captain && <span className="text-xs text-muted">{formatPhone(r.phone)}</span>}
           </div>
         </div>

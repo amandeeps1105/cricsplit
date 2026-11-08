@@ -7,9 +7,9 @@ import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { getMyTeams, type Match } from "@/lib/data";
+import { getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { GRADE_LABELS, MIN_DUES_FOR_SCORE } from "@/lib/money/payScore";
+import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,9 @@ export default async function HomePage() {
   ]);
   if (!profile) redirect("/login");
   if (!profile.history_consent_at) redirect("/welcome");
+  const inReview = await getInReviewCounts(supabase, managed.map((t) => t.id));
+  const inReviewTotal = [...inReview.values()].reduce((a, b) => a + b, 0);
+  const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
 
   // If I collect a team's money, a positive position is money I'm holding, not a debt.
   const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === profile.id).map((t) => t.id));
@@ -62,6 +65,7 @@ export default async function HomePage() {
     };
   });
   const owe = rows.reduce((s, t) => s + t.owe, 0);
+  const myInReview = rows.reduce((s, t) => s + (collects.has(t.team_id) ? 0 : t.pending), 0);
   const owing = rows.filter((t) => t.owe > 0);
   const playerRows = rows.filter((t) => !collects.has(t.team_id));
   const owedAll = playerRows.reduce((s, t) => s + t.owedTotal, 0);
@@ -86,7 +90,7 @@ export default async function HomePage() {
             <GradeBadge
               pill
               grade={profile.pay_grade}
-              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : `Unrated ${Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/${MIN_DUES_FOR_SCORE}`}
+              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
             />
           </Link>
         }
@@ -108,6 +112,11 @@ export default async function HomePage() {
               </div>
             </>
           )}
+          {myInReview > 0 && (
+            <p className="mt-3 rounded-xl bg-[#fbf0d2] px-3 py-2 text-sm font-medium text-[#5c3f0a]">
+              {formatRupees(myInReview)} you&apos;ve paid is In Review. Your payment time is locked.
+            </p>
+          )}
           {(holding > 0 || owedToMe > 0) && (
             <p className="mt-3 rounded-xl bg-turf px-3 py-2 text-sm font-medium text-turf-deep">
               {holding > 0 && `You're holding ${formatRupees(holding)} of team money. `}
@@ -123,6 +132,18 @@ export default async function HomePage() {
             <p className="mt-2 text-sm font-semibold text-turf-deep">All square. Nothing to pay.</p>
           )}
         </HeroCard>
+
+        {inReviewTotal > 0 && (
+          <Link href={reviewHref}
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-[#f0d58a] bg-[#fdf6e0] px-4 py-3 transition active:scale-[0.99]">
+            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-extrabold text-white">{inReviewTotal}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold capitalize text-[#5c3f0a]">Payments In Review</span>
+              <span className="block text-sm text-[#7a5410]">Check your account and approve, or mark not received.</span>
+            </span>
+            <ChevronIcon size={18} />
+          </Link>
+        )}
 
         {next && nextTeam && (
           <>

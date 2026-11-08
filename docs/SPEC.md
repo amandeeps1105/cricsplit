@@ -48,10 +48,10 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 | Create or edit matches and participants | | ✅ | ✅ | |
 | Add, edit or delete expenses, including single-player ones | | ✅ | ✅ | |
 | Finalize a match | | ✅ | ✅ | |
-| Confirm or reject UPI claims, record cash and reimbursements | | ✅ | ✅ | |
+| Approve payments In Review or mark them Not received, record cash and reimbursements | | ✅ | ✅ | |
 | See every member's dues in the team | ✅ | ✅ | ✅ | |
 | See a player's **full history across all their teams** | ✅ | of current or former members | of current or former members | own |
-| Claim "I paid" (UPI + UTR) | | ✅ | ✅ | ✅ (former members too) |
+| Submit "I've paid" (UPI app + UTR, or cash) for review | | ✅ | ✅ | ✅ (former members too) |
 | See a public Pay Grade card | ✅ | ✅ | ✅ | ✅ |
 
 Rules:
@@ -137,8 +137,13 @@ A positive balance means the player owes the team. A negative balance means the 
 Across a team, everyone's net position adds up to zero.
 
 **Payments**
-- **UPI:** on the **Pay** screen, the player taps **"Pay with a UPI app"**, which opens GPay, PhonePe or Paytm with the collector's UPI ID and the amount filled in. He can also copy the UPI ID. He then taps **"I've paid"**, adding the UTR (recommended). The payment shows as *waiting for confirmation* until the collector confirms it on the **Payments** screen, or marks it **Not received** with a reason.
-- **Cash:** the Treasurer records it with the date received. It counts as confirmed straight away.
+- **UPI:** on the **Pay** screen, the player taps **"Pay with a UPI app"**, which opens GPay, PhonePe or Paytm with the collector's UPI ID and the amount filled in. He can also copy the UPI ID.
+- **Telling the team (decided 8 Nov 2026):** the player picks how he paid (GPay, PhonePe, Paytm, CRED, BHIM, Other UPI app, or Cash). For UPI, the 12-digit UPI reference (UTR) is required. He taps **Submit for review**: his payment time is **locked** and the payment shows **In Review**.
+- The captain/treasurer sees an **In Review** count on Home and in Payments, checks his account, and taps **Approve** (it becomes **Paid**) or **Not received** with a reason.
+- **There is no automatic approval.** The player's grade uses the locked time whenever it's approved, so a slow treasurer can't hurt it.
+- **The same UTR can't be used twice** (across all teams), unless the earlier one was rejected.
+- **Not received** throws the claim out (the due is unpaid again, from its original date) and adds an **extra late mark** to the player's grade. Captains and treasurers see "N payments not received" against the player. Reversing a payment the treasurer entered himself leaves no mark.
+- **Cash the treasurer collected:** he can still record it himself with the date received. It counts as paid straight away.
 - A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
 
 ## 7. Pay Grade (A+ to E, public)
@@ -147,7 +152,8 @@ Across a team, everyone's net position adds up to zero.
 - The clock starts at **finalization**, not on the match date.
 - **Paid time:** within each team, money is applied to the **oldest due first**. Money includes upfront spends, confirmed payments, and reimbursements counted as negative. A due is paid at the moment the player's money first covers it and all older dues. For UPI, the time used is when the player tapped "I paid", not when the Treasurer confirmed. For cash, it's the date received.
 - An advance paid before the match counts as paid instantly.
-- **Unpaid dues** count at their current delay, so the score drops while a payment is pending.
+- **Unpaid dues** count at their current delay.
+- **In Review:** a due that only a not-yet-approved payment covers is left out of the grade until it's decided. Approved: paid at the locked time. Not received: unpaid again, plus one late mark (0 points) at the time it was rejected.
 
 | Days to pay | Points |
 |---|---|
@@ -158,7 +164,7 @@ Across a team, everyone's net position adds up to zero.
 | 15–30 | 0.10 |
 | More than 30, or still unpaid | 0.00 |
 
-**Points** = the weighted average over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. A player needs **at least 5 dues** to be graded; until then he shows as "Unrated" with his progress, e.g. 3/5.
+**Points** = the weighted average over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. Players are graded **from their first due** (decided 8 Nov 2026). Under 5 dues, the profile says "Based on N matches so far".
 
 | Grade | Name | Rule |
 |---|---|---|
@@ -196,7 +202,7 @@ Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, an
 6. Add expense: amount, category, who paid, split type, with a live preview of shares
 7. Match summary: everyone's share and status, and share/remind buttons
 8. Pay screen: amount, "Pay via UPI", "I paid" with UTR
-9. Confirm payments (Treasurer): pending claims, record cash and reimbursements
+9. Payments (Treasurer): payments In Review, record cash and reimbursements
 10. Player profile: public card, plus history for those allowed to see it
 
 ## 10. Technical decisions

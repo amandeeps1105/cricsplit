@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
-import { cleanUtr, isValidUtr } from "@/lib/upi";
+import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
 import { friendly, type ActionResult } from "./result";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -17,11 +17,22 @@ function refresh(team: string) {
 export async function claimPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   const team = str(form, "team");
   const amount = parseRupees(str(form, "amount"));
+  const how = str(form, "how");
   const utr = cleanUtr(str(form, "utr"));
   if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
-  if (utr && !isValidUtr(utr)) return { error: "The UTR is usually 12 digits. Check it in your UPI app's payment details." };
+  if (!PAY_OPTIONS.some((o) => o.value === how)) return { error: "Pick how you paid." };
+  const cash = how === "cash";
+  if (!cash && !isValidUtr(utr)) {
+    return { error: "Enter the 12-digit UPI reference (UTR). It's in the payment's details in your UPI app." };
+  }
   const supabase = await createClient();
-  const { error } = await supabase.rpc("claim_payment", { p_team: team, p_amount_paise: amount, p_utr: utr || null });
+  const { error } = await supabase.rpc("claim_payment", {
+    p_team: team,
+    p_amount_paise: amount,
+    p_method: cash ? "cash" : "upi",
+    p_app: cash ? null : how,
+    p_utr: cash ? null : utr,
+  });
   if (error) return { error: friendly(error) };
   refresh(team);
   redirect(`/teams/${team}/pay?sent=1`);

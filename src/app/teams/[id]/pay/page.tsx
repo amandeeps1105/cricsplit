@@ -4,7 +4,8 @@ import { Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getRoster, getTeam, getTeamPayments } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getRoster, getTeam, getTeamPayments, type Payment } from "@/lib/data";
+import { paymentMethodLabel } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
@@ -13,11 +14,11 @@ import { PayPanel } from "./PayPanel";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay" };
 
-const STATUS = {
-  claimed: { label: "Waiting for confirmation", tone: "gold" },
-  confirmed: { label: "Confirmed", tone: "green" },
-  rejected: { label: "Not confirmed", tone: "red" },
-} as const;
+function statusOf(p: Payment) {
+  if (p.status === "claimed") return { label: "In Review", tone: "gold" } as const;
+  if (p.status === "confirmed") return { label: "Paid", tone: "green" } as const;
+  return { label: p.not_received ? "Not received" : "Reversed", tone: "red" } as const;
+}
 
 export default async function PayPage({
   params,
@@ -68,7 +69,7 @@ export default async function PayPage({
           )}
           {pending > 0 && (
             <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
-              {formatRupees(pending)} you've paid is waiting for confirmation.
+              {formatRupees(pending)} you've paid is In Review. Your payment time is locked; {payee.name.split(" ")[0]} will approve it.
             </p>
           )}
           {balance < 0 && (
@@ -80,10 +81,10 @@ export default async function PayPage({
 
         {sent && (
           <div className={`${ui.success} mt-4 flex flex-wrap items-center justify-between gap-2`} role="status">
-            <span>Sent. {payee.name.split(" ")[0]} will confirm it shortly.</span>
+            <span>Submitted. It's In Review until {payee.name.split(" ")[0]} approves it, and your time is locked.</span>
             <a
               className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
-              href={waLink(`Hi ${payee.name.split(" ")[0]}, I've paid my cricket dues for ${team.name}. Please confirm it on CricSplit.`)}
+              href={waLink(`Hi ${payee.name.split(" ")[0]}, I've paid my cricket dues for ${team.name}. It's In Review on CricSplit, please approve it.`)}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -107,7 +108,7 @@ export default async function PayPage({
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
-                      {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : p.method === "cash" ? "Cash" : "UPI"}
+                      {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}
                     </p>
                     <p className="text-xs text-muted">
                       {shortDateTime(p.paid_at)}
@@ -117,7 +118,7 @@ export default async function PayPage({
                   </div>
                   <div className="text-right">
                     <p className="numerals text-lg font-bold">{formatRupees(p.amount_paise)}</p>
-                    <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
+                    <Chip tone={statusOf(p).tone}>{statusOf(p).label}</Chip>
                   </div>
                 </li>
               ))}

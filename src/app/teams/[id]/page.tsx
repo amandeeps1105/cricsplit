@@ -46,7 +46,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const myNet = Number(myRow?.net_paise ?? 0);
   const myBalance = iCollect ? Math.min(0, myNet) : myNet;
   const myHolding = iCollect ? Math.max(0, myNet) : 0;
-  // What's left after payments waiting for confirmation.
+  // What's left after payments In Review.
   const myToPay = Math.max(0, myBalance - Number(myRow?.pending_claims_paise ?? 0));
 
   const others = dues.filter((d) => d.player_id !== collector);
@@ -206,7 +206,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           <p className="truncate font-semibold">{d.full_name}</p>
                           <p className="text-xs capitalize text-muted">
                             {d.pending_claims_paise > 0
-                              ? `${formatRupees(d.pending_claims_paise)} to confirm`
+                              ? `${formatRupees(d.pending_claims_paise)} In Review`
                               : isCollector
                                 ? d.net_paise > 0
                                   ? "Holding team money"

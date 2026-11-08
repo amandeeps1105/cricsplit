@@ -9,7 +9,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
 import { getMyTeams } from "@/lib/data";
-import { GRADE_HINTS, GRADE_LABELS, GRADES, MIN_DUES_FOR_SCORE } from "@/lib/money/payScore";
+import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/money/payScore";
 import { signOut } from "../dashboard/actions";
 import { saveProfile } from "./actions";
 import { formatPhone } from "@/lib/format";
@@ -37,8 +37,10 @@ export default async function ProfilePage() {
             </p>
             <p className="text-xs text-muted">
               {profile.pay_grade
-                ? `${profile.on_time_pct ?? 0}% paid on time across ${profile.dues_count} matches`
-                : `Rated after ${MIN_DUES_FOR_SCORE} matches (${Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)} so far)`}
+                ? profile.dues_count < PROVISIONAL_BELOW
+                  ? `Based on ${profile.dues_count} match${profile.dues_count === 1 ? "" : "es"} so far`
+                  : `${profile.on_time_pct ?? 0}% paid on time across ${profile.dues_count} matches`
+                : "Rated after your first match"}
             </p>
           </div>
           <GradeBadge grade={profile.pay_grade} size={54} />
@@ -74,7 +76,7 @@ export default async function ProfilePage() {
             </li>
           ))}
         </ul>
-        <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. Recent matches count most, so you can always improve.</p>
+        <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
 
         <div className="mt-8 flex items-center justify-between">
           <Link href="/privacy" className={ui.link}>Privacy notice</Link>

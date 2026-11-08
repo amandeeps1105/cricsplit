@@ -13,9 +13,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
 
 const STATUS = {
-  claimed: { label: "Waiting", tone: "gold" },
-  confirmed: { label: "Confirmed", tone: "green" },
-  rejected: { label: "Not confirmed", tone: "red" },
+  claimed: { label: "In Review", tone: "gold" },
+  confirmed: { label: "Paid", tone: "green" },
+  rejected: { label: "Not received", tone: "red" },
 } as const;
 
 export default async function PaymentsTab() {
@@ -81,7 +81,7 @@ export default async function PaymentsTab() {
                     <TeamBadge name={t.name} size={40} logoUrl={t.logo_url} />
                     <span className="flex-1 font-bold">{t.name}</span>
                     {toConfirm.get(t.id) ? (
-                      <span className="numerals rounded-full bg-ball px-2.5 py-0.5 text-sm font-bold text-white">{toConfirm.get(t.id)} to confirm</span>
+                      <span className="numerals rounded-full bg-ball px-2.5 py-0.5 text-sm font-bold text-white">{toConfirm.get(t.id)} In Review</span>
                     ) : (
                       <span className="text-sm text-muted">Up to date</span>
                     )}

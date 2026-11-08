@@ -248,7 +248,7 @@ begin
   perform test.eq((select count(*) from public.matches), 1::bigint, 'Rahul sees team matches');
   perform test.expect_error(format($q$select * from public.team_dues(%L)$q$, v_team), 'only the captain or treasurer');
   perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'Rahul sees his dues');
-  perform public.claim_payment(v_team, 130000, '412345678901');
+  perform public.claim_payment(v_team, 130000, 'upi', 'gpay', '412345678901');
   perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'claim alone does not clear dues');
   perform test.eq((select pending_claims_paise from public.player_dues()), 130000::bigint, 'claim shows as pending');
   perform test.expect_error(format($q$select public.confirm_payment(%L)$q$, (select id from public.payments limit 1)), 'only the captain or treasurer');
@@ -306,9 +306,9 @@ select test.eq((select count(*) from public.matches), 0::bigint, 'outsider sees 
 select test.eq((select count(*) from public.payments), 0::bigint, 'outsider sees no payments');
 select test.eq((select count(*) from public.profiles), 1::bigint, 'outsider sees only own profile');
 select test.eq((select count(*) from public.public_profile(test.id('Rahul'))), 1::bigint, 'public card of one player is visible');
-select test.eq((select pay_grade from public.public_profile(test.id('Rahul'))), null::text, 'public card shows grade (unrated yet)');
+select test.eq((select pay_grade from public.public_profile(test.id('Rahul'))), 'A+', 'public card shows grade, rated from the first match');
 select test.expect_error(format($q$select * from public.team_roster(%L)$q$, test.id('team_a')), 'not in this team');
-select test.expect_error(format($q$select public.claim_payment(%L, 100, null)$q$, test.id('team_a')), 'not in this team');
+select test.expect_error(format($q$select public.claim_payment(%L, 100, 'upi', 'gpay', '123456789012')$q$, test.id('team_a')), 'not in this team');
 select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test.id('Rahul')), 'cannot see');
 select test.expect_error($q$select * from public.balances_for()$q$, 'permission denied');
 select test.expect_error($q$select * from public.score_dues$q$, 'permission denied');
@@ -352,7 +352,7 @@ select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.
 
 select test.login(test.id('auth_rahul'));
 select test.eq((select member_status::text from public.player_dues() where team_name = 'Office XI'), 'removed', 'Rahul sees he left');
-select public.claim_payment(test.id('team_a'), 100, 'UTR123456');
+select public.claim_payment(test.id('team_a'), 100, 'upi', 'phonepe', '412345678902');
 select test.eq((select count(*) from public.matches where team_id = test.id('team_a')), 1::bigint, 'former member still sees old matches');
 
 -- ---------------------------------------------------------------------------
@@ -448,7 +448,7 @@ begin
 end $$;
 select test.login('a0000000-0000-0000-0000-000000000011');
 select test.eq(public.request_account_deletion(), 'pending', 'Neha owes ₹200');
-select public.claim_payment(test.id('team_b'), 20000, 'NEHAUTR001');
+select public.claim_payment(test.id('team_b'), 20000, 'cash', null, null);
 select test.login(test.id('auth_kabir'));
 select public.confirm_payment((select id from public.payments where team_id = test.id('team_b') and status = 'claimed'));
 reset role;
@@ -500,5 +500,66 @@ select test.login(test.id('auth_kabir'));
 select public.set_my_avatar(null);
 select test.eq((select avatar_url from public.team_roster(test.id('team_b')) where player_id = test.id('Kabir')), null::text, 'photo removed');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- "I've paid" -> In Review -> approved / not received, and Pay Grades
+-- ---------------------------------------------------------------------------
+insert into public.team_members (team_id, player_id) values (test.id('team_b'), test.id('Vikram'))
+  on conflict (team_id, player_id) do update set status = 'active', left_at = null;
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+-- Kabir captains Weekend Warriors; Vikram plays for it too. Give Vikram a fresh due.
+do $$
+declare v_match uuid;
+begin
+  v_match := public.create_match(test.id('team_b'), current_date, 'Grade test', null, array[test.id('Kabir'), test.id('Vikram')]);
+  perform public.save_expense(null, v_match, 60000, 'ground', null, test.id('Kabir'), 'all',
+    jsonb_build_array(jsonb_build_object('player_id', test.id('Kabir')), jsonb_build_object('player_id', test.id('Vikram'))));
+  perform public.finalize_match(v_match);
+end $$;
+reset role;
+select test.eq((select pay_grade is not null from public.profiles where id = test.id('Vikram')), true, 'graded from the first match (finalize triggers it)');
+set role authenticated;
+
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.claim_payment(%L, 30000, 'upi', 'gpay', '12345')$q$, test.id('team_b')), '12-digit');
+select test.expect_error(format($q$select public.claim_payment(%L, 30000, 'upi', null, '512345678901')$q$, test.id('team_b')), 'pick the app');
+select test.expect_error(format($q$select public.claim_payment(%L, 30000, 'upi', 'gpay', '412345678901')$q$, test.id('team_b')), 'already been used');
+select test.expect_error(format($q$select public.claim_payment(%L, 0, 'cash', null, null)$q$, test.id('team_b')), 'enter the amount');
+select test.expect_error(format($q$select public.claim_payment(%L, 30000, 'write_off', null, null)$q$, test.id('team_b')), 'upi or cash');
+select public.claim_payment(test.id('team_b'), 30000, 'upi', 'cred', '5123 4567 8901');
+select test.eq((select pay_app || ':' || utr || ':' || status from public.payments where utr = '512345678901'), 'cred:512345678901:claimed', 'claim saved In Review with app and cleaned UTR');
+select test.eq((select claimed_by_player from public.payments where utr = '512345678901'), true, 'marked as the player''s own claim');
+
+-- Not received: the claim is thrown out and leaves a late mark.
+select test.login(test.id('auth_kabir'));
+select public.reject_payment((select id from public.payments where utr = '512345678901'), 'Not in my account');
+select test.eq((select not_received from public.payments where utr = '512345678901'), true, 'not received recorded');
+select test.expect_error($q$select public.reject_payment((select id from public.payments where utr = '512345678901'), 'again')$q$, 'already rejected');
+reset role;
+select test.eq((select pay_grade <> 'A+' from public.profiles where id = test.id('Vikram')), true, 'a not-received claim costs the A+');
+set role authenticated;
+
+-- A rejected UTR can be submitted again (e.g. it was rejected by mistake).
+select test.login(test.id('auth_vikram'));
+select public.claim_payment(test.id('team_b'), 30000, 'upi', 'cred', '512345678901');
+select test.login(test.id('auth_kabir'));
+select public.confirm_payment((select id from public.payments where utr = '512345678901' and status = 'claimed'));
+-- A payment the treasurer recorded himself and later reversed leaves no mark.
+select public.record_payment(test.id('team_b'), test.id('Vikram'), 100, 'in', 'cash', now(), 'oops');
+select public.reject_payment((select id from public.payments where note = 'oops'), 'entered by mistake');
+select test.eq((select not_received from public.payments where note = 'oops'), false, 'reversing own entry is not a late mark');
+-- Players can't run the grade job or the calculation themselves.
+select test.expect_error(format($q$select public.refresh_pay_grade(%L)$q$, test.id('Vikram')), 'permission denied');
+select test.expect_error($q$select public.refresh_all_pay_grades()$q$, 'permission denied');
+reset role;
+
+-- The calculation itself: In Review dues are left out until decided.
+select test.eq(public.pay_grade_calc(
+  '[{"team":"t","match":"m1","at":"2026-01-01T10:00:00Z","amount":60000},{"team":"t","match":"m2","at":"2026-01-08T10:00:00Z","amount":60000}]',
+  '[{"team":"t","at":"2026-01-01T12:00:00Z","amount":60000},{"team":"t","at":"2026-01-09T10:00:00Z","amount":60000,"review":true}]',
+  '[]', '2026-01-31T10:00:00Z')->>'dues_count', '1', 'In Review due left out');
+select test.eq(public.pay_grade_calc('[]', '[]', '[]', now())->>'grade', null::text, 'no dues, no grade');
+select test.eq((select count(*) from public.profiles where pay_grade is not null) > 0, true, 'grades worked out for existing players');
 
 \echo 'permissions_test.sql: all checks passed'

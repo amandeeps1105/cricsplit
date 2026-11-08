@@ -25,6 +25,9 @@ export function RejectControl({ teamId, paymentId, label, small }: { teamId: str
         className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-outfield" autoFocus />
       <SubmitButton className={ui.buttonDanger} pending="…">{label}</SubmitButton>
       <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>Cancel</button>
+      {label === "Not received" && (
+        <p className="w-full text-xs text-muted">The payment is removed and counts as a late mark on their Pay Grade. Check your account first.</p>
+      )}
       {state.error && <p className="w-full text-xs text-ball">{state.error}</p>}
     </form>
   );
