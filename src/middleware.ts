@@ -37,7 +37,8 @@ export async function middleware(request: NextRequest) {
     login.searchParams.set("next", path);
     return NextResponse.redirect(login);
   }
-  if (user && path === "/login") {
+  // Signed-in people skip the landing and login pages.
+  if (user && (path === "/login" || path === "/")) {
     const home = request.nextUrl.clone();
     home.pathname = "/dashboard";
     home.search = "";

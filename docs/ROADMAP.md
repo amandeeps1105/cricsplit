@@ -4,6 +4,9 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Splash intro (about 2 seconds, once per app open, tap to skip) and the split-ball logo, 8 Nov 2026
+- Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
+- Team profile: team logo (captain uploads), Registered / Not registered yet, one-tap WhatsApp invite, add and remove players, 8 Nov 2026
 - Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026
 - Pay Grade A+ to E replaces the 300-900 score, 8 Nov 2026
 - Profile tab: edit name, UPI ID and player type, 8 Nov 2026 (photo upload still to come)
@@ -25,7 +28,8 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
 4. **Pay Grade job:** recalculates scores nightly and after each confirmed payment.
 5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
-6. **Google sign-in** as a backup login.
+6. ~~Google sign-in~~ **Built 8 Nov 2026.**
+7. **Automatic WhatsApp invites:** when the captain adds an unregistered number, send the invite from the CricSplit number automatically. Needs an approved utility template and the real number. Until then the captain taps "Invite on WhatsApp".
 
 ## Pro version (later)
 

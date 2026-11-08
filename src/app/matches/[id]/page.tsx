@@ -89,7 +89,7 @@ export default async function MatchPage({
           <div className="relative flex items-center justify-between bg-ink px-5 py-4 text-white">
             <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
             <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-              <TeamBadge name={team.name} />
+              <TeamBadge name={team.name} logoUrl={team.logo_url} />
               <span className="line-clamp-1">{team.name}</span>
             </span>
             <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>

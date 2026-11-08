@@ -10,9 +10,12 @@ import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } 
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { formatPhone } from "@/lib/format";
 import { PLAYER_TYPE_LABEL } from "@/lib/profile";
+import { inviteText, waLink } from "@/lib/share";
+import { WhatsAppIcon } from "@/components/icons";
+import { TeamLogo } from "./TeamLogo";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Squad" };
+export const metadata: Metadata = { title: "Team profile" };
 
 export default async function PlayersPage({
   params,
@@ -33,15 +36,18 @@ export default async function PlayersPage({
     .filter((r) => r.member_status === "active")
     .sort((a, b) => order[a.role] - order[b.role] || a.full_name.localeCompare(b.full_name));
   const former = roster.filter((r) => r.member_status === "removed");
+  const unregistered = active.filter((r) => !r.verified).length;
+  const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;
 
   return (
     <>
-      <TopBar back={`/teams/${id}`} title="Squad" />
+      <TopBar back={`/teams/${id}`} title="Team profile" />
       <main className={ui.page}>
-        <h1 className={ui.h1}>{team.name}</h1>
-        <p className={`${ui.hint} mt-1.5`}>
+        <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} canEdit={captain} />
+        <h1 className={`${ui.h1} mt-4 text-center`}>{team.name}</h1>
+        <p className={`${ui.hint} mt-1.5 text-center`}>
           {active.length} player{active.length === 1 ? "" : "s"}
-          {captain ? ". Add anyone by mobile number; they can log in later with that number." : "."}
+          {unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
         </p>
 
         {isNew && (
@@ -59,14 +65,19 @@ export default async function PlayersPage({
               <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
                 aria-label="Mobile number" />
             </div>
-            <SubmitButton pending="Adding…">Add to squad</SubmitButton>
+            <p className={ui.hint}>
+              New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite
+              from their row below.
+            </p>
+            <SubmitButton pending="Adding…">Add to team</SubmitButton>
           </ActionForm>
         )}
 
         <SectionTitle>Players</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {active.map((r) => (
-            <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain} />
+            <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
+              invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
 
@@ -100,7 +111,7 @@ export default async function PlayersPage({
   );
 }
 
-function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; me: string | null; captain: boolean }) {
+function PlayerRow({ r, teamId, me, captain, invite }: { r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null }) {
   const isMe = r.player_id === me;
   return (
     <li className="px-4 py-3.5">
@@ -114,7 +125,7 @@ function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; m
           <div className="mt-1 flex flex-wrap gap-1.5">
             {r.role === "captain" && <Chip tone="gold">Captain</Chip>}
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
-            {!r.verified && <Chip>Not joined yet</Chip>}
+            {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
             {r.player_type && <Chip>{PLAYER_TYPE_LABEL[r.player_type]}</Chip>}
             {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade].toLowerCase()}</Chip> : r.verified && <Chip>Unrated</Chip>}
             {r.phone && captain && <span className="text-xs text-muted">{formatPhone(r.phone)}</span>}
@@ -123,6 +134,12 @@ function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; m
       </div>
       {captain && !isMe && (
         <div className="mt-3 flex flex-wrap gap-2 pl-[52px]">
+          {invite && (
+            <a href={invite} target="_blank" rel="noopener noreferrer"
+              className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#1fa855]`}>
+              <WhatsAppIcon size={16} /> Invite on WhatsApp
+            </a>
+          )}
           {r.role === "treasurer" ? (
             <ActionForm action={setTreasurer} className="contents">
               <input type="hidden" name="team" value={teamId} />
@@ -146,7 +163,7 @@ function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; m
           <ActionForm action={removePlayer} className="contents">
             <input type="hidden" name="team" value={teamId} />
             <input type="hidden" name="player" value={r.player_id} />
-            <ConfirmSubmit label="Remove" confirmLabel="Remove" question="Their history and dues stay." />
+            <ConfirmSubmit label="Remove from team" confirmLabel="Remove" question="Their history and dues stay." />
           </ActionForm>
         </div>
       )}

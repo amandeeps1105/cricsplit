@@ -452,4 +452,27 @@ select public.confirm_payment((select id from public.payments where team_id = te
 reset role;
 select test.eq((select full_name from public.profiles where phone is null and deleted_at is not null and id <> test.id('Rahul') and id <> test.id('Olivia')), 'Former player', 'deleted once dues paid');
 
+-- ---------------------------------------------------------------------------
+-- Team logos
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+-- Kabir captains Weekend Warriors: he can upload into its folder and set the logo.
+insert into storage.objects (bucket_id, name) values ('team-logos', test.id('team_b')::text || '/logo-1.webp');
+select public.set_team_logo(test.id('team_b'), 'https://x.supabase.co/storage/v1/object/public/team-logos/' || test.id('team_b')::text || '/logo-1.webp');
+select test.eq((select logo_url is not null from public.teams where id = test.id('team_b')), true, 'captain set team logo');
+-- But not someone else's folder, or a URL outside the team folder.
+select test.expect_error(format($q$insert into storage.objects (bucket_id, name) values ('team-logos', %L)$q$, test.id('team_a')::text || '/x.webp'), 'row-level security');
+select test.expect_error(format($q$insert into storage.objects (bucket_id, name) values ('team-logos', 'not-a-uuid/x.webp')$q$), 'row-level security');
+select test.expect_error(format($q$select public.set_team_logo(%L, 'https://evil.example/x.png')$q$, test.id('team_b')), 'logo folder');
+-- A player (Vikram is captain of Office XI now, not of Weekend Warriors) can't.
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.set_team_logo(%L, null)$q$, test.id('team_b')), 'only the captain');
+select test.expect_error(format($q$insert into storage.objects (bucket_id, name) values ('team-logos', %L)$q$, test.id('team_b')::text || '/y.webp'), 'row-level security');
+-- Removing the logo works for the captain.
+select test.login(test.id('auth_kabir'));
+select public.set_team_logo(test.id('team_b'), null);
+select test.eq((select logo_url from public.teams where id = test.id('team_b')), null::text, 'logo removed');
+reset role;
+
 \echo 'permissions_test.sql: all checks passed'

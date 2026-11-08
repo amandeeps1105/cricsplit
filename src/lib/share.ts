@@ -41,3 +41,13 @@ export function waLink(text: string, phoneDigits?: string | null) {
   const base = phoneDigits ? `https://wa.me/${phoneDigits}` : "https://wa.me/";
   return `${base}?text=${encodeURIComponent(text)}`;
 }
+
+/** WhatsApp invite the captain sends to a player who hasn't registered yet. */
+export function inviteText(opts: { name: string; teamName: string; captainName?: string | null }) {
+  const who = opts.captainName ? opts.captainName.split(" ")[0] : "Your captain";
+  return [
+    `Hi ${opts.name.split(" ")[0]}, ${who} added you to ${opts.teamName} on CricSplit 🏏`,
+    "It shows your match fees and lets you pay the team by UPI.",
+    `Log in with this mobile number to join: ${APP.url}`,
+  ].join("\n");
+}

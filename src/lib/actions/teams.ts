@@ -64,3 +64,14 @@ export async function transferCaptaincy(_: ActionResult, form: FormData): Promis
   if (result.error) return result;
   redirect(`/teams/${str(form, "team")}`);
 }
+
+/** Called after the browser uploads the logo to Storage (or with null to remove it). */
+export async function setTeamLogo(team: string, url: string | null): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_team_logo", { p_team: team, p_logo_url: url });
+  if (error) return { error: friendly(error) };
+  revalidatePath(`/teams/${team}`, "layout");
+  revalidatePath("/dashboard");
+  revalidatePath("/teams");
+  return { ok: true };
+}

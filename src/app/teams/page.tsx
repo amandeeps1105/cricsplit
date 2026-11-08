@@ -42,7 +42,7 @@ export default async function TeamsPage() {
               <li key={t.id}>
                 <Link href={`/teams/${t.id}`}
                   className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
-                  <TeamBadge name={t.name} size={44} />
+                  <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{t.name}</span>
                     <span className="text-sm text-muted">{counts.get(t.id) ?? 0} players</span>

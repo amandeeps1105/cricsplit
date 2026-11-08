@@ -24,7 +24,10 @@ CricSplit stores people's phone numbers, UPI IDs and payment records. This docum
 | Pay Score, tier, stats | ✅ | ✅ | ✅ | ✅ (one player at a time) | ✅ |
 | Phone number | ✅ | ❌ | ✅ | ❌ | ✅ |
 | UPI ID | ✅ | Captain's and treasurer's only | ✅ | ❌ | ✅ |
+| Team name and logo | ✅ | ✅ | ✅ | ❌ (logo file is at a public, unguessable address) | ✅ |
 | Dues and payments | ✅ | ❌ | ✅ (all teams, after consent) | ❌ | ✅ |
+
+Team logos live in the `team-logos` storage bucket: public to read, max 512 KB, WebP/PNG/JPEG only, and only the team's captain can upload, replace or delete files in that team's folder (checked by a storage policy). The app shrinks the image to a 320 px WebP in the browser before upload, which also strips photo metadata such as location.
 
 The public score card can only be looked up **one player at a time**. There is no way to list or download all players.
 

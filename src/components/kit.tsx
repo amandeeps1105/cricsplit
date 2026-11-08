@@ -207,7 +207,24 @@ export function GradeBadge({
 }
 
 /** Round badge with a team's or opponent's initials (fixture cards). */
-export function TeamBadge({ name, tone = "green", size = 46 }: { name: string; tone?: "green" | "blue" | "gold"; size?: number }) {
+export function TeamBadge({
+  name,
+  tone = "green",
+  size = 46,
+  logoUrl,
+}: {
+  name: string;
+  tone?: "green" | "blue" | "gold";
+  size?: number;
+  logoUrl?: string | null;
+}) {
+  if (logoUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logoUrl} alt="" width={size} height={size} loading="lazy"
+        className="shrink-0 rounded-full bg-white object-cover ring-2 ring-white/80" style={{ width: size, height: size }} />
+    );
+  }
   const initials = teamInitials(name);
   const tones = { green: "bg-turf-bright", blue: "bg-[#3b5bdb]", gold: "bg-[#e7b43c] text-[#3d2a03]" };
   return (

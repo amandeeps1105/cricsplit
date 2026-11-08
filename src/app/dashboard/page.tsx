@@ -138,7 +138,7 @@ export default async function HomePage() {
               </p>
               <div className="mt-3 flex items-center justify-between">
                 <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-                  <TeamBadge name={nextTeam.name} />
+                  <TeamBadge name={nextTeam.name} logoUrl={nextTeam.logo_url} />
                   <span className="line-clamp-1">{nextTeam.name}</span>
                 </span>
                 <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
@@ -167,7 +167,7 @@ export default async function HomePage() {
               <li key={t.team_id}>
                 <Link href={`/teams/${t.team_id}`}
                   className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
-                  <TeamBadge name={t.team_name} size={42} />
+                  <TeamBadge name={t.team_name} size={42} logoUrl={teams.find((x) => x.id === t.team_id)?.logo_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{t.team_name}</span>
                     <span className="mt-0.5 flex gap-1.5">

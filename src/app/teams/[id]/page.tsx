@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { TabBar } from "@/components/TabBar";
 import { PLAYER_TYPE_LABEL } from "@/lib/profile";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
@@ -65,10 +65,15 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
       <HeroHeader
         back="/teams"
         eyebrow={ROLE_LABEL[myRole] ? `You're ${ROLE_LABEL[myRole]?.toLowerCase()}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`}
-        title={team.name}
+        title={
+          <span className="flex items-center gap-3">
+            <TeamBadge name={team.name} logoUrl={team.logo_url} size={44} />
+            <span className="min-w-0">{team.name}</span>
+          </span>
+        }
         action={
           <Link href={`/teams/${id}/players`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold text-white backdrop-blur active:scale-95">
-            Squad
+            Team profile
           </Link>
         }
       />
@@ -254,7 +259,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                 {r.player_type && <span className="block text-xs font-normal text-muted sm:hidden">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
               </p>
               {ROLE_LABEL[r.role] && <Chip tone="gold">{ROLE_LABEL[r.role]}</Chip>}
-              {!r.verified && <Chip>Not joined yet</Chip>}
+              {!r.verified && <Chip>Not registered yet</Chip>}
               {r.player_type && <span className="hidden text-xs text-muted sm:inline">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
               <GradeBadge grade={r.pay_grade} size={28} />
             </li>

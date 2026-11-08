@@ -78,7 +78,7 @@ export default async function PaymentsTab() {
                 <li key={t.id}>
                   <Link href={`/teams/${t.id}/payments`}
                     className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
-                    <TeamBadge name={t.name} size={40} />
+                    <TeamBadge name={t.name} size={40} logoUrl={t.logo_url} />
                     <span className="flex-1 font-bold">{t.name}</span>
                     {toConfirm.get(t.id) ? (
                       <span className="numerals rounded-full bg-ball px-2.5 py-0.5 text-sm font-bold text-white">{toConfirm.get(t.id)} to confirm</span>

@@ -33,6 +33,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 - A profile is linked only **after the OTP is confirmed**. Requesting a code for someone else's number claims nothing.
 - While a profile is unverified, a captain of one of the player's teams can correct its name or number. Once it's verified, only the player can change them.
 - Google login is a backup. A Google user who later verifies a phone number is moved onto the captain-created profile for that number, but only if their Google profile has no teams or money recorded yet. Otherwise an admin merges the two.
+- In the team profile each player shows **Registered** (has logged in) or **Not registered yet** (added by the captain, never logged in). For a player not registered yet, the captain gets an **Invite on WhatsApp** button that opens WhatsApp with a ready invite to that number.
 - At first login, the player accepts: *"Your payment history is visible to captains and treasurers of teams you join."*
 
 ## 3. Roles and permissions
@@ -40,7 +41,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 | Action | Admin | Captain | Treasurer | Player |
 |---|:-:|:-:|:-:|:-:|
 | Create a team (you become its captain) | ✅ | ✅ | ✅ | ✅ |
-| Rename team, add players | | ✅ | | |
+| Rename team, add players, set the team logo | | ✅ | | |
 | Appoint or remove the Treasurer | | ✅ | | |
 | Remove a player from the team | | ✅ | | |
 | Hand over captaincy | | ✅ | | |

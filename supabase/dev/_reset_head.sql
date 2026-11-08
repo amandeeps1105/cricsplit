@@ -1,0 +1,37 @@
+-- =============================================================================
+-- DEVELOPMENT ONLY: removes every CricSplit table, function and type, then the
+-- migration below recreates them. Deletes all CricSplit data. Use it only
+-- while there's no real data (before your team starts using the app).
+-- =============================================================================
+drop trigger if exists on_auth_user_change on auth.users;
+drop policy if exists "team logos: captain uploads" on storage.objects;
+drop policy if exists "team logos: captain replaces" on storage.objects;
+drop policy if exists "team logos: captain deletes" on storage.objects;
+drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
+drop table if exists public.audit_log, public.payments, public.expense_shares, public.expenses,
+  public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
+do $$
+declare r record;
+begin
+  for r in
+    select p.oid::regprocedure as sig
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('me','is_admin','is_captain','is_manager','is_member','can_view_player','shares_team_with_me',
+        'normalize_phone','require_me','deny','handle_auth_user','audit','update_my_profile','accept_history_visibility',
+        'create_team','rename_team','add_player','fix_unverified_player','remove_player','set_treasurer','transfer_captaincy',
+        'assert_manager_of_match','compute_split','resplit_expense','resplit_match','set_participants','set_participant_waiver',
+        'create_match','update_match','delete_match','save_expense','delete_expense','finalize_match','claim_payment',
+        'confirm_payment','reject_payment','record_payment','balances_for','team_dues','player_dues','player_history',
+        'try_complete_deletion','request_account_deletion','cancel_account_deletion','write_off_dues',
+        'admin_request_deletion','public_profile','team_roster','set_team_logo','can_manage_team_logo')
+  loop
+    execute format('drop function if exists %s cascade', r.sig);
+  end loop;
+end $$;
+drop type if exists public.member_status, public.match_status, public.split_type, public.share_adjustment,
+  public.expense_category, public.payment_direction, public.payment_method, public.payment_status cascade;
+
+-- ----------------------------------------------------------------------------
+-- Fresh schema
+-- ----------------------------------------------------------------------------

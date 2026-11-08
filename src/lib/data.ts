@@ -13,6 +13,7 @@ export interface Team {
   name: string;
   captain_id: string;
   treasurer_id: string | null;
+  logo_url: string | null;
 }
 
 export interface RosterRow {
@@ -87,7 +88,7 @@ export async function getMe(supabase: SupabaseClient): Promise<string | null> {
 }
 
 export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id").eq("id", teamId).maybeSingle();
+  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url").eq("id", teamId).maybeSingle();
   return (data as Team | null) ?? null;
 }
 
@@ -236,7 +237,7 @@ export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
 export async function getMyTeams(supabase: SupabaseClient) {
   const [me, { data }] = await Promise.all([
     getMe(supabase),
-    supabase.from("teams").select("id, name, captain_id, treasurer_id").order("name"),
+    supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url").order("name"),
   ]);
   const teams = ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, me) }));
   return { me, teams, managed: teams.filter((t) => t.role !== "player") };
