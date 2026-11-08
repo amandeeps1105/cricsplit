@@ -4,7 +4,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
-- Splash intro (about 2 seconds, once per app open, tap to skip) and the split-ball logo, 8 Nov 2026
+- Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
 - Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
 - Team profile: team logo (captain uploads), Registered / Not registered yet, one-tap WhatsApp invite, add and remove players, 8 Nov 2026
 - Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026

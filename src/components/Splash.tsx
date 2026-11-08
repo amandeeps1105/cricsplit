@@ -25,14 +25,13 @@ export function Splash() {
       /* private mode: just play it */
     }
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const t = setTimeout(() => setGone(true), reduce ? 700 : 2100);
+    const t = setTimeout(() => setGone(true), reduce ? 1500 : 5000);
     return () => clearTimeout(t);
   }, []);
 
   if (gone) return null;
   return (
-    <div className="splash matchday fixed inset-0 z-[100] flex flex-col items-center justify-center text-white"
-      onClick={() => setGone(true)} role="presentation">
+    <div className="splash matchday fixed inset-0 z-[100] flex flex-col items-center justify-center text-white" role="presentation">
       <svg width="132" height="132" viewBox="0 0 512 512" aria-hidden className="splash-mark">
         <defs>
           <radialGradient id="splash-ball" cx=".35" cy=".3" r=".8">
@@ -61,8 +60,21 @@ export function Splash() {
         <path className="splash-line" d="M150 362 L362 150" stroke="#e7b43c" strokeWidth="10" strokeLinecap="round"
           pathLength={1} />
       </svg>
-      <p className="splash-word mt-5 font-display text-[2.1rem] font-extrabold tracking-tight">{APP.name}</p>
-      <p className="splash-tag mt-1 text-sm font-medium text-white/80">{APP.tagline}</p>
+      <p className="relative mt-5 font-display text-[2.4rem] font-extrabold leading-none tracking-tight" aria-label={APP.name}>
+        {[...APP.name].map((ch, i) => (
+          <span key={i} aria-hidden className="splash-letter inline-block" style={{ animationDelay: `${1250 + i * 85}ms` }}>
+            {ch}
+          </span>
+        ))}
+        <span aria-hidden className="splash-underline absolute -bottom-2 left-0 h-[3px] w-full rounded-full bg-[#e7b43c]" />
+      </p>
+      <p className="mt-4 text-[15px] font-medium text-white/85" aria-label={APP.tagline}>
+        {APP.tagline.split(" ").map((w, i) => (
+          <span key={i} aria-hidden className="splash-tagword inline-block" style={{ animationDelay: `${2500 + i * 160}ms` }}>
+            {w}&nbsp;
+          </span>
+        ))}
+      </p>
     </div>
   );
 }
