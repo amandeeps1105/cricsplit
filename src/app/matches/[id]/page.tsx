@@ -8,7 +8,7 @@ import { CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data";
-import { deleteMatch, finalizeMatch } from "@/lib/actions/matches";
+import { deleteMatch, finalizeMatch, reopenMatch } from "@/lib/actions/matches";
 import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
 import { matchShareText, waLink } from "@/lib/share";
@@ -22,10 +22,10 @@ export default async function MatchPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ finalized?: string }>;
+  searchParams: Promise<{ finalized?: string; reopened?: string }>;
 }) {
   const { id } = await params;
-  const { finalized: justFinalized } = await searchParams;
+  const { finalized: justFinalized, reopened: justReopened } = await searchParams;
   const supabase = await createClient();
   const [match, me, { participants, expenses, shares }] = await Promise.all([
     getMatch(supabase, id),
@@ -38,6 +38,8 @@ export default async function MatchPage({
 
   const manager = canManage(team, me);
   const draft = match.status === "draft";
+  // Finalized matches are locked; a manager reopens them to fix mistakes.
+  const editable = manager && draft;
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
   const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
@@ -80,7 +82,7 @@ export default async function MatchPage({
         back={`/teams/${team.id}`}
         eyebrow={`${longDate(match.match_date)}${match.venue ? `, ${match.venue}` : ""}`}
         title={matchTitle(match)}
-        action={manager && (
+        action={editable && (
           <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">Edit</Link>
         )}
       />
@@ -125,14 +127,20 @@ export default async function MatchPage({
           </p>
         )}
 
-        {draft && manager && (
+        {justReopened && draft && (
+          <p className={`${ui.success} mt-4`} role="status">
+            Match reopened. Make your changes, then finalize again to bring the dues back.
+          </p>
+        )}
+
+        {editable && (
           <p className="mt-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Players don't owe anything until you finalize. Add every cost first, then finalize to share the dues.
           </p>
         )}
 
         <SectionTitle
-          action={manager && (
+          action={editable && (
             <Link href={`/matches/${id}/expenses/new`} className={ui.buttonSmall}>
               <PlusIcon size={16} /> Add cost
             </Link>
@@ -163,7 +171,7 @@ export default async function MatchPage({
               );
               return (
                 <li key={e.id}>
-                  {manager ? (
+                  {editable ? (
                     <Link href={`/matches/${id}/expenses/${e.id}`} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-turf/50 active:bg-turf">
                       {row}
                       <ChevronIcon size={18} className="text-muted" />
@@ -196,7 +204,7 @@ export default async function MatchPage({
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         {p.waived && <Chip tone="gold">Waived{p.waive_reason ? `: ${p.waive_reason}` : ""}</Chip>}
                         {reduced.has(p.player_id) && <Chip>Reduced fee</Chip>}
-                        {manager && (draft || p.waived) && <WaiverControl matchId={id} playerId={p.player_id} waived={p.waived} />}
+                        {editable && <WaiverControl matchId={id} playerId={p.player_id} waived={p.waived} />}
                       </div>
                     </div>
                     {amount !== undefined && <span className="numerals text-lg font-bold">{formatRupees(amount)}</span>}
@@ -206,7 +214,23 @@ export default async function MatchPage({
             })}
         </ul>
 
-        {manager && draft && (
+        {manager && !draft && (
+          <div className={`${ui.card} mt-8 p-4`}>
+            <p className="text-sm text-muted">
+              This match is finalized and locked, so the dues players see can't change. Spotted a mistake? Reopen it,
+              fix it, and finalize again.
+            </p>
+            <ActionForm action={reopenMatch} className="mt-3">
+              <input type="hidden" name="match" value={id} />
+              <input type="hidden" name="team" value={team.id} />
+              <ConfirmSubmit label="Reopen to make changes" confirmLabel="Reopen"
+                question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
+                className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
+            </ActionForm>
+          </div>
+        )}
+
+        {editable && (
           <ActionForm action={deleteMatch} className="mt-8 flex justify-center">
             <input type="hidden" name="match" value={id} />
             <input type="hidden" name="team" value={team.id} />

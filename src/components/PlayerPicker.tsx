@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Avatar } from "./kit";
 import { CheckIcon } from "./icons";
 
-/** Tap-to-tick grid of players, submitted as repeated "players" form fields. */
+/** Tap-to-tick list of players, one per row, submitted as repeated "players" form fields. */
 export function PlayerPicker({
   players,
   initial,
@@ -33,24 +33,26 @@ export function PlayerPicker({
           {all ? "Clear all" : "Select all"}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <ul className={`divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card`}>
         {players.map((p) => {
           const on = picked.has(p.id);
           return (
-            <label key={p.id}
-              className={`relative flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 transition select-none ${
-                on ? "border-outfield bg-turf" : "border-line bg-card hover:border-muted/40"
+            <li key={p.id}>
+            <label
+              className={`flex cursor-pointer items-center gap-3 px-4 py-3 transition select-none focus-within:bg-turf/60 ${
+                on ? "bg-turf" : "hover:bg-turf/40"
               }`}>
               <input type="checkbox" name="players" value={p.id} checked={on} onChange={() => toggle(p.id)} className="sr-only" />
-              <Avatar name={p.name} size={30} />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</span>
-              <span className={`grid h-5 w-5 place-items-center rounded-full ${on ? "bg-outfield text-white" : "border border-line"}`}>
-                {on && <CheckIcon size={13} strokeWidth={3} />}
+              <Avatar name={p.name} size={36} />
+              <span className="min-w-0 flex-1 font-medium">{p.name}</span>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-outfield text-white" : "border-2 border-line"}`}>
+                {on && <CheckIcon size={14} strokeWidth={3} />}
               </span>
             </label>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

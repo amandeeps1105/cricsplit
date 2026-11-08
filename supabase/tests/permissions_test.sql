@@ -143,8 +143,8 @@ begin
   perform test.eq((select sum(owed_paise) from public.team_dues(v_team)), 0::numeric, 'no dues while draft');
 
   perform public.finalize_match(v_match);
-  perform test.expect_error(format($q$select public.finalize_match(%L)$q$, v_match), 'already finalized');
-  perform test.expect_error(format($q$select public.delete_match(%L)$q$, v_match), 'only draft');
+  perform test.expect_error(format($q$select public.finalize_match(%L)$q$, v_match), 'finalized and locked');
+  perform test.expect_error(format($q$select public.delete_match(%L)$q$, v_match), 'finalized and locked');
 
   perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = a), -270000::bigint, 'team owes captain ₹2,700');
   perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = v), 40000::bigint, 'treasurer owes ₹400');
@@ -767,5 +767,41 @@ reset role;
 select test.eq((select count(*) from public.teams where id = test.id('team_h')), 0::bigint, 'admin deleted a team with history');
 select test.eq((select count(*) from public.payments where team_id = test.id('team_h')), 0::bigint, 'its payments went with it');
 select test.eq((select count(*) from public.audit_log where action = 'delete_team'), 2::bigint, 'deletions are logged');
+
+-- ---------------------------------------------------------------------------
+-- Finalized matches are locked; reopening keeps the original Form clock
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_vikram'));
+do $$
+declare
+  v_team uuid := test.id('team_a');
+  a uuid := test.id('Vikram'); r uuid := test.id('Amandeep'); s uuid := test.id('Sunil');
+  m uuid; e uuid; t0 timestamptz;
+begin
+  m := public.create_match(v_team, current_date, 'Lock XI', 'Ground 3', array[a, r, s]);
+  perform public.save_expense(null, m, 30000, 'ground', 'Ground', a, 'all', '[]');
+  select id into e from public.expenses where match_id = m;
+  perform public.finalize_match(m);
+  select finalized_at into t0 from public.matches where id = m;
+
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'food', '', %L, 'all', '[]')$q$, m, a), 'finalized and locked');
+  perform test.expect_error(format($q$select public.delete_expense(%L)$q$, e), 'finalized and locked');
+  perform test.expect_error(format($q$select public.set_participants(%L, array[%L, %L]::uuid[])$q$, m, a, r), 'finalized and locked');
+  perform test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'x')$q$, m, s), 'finalized and locked');
+  perform test.expect_error(format($q$select public.reopen_match(%L)$q$, gen_random_uuid()), 'not found');
+
+  perform public.reopen_match(m);
+  perform test.eq((select status::text from public.matches where id = m), 'draft', 'reopened match is a draft');
+  perform public.save_expense(null, m, 9000, 'food', 'Tea', a, 'all', '[]');
+  perform public.finalize_match(m);
+  perform test.eq((select finalized_at from public.matches where id = m), t0, 'refinalizing keeps the first finalize time');
+  perform public.reopen_match(m);
+  perform test.expect_error(format($q$select public.reopen_match(%L)$q$, m), 'isn''t finalized');
+  perform public.finalize_match(m);
+end $$;
+
+select test.login(test.id('auth_olivia'));
+select test.expect_error(format($q$select public.reopen_match(%L)$q$,
+  (select id from public.matches where opponent = 'Lock XI')), 'only the captain or treasurer');
 
 \echo 'permissions_test.sql: all checks passed'

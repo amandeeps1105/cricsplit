@@ -10,7 +10,7 @@ export async function loadEditor(matchId: string, expenseId: string | null) {
   if (!match) notFound();
   const team = await getTeam(supabase, match.team_id);
   if (!team) notFound();
-  if (!canManage(team, me)) redirect(`/matches/${matchId}`);
+  if (!canManage(team, me) || match.status !== "draft") redirect(`/matches/${matchId}`);
 
   const [roster, detail] = await Promise.all([getRoster(supabase, team.id), getMatchDetail(supabase, matchId)]);
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));

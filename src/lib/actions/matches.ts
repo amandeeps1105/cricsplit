@@ -123,3 +123,13 @@ export async function deleteMatch(_: ActionResult, form: FormData): Promise<Acti
   revalidatePath(`/teams/${team}`, "layout");
   redirect(`/teams/${team}`);
 }
+
+export async function reopenMatch(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const match = str(form, "match");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("reopen_match", { p_match: match });
+  if (error) return { error: friendly(error) };
+  // No redirect: the page refreshes in place (redirects to the same page can
+  // leave the button stuck on "Working…").
+  return { ok: true };
+}

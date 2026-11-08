@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PlayerPicker } from "@/components/PlayerPicker";
@@ -17,6 +17,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
   const supabase = await createClient();
   const match = await getMatch(supabase, id);
   if (!match) notFound();
+  if (match.status !== "draft") redirect(`/matches/${id}`);
   const [roster, detail] = await Promise.all([getRoster(supabase, match.team_id), getMatchDetail(supabase, id)]);
   const playing = new Set(detail.participants.map((p) => p.player_id));
   // Active members, plus anyone already in this match even if they've since left.
