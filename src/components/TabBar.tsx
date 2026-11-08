@@ -26,7 +26,7 @@ function useCanCreateMatch(enabled: boolean, path: string) {
     (async () => {
       const [{ data: me }, { data: teams }] = await Promise.all([
         supabase.rpc("me"),
-        supabase.from("teams").select("captain_id, treasurer_id"),
+        supabase.from("teams").select("captain_id, treasurer_id").is("closed_at", null),
       ]);
       const yes = !!me && ((teams ?? []) as { captain_id: string; treasurer_id: string | null }[])
         .some((t) => t.captain_id === me || t.treasurer_id === me);

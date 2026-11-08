@@ -73,7 +73,9 @@ export default async function HomePage() {
   const holding = rows.reduce((s, t) => s + t.holding, 0);
   const owedToMe = rows.reduce((s, t) => s + t.owedToMe, 0);
   const payHref = owing.length === 1 ? `/teams/${owing[0].team_id}/pay` : "/payments";
-  const active = rows.filter((t) => t.member_status === "active");
+  const closedIds = new Set(teams.filter((t) => t.closed_at).map((t) => t.id));
+  // Closed teams are settled; they live under Teams > Closed teams.
+  const active = rows.filter((t) => t.member_status === "active" && !closedIds.has(t.team_id));
 
   const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as Match | undefined;
   const nextTeam = next ? teams.find((t) => t.id === next.team_id) : undefined;

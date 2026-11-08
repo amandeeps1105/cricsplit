@@ -7,10 +7,11 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel, upiLink } from "@/lib/upi";
-import { confirmPayment, recordPayment, restorePayment } from "@/lib/actions/payments";
+import { confirmPayment, recordHandover, recordPayment, restorePayment } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
+import { PayBackList } from "../PayBackList";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -36,9 +37,14 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const collector = collectorOf(team);
   const collectorRow = dues.find((d) => d.player_id === collector);
   const others = dues.filter((d) => d.player_id !== collector);
-  const owing = others.filter((d) => d.net_paise > 0).sort((a, b) => b.net_paise - a.net_paise);
-  const owed = others.filter((d) => d.net_paise < 0);
+  const owing = others.filter((d) => d.net_paise > 0 && d.held_paise === 0).sort((a, b) => b.net_paise - a.net_paise);
+  const owed = others.filter((d) => d.net_paise < 0 && d.held_paise === 0);
   const holding = collectorRow?.net_paise ?? 0;
+  // People other than the collector still holding team money (e.g. a former treasurer).
+  // They pass on only what they hold beyond what the team owes them (the rest is theirs to keep).
+  const holders = dues
+    .filter((d) => d.player_id !== collector && d.held_paise > 0 && d.net_paise > 0)
+    .map((d) => ({ ...d, passOn: Math.min(d.held_paise, d.net_paise) }));
   const collectorName = name.get(collector) ?? "The treasurer";
   // Real UPI IDs of players the team owes, only for the collector, only inside "Pay back" links.
   const payBack =
@@ -119,6 +125,53 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         )}
 
         {!adminOnly && (<>
+        {holders.length > 0 && (
+          <>
+            <SectionTitle>Team money held by others</SectionTitle>
+            <div id="handover" className="scroll-mt-20 space-y-2.5">
+              <p className={ui.hint}>
+                Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back.
+                When you receive it, record it here.
+              </p>
+              {holders.map((h) => (
+                <div key={h.player_id} className={`${ui.card} p-4`}>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={h.full_name} src={photo.get(h.player_id)} size={38} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold">{h.full_name}</p>
+                      <p className="text-xs text-muted">{h.passOn < h.held_paise ? `Holds ${formatRupees(h.held_paise)}; keeps ${formatRupees(h.held_paise - h.passOn)} the team owes them` : "Holding team money to pass on"}</p>
+                    </div>
+                    <span className="numerals text-xl font-bold">{formatRupees(h.passOn)}</span>
+                  </div>
+                  <ActionForm action={recordHandover} className="mt-3 flex flex-wrap gap-2 pl-[50px]"
+                    success={`Recorded: you received ${formatRupees(h.passOn)} from ${h.full_name.split(" ")[0]}.`}>
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="from" value={h.player_id} />
+                    <input type="hidden" name="amount" value={(h.passOn / 100).toFixed(2)} />
+                    <SubmitButton name="method" value="upi" className={ui.buttonSmallPrimary} pending="Saving…">
+                      Received {formatRupees(h.passOn)} by UPI
+                    </SubmitButton>
+                    <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">
+                      Received in cash
+                    </SubmitButton>
+                  </ActionForm>
+                  <details className="mt-2 pl-[50px]">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted">Received only part of it?</summary>
+                    <ActionForm action={recordHandover} className="mt-2 flex flex-wrap gap-2" success="Recorded.">
+                      <input type="hidden" name="team" value={id} />
+                      <input type="hidden" name="from" value={h.player_id} />
+                      <input name="amount" inputMode="decimal" placeholder="₹" required aria-label="Amount received"
+                        className="w-28 rounded-lg border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-outfield" />
+                      <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="…">By UPI</SubmitButton>
+                      <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="…">In cash</SubmitButton>
+                    </ActionForm>
+                  </details>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
         {owed.length > 0 && (
           <>
             <SectionTitle>Pay players back</SectionTitle>
@@ -130,46 +183,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.`
                   : ""}
               </p>
-              {owed.map((d) => {
-                const upi = payBack.find((x) => x.player_id === d.player_id)?.upi;
-                const amount = -d.net_paise;
-                return (
-                  <div key={d.player_id} className={`${ui.card} p-4`}>
-                    <div className="flex items-center gap-3">
-                      <Avatar name={d.full_name} src={photo.get(d.player_id)} size={38} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold">{d.full_name}</p>
-                        <p className="text-xs text-muted">Team owes them</p>
-                      </div>
-                      <span className="numerals text-xl font-bold text-pitch">{formatRupees(amount)}</span>
-                    </div>
-                    <div className="mt-3 flex flex-wrap gap-2 pl-[50px]">
-                      {upi && (
-                        <a href={upiLink({ upiId: upi, payeeName: d.full_name, amountPaise: amount, note: `CricSplit ${team.name} refund` })}
-                          className={ui.buttonSmallPrimary}>
-                          1. Pay {formatRupees(amount)} by UPI
-                        </a>
-                      )}
-                      <ActionForm action={recordPayment} className="contents" success={`Recorded: ${formatRupees(amount)} paid back.`}>
-                        <input type="hidden" name="team" value={id} />
-                        <input type="hidden" name="direction" value="out" />
-                        <input type="hidden" name="player" value={d.player_id} />
-                        <input type="hidden" name="amount" value={(amount / 100).toFixed(2)} />
-                        <input type="hidden" name="date" value={todayIST()} />
-                        <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">
-                          {upi ? "2. " : ""}Mark paid by UPI
-                        </SubmitButton>
-                        <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">
-                          Paid in cash
-                        </SubmitButton>
-                      </ActionForm>
-                    </div>
-                    {!upi && collector === me && (
-                      <p className="mt-2 pl-[50px] text-xs text-muted">{d.full_name.split(" ")[0]} hasn&apos;t added a UPI ID, so pay them directly, then mark it here.</p>
-                    )}
-                  </div>
-                );
-              })}
+              <PayBackList teamId={id} teamName={team.name} holdingHint={collector === me}
+                owed={owed.map((d) => ({ player_id: d.player_id, full_name: d.full_name, avatar_url: photo.get(d.player_id) ?? null, owed_paise: -d.net_paise }))}
+                upi={Object.fromEntries(payBack.map((d) => [d.player_id, d.upi]))} />
             </div>
 
             <details className={`${ui.card} mt-2.5 p-4`}>

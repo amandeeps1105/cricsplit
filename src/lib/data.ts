@@ -14,6 +14,8 @@ export interface Team {
   captain_id: string;
   treasurer_id: string | null;
   logo_url: string | null;
+  /** Set when the captain closed the team (settled, history kept, no new matches). */
+  closed_at: string | null;
 }
 
 export interface RosterRow {
@@ -95,7 +97,7 @@ export async function getMe(supabase: SupabaseClient): Promise<string | null> {
 }
 
 export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url").eq("id", teamId).maybeSingle();
+  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at").eq("id", teamId).maybeSingle();
   return (data as Team | null) ?? null;
 }
 
@@ -253,10 +255,10 @@ export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
 export async function getMyTeams(supabase: SupabaseClient) {
   const [me, { data }] = await Promise.all([
     getMe(supabase),
-    supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url").order("name"),
+    supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at").order("name"),
   ]);
   const teams = ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, me) }));
-  return { me, teams, managed: teams.filter((t) => t.role !== "player") };
+  return { me, teams, managed: teams.filter((t) => t.role !== "player" && !t.closed_at) };
 }
 
 /** Payments In Review across the teams I manage, for the Home and Payments tabs. */
@@ -280,4 +282,34 @@ export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: str
 export async function upiForPayment(supabase: SupabaseClient, teamId: string, playerId: string): Promise<string | null> {
   const { data } = await supabase.rpc("upi_for_payment", { p_team: teamId, p_player: playerId });
   return (data as string | null) ?? null;
+}
+
+export interface OwedPlayer {
+  player_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  owed_paise: number;
+}
+
+/** Players the team owes (for the captain/treasurer, or someone holding team money). */
+export async function getPlayersOwed(supabase: SupabaseClient, teamId: string): Promise<OwedPlayer[]> {
+  const { data } = await supabase.rpc("players_owed", { p_team: teamId });
+  return ((data ?? []) as OwedPlayer[]).map((r) => ({ ...r, owed_paise: Number(r.owed_paise) }));
+}
+
+export interface TeamLifecycle {
+  finalized: number;
+  drafts: number;
+  payments: number;
+  transfers: number;
+  unsettled: number;
+  in_review: number;
+  holding: number;
+  closed_at: string | null;
+}
+
+/** What's needed before the captain can delete or close a team. */
+export async function getTeamLifecycle(supabase: SupabaseClient, teamId: string): Promise<TeamLifecycle | null> {
+  const { data } = await supabase.rpc("team_lifecycle", { p_team: teamId });
+  return ((data ?? []) as TeamLifecycle[])[0] ?? null;
 }

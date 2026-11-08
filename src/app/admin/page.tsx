@@ -10,6 +10,7 @@ import { getRoster } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { adminFixPlayer, adminMergePlayers, adminRefreshGrades, adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
+import { deleteTeam } from "@/lib/actions/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -183,6 +184,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                           <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Change</SubmitButton>
                         </div>
                         <p className="text-xs text-muted">For when the captain has left or lost access. The old captain stays in the team.</p>
+                      </ActionForm>
+                      <ActionForm action={deleteTeam} className="space-y-2 border-t border-line pt-4">
+                        <input type="hidden" name="team" value={t.team_id} />
+                        <input type="hidden" name="after" value="admin" />
+                        <p className={ui.label}>Delete team</p>
+                        <p className="text-xs text-muted">
+                          Removes the team with all its matches and payments, for test or mistaken teams. Players&apos; Form is recalculated without it.
+                          Can&apos;t be undone.
+                        </p>
+                        <ConfirmSubmit label="Delete this team" confirmLabel="Delete for good" question={`Delete ${t.name}?`} />
                       </ActionForm>
                     </div>
                   )}

@@ -11,7 +11,7 @@ drop policy if exists "avatars: owner uploads" on storage.objects;
 drop policy if exists "avatars: owner replaces" on storage.objects;
 drop policy if exists "avatars: owner deletes" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
-drop table if exists public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -31,7 +31,8 @@ begin
         'pay_grade_on_payment','pay_grade_on_match','pay_grade_on_share','pay_grade_on_expense',
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
-        'decrypt_upi','my_private_details','upi_for_payment','restore_payment')
+        'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;

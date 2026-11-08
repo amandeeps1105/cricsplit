@@ -4,7 +4,9 @@ import { Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getRoster, getTeam, getTeamPayments, upiForPayment, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, type Payment } from "@/lib/data";
+import { upiLink } from "@/lib/upi";
+import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
@@ -32,7 +34,7 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending }, payments, payeeUpi] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
@@ -42,8 +44,19 @@ export default async function PayPage({
   const payeeId = collectorOf(team);
   const iCollect = payeeId === me;
   // The collector never pays himself: a positive position is money he's holding.
-  const balance = iCollect ? Math.min(0, net) : net;
+  // Anyone else pays only their own dues; team money they hold (say as a former
+  // treasurer) is handed over or used to pay players back, below.
+  const balance = iCollect ? Math.min(0, net) : ownBalance;
   const holding = iCollect ? Math.max(0, net) : 0;
+  const heldByMe = iCollect ? 0 : held;
+  // Pass on only what's held beyond what the team owes me; that part is mine to keep.
+  const passOn = Math.min(heldByMe, Math.max(0, net));
+  // What the team still owes me after counting any team money I hold.
+  const teamOwesMe = Math.max(0, -(iCollect ? balance : net));
+  const owedToOthers = passOn > 0 ? (await getPlayersOwed(supabase, id)).filter((o) => o.player_id !== me && o.player_id !== payeeId) : [];
+  const owedUpi = Object.fromEntries(
+    await Promise.all(owedToOthers.map(async (o) => [o.player_id, await upiForPayment(supabase, id, o.player_id)] as const)),
+  );
   const payeeRow = roster.find((r) => r.player_id === payeeId);
   const payee = {
     name: payeeRow?.full_name ?? "the treasurer",
@@ -75,9 +88,9 @@ export default async function PayPage({
               {formatRupees(pending)} you've paid is In Review. Your payment time is locked; {payee.name.split(" ")[0]} will approve it.
             </p>
           )}
-          {balance < 0 && (
+          {teamOwesMe > 0 && (
             <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
-              The team owes you {formatRupees(-balance)}. {payee.name.split(" ")[0]} will pay you back.
+              The team owes you {formatRupees(teamOwesMe)}. {payee.name.split(" ")[0]} will pay you back.
             </p>
           )}
         </HeroCard>
@@ -96,6 +109,33 @@ export default async function PayPage({
           </div>
         )}
 
+
+        {passOn > 0 && (
+          <>
+            <SectionTitle>Team money you&apos;re holding</SectionTitle>
+            <div className={`${ui.card} p-4`}>
+              <p className="numerals text-3xl font-extrabold">{formatRupees(passOn)}</p>
+              <p className="mt-1 text-sm text-muted">
+                You collected this for the team. Pay back players the team owes from it, then hand the rest to{" "}
+                {payee.name.split(" ")[0]}, who collects for the team now.
+                {passOn < heldByMe && ` You keep the other ${formatRupees(heldByMe - passOn)}: the team owes you that.`}
+              </p>
+              {payee.upiForLink && (
+                <a href={upiLink({ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` })}
+                  className={`${ui.buttonSmallPrimary} mt-3`}>
+                  Hand {formatRupees(passOn)} to {payee.name.split(" ")[0]} by UPI
+                </a>
+              )}
+              <p className="mt-2 text-xs text-muted">{payee.name.split(" ")[0]} records it as received on their Payments screen.</p>
+            </div>
+            {owedToOthers.length > 0 && (
+              <>
+                <p className={`${ui.hint} mb-2 mt-4`}>Players the team owes:</p>
+                <PayBackList teamId={id} teamName={team.name} owed={owedToOthers} upi={owedUpi} holdingHint />
+              </>
+            )}
+          </>
+        )}
 
         {toPay > 0 && !iCollect && (
           <div className="mt-5">

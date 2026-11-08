@@ -690,4 +690,82 @@ reset role;
 update public.profiles set full_name = 'Vikram Rao' where id = test.id('Vikram');
 
 
+-- ---------------------------------------------------------------------------
+-- Who holds the team money; hand-overs; close and delete
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+do $$
+declare t uuid; m uuid; k uuid := test.id('Kabir'); v uuid := test.id('Vikram'); s uuid := test.id('Sunil');
+begin
+  t := public.create_team('Holders XI');
+  perform public.add_player(t, 'Vikram', '9000000002');
+  perform public.add_player(t, 'Sunil', '9000000004');
+  perform public.set_treasurer(t, v);
+  m := public.create_match(t, current_date, 'Holders test', null, array[k, v, s]);
+  perform public.save_expense(null, m, 300000, 'ground', null, k, 'all', '[]');
+  perform public.finalize_match(m);
+end $$;
+reset role;
+insert into test.ids select 'team_h', id from public.teams where name = 'Holders XI';
+set role authenticated;
+-- Vikram (treasurer) collects Sunil's ₹1,000 in cash.
+select test.login(test.id('auth_vikram'));
+select public.record_payment(test.id('team_h'), test.id('Sunil'), 100000, 'in', 'cash', now());
+select test.eq(public.money_held(test.id('team_h'), test.id('Vikram')), 100000::bigint, 'treasurer holds what he collected');
+-- Kabir removes him as treasurer: the money stays with Vikram, not Kabir.
+select test.login(test.id('auth_kabir'));
+select public.set_treasurer(test.id('team_h'), null);
+select test.eq(public.money_held(test.id('team_h'), test.id('Vikram')), 100000::bigint, 'old treasurer still holds it');
+select test.eq(public.money_held(test.id('team_h'), test.id('Kabir')), 0::bigint, 'captain does not suddenly hold it');
+select test.eq((select held_paise from public.team_dues(test.id('team_h')) where player_id = test.id('Vikram')), 100000::bigint, 'dues show who holds the money');
+-- Kabir receives ₹500 of it as a hand-over; can't receive more than Vikram holds.
+select test.expect_error(format($q$select public.record_handover(%L, %L, 200000, 'cash')$q$, test.id('team_h'), test.id('Vikram')), 'only hold');
+select public.record_handover(test.id('team_h'), test.id('Vikram'), 50000, 'cash', 'Handed over at nets');
+select test.eq(public.money_held(test.id('team_h'), test.id('Kabir')), 50000::bigint, 'hand-over moves money to the receiver');
+-- Vikram, no longer treasurer, pays Kabir back ₹500 out of what he still holds, but no more.
+select test.login(test.id('auth_vikram'));
+select test.eq((select owed_paise from public.players_owed(test.id('team_h')) where player_id = test.id('Kabir')), 150000::bigint, 'holder sees who the team owes');
+select test.expect_error(format($q$select public.record_payment(%L, %L, 60000, 'out', 'upi', now())$q$, test.id('team_h'), test.id('Kabir')), 'only the captain or treasurer');
+select public.record_payment(test.id('team_h'), test.id('Kabir'), 50000, 'out', 'upi', now());
+select test.eq(public.money_held(test.id('team_h'), test.id('Vikram')), 0::bigint, 'holder paid it all back');
+select test.expect_error(format($q$select public.record_handover(%L, %L, 100, 'cash')$q$, test.id('team_h'), test.id('Kabir')), 'only the captain or treasurer');
+select test.expect_error(format($q$select * from public.players_owed(%L)$q$, test.id('team_h')), 'someone holding team money');
+-- Not settled yet: Vikram owes his own ₹1,000. Close is refused; delete is refused (history).
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select public.close_team(%L)$q$, test.id('team_h')), 'settled first');
+select test.expect_error(format($q$select public.delete_team(%L)$q$, test.id('team_h')), 'can''t be deleted');
+-- Vikram pays his share to Kabir (now the collector); Kabir approves; everyone is square.
+select test.login(test.id('auth_vikram'));
+select public.claim_payment(test.id('team_h'), 100000, 'upi', 'gpay', '900000000001');
+select test.login(test.id('auth_kabir'));
+select public.confirm_payment((select id from public.payments where utr = '900000000001'));
+select test.eq((select count(*) from public.team_dues(test.id('team_h')) where net_paise <> 0), 0::bigint, 'everyone square');
+select test.expect_error($q$select public.claim_payment((select id from public.teams where name = 'Holders XI'), 100, 'cash', null, null)$q$, 'nobody to pay');
+select public.close_team(test.id('team_h'));
+select test.eq((select closed_at is not null from public.teams where id = test.id('team_h')), true, 'team closed');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'x', null, '{}')$q$, test.id('team_h')), 'team is closed');
+select test.expect_error(format($q$select public.add_player(%L, 'X', '9000000777')$q$, test.id('team_h')), 'team is closed');
+select public.reopen_team(test.id('team_h'));
+select test.eq((select closed_at from public.teams where id = test.id('team_h')), null::timestamptz, 'team reopened');
+-- A fresh team with only a draft match can be deleted by its captain.
+do $$
+declare t uuid;
+begin
+  t := public.create_team('Oops XI');
+  perform public.create_match(t, current_date, 'Draft only', null, array[test.id('Kabir')]);
+  perform public.delete_team(t);
+end $$;
+select test.eq((select count(*) from public.teams where name = 'Oops XI'), 0::bigint, 'captain deleted an unused team');
+-- Other players can't delete or close; the admin can delete a team with history.
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.delete_team(%L)$q$, test.id('team_h')), 'only the captain');
+select test.expect_error(format($q$select public.close_team(%L)$q$, test.id('team_h')), 'only the captain');
+select test.login(test.id('auth_aman'));
+select public.delete_team(test.id('team_h'));
+reset role;
+select test.eq((select count(*) from public.teams where id = test.id('team_h')), 0::bigint, 'admin deleted a team with history');
+select test.eq((select count(*) from public.payments where team_id = test.id('team_h')), 0::bigint, 'its payments went with it');
+select test.eq((select count(*) from public.audit_log where action = 'delete_team'), 2::bigint, 'deletions are logged');
+
 \echo 'permissions_test.sql: all checks passed'

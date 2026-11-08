@@ -9,9 +9,10 @@ import { getMyTeams } from "@/lib/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams" };
 
-export default async function TeamsPage() {
+export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
+  const { deleted } = await searchParams;
   const supabase = await createClient();
-  const [{ teams, managed }, { data: members }] = await Promise.all([
+  const [{ teams }, { data: members }] = await Promise.all([
     getMyTeams(supabase),
     supabase.from("team_members").select("team_id, status"),
   ]);
@@ -33,27 +34,50 @@ export default async function TeamsPage() {
         }
       />
       <main className={`${ui.pageHero} pt-5`}>
+        {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
         {teams.length === 0 ? (
           <EmptyState title="No teams yet">Create your team, or ask your captain to add your number.</EmptyState>
         ) : (
-          <ul className="space-y-2.5">
-            {teams.map((t) => (
-              <li key={t.id}>
-                <Link href={`/teams/${t.id}`}
-                  className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
-                  <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{t.name}</span>
-                    <span className="text-sm text-muted">{counts.get(t.id) ?? 0} players</span>
-                  </span>
-                  {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
-                  <ChevronIcon size={18} className="text-muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <TeamList teams={teams.filter((t) => !t.closed_at)} counts={counts} />
+            {teams.some((t) => t.closed_at) && (
+              <>
+                <h2 className="mb-2.5 mt-7 font-display text-xl font-extrabold capitalize tracking-tight">Closed teams</h2>
+                <TeamList teams={teams.filter((t) => t.closed_at)} counts={counts} closed />
+              </>
+            )}
+          </>
         )}
       </main>
     </>
+  );
+}
+
+function TeamList({
+  teams,
+  counts,
+  closed = false,
+}: {
+  teams: { id: string; name: string; logo_url: string | null; role: string }[];
+  counts: Map<string, number>;
+  closed?: boolean;
+}) {
+  return (
+    <ul className={`space-y-2.5 ${closed ? "opacity-70" : ""}`}>
+      {teams.map((t) => (
+        <li key={t.id}>
+          <Link href={`/teams/${t.id}`}
+            className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+            <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-bold">{t.name}</span>
+              <span className="text-sm text-muted">{closed ? "Closed" : `${counts.get(t.id) ?? 0} players`}</span>
+            </span>
+            {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
+            <ChevronIcon size={18} className="text-muted" />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

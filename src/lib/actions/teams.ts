@@ -68,3 +68,19 @@ export async function setTeamLogo(team: string, url: string | null): Promise<Act
   if (error) return { error: friendly(error) };
   return { ok: true };
 }
+
+export async function closeTeam(_: ActionResult, form: FormData) {
+  return teamAction(form, "close_team", {});
+}
+
+export async function reopenTeam(_: ActionResult, form: FormData) {
+  return teamAction(form, "reopen_team", {});
+}
+
+/** Captain: delete a team that has no finalized matches or payments. Admin: any team. */
+export async function deleteTeam(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_team", { p_team: str(form, "team") });
+  if (error) return { error: friendly(error) };
+  redirect(str(form, "after") === "admin" ? "/admin#teams" : "/teams?deleted=1");
+}

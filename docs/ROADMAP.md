@@ -4,6 +4,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Who holds the team money is tracked per person; hand-overs; Captain & Treasurer; delete (unused) or close (settled) a team; admin delete, 9 Nov 2026
 - Fixes (9 Nov 2026): "DELETE requires a WHERE clause" on Add a cost (and the same hidden problem in the Form calculation; a test now catches it); buttons no longer freeze while the page refreshes; squads A to Z; tabs on every screen; rounding goes to the captain; crop tool for photos and logos
 - Profile: Mobile number row to add, verify (WhatsApp code) or change your number; shows once WhatsApp codes are live, 8 Nov 2026
 - "Pay Grade" renamed to **Form**; UPI IDs encrypted and masked for everyone (admin too); phone numbers masked; payments can be undone within 7 days and reversals ask why; duplicates only flagged when an unregistered or number-less account is involved, 8 Nov 2026

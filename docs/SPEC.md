@@ -137,6 +137,12 @@ balance = shares owed (finalized matches)
 
 A positive balance means the player owes the team. A negative balance means the team owes the player, and the Treasurer pays it back and records the reimbursement. Across a team, all balances add up to zero.
 
+**Who holds the money (decided 9 Nov 2026):** every payment records who actually received it (or paid it out), so "holding" is worked out per person. Changing or removing the treasurer doesn't move money: the old treasurer keeps showing what he holds (beyond anything the team owes him) until he pays players back from it or hands it over. The captain/treasurer records a hand-over as received on Payments ("Team money held by others"); the old treasurer sees what to pass on, with a UPI button, on his Pay screen. Removing or replacing a treasurer who holds money shows a warning first.
+
+**Captain & Treasurer:** with no separate treasurer, the captain is the treasurer and is labelled "Captain & Treasurer". The team profile has "I'll handle the money myself" to take over from a treasurer.
+
+**Deleting or closing a team (9 Nov 2026):** the captain can **delete** a team that has no finalized matches, payments or hand-overs (it's removed completely). A team with history can only be **closed**, once everyone is settled (no drafts, nothing In Review, everyone's net position ₹0): it moves to Closed teams, history and everyone's Form stay, and no matches or players can be added until it's reopened. The admin can delete any team (Form is recalculated).
+
 **The collector:** players pay the **treasurer** (or the **captain** if there's no treasurer). Money he collects is **held** by him, and his real position is what he's owed for upfront costs minus what he's holding. So he never has to "pay himself":
 - If he's holding more than he's owed, the app shows "Holding ₹X". He uses it to pay back other players who paid upfront, or keeps it for the next match.
 - If he's holding less, the app shows "Team owes you ₹X". That closes as players pay.

@@ -91,3 +91,20 @@ export async function restorePayment(_: ActionResult, form: FormData): Promise<A
   if (error) return { error: friendly(error) };
   return { ok: true };
 }
+
+/** The captain/treasurer confirms they received team money from someone holding it (e.g. the old treasurer). */
+export async function recordHandover(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const team = str(form, "team");
+  const amount = parseRupees(str(form, "amount"));
+  if (!amount || amount <= 0) return { error: "Enter the amount you received." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("record_handover", {
+    p_team: team,
+    p_from: str(form, "from"),
+    p_amount_paise: amount,
+    p_method: str(form, "method") === "cash" ? "cash" : "upi",
+    p_note: str(form, "note"),
+  });
+  if (error) return { error: friendly(error) };
+  return { ok: true };
+}

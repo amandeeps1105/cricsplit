@@ -61,7 +61,13 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     <>
       <HeroHeader
         back="/teams"
-        eyebrow={ROLE_LABEL[myRole] ? `You're ${ROLE_LABEL[myRole]?.toLowerCase()}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`}
+        eyebrow={
+          team.closed_at
+            ? "Closed team"
+            : myRole === "captain" && !team.treasurer_id
+              ? "You're captain & treasurer"
+              : ROLE_LABEL[myRole] ? `You're ${ROLE_LABEL[myRole]?.toLowerCase()}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`
+        }
         title={
           <span className="flex items-center gap-3">
             <TeamBadge name={team.name} logoUrl={team.logo_url} size={44} />
@@ -75,6 +81,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         }
       />
       <main className={ui.pageHero}>
+        {team.closed_at && (
+          <p className="relative z-10 mb-3 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+            This team is closed: everything was settled and its history is kept. The captain can reopen it from the team profile.
+          </p>
+        )}
         <HeroCard>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
@@ -134,7 +145,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         <SectionTitle
           action={
-            manager && (
+            manager && !team.closed_at && (
               <Link href={`/teams/${id}/matches/new`} className={ui.buttonSmall}>
                 <PlusIcon size={16} /> New match
               </Link>
@@ -197,7 +208,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                   .map((d) => {
                     const r = byId.get(d.player_id);
                     const isCollector = d.player_id === collector;
-                    const owes = !isCollector && d.net_paise > 0;
+                    // Holding team money (the collector, or e.g. a former treasurer who hasn't handed it over).
+                    const holder = d.held_paise > 0;
+                    const owes = !isCollector && !holder && d.net_paise > 0;
                     return (
                       <li key={d.player_id} className="flex items-center gap-3 px-4 py-3">
                         <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={36} />
@@ -206,9 +219,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           <p className="text-xs capitalize text-muted">
                             {d.pending_claims_paise > 0
                               ? `${formatRupees(d.pending_claims_paise)} In Review`
-                              : isCollector
+                              : isCollector || holder
                                 ? d.net_paise > 0
-                                  ? "Holding team money"
+                                  ? isCollector ? "Holding team money" : "Holding team money to hand over"
                                   : "Team owes them; covered as players pay"
                                 : d.member_status === "removed"
                                   ? "Former member"
@@ -217,7 +230,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                                     : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-lg font-bold ${owes ? "text-owe" : isCollector && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
+                        <span className={`numerals text-lg font-bold ${owes ? "text-owe" : (isCollector || holder) && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
                           {formatRupees(Math.abs(d.net_paise))}
                         </span>
                         {owes && r?.phone && (
@@ -230,6 +243,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           >
                             <WhatsAppIcon size={18} />
                           </a>
+                        )}
+                        {!isCollector && holder && d.net_paise > 0 && manager && d.player_id !== me && (
+                          <Link href={`/teams/${id}/payments#handover`} className={`${ui.buttonSmall} shrink-0`}>
+                            Collect
+                          </Link>
                         )}
                         {!isCollector && d.net_paise < 0 && manager && (
                           <Link href={`/teams/${id}/payments#pay-back`} className={`${ui.buttonSmallPrimary} shrink-0`}>
@@ -262,7 +280,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                 {r.player_id === me && <span className="text-muted"> (you)</span>}
                 {r.player_types?.length > 0 && <span className="block text-xs font-normal text-muted sm:hidden">{playerTypesLabel(r.player_types)}</span>}
               </p>
-              {ROLE_LABEL[r.role] && <Chip tone="gold">{ROLE_LABEL[r.role]}</Chip>}
+              {ROLE_LABEL[r.role] && (
+                <Chip tone="gold">{r.role === "captain" && !team.treasurer_id ? "Captain & Treasurer" : ROLE_LABEL[r.role]}</Chip>
+              )}
               {!r.verified && <Chip>Not registered yet</Chip>}
               {r.player_types?.length > 0 && <span className="hidden text-xs text-muted sm:inline">{playerTypesLabel(r.player_types)}</span>}
               <GradeBadge grade={r.pay_grade} size={28} />
