@@ -188,6 +188,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             <SectionTitle>Dues</SectionTitle>
             {dues.every((d) => d.owed_paise === 0 && d.net_paise === 0) ? (
               <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
+            ) : dues.every((d) => d.net_paise === 0 && d.pending_claims_paise === 0) ? (
+              <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
             ) : (
               <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
                 {dues
@@ -228,6 +230,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           >
                             <WhatsAppIcon size={18} />
                           </a>
+                        )}
+                        {!isCollector && d.net_paise < 0 && manager && (
+                          <Link href={`/teams/${id}/payments#pay-back`} className={`${ui.buttonSmallPrimary} shrink-0`}>
+                            Pay back
+                          </Link>
                         )}
                       </li>
                     );

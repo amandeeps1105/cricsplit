@@ -119,6 +119,86 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         )}
 
         {!adminOnly && (<>
+        {owed.length > 0 && (
+          <>
+            <SectionTitle>Pay players back</SectionTitle>
+            <div id="pay-back" className="scroll-mt-20 space-y-2.5">
+              <p className={ui.hint}>
+                The team owes these players for costs they paid upfront. Pay them from the team money
+                {collector === me ? " you're holding" : ` ${collectorName.split(" ")[0]} is holding`}, then mark it paid back.
+                {holding > 0 && holding < owed.reduce((sum, d) => sum - d.net_paise, 0)
+                  ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.`
+                  : ""}
+              </p>
+              {owed.map((d) => {
+                const upi = payBack.find((x) => x.player_id === d.player_id)?.upi;
+                const amount = -d.net_paise;
+                return (
+                  <div key={d.player_id} className={`${ui.card} p-4`}>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={d.full_name} src={photo.get(d.player_id)} size={38} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold">{d.full_name}</p>
+                        <p className="text-xs text-muted">Team owes them</p>
+                      </div>
+                      <span className="numerals text-xl font-bold text-pitch">{formatRupees(amount)}</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2 pl-[50px]">
+                      {upi && (
+                        <a href={upiLink({ upiId: upi, payeeName: d.full_name, amountPaise: amount, note: `CricSplit ${team.name} refund` })}
+                          className={ui.buttonSmallPrimary}>
+                          1. Pay {formatRupees(amount)} by UPI
+                        </a>
+                      )}
+                      <ActionForm action={recordPayment} className="contents" success={`Recorded: ${formatRupees(amount)} paid back.`}>
+                        <input type="hidden" name="team" value={id} />
+                        <input type="hidden" name="direction" value="out" />
+                        <input type="hidden" name="player" value={d.player_id} />
+                        <input type="hidden" name="amount" value={(amount / 100).toFixed(2)} />
+                        <input type="hidden" name="date" value={todayIST()} />
+                        <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">
+                          {upi ? "2. " : ""}Mark paid by UPI
+                        </SubmitButton>
+                        <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">
+                          Paid in cash
+                        </SubmitButton>
+                      </ActionForm>
+                    </div>
+                    {!upi && collector === me && (
+                      <p className="mt-2 pl-[50px] text-xs text-muted">{d.full_name.split(" ")[0]} hasn&apos;t added a UPI ID, so pay them directly, then mark it here.</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <details className={`${ui.card} mt-2.5 p-4`}>
+              <summary className="cursor-pointer text-sm font-semibold text-muted">Paid a different amount, or on another day?</summary>
+              <ActionForm action={recordPayment} className="mt-3 space-y-3" success="Refund recorded.">
+                <input type="hidden" name="team" value={id} />
+                <input type="hidden" name="direction" value="out" />
+                <select name="player" className={ui.input} required defaultValue="" aria-label="Player paid back">
+                  <option value="" disabled>Who did you pay back?</option>
+                  {owed.map((d) => (
+                    <option key={d.player_id} value={d.player_id}>
+                      {d.full_name}, team owes {formatRupees(-d.net_paise)}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-3 gap-3">
+                  <input name="amount" inputMode="decimal" placeholder="₹" className={ui.input} required aria-label="Amount" />
+                  <select name="method" className={ui.input} aria-label="Method" defaultValue="upi">
+                    <option value="upi">UPI</option>
+                    <option value="cash">Cash</option>
+                  </select>
+                  <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
+                </div>
+                <SubmitButton pending="Saving…">Record refund</SubmitButton>
+              </ActionForm>
+            </details>
+          </>
+        )}
+
         <SectionTitle>Record a cash payment</SectionTitle>
         <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded.">
           <input type="hidden" name="team" value={id} />
@@ -142,47 +222,6 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           <SubmitButton pending="Saving…">Record cash</SubmitButton>
         </ActionForm>
 
-        {owed.length > 0 && (
-          <>
-            <SectionTitle>Pay someone back</SectionTitle>
-            <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Refund recorded.">
-              <input type="hidden" name="team" value={id} />
-              <input type="hidden" name="direction" value="out" />
-              <p className={ui.hint}>For players who paid for the ground, balls or food upfront.</p>
-              {payBack.some((d) => d.upi) && (
-                <ul className="space-y-2">
-                  {payBack.filter((d) => d.upi).map((d) => (
-                    <li key={d.player_id} className="flex items-center justify-between gap-3 rounded-xl bg-turf px-3 py-2.5">
-                      <span className="min-w-0 truncate text-sm font-semibold">{d.full_name}</span>
-                      <a href={upiLink({ upiId: d.upi!, payeeName: d.full_name, amountPaise: -d.net_paise, note: `CricSplit ${team.name} refund` })}
-                        className={ui.buttonSmallPrimary}>
-                        Pay {formatRupees(-d.net_paise)} by UPI
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {payBack.some((d) => d.upi) && <p className="text-xs text-muted">After paying, record it below.</p>}
-              <select name="player" className={ui.input} required defaultValue="" aria-label="Player paid back">
-                <option value="" disabled>Who did you pay back?</option>
-                {owed.map((d) => (
-                  <option key={d.player_id} value={d.player_id}>
-                    {d.full_name}, team owes {formatRupees(-d.net_paise)}
-                  </option>
-                ))}
-              </select>
-              <div className="grid grid-cols-3 gap-3">
-                <input name="amount" inputMode="decimal" placeholder="₹" className={ui.input} required aria-label="Amount" />
-                <select name="method" className={ui.input} aria-label="Method" defaultValue="upi">
-                  <option value="upi">UPI</option>
-                  <option value="cash">Cash</option>
-                </select>
-                <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
-              </div>
-              <SubmitButton pending="Saving…">Record refund</SubmitButton>
-            </ActionForm>
-          </>
-        )}
 
         </>)}
 

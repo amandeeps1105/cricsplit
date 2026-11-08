@@ -153,6 +153,7 @@ Across a team, everyone's net position adds up to zero.
 - **Reversing an approved payment** asks why: "the money never arrived" (late mark, if it was the player's own submission) or "my mistake" (no mark).
 - The **admin** can mark not received, reverse and undo in any team (not approve or record).
 - **Not received** throws the claim out (the due is unpaid again, from its original date) and adds an **extra late mark** to the player's grade. Captains and treasurers see "N payments not received" against the player. Reversing a payment the treasurer entered himself leaves no mark.
+- **Paying players back (9 Nov 2026):** when the team owes someone (they paid a cost upfront), the Dues list shows a **Pay back** button for the captain/treasurer. On Payments, under **Pay players back**, each player has "Pay ₹X by UPI" (opens UPI with their real ID and the amount, for the collector) and one-tap **Mark paid by UPI** / **Paid in cash**, which records the refund for the full amount; a different amount or date goes under "Paid a different amount". Once everyone's paid and paid back, Dues shows **All square**.
 - **Cash the treasurer collected:** he can still record it himself with the date received. It counts as paid straight away.
 - A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
 
