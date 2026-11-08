@@ -47,8 +47,35 @@ export class WhatsAppSendError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Meta's error code, e.g. 131030 (number not in the test recipient list). */
+    readonly metaCode?: number,
   ) {
     super(message);
+  }
+}
+
+/** What to tell the person logging in, by Meta error code. Never includes the code or token. */
+export function friendlyWhatsAppError(metaCode: number | undefined): string {
+  switch (metaCode) {
+    case 131030:
+      return "This number can't get CricSplit codes yet: our WhatsApp is still in test mode. Log in with Google for now.";
+    case 131026:
+    case 131021:
+      return "We couldn't deliver a WhatsApp message to this number. Check it has WhatsApp and try again.";
+    case 132001:
+    case 132000:
+    case 132012:
+      return "Login codes are being set up. Please log in with Google for now.";
+    case 190:
+    case 10:
+    case 200:
+      return "Login codes are temporarily unavailable. Please log in with Google for now.";
+    case 131047:
+    case 130429:
+    case 131056:
+      return "Too many codes were sent just now. Please wait a few minutes and try again.";
+    default:
+      return "We couldn't send your code on WhatsApp. Check the number has WhatsApp and try again.";
   }
 }
 
@@ -73,13 +100,15 @@ export async function sendOtpViaWhatsApp(
   if (!res.ok) {
     // Meta's error code and message only: never the code, token or full number.
     let detail = "";
+    let code: number | undefined;
     try {
       const body = (await res.json()) as { error?: { code?: number; message?: string } };
+      code = body.error?.code;
       detail = body.error ? ` (${body.error.code}: ${body.error.message})` : "";
     } catch {
       /* ignore */
     }
-    throw new WhatsAppSendError(`WhatsApp rejected the message${detail}`, res.status);
+    throw new WhatsAppSendError(`WhatsApp rejected the message${detail}`, res.status, code);
   }
 }
 

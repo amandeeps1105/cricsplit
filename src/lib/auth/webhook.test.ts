@@ -85,3 +85,11 @@ describe("WhatsApp OTP", () => {
     expect(maskPhone("919876543210")).toBe("91******3210");
   });
 });
+
+describe("friendlyWhatsAppError", () => {
+  it("explains test mode and falls back to a generic message", async () => {
+    const { friendlyWhatsAppError } = await import("../whatsapp");
+    expect(friendlyWhatsAppError(131030)).toMatch(/test mode/);
+    expect(friendlyWhatsAppError(undefined)).toMatch(/couldn't send your code/);
+  });
+});

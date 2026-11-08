@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { verifyWebhook, WebhookVerificationError } from "@/lib/auth/webhook";
-import { maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
+import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
 
 /**
  * Supabase Auth "Send SMS" hook. Supabase calls this with the login code;
@@ -12,13 +12,15 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 interface HookPayload {
-  user?: { phone?: string };
-  sms?: { otp?: string };
+  user?: { phone?: string; new_phone?: string };
+  sms?: { otp?: string; sms_type?: string };
 }
 
 function hookError(status: number, message: string) {
   // Supabase shows this message to the person signing in, so keep it friendly.
-  return NextResponse.json({ error: { http_code: status, message } }, { status });
+  // It must come back with HTTP 200: Supabase ignores the body of a 4xx/5xx
+  // reply and shows "Invalid payload sent to hook" instead.
+  return NextResponse.json({ error: { http_code: status, message } }, { status: 200 });
 }
 
 export async function POST(request: Request) {
@@ -50,18 +52,18 @@ export async function POST(request: Request) {
   } catch {
     return hookError(400, "Bad request");
   }
-  const phone = payload.user?.phone ?? "";
+  // Adding or changing a number (e.g. on a Google account) sends the code to the
+  // new number, which Supabase passes as user.new_phone; a normal login uses user.phone.
+  const phone = payload.user?.new_phone || payload.user?.phone || "";
   const otp = payload.sms?.otp ?? "";
 
   try {
     await sendOtpViaWhatsApp(phone, otp, whatsappConfigFromEnv());
   } catch (e) {
     const status = e instanceof WhatsAppSendError ? e.status : 500;
+    const metaCode = e instanceof WhatsAppSendError ? e.metaCode : undefined;
     console.error(`[send-sms] failed for ${maskPhone(phone)}: ${(e as Error).message}`);
-    return hookError(
-      status >= 500 ? 502 : 400,
-      "We couldn't send your code on WhatsApp. Check the number has WhatsApp and try again.",
-    );
+    return hookError(status >= 500 ? 502 : 400, friendlyWhatsAppError(metaCode));
   }
 
   return NextResponse.json({}, { status: 200 });
