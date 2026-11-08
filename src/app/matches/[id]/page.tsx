@@ -63,7 +63,7 @@ export default async function MatchPage({
         : (perPlayer.get(p.player_id) ?? 0) === 0 ? "waived" : reduced.has(p.player_id) ? "reduced" : undefined,
     })),
     treasurerName: treasurer?.full_name,
-    treasurerUpi: treasurer?.upi_id,
+    teamId: match.team_id,
   });
 
   function splitLabel(e: (typeof expenses)[number]) {

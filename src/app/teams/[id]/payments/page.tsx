@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { SubmitButton } from "@/components/forms";
+import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments } from "@/lib/data";
-import { paymentMethodLabel } from "@/lib/upi";
-import { confirmPayment, recordPayment } from "@/lib/actions/payments";
+import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { paymentMethodLabel, upiLink } from "@/lib/upi";
+import { confirmPayment, recordPayment, restorePayment } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
@@ -20,7 +20,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
-  if (!canManage(team, me)) redirect(`/teams/${id}/pay`);
+  const manager = canManage(team, me);
+  const { data: isAdmin } = manager ? { data: false } : await supabase.rpc("is_admin");
+  if (!manager && !isAdmin) redirect(`/teams/${id}/pay`);
+  // The admin can reverse or undo payments in any team, but not approve or record them.
+  const adminOnly = !manager;
 
   const [roster, payments, dues, notReceived] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
@@ -36,6 +40,13 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const owed = others.filter((d) => d.net_paise < 0);
   const holding = collectorRow?.net_paise ?? 0;
   const collectorName = name.get(collector) ?? "The treasurer";
+  // Real UPI IDs of players the team owes, only for the collector, only inside "Pay back" links.
+  const payBack =
+    collector === me
+      ? await Promise.all(owed.map(async (d) => ({ ...d, upi: await upiForPayment(supabase, id, d.player_id) })))
+      : [];
+  const undoable = (p: { status: string; rejected_at: string | null }) =>
+    p.status === "rejected" && !!p.rejected_at && Date.now() - new Date(p.rejected_at).getTime() < 7 * 24 * 3600 * 1000;
 
   return (
     <>
@@ -43,6 +54,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       <main className={ui.page}>
         <h1 className={ui.h1}>Payments</h1>
         <p className={`${ui.hint} mt-1.5`}>Approve what players say they've paid, and record cash or refunds.</p>
+        {adminOnly && (
+          <p className="mt-3 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+            You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
+          </p>
+        )}
 
         <div className={`${ui.card} mt-5 flex items-center justify-between gap-3 p-4`}>
           <div>
@@ -86,13 +102,15 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   <span className="numerals text-xl font-bold">{formatRupees(p.amount_paise)}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 pl-[50px]">
-                  <ActionForm action={confirmPayment} className="contents">
-                    <input type="hidden" name="team" value={id} />
-                    <input type="hidden" name="payment" value={p.id} />
-                    <SubmitButton className={ui.buttonSmallPrimary} pending="…">
-                      Approve
-                    </SubmitButton>
-                  </ActionForm>
+                  {!adminOnly && (
+                    <ActionForm action={confirmPayment} className="contents">
+                      <input type="hidden" name="team" value={id} />
+                      <input type="hidden" name="payment" value={p.id} />
+                      <SubmitButton className={ui.buttonSmallPrimary} pending="…">
+                        Approve
+                      </SubmitButton>
+                    </ActionForm>
+                  )}
                   <RejectControl teamId={id} paymentId={p.id} label="Not received" />
                 </div>
               </li>
@@ -100,6 +118,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           </ul>
         )}
 
+        {!adminOnly && (<>
         <SectionTitle>Record a cash payment</SectionTitle>
         <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded.">
           <input type="hidden" name="team" value={id} />
@@ -130,6 +149,20 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               <input type="hidden" name="team" value={id} />
               <input type="hidden" name="direction" value="out" />
               <p className={ui.hint}>For players who paid for the ground, balls or food upfront.</p>
+              {payBack.some((d) => d.upi) && (
+                <ul className="space-y-2">
+                  {payBack.filter((d) => d.upi).map((d) => (
+                    <li key={d.player_id} className="flex items-center justify-between gap-3 rounded-xl bg-turf px-3 py-2.5">
+                      <span className="min-w-0 truncate text-sm font-semibold">{d.full_name}</span>
+                      <a href={upiLink({ upiId: d.upi!, payeeName: d.full_name, amountPaise: -d.net_paise, note: `CricSplit ${team.name} refund` })}
+                        className={ui.buttonSmallPrimary}>
+                        Pay {formatRupees(-d.net_paise)} by UPI
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {payBack.some((d) => d.upi) && <p className="text-xs text-muted">After paying, record it below.</p>}
               <select name="player" className={ui.input} required defaultValue="" aria-label="Player paid back">
                 <option value="" disabled>Who did you pay back?</option>
                 {owed.map((d) => (
@@ -151,14 +184,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           </>
         )}
 
+        </>)}
+
         <SectionTitle>History</SectionTitle>
         {history.length === 0 ? (
           <EmptyState title="No payments yet" />
         ) : (
           <ul className={`${ui.card} divide-y divide-line`}>
             {history.map((p) => (
-              <li key={p.id} className={`px-4 py-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
-                <div className="flex items-center gap-3">
+              <li key={p.id} className="px-4 py-3">
+                <div className={`flex items-center gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">
                       {name.get(p.player_id) ?? "Former player"}
@@ -181,8 +216,20 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 </div>
                 {p.status === "confirmed" && p.method !== "write_off" && (
                   <div className="mt-2">
-                    <RejectControl teamId={id} paymentId={p.id} label="Reverse" small />
+                    <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
                   </div>
+                )}
+                {undoable(p) && (
+                  <ActionForm action={restorePayment} className="mt-2" success="Done. It's back to Paid.">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="payment" value={p.id} />
+                    <ConfirmSubmit
+                      label={p.not_received ? "Undo: money did arrive" : "Undo reversal"}
+                      confirmLabel="Undo"
+                      question="Back to Paid at the original time?"
+                      confirmClassName={ui.buttonSmallPrimary}
+                    />
+                  </ActionForm>
                 )}
               </li>
             ))}

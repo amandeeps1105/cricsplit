@@ -17,26 +17,14 @@ export function PayPanel({
   teamId: string;
   teamName: string;
   owedPaise: number;
-  payee: { name: string; upiId: string | null; role: string };
+  payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string };
 }) {
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
-  const [copied, setCopied] = useState(false);
   const [utr, setUtr] = useState("");
   const [how, setHow] = useState<string>("");
   const cash = how === "cash";
   const paise = parseRupees(amount) ?? 0;
   const ready = paise > 0 && how !== "" && (cash || isValidUtr(utr));
-
-  async function copy() {
-    if (!payee.upiId) return;
-    try {
-      await navigator.clipboard.writeText(payee.upiId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* clipboard blocked: the ID is visible to copy by hand */
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -56,10 +44,10 @@ export function PayPanel({
           <p className="mt-2 text-sm text-muted">You'll still owe {formatRupees(owedPaise - paise)} after this.</p>
         )}
 
-        {payee.upiId ? (
+        {payee.upiForLink ? (
           <>
             <a
-              href={paise > 0 ? upiLink({ upiId: payee.upiId, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }) : undefined}
+              href={paise > 0 ? upiLink({ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }) : undefined}
               aria-disabled={paise <= 0}
               className={`${ui.button} mt-4 ${paise <= 0 ? "pointer-events-none opacity-60" : ""}`}
             >
@@ -68,13 +56,10 @@ export function PayPanel({
             <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-turf px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-xs text-muted">{payee.role}'s UPI ID</p>
-                <p className="truncate font-semibold">{payee.upiId}</p>
+                <p className="truncate font-semibold">{payee.upiMasked}</p>
               </div>
-              <button type="button" onClick={copy} className={ui.buttonSmall}>
-                {copied ? "Copied" : "Copy"}
-              </button>
             </div>
-            <p className={`${ui.hint} mt-2`}>The button opens GPay, PhonePe or Paytm on your phone. On a computer, copy the UPI ID instead.</p>
+            <p className={`${ui.hint} mt-2`}>The button opens GPay, PhonePe or Paytm on your phone with everything filled in. UPI IDs are kept private, so open CricSplit on your phone to pay.</p>
           </>
         ) : (
           <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
@@ -124,7 +109,7 @@ export function PayPanel({
           </SubmitButton>
           <p className={`${ui.hint} text-center`}>
             Your payment time is locked the moment you submit. It shows In Review until {payee.name.split(" ")[0]} approves it, and
-            your grade uses the time you paid.
+            your Form uses the time you paid.
           </p>
         </ActionForm>
       </section>

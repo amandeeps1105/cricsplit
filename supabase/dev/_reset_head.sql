@@ -30,7 +30,8 @@ begin
         'admin_request_deletion','public_profile','team_roster','set_team_logo','can_manage_team_logo','set_my_avatar','can_manage_avatar','pay_grade_calc','refresh_pay_grade','refresh_all_pay_grades',
         'pay_grade_on_payment','pay_grade_on_match','pay_grade_on_share','pay_grade_on_expense',
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
-        'admin_fix_player','admin_merge_players','admin_refresh_grades')
+        'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
+        'decrypt_upi','my_private_details','upi_for_payment','restore_payment')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;

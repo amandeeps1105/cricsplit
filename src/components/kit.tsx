@@ -186,7 +186,7 @@ const GRADE_STYLE: Record<string, string> = {
   E: "bg-ball text-white",
 };
 
-/** Pay Grade as a letter disc, optionally with its label. */
+/** Form (A+ to E) as a letter disc, optionally with its label. */
 export function GradeBadge({
   grade,
   label,

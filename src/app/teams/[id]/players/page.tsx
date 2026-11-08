@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
-import { formatPhone } from "@/lib/format";
+import { maskPhone } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
@@ -130,9 +130,9 @@ function PlayerRow({ r, teamId, me, captain, invite, notReceived }: { r: RosterR
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
             {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
-            {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>Not rated yet</Chip>}
+            {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>Not rated yet</Chip>}
             {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
-            {r.phone && captain && <span className="text-xs text-muted">{formatPhone(r.phone)}</span>}
+            {r.phone && captain && <span className="text-xs text-muted">{maskPhone(r.phone)}</span>}
           </div>
         </div>
       </div>

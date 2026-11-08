@@ -23,7 +23,11 @@ export function playerTypesLabel(types: readonly string[] | null | undefined) {
 export interface MyProfile {
   id: string;
   full_name: string;
+  /** Your own number (only ever loaded for yourself). */
   phone: string | null;
+  /** Your own real UPI ID, decrypted for you (null if none). */
+  upi_full: string | null;
+  /** Masked UPI ID, as everyone else sees it. */
   upi_id: string | null;
   verified_at: string | null;
   history_consent_at: string | null;
@@ -37,14 +41,19 @@ export interface MyProfile {
 }
 
 const COLUMNS =
-  "id, full_name, phone, upi_id, verified_at, history_consent_at, avatar_url, player_types, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at";
+  "id, full_name, upi_id, verified_at, history_consent_at, avatar_url, player_types, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at";
 
 /** The signed-in player's own profile, or null if the login isn't linked to one yet. */
 export async function getMyProfile(supabase: SupabaseClient): Promise<MyProfile | null> {
   const { data: id, error } = await supabase.rpc("me");
   if (error || !id) return null;
-  const { data } = await supabase.from("profiles").select(COLUMNS).eq("id", id).single();
-  return (data as MyProfile | null) ?? null;
+  const [{ data }, { data: mine }] = await Promise.all([
+    supabase.from("profiles").select(COLUMNS).eq("id", id).single(),
+    supabase.rpc("my_private_details"),
+  ]);
+  if (!data) return null;
+  const own = ((mine ?? []) as { phone: string | null; upi_id: string | null }[])[0];
+  return { ...(data as Omit<MyProfile, "phone" | "upi_full">), phone: own?.phone ?? null, upi_full: own?.upi_id ?? null };
 }
 
 export const UPI_PATTERN = /^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$/;

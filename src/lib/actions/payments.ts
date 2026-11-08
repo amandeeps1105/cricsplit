@@ -50,7 +50,11 @@ export async function confirmPayment(_: ActionResult, form: FormData): Promise<A
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   const team = str(form, "team");
   const supabase = await createClient();
-  const { error } = await supabase.rpc("reject_payment", { p_payment: str(form, "payment"), p_reason: str(form, "reason") });
+  const { error } = await supabase.rpc("reject_payment", {
+    p_payment: str(form, "payment"),
+    p_reason: str(form, "reason"),
+    p_never_arrived: str(form, "why") === "never_arrived",
+  });
   if (error) return { error: friendly(error) };
   refresh(team);
   return { ok: true };
@@ -77,6 +81,16 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
     p_paid_at: new Date(`${date}T12:00:00+05:30`) > new Date() ? new Date().toISOString() : `${date}T12:00:00+05:30`,
     p_note: str(form, "note"),
   });
+  if (error) return { error: friendly(error) };
+  refresh(team);
+  return { ok: true };
+}
+
+/** Undo a "Not received" or a reversal (within 7 days): Paid again at the original time. */
+export async function restorePayment(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const team = str(form, "team");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("restore_payment", { p_payment: str(form, "payment") });
   if (error) return { error: friendly(error) };
   refresh(team);
   return { ok: true };

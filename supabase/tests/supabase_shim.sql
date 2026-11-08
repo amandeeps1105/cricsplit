@@ -40,3 +40,14 @@ create table storage.objects (
 alter table storage.objects enable row level security;
 grant select, insert, update, delete on storage.objects to authenticated;
 grant select on storage.buckets to anon, authenticated;
+
+-- Minimal stand-ins for Supabase's "extensions" schema (pgcrypto) and Vault.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists vault;
+create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, secret text, description text);
+create view vault.decrypted_secrets as select id, name, secret as decrypted_secret, description from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '')
+returns uuid language sql as $$
+  insert into vault.secrets (name, secret, description) values (new_name, new_secret, new_description) returning id
+$$;

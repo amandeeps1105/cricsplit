@@ -26,6 +26,14 @@ export function formatPhone(digits: string) {
     : `+${digits}`;
 }
 
+/** "919876543210" -> "+91 ••••• •3210" (how numbers are shown to anyone but their owner). */
+export function maskPhone(digits: string | null | undefined) {
+  if (!digits) return "";
+  if (digits.includes("•")) return digits; // already masked by the database
+  const cc = digits.length > 10 ? digits.slice(0, digits.length - 10) : "";
+  return `${cc ? `+${cc} ` : ""}••••• •${digits.slice(-4)}`;
+}
+
 export function matchTitle(m: { opponent: string | null }) {
   return m.opponent ? `vs ${m.opponent}` : "Match";
 }

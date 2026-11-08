@@ -11,7 +11,7 @@ CricSplit stores people's phone numbers, UPI IDs and payment records. This docum
 | UPI ID | So teammates can pay the treasurer, and refunds | `profiles` |
 | Email (Google login only) | Backup login | Supabase Auth only, **not** copied into the app's tables |
 | Match shares, payments, UTR numbers | Working out dues | `expense_shares`, `payments` |
-| Pay Score and stats | Public reliability rating | `profiles` (cached) |
+| Form and stats | Public reliability rating | `profiles` (cached) |
 | Change history | Trust and disputes | `audit_log` |
 
 **Not collected:** no addresses, dates of birth, bank account numbers, card details, contacts or location. Money never passes through CricSplit; players pay each other directly by UPI or cash.
@@ -21,7 +21,7 @@ CricSplit stores people's phone numbers, UPI IDs and payment records. This docum
 | Data | Self | Teammates | Captain / Treasurer of the player's teams | Any logged-in user | Admin |
 |---|:-:|:-:|:-:|:-:|:-:|
 | Name, photo, role | ✅ | ✅ | ✅ | ✅ (score card) | ✅ |
-| Pay Score, tier, stats | ✅ | ✅ | ✅ | ✅ (one player at a time) | ✅ |
+| Form, tier, stats | ✅ | ✅ | ✅ | ✅ (one player at a time) | ✅ |
 | Phone number | ✅ | ❌ | ✅ | ❌ | ✅ |
 | UPI ID | ✅ | Captain's and treasurer's only | ✅ | ❌ | ✅ |
 | Team name and logo | ✅ | ✅ | ✅ | ❌ (logo file is at a public, unguessable address) | ✅ |
@@ -32,6 +32,10 @@ The app can only point a player's photo, or a team's logo, at a file in that pla
 Team logos live in the `team-logos` storage bucket: public to read, max 512 KB, WebP/PNG/JPEG only, and only the team's captain can upload, replace or delete files in that team's folder (checked by a storage policy). The app shrinks the image to a 320 px WebP in the browser before upload, which also strips photo metadata such as location.
 
 Admin tools are database functions that check `is_admin` themselves, so hiding the page isn't the only protection. Each admin change is written to the audit log with what changed. A registered player's number can't be changed by the admin (it's his login).
+
+**UPI IDs are encrypted and masked (decided 8 Nov 2026).** The real UPI ID is stored encrypted (pgcrypto) with a key kept in Supabase Vault (`cricsplit_upi_key`; never delete it, or every saved UPI ID is lost). The table keeps only a masked copy (`am••••@okhdfc`), which is all anyone sees, admin included. The real ID is released by `upi_for_payment()` only to pay: the collector's ID to his team's players, and a player's ID to his team's collector (to pay him back), and only ever placed inside the UPI payment link, never shown as text. A player sees his own in full in Profile. The WhatsApp match message links to the Pay screen instead of including a UPI ID. Limits: whoever pays someone necessarily receives their UPI ID (the UPI app needs it), and whoever controls both Supabase and Vercel can decrypt.
+
+**Phone numbers are masked (decided 8 Nov 2026)** as `+91 ••••• •3210` for everyone except the owner, admin included. They can't be read from the profiles table directly. A team's captain/treasurer still receives his players' numbers so the WhatsApp reminder and invite buttons work; the app shows them masked and uses them only inside those links.
 
 The public score card can only be looked up **one player at a time**. There is no way to list or download all players.
 
@@ -128,6 +132,6 @@ DPDP gives people the right to have their data erased. Deleting an account must 
 - After erasure, the app's server also deletes his login from Supabase Auth.
 - Someone a captain added who never signed up can ask by email. The admin applies the same rules (`admin_request_deletion`).
 
-**Write-offs** are kept as a record ("written off: left the company"). They clear the balance but **never count as a payment** for the Pay Score. The written-off amount is a loss to the team: whoever paid upfront for that expense is still owed it.
+**Write-offs** are kept as a record ("written off: left the company"). They clear the balance but **never count as a payment** for the Form. The written-off amount is a loss to the team: whoever paid upfront for that expense is still owed it.
 
 Database functions: `request_account_deletion`, `cancel_account_deletion`, `write_off_dues`, `admin_request_deletion`. Tested in `supabase/tests/permissions_test.sql`.

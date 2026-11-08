@@ -12,9 +12,9 @@ const sections: { title: string; body: React.ReactNode }[] = [
       <ul className="list-disc space-y-1 pl-5">
         <li>Your name, and a photo if you add one.</li>
         <li>Your mobile number, to log you in with a WhatsApp code and so captains can add you to teams.</li>
-        <li>Your UPI ID, if you add it, so teammates can pay you.</li>
+        <li>Your UPI ID, if you add it, so teammates can pay you. It's stored encrypted.</li>
         <li>The matches you play, your share of each, and your payments, to work out who owes what.</li>
-        <li>Your Pay Score, worked out from how quickly you pay.</li>
+        <li>Your Form (A+ to E), worked out from how quickly you pay.</li>
       </ul>
     ),
   },
@@ -32,15 +32,20 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <strong>Your teammates</strong> see your name, role and Pay Score. They don't see your phone number, your UPI
-          ID (unless you're captain or treasurer) or what you owe.
+          <strong>Your teammates</strong> see your name, photo, role and Form. They don't see your phone number or what
+          you owe.
         </li>
         <li>
-          <strong>Captains and treasurers</strong> of teams you play for, now or in the past, see your phone number, UPI
-          ID and your payment history across your teams.
+          <strong>Captains and treasurers</strong> of teams you play for, now or in the past, see your payment history
+          across your teams.
         </li>
         <li>
-          <strong>Other {APP.name} players</strong> can look up your public score card: name, photo and Pay Score only.
+          <strong>Phone numbers and UPI IDs are always shown masked</strong> (like +91 ••••• •3210 and ra••••@okaxis),
+          to everyone except you, including the {APP.name} admin. Your number is used only inside your captain&apos;s
+          WhatsApp reminder button, and your UPI ID only inside a payment link when someone pays you.
+        </li>
+        <li>
+          <strong>Other {APP.name} players</strong> can look up your public card: name, photo and Form only.
         </li>
         <li>
           <strong>Nobody</strong> can download a list of players.

@@ -1,13 +1,13 @@
 # CricSplit V1 Spec
 
-CricSplit splits cricket match costs among the players who played, tells each player what they owe, and tracks who has paid. Each player gets a public Pay Grade for how quickly they pay.
+CricSplit splits cricket match costs among the players who played, tells each player what they owe, and tracks who has paid. Each player gets a public Form for how quickly they pay.
 
 V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get it into real use.
 
 ## 1. Scope
 
 **In V1**
-- Login (WhatsApp OTP, with Google as a backup), player profiles, and the public Pay Grade
+- Login (WhatsApp OTP, with Google as a backup), player profiles, and the public Form
 - Teams; one player can be in any number of teams
 - Roles: Admin, Captain, Treasurer, Player
 - Matches, participants, expenses, three ways to split them, and per-player expenses
@@ -28,7 +28,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 ## 2. Accounts and players
 
 - A player is identified by **phone number**. Numbers are stored as digits with the country code, e.g. `919876543210`. Entering 10 digits assumes India (+91).
-- When a captain adds a phone number that isn't in the app yet, an **unverified profile** is created on the spot. It can be added to matches, gets dues, and builds a Pay Grade from the start.
+- When a captain adds a phone number that isn't in the app yet, an **unverified profile** is created on the spot. It can be added to matches, gets dues, and builds a Form from the start.
 - The player **claims** that profile by logging in with the same number through a WhatsApp OTP. Everything recorded so far becomes theirs.
 - A profile is linked only **after the OTP is confirmed**. Requesting a code for someone else's number claims nothing.
 - While a profile is unverified, a captain of one of the player's teams can correct its name or number. Once it's verified, only the player can change them.
@@ -54,7 +54,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 | See every member's dues in the team | ✅ | ✅ | ✅ | |
 | See a player's **full history across all their teams** | ✅ | of current or former members | of current or former members | own |
 | Submit "I've paid" (UPI app + UTR, or cash) for review | | ✅ | ✅ | ✅ (former members too) |
-| See a public Pay Grade card | ✅ | ✅ | ✅ | ✅ |
+| See a public Form card | ✅ | ✅ | ✅ | ✅ |
 
 Rules:
 - If there's no Treasurer, the Captain does the treasurer's work.
@@ -65,7 +65,7 @@ Rules:
   - rename a team, or change its captain (when the captain left or lost access)
   - fix a player's name, or the number of a player who hasn't registered yet
   - find players by name or number, see likely duplicates (same name), and **merge** two accounts: teams, matches, payments and history move to the kept account and the other is deleted. Refused when both accounts have their own login (delete the unused login in Supabase first) or both are in the same match.
-  - recalculate every Pay Grade
+  - recalculate every Form
   Every admin change goes in the audit log.
 
 ## 4. Removed players
@@ -73,19 +73,19 @@ Rules:
 - They're marked **"Former member · left <date>"**. All their history stays.
 - They can't be added to new matches.
 - They can still see and pay pending dues, and Captains and Treasurers can still confirm them.
-- Their Pay Grade carries on, since it's global.
+- Their Form carries on, since it's global.
 - Adding them again reactivates the same membership.
 
 ## 4a. Deleting an account and writing off dues
 
 - **Deleting an account:** a player can delete his account. If he owes nothing, his personal details are erased at once and he appears as "Former player". If he still owes money, deletion waits until his dues are paid or written off. Full rules are in [SECURITY.md](SECURITY.md#7-account-deletion-decided).
-- **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Pay Grade.
+- **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Form.
 
 ## 5. Matches and splitting
 
 Each match has two states:
 - **Draft:** fully editable, and no dues exist yet.
-- **Finalized:** dues go live and the Pay Grade clock starts.
+- **Finalized:** dues go live and the Form clock starts.
 
 Edits after finalizing are allowed. Every change is recorded in the audit log, and team members can see the change history of matches and expenses.
 
@@ -119,7 +119,7 @@ The captain or treasurer can mark a player **Waived** for a match, with an optio
 
 *Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the treasurer pays ₹736 to absorb the rounding.
 
-**Pay Grade:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
+**Form:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
 
 **Transparency:** players see "Waived · Man of the match" or "Reduced to ₹300" next to the name. Every waiver and reduction is recorded in the change history, with who made it and the reason.
 
@@ -149,11 +149,16 @@ Across a team, everyone's net position adds up to zero.
 - The captain/treasurer sees an **In Review** count on Home and in Payments, checks his account, and taps **Approve** (it becomes **Paid**) or **Not received** with a reason.
 - **There is no automatic approval.** The player's grade uses the locked time whenever it's approved, so a slow treasurer can't hurt it.
 - **The same UTR can't be used twice** (across all teams), unless the earlier one was rejected.
+- **Undo (within 7 days):** a "Not received" or a reversal made by mistake can be undone; the payment is Paid again at the player's original locked time and any late mark from it is removed. Refused if the player has meanwhile resubmitted the same UTR (approve that one instead).
+- **Reversing an approved payment** asks why: "the money never arrived" (late mark, if it was the player's own submission) or "my mistake" (no mark).
+- The **admin** can mark not received, reverse and undo in any team (not approve or record).
 - **Not received** throws the claim out (the due is unpaid again, from its original date) and adds an **extra late mark** to the player's grade. Captains and treasurers see "N payments not received" against the player. Reversing a payment the treasurer entered himself leaves no mark.
 - **Cash the treasurer collected:** he can still record it himself with the date received. It counts as paid straight away.
 - A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
 
-## 7. Pay Grade (A+ to E, public)
+## 7. Form (A+ to E, public)
+
+Named **Form** (8 Nov 2026; was "Pay Grade"): in cricket, being "in form" means doing well, here paying on time. The database still calls it `pay_grade`.
 
 - **One due** = one finalized match in which the player's total share is more than ₹0.
 - The clock starts at **finalization**, not on the match date.
@@ -188,7 +193,7 @@ Across a team, everyone's net position adds up to zero.
 
 **Playing for several teams:** oldest-first applies **within each team**. Paying Team B never clears dues owed to Team A, because that money went to a different treasurer. The score combines dues from all teams.
 
-The **public card** shows name, photo, verified badge, Pay Grade, player types (any of Batsman, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
+The **public card** shows name, photo, verified badge, Form, player types (any of Batsman, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
 Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
 
@@ -202,7 +207,7 @@ Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, an
 ## 9. Screens
 
 1. Login, then profile setup (name, UPI ID, photo, history-visibility consent)
-2. My Dashboard: total owed across teams, my teams, my Pay Grade
+2. My Dashboard: total owed across teams, my teams, my Form
 3. Team page: members, roles, and dues (dues for Captain and Treasurer only)
 4. Team settings: add player, appoint Treasurer, remove player, hand over captaincy
 5. Create or edit match: date, opponent, venue, who played

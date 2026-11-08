@@ -80,7 +80,7 @@ begin
   perform test.eq((select count(*) from public.team_members where team_id = v_team), 4::bigint, 'four members');
   perform test.eq((select count(*) from public.profiles where verified_at is null), 2::bigint,
                   'Rahul and Sunil are unverified (visible to teammates)');
-  perform test.eq((select full_name from public.profiles where phone = '919876543210'), 'Rahul', 'name kept');
+  perform test.eq((select full_name from public.team_roster(v_team) where phone = '919876543210'), 'Rahul', 'name kept');
   perform test.expect_error($q$select public.add_player(null, 'X', '123')$q$, 'valid mobile');
 end $$;
 
@@ -272,7 +272,8 @@ select public.update_my_profile('Vikram', 'vikram@okhdfc');
 
 select test.login(test.id('auth_rahul'));
 select test.eq((select count(*) from public.profiles), 1::bigint, 'player reads only his own full profile');
-select test.eq((select upi_id from public.team_roster(test.id('team_a')) where role = 'treasurer'), 'vikram@okhdfc', 'player sees treasurer UPI to pay');
+select test.eq((select upi_id from public.team_roster(test.id('team_a')) where role = 'treasurer'), 'vi••••@okhdfc', 'player sees treasurer UPI masked');
+select test.eq(public.upi_for_payment(test.id('team_a'), (select player_id from public.team_roster(test.id('team_a')) where role = 'treasurer')), 'vikram@okhdfc', 'and gets the real one only to pay');
 select test.eq((select phone from public.team_roster(test.id('team_a')) where role = 'treasurer'), null::text, 'player does not see teammates'' phones');
 select test.eq((select count(phone) from public.team_roster(test.id('team_a'))), 1::bigint, 'player sees only his own phone');
 select test.eq((select count(*) from public.team_roster(test.id('team_a'))), 4::bigint, 'player sees full team list');
@@ -281,7 +282,8 @@ select test.expect_error($q$select is_admin from public.profiles$q$, 'permission
 
 select test.login(test.id('auth_vikram'));
 select test.eq((select phone from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), '919876543210', 'treasurer sees phones for reminders');
-select test.eq((select upi_id from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'rahul@okaxis', 'treasurer sees UPI for refunds');
+select test.eq((select upi_id from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'ra••••@okaxis', 'treasurer sees UPI masked');
+select test.eq(public.upi_for_payment(test.id('team_a'), test.id('Rahul')), 'rahul@okaxis', 'and gets the real one to pay him back');
 
 -- Treasurer records Sunil's cash and reimburses the captain.
 select test.login(test.id('auth_vikram'));
@@ -590,7 +592,7 @@ select public.admin_rename_team(test.id('team_b'), 'Weekend Warriors CC');
 select test.eq((select name from public.teams where id = test.id('team_b')), 'Weekend Warriors CC', 'admin renamed team');
 select test.expect_error(format($q$select public.admin_fix_player(%L, 'Vikram R', '9000000999')$q$, test.id('Vikram')), 'only he can change');
 select public.admin_fix_player(test.id('SunilDup'), 'Sunil Verma', '9000000556');
-select test.eq((select phone from public.profiles where id = test.id('SunilDup')), '919000000556', 'admin fixed an unregistered number');
+select test.eq((select phone from public.admin_find_players('Sunil Verma') limit 1), '+91 ••••• •0556', 'admin fixed an unregistered number (and sees it masked)');
 select test.expect_error(format($q$select public.admin_fix_player(%L, 'x', '9000000004')$q$, test.id('SunilDup')), 'merge the two');
 select test.expect_error(format($q$select public.admin_set_captain(%L, %L)$q$, test.id('team_b'), test.id('Rahul')), 'active member');
 -- Merge.
@@ -609,5 +611,83 @@ select public.admin_set_captain(test.id('team_b'), test.id('Sunil'));
 select test.eq((select captain_id from public.teams where id = test.id('team_b')), test.id('Sunil'), 'admin changed the captain');
 select test.eq(public.admin_refresh_grades() > 0, true, 'admin can recalculate grades');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Privacy: UPI IDs encrypted and masked, phone numbers masked
+-- ---------------------------------------------------------------------------
+reset role;
+select test.eq((select count(*) from public.profiles where upi_id is not null and upi_id not like '%••••@%'), 0::bigint, 'no plain UPI IDs left in the table');
+select test.eq((select count(*) from public.profiles where upi_enc is not null and position(convert_to('@', 'UTF8') in upi_enc) > 0 and position(convert_to('okhdfc', 'UTF8') in upi_enc) > 0), 0::bigint, 'stored UPI IDs are encrypted');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select public.update_my_profile('Vikram', 'vikram.rao@okhdfc');
+select test.eq((select upi_id from public.my_private_details()), 'vikram.rao@okhdfc', 'player reads his own real UPI ID');
+select test.eq((select upi_id from public.team_roster(test.id('team_a')) where player_id = test.id('Vikram')), 'vi••••@okhdfc', 'everyone else sees it masked');
+select test.expect_error($q$select public.update_my_profile('Vikram', 'not a upi')$q$, 'doesn''t look right');
+select test.expect_error($q$select phone from public.profiles limit 1$q$, 'permission denied');
+select test.expect_error($q$select upi_enc from public.profiles limit 1$q$, 'permission denied');
+select test.expect_error($q$select public.upi_key()$q$, 'permission denied');
+select test.expect_error($q$select public.decrypt_upi(null)$q$, 'permission denied');
+-- Vikram collects for Office XI: Amandeep plays there, so he may get it to pay him.
+select test.login(test.id('auth_aman'));
+select test.eq(public.upi_for_payment(test.id('team_a'), test.id('Vikram')), 'vikram.rao@okhdfc', 'a team member gets the collector''s UPI ID to pay');
+select test.eq(public.upi_for_payment(test.id('team_b'), test.id('Vikram')), null::text, 'but not another team''s collector''s');
+-- The admin (Amandeep) sees masked numbers and masked UPI IDs, and can't get the real ones.
+select test.login(test.id('auth_aman'));
+select test.eq((select phone like '+91 ••••• •%' from public.admin_find_players('Kabir') limit 1), true, 'admin sees masked numbers');
+select test.eq(public.upi_for_payment(test.id('team_b'), test.id('Vikram')), null::text, 'admin can''t read UPI IDs of a team he doesn''t collect for');
+reset role;
+update public.profiles set is_admin = false where id = test.id('Amandeep');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq((select phone from public.team_roster(test.id('team_a')) where player_id = test.id('Sunil')), '919000000004', 'captain still gets his players'' numbers (for WhatsApp links)');
+-- Erasing the masked ID erases the real one.
+reset role;
+update public.profiles set upi_id = null where id = test.id('Vikram');
+select test.eq((select upi_enc from public.profiles where id = test.id('Vikram')), null::bytea, 'clearing UPI clears the encrypted copy');
+update public.profiles set is_admin = true where id = test.id('Amandeep');
+
+-- ---------------------------------------------------------------------------
+-- Payments: reverse with a reason, undo within 7 days
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select public.claim_payment(test.id('team_b'), 1000, 'upi', 'bhim', '700000000001');
+select public.claim_payment(test.id('team_b'), 1000, 'upi', 'bhim', '700000000002');
+-- Weekend Warriors' captain (Sunil) has no login, so the admin steps in: he can do both fixes.
+select test.login(test.id('auth_aman'));
+select public.reject_payment((select id from public.payments where utr = '700000000001'), 'Not in account');
+select test.eq((select not_received from public.payments where utr = '700000000001'), true, 'not received leaves a mark');
+select public.restore_payment((select id from public.payments where utr = '700000000001'));
+select test.eq((select status::text || ':' || not_received::text from public.payments where utr = '700000000001'), 'confirmed:false', 'undo: back to Paid, mark removed');
+select test.eq((select paid_at < confirmed_at from public.payments where utr = '700000000001'), true, 'undo keeps the original locked time');
+-- Reversing an approved payment: "money never arrived" marks it, "my mistake" doesn't.
+select public.reject_payment((select id from public.payments where utr = '700000000001'), 'Bounced', true);
+select test.eq((select not_received from public.payments where utr = '700000000001'), true, 'reversal: money never arrived = late mark');
+select public.restore_payment((select id from public.payments where utr = '700000000001'));
+select public.reject_payment((select id from public.payments where utr = '700000000001'), 'Wrong player', false);
+select test.eq((select not_received from public.payments where utr = '700000000001'), false, 'reversal: my mistake = no mark');
+-- Undo is refused once the player has resubmitted the same UTR, and after 7 days.
+select public.reject_payment((select id from public.payments where utr = '700000000002'), 'Not in account');
+select test.login(test.id('auth_vikram'));
+select public.claim_payment(test.id('team_b'), 1000, 'upi', 'bhim', '700000000002');
+select test.expect_error($q$select public.restore_payment((select id from public.payments where utr = '700000000002' and status = 'rejected'))$q$, 'only the captain');
+select test.login(test.id('auth_aman'));
+select test.expect_error($q$select public.restore_payment((select id from public.payments where utr = '700000000002' and status = 'rejected'))$q$, 'already submitted');
+reset role;
+update public.payments set rejected_at = now() - interval '8 days' where utr = '700000000001';
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.expect_error($q$select public.restore_payment((select id from public.payments where utr = '700000000001'))$q$, 'within 7 days');
+reset role;
+
+-- Duplicates: two registered players with the same name aren't flagged.
+update public.profiles set full_name = 'Kabir Mehta' where id = test.id('Vikram');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_possible_duplicates() where group_name = 'kabir mehta'), 0::bigint, 'same name, both registered: not a duplicate');
+reset role;
+update public.profiles set full_name = 'Vikram Rao' where id = test.id('Vikram');
+
 
 \echo 'permissions_test.sql: all checks passed'

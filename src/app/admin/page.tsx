@@ -8,7 +8,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getRoster } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { formatPhone, shortDate } from "@/lib/format";
+import { shortDate } from "@/lib/format";
 import { adminFixPlayer, adminMergePlayers, adminRefreshGrades, adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
 
 export const dynamic = "force-dynamic";
@@ -151,6 +151,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   </dl>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href={`/teams/${t.team_id}`} className={ui.buttonSmall}>Open team</Link>
+                    <Link href={`/teams/${t.team_id}/payments`} className={ui.buttonSmall}>Payments</Link>
                     <Link href={open ? href(params, { team: undefined }, "#teams") : href(params, { team: t.team_id }, `#t-${t.team_id}`)}
                       className={ui.buttonSmall}>
                       {open ? "Close" : "Fix"}
@@ -214,7 +215,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </div>
             <div>
               <label htmlFor="fix-phone" className={ui.label}>Mobile number</label>
-              <input id="fix-phone" name="phone" defaultValue={edit.phone ? formatPhone(edit.phone) : ""} type="tel" inputMode="tel"
+              <input id="fix-phone" name="phone" placeholder={edit.phone ? `Now ${edit.phone}. Type the right number` : "Mobile number"} type="tel" inputMode="tel"
                 className={ui.input} disabled={edit.login !== "none"} />
               <p className="mt-1 text-xs text-muted">
                 {edit.login === "none"
@@ -280,9 +281,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         )}
 
         <SectionTitle>Tools</SectionTitle>
-        <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-wrap items-center gap-3 p-4`} success="Grades recalculated.">
-          <p className="min-w-0 flex-1 text-sm text-muted">Pay Grades update by themselves. Use this after fixing data by hand.</p>
-          <SubmitButton className={ui.buttonSmall} pending="Working…">Recalculate all grades</SubmitButton>
+        <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-wrap items-center gap-3 p-4`} success="Form recalculated for everyone.">
+          <p className="min-w-0 flex-1 text-sm text-muted">Everyone's Form updates by itself. Use this after fixing data by hand.</p>
+          <SubmitButton className={ui.buttonSmall} pending="Working…">Recalculate everyone's Form</SubmitButton>
         </ActionForm>
       </main>
     </>
@@ -299,7 +300,7 @@ function PlayerRow({ p, params }: { p: FoundPlayer; params: Params }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{p.full_name}</p>
           <p className="truncate text-xs text-muted">
-            {p.phone ? formatPhone(p.phone) : "No number"}
+            {p.phone ?? "No number"}
             {p.teams ? `. ${p.teams}` : ". No teams"}
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">

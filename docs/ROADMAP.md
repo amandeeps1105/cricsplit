@@ -4,18 +4,19 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- "Pay Grade" renamed to **Form**; UPI IDs encrypted and masked for everyone (admin too); phone numbers masked; payments can be undone within 7 days and reversals ask why; duplicates only flagged when an unregistered or number-less account is involved, 8 Nov 2026
 - Dark mode: Auto / Light / Dark in Profile, saved on the device, no flash on open, 8 Nov 2026
 - Admin page (/admin): every team at a glance, rename a team, change a captain, fix a name or an unregistered number, find and merge duplicate accounts, recalculate grades; all logged, 8 Nov 2026
 - Stay logged in (400-day login, refresh fix, one web address); Google sign-ins must verify a mobile number once WhatsApp codes are live, and a registered number can't make a second account, 8 Nov 2026
 - Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
-- Pay Grade calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
+- Form calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
 - Profile photo upload and several player types per player (e.g. Batsman + Wicket-keeper), 8 Nov 2026
 - Buttons, labels, tags and titles in Capitalised Words; headlines and explanations stay as sentences, 8 Nov 2026
 - Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
 - Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
 - Team profile: team logo (captain uploads), Registered / Not registered yet, one-tap WhatsApp invite, add and remove players, 8 Nov 2026
 - Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026
-- Pay Grade A+ to E replaces the 300-900 score, 8 Nov 2026
+- Form A+ to E replaces the 300-900 score, 8 Nov 2026
 - Profile tab: edit name, UPI ID and player type, 8 Nov 2026
 - Server moved to Mumbai and instant loading screens, 8 Nov 2026
 
@@ -24,7 +25,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 1. ~~Paying and confirming~~ **Built 8 Nov 2026:** Pay screen (UPI link, copy UPI ID, "I've paid" with UTR) and Payments screen (confirm / not received, record cash, record refunds, history with reverse).
 2. **Edit my profile** (requested 8 Nov 2026)
    - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
-   - **Decided:** the photo is public, shown on the public score card with the name and Pay Score (same as the rest of the public card).
+   - **Decided:** the photo is public, shown on the public score card with the name and Form (same as the rest of the public card).
    - Edit name and UPI ID.
    - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
    - **Decided:** just these four for now. Batting hand and bowling style wait for player feedback.
@@ -33,7 +34,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
    - The choice is remembered on the device.
    - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
-4. ~~Pay Grade job~~ **Built 8 Nov 2026.**
+4. ~~Form job~~ **Built 8 Nov 2026.**
 5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
 6. ~~Google sign-in~~ **Built 8 Nov 2026.**
 7. **Automatic WhatsApp invites:** when the captain adds an unregistered number, send the invite from the CricSplit number automatically. Needs an approved utility template and the real number. Until then the captain taps "Invite on WhatsApp".
@@ -50,3 +51,5 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 - League mode
 - When the treasurer changes, hand over the team money he's holding (today it's all treated as held by the current collector)
 - Spreading a written-off amount across the team, instead of leaving it with whoever paid upfront
+
+- **Later:** when an account is erased, also delete the player's photo files from Storage.

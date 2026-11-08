@@ -86,7 +86,7 @@ export default async function HomePage() {
         eyebrow={greeting()}
         title={`${profile.full_name.split(" ")[0]} 🏏`}
         action={
-          <Link href="/profile" aria-label="Your Pay Grade">
+          <Link href="/profile" aria-label="Your Form">
             <GradeBadge
               pill
               grade={profile.pay_grade}

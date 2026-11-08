@@ -34,7 +34,7 @@ export default async function ProfilePage() {
         <HeroCard className="flex items-start gap-4">
           <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold capitalize text-muted">Pay Grade</p>
+            <p className="text-sm font-semibold capitalize text-muted">Form</p>
             <p className="font-display text-xl font-extrabold capitalize">
               {profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
             </p>
@@ -61,9 +61,9 @@ export default async function ProfilePage() {
           </div>
           <div>
             <label htmlFor="upi_id" className={ui.label}>UPI ID <span className="font-normal text-muted">(optional)</span></label>
-            <input id="upi_id" name="upi_id" defaultValue={profile.upi_id ?? ""} placeholder="yourname@okaxis"
+            <input id="upi_id" name="upi_id" defaultValue={profile.upi_full ?? ""} placeholder="yourname@okaxis"
               autoCapitalize="none" autoCorrect="off" spellCheck={false} className={ui.input} />
-            <p className={`${ui.hint} mt-1.5`}>Only your captain and treasurer see it, so they can pay you back.</p>
+            <p className={`${ui.hint} mt-1.5`}>Stored encrypted. Others see it masked ({profile.upi_id ?? "ab••••@okaxis"}); it's only used inside a payment link when your treasurer pays you back.</p>
           </div>
           {profile.phone && <p className={ui.hint}>Mobile: {formatPhone(profile.phone)}</p>}
           <SubmitButton>Save changes</SubmitButton>
@@ -74,7 +74,7 @@ export default async function ProfilePage() {
           <ThemeSwitch />
         </div>
 
-        <SectionTitle>What the grades mean</SectionTitle>
+        <SectionTitle>What Form means</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {GRADES.map((g) => (
             <li key={g} className={`flex items-center gap-3 px-4 py-2.5 ${g === profile.pay_grade ? "bg-turf" : ""}`}>

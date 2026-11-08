@@ -23,7 +23,9 @@ export interface RosterRow {
   verified: boolean;
   member_status: "active" | "removed";
   role: Role;
+  /** Masked, e.g. "am••••@okhdfc". The real ID only comes from upiForPayment(). */
   upi_id: string | null;
+  /** Full number for the team's captain/treasurer (used only inside WhatsApp links, shown masked); masked for the admin. */
   phone: string | null;
   player_types: PlayerType[];
   pay_grade: Grade | null;
@@ -210,6 +212,8 @@ export interface Payment {
   status: "claimed" | "confirmed" | "rejected";
   paid_at: string;
   rejected_reason: string | null;
+  rejected_at: string | null;
+  claimed_by_player: boolean;
   /** The captain/treasurer marked the player's own claim "Not received" (a late mark). */
   not_received: boolean;
   created_at: string;
@@ -219,7 +223,7 @@ export interface Payment {
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, not_received, created_at")
+    .select("id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);
@@ -262,4 +266,10 @@ export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: str
   const { data } = await supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true);
   for (const r of (data ?? []) as { player_id: string }[]) counts.set(r.player_id, (counts.get(r.player_id) ?? 0) + 1);
   return counts;
+}
+
+/** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
+export async function upiForPayment(supabase: SupabaseClient, teamId: string, playerId: string): Promise<string | null> {
+  const { data } = await supabase.rpc("upi_for_payment", { p_team: teamId, p_player: playerId });
+  return (data as string | null) ?? null;
 }

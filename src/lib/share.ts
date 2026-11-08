@@ -9,16 +9,15 @@ export function matchShareText(opts: {
   totalPaise: number;
   lines: { name: string; amountPaise: number; note?: string }[];
   treasurerName?: string;
-  treasurerUpi?: string | null;
+  /** Team id, for the pay link. UPI IDs are private, so the message links to the Pay screen instead. */
+  teamId: string;
 }) {
   const { teamName, match, totalPaise, lines } = opts;
   const rows = lines
     .slice()
     .sort((a, b) => b.amountPaise - a.amountPaise || a.name.localeCompare(b.name))
     .map((l) => `${l.name}: ${l.amountPaise > 0 ? formatRupees(l.amountPaise) : "₹0"}${l.note ? ` (${l.note})` : ""}`);
-  const pay = opts.treasurerUpi
-    ? `Pay ${opts.treasurerName ?? "the treasurer"} on UPI: ${opts.treasurerUpi}`
-    : `Pay ${opts.treasurerName ?? "the treasurer"}`;
+  const pay = `Pay ${opts.treasurerName ?? "the treasurer"} in one tap: ${APP.url}/teams/${opts.teamId}/pay`;
   return [
     `🏏 ${teamName} ${matchTitle(match)}, ${longDate(match.match_date)}`,
     `Total ${formatRupees(totalPaise)}`,
@@ -26,7 +25,6 @@ export function matchShareText(opts: {
     ...rows,
     "",
     pay,
-    `Check your dues and mark it paid: ${APP.url}/dashboard`,
   ].join("\n");
 }
 
