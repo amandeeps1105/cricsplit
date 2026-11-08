@@ -111,7 +111,7 @@ The captain or treasurer can set a player's share of an expense to a fixed amoun
 
 ### Waiving a player
 
-The captain or treasurer can mark a player **Waived** for a match, with an optional reason ("Man of the match").
+The captain or treasurer can mark a player **Waived** for a match, with an optional reason ("Player of the match").
 - He pays nothing towards that match's **shared** expenses (everyone or selected), and they're split among the others.
 - **Personal extras** (single-player expenses, like his own extra drink) are still his. To cover those too, delete the extra or change it to a shared expense.
 - To charge a waived player for one particular expense, set him to "charged" on that expense.
@@ -121,7 +121,7 @@ The captain or treasurer can mark a player **Waived** for a match, with an optio
 
 **Form:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
 
-**Transparency:** players see "Waived · Man of the match" or "Reduced to ₹300" next to the name. Every waiver and reduction is recorded in the change history, with who made it and the reason.
+**Transparency:** players see "Waived · Player of the match" or "Reduced to ₹300" next to the name. Every waiver and reduction is recorded in the change history, with who made it and the reason.
 
 ## 6. Money and dues
 
@@ -200,7 +200,7 @@ Named **Form** (8 Nov 2026; was "Pay Grade"): in cricket, being "in form" means 
 
 **Playing for several teams:** oldest-first applies **within each team**. Paying Team B never clears dues owed to Team A, because that money went to a different treasurer. The score combines dues from all teams.
 
-The **public card** shows name, photo, verified badge, Form, player types (any of Batsman, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
+The **public card** shows name, photo, verified badge, Form, player types (any of Batter, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
 Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
 

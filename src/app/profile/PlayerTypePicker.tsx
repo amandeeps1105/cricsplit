@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PLAYER_TYPES, type PlayerType } from "@/lib/profile";
 
-/** Pick any number of roles (e.g. Batsman + Wicket-keeper). */
+/** Pick any number of roles (e.g. Batter + Wicket-keeper). */
 export function PlayerTypePicker({ initial }: { initial: PlayerType[] }) {
   const [picked, setPicked] = useState<PlayerType[]>(initial);
   const toggle = (t: PlayerType) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));

@@ -3,12 +3,13 @@ import { BrandMark } from "@/components/Brand";
 import { TeamBadge } from "@/components/kit";
 import { APP } from "@/config/app";
 import { LoginForm } from "./login/LoginForm";
+import { FormInfo } from "@/components/FormInfo";
 
 const sample = [
   { name: "Amandeep", amount: "₹660" },
   { name: "Vikram", amount: "₹660" },
   { name: "Rahul", amount: "₹300", note: "Reduced" },
-  { name: "Sunil", amount: "₹0", note: "Man of the match" },
+  { name: "Sunil", amount: "₹0", note: "Player of the match" },
 ];
 
 const points = [
@@ -78,6 +79,7 @@ export default function Landing() {
             <li key={p.title} className="rounded-[1.25rem] bg-card px-5 py-4 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)]">
               <p className="font-bold">{p.title}</p>
               <p className="mt-0.5 text-sm text-muted">{p.body}</p>
+              {p.title.startsWith("Your Form") && <FormInfo />}
             </li>
           ))}
         </ul>

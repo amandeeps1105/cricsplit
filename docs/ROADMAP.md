@@ -13,7 +13,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 - Stay logged in (400-day login, refresh fix, one web address); Google sign-ins must verify a mobile number once WhatsApp codes are live, and a registered number can't make a second account, 8 Nov 2026
 - Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
 - Form calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
-- Profile photo upload and several player types per player (e.g. Batsman + Wicket-keeper), 8 Nov 2026
+- Profile photo upload and several player types per player (e.g. Batter + Wicket-keeper), 8 Nov 2026
 - Buttons, labels, tags and titles in Capitalised Words; headlines and explanations stay as sentences, 8 Nov 2026
 - Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
 - Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
@@ -30,7 +30,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
    - **Decided:** the photo is public, shown on the public score card with the name and Form (same as the rest of the public card).
    - Edit name and UPI ID.
-   - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
+   - **Player type:** Batter, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
    - **Decided:** just these four for now. Batting hand and bowling style wait for player feedback.
    - Delete account (the rules are already built in the database).
 3. ~~Dark mode~~ **Built 8 Nov 2026.** (requested 8 Nov 2026)
