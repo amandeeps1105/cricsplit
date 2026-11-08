@@ -22,3 +22,10 @@ export function todayIST() {
 export function matchTitle(m: { opponent: string | null }) {
   return m.opponent ? `vs ${m.opponent}` : "Match";
 }
+
+const dateTimeFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** "8 Nov, 1:24 pm" from a timestamp. */
+export function shortDateTime(iso: string) {
+  return dateTimeFmt.format(new Date(iso));
+}

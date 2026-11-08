@@ -286,6 +286,13 @@ select public.record_payment(test.id('team_a'), test.id('Amandeep'), 270000, 'ou
 select test.expect_error(format($q$select public.record_payment(%L, %L, 100, 'in', 'cash', now() + interval '2 days')$q$, test.id('team_a'), test.id('Sunil')), 'future');
 select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Sunil')), 0::bigint, 'Sunil settled in cash');
 select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Amandeep')), 0::bigint, 'captain reimbursed');
+-- The treasurer collected Rahul's ₹1,300 and Sunil's ₹1,000 and paid the
+-- captain back ₹2,700, so he's holding -₹400 of team money: exactly his own
+-- ₹400 share. Net, he's square, and the team's net positions add up to zero.
+select test.eq((select held_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Vikram')), -40000::bigint, 'treasurer holding');
+select test.eq((select net_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Vikram')), 0::bigint, 'treasurer square once collections cover his share');
+select test.eq((select sum(net_paise) from public.team_dues(test.id('team_a'))), 0::numeric, 'net positions add up to zero');
+select test.eq((select held_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Sunil')), 0::bigint, 'only the collector holds money');
 
 -- ---------------------------------------------------------------------------
 -- Outsiders see nothing private

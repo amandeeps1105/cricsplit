@@ -4,7 +4,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Next up (V1)
 
-1. **Paying and confirming:** the player's Pay screen (UPI link with the amount filled in, "I paid" with UTR) and the treasurer's Confirm payments screen (confirm or reject claims, record cash, record refunds).
+1. ~~Paying and confirming~~ **Built 8 Nov 2026:** Pay screen (UPI link, copy UPI ID, "I've paid" with UTR) and Payments screen (confirm / not received, record cash, record refunds, history with reverse).
 2. **Edit my profile** (requested 8 Nov 2026)
    - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
    - **Decided:** the photo is public, shown on the public score card with the name and Pay Score (same as the rest of the public card).
@@ -30,4 +30,5 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 - Availability polls before matches
 - Reports and exports, company reimbursement
 - League mode
+- When the treasurer changes, hand over the team money he's holding (today it's all treated as held by the current collector)
 - Spreading a written-off amount across the team, instead of leaving it with whoever paid upfront

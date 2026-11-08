@@ -73,6 +73,10 @@ export interface DuesRow {
   written_off_paise: number;
   pending_claims_paise: number;
   balance_paise: number;
+  /** Team money held by the collector (treasurer, or captain if none). 0 for everyone else. */
+  held_paise: number;
+  /** balance + held: the person's real position. */
+  net_paise: number;
 }
 
 export async function getMe(supabase: SupabaseClient): Promise<string | null> {
@@ -170,7 +174,14 @@ export async function getTeamDues(supabase: SupabaseClient, teamId: string): Pro
     written_off_paise: Number(d.written_off_paise),
     pending_claims_paise: Number(d.pending_claims_paise),
     balance_paise: Number(d.balance_paise),
+    held_paise: Number(d.held_paise),
+    net_paise: Number(d.net_paise),
   }));
+}
+
+/** Who collects the team's money: the treasurer, or the captain if there's no treasurer. */
+export function collectorOf(team: Team) {
+  return team.treasurer_id ?? team.captain_id;
 }
 
 export function roleOf(team: Team, playerId: string | null): Role {
@@ -182,4 +193,39 @@ export function roleOf(team: Team, playerId: string | null): Role {
 
 export function canManage(team: Team, playerId: string | null) {
   return roleOf(team, playerId) !== "player";
+}
+
+export interface Payment {
+  id: string;
+  player_id: string;
+  amount_paise: number;
+  direction: "in" | "out";
+  method: "upi" | "cash" | "write_off";
+  utr: string | null;
+  note: string | null;
+  status: "claimed" | "confirmed" | "rejected";
+  paid_at: string;
+  rejected_reason: string | null;
+}
+
+/** A team's payments. Captains/treasurers get everyone's; players get their own (database rules). */
+export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
+  const { data } = await supabase
+    .from("payments")
+    .select("id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason")
+    .eq("team_id", teamId)
+    .order("paid_at", { ascending: false })
+    .limit(limit);
+  return ((data ?? []) as Payment[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
+}
+
+export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
+  const { data } = await supabase.rpc("player_dues");
+  const row = ((data ?? []) as { team_id: string; balance_paise: number; pending_claims_paise: number; held_paise: number; net_paise: number }[]).find((d) => d.team_id === teamId);
+  return {
+    balance: Number(row?.balance_paise ?? 0),
+    pending: Number(row?.pending_claims_paise ?? 0),
+    held: Number(row?.held_paise ?? 0),
+    net: Number(row?.net_paise ?? 0),
+  };
 }

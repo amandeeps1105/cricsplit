@@ -19,6 +19,7 @@ interface TeamDues {
   team_name: string;
   member_status: "active" | "removed";
   balance_paise: number;
+  net_paise: number;
   pending_claims_paise: number;
 }
 
@@ -34,13 +35,22 @@ export default async function DashboardPage() {
     supabase.rpc("player_dues"),
     supabase.from("teams").select("id, captain_id, treasurer_id"),
   ]);
-  const teams = ((data ?? []) as TeamDues[]).map((t) => ({ ...t, balance_paise: Number(t.balance_paise), pending_claims_paise: Number(t.pending_claims_paise) }));
+  const teamInfo = (teamRows ?? []) as { id: string; captain_id: string; treasurer_id: string | null }[];
   const roles = new Map(
-    ((teamRows ?? []) as { id: string; captain_id: string; treasurer_id: string | null }[]).map((t) => [
-      t.id,
-      t.captain_id === profile.id ? "Captain" : t.treasurer_id === profile.id ? "Treasurer" : null,
-    ]),
+    teamInfo.map((t) => [t.id, t.captain_id === profile.id ? "Captain" : t.treasurer_id === profile.id ? "Treasurer" : null]),
   );
+  // If I collect a team's money, a positive position is money I'm holding, not a debt.
+  const collects = new Set(teamInfo.filter((t) => (t.treasurer_id ?? t.captain_id) === profile.id).map((t) => t.id));
+  const teams = ((data ?? []) as TeamDues[]).map((t) => {
+    const net = Number(t.net_paise);
+    const mine = collects.has(t.team_id);
+    return {
+      ...t,
+      balance_paise: mine ? Math.min(0, net) : net,
+      holding_paise: mine ? Math.max(0, net) : 0,
+      pending_claims_paise: Number(t.pending_claims_paise),
+    };
+  });
   const owed = teams.reduce((s, t) => s + Math.max(0, t.balance_paise), 0);
   const owedToMe = teams.reduce((s, t) => s + Math.max(0, -t.balance_paise), 0);
   const active = teams.filter((t) => t.member_status === "active");
@@ -119,7 +129,7 @@ export default async function DashboardPage() {
                     {t.pending_claims_paise > 0 && <Chip>{formatRupees(t.pending_claims_paise)} awaiting confirmation</Chip>}
                   </div>
                 </div>
-                <Balance paise={t.balance_paise} />
+                <Balance paise={t.balance_paise} holding={t.holding_paise} />
                 <ChevronIcon size={18} className="text-muted" />
               </Link>
             </li>
@@ -134,7 +144,7 @@ export default async function DashboardPage() {
             {former.map((t) => (
               <li key={t.team_id} className="flex items-center gap-3 px-4 py-3.5">
                 <p className="min-w-0 flex-1 truncate text-muted">{t.team_name}</p>
-                <Balance paise={t.balance_paise} />
+                <Balance paise={t.balance_paise} holding={t.holding_paise} />
               </li>
             ))}
           </ul>
@@ -151,7 +161,8 @@ export default async function DashboardPage() {
   );
 }
 
-function Balance({ paise }: { paise: number }) {
+function Balance({ paise, holding = 0 }: { paise: number; holding?: number }) {
+  if (holding > 0) return <span className="text-right text-sm font-semibold text-ink">Holding {formatRupees(holding)}</span>;
   if (paise > 0) return <span className="numerals text-xl font-bold text-ball">{formatRupees(paise)}</span>;
   if (paise < 0) return <span className="text-right text-sm font-semibold text-outfield">Owes you {formatRupees(-paise)}</span>;
   return <span className="text-sm font-semibold text-outfield">Settled</span>;

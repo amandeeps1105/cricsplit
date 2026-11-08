@@ -997,12 +997,20 @@ $$;
 --   balance = shares (finalized matches) - paid upfront (finalized matches)
 --           - confirmed payments in - written off + confirmed reimbursements out
 -- Positive: player owes the team.
+--
+-- Money players pay is collected by the team's collector: the treasurer, or
+-- the captain if there's no treasurer. held_paise is the team money that
+-- person is holding (confirmed payments in, minus refunds paid out). Their
+-- real position is net_paise = balance_paise + held_paise: what they collect
+-- first pays them back for anything they fronted, so a collector never has
+-- to "pay himself". For everyone else held_paise is 0 and net = balance.
+-- Across a team, net positions always add up to zero.
 -- ---------------------------------------------------------------------------
 create function public.balances_for(p_team uuid default null, p_player uuid default null)
 returns table (
   team_id uuid, player_id uuid, owed_paise bigint, paid_upfront_paise bigint,
   paid_in_paise bigint, written_off_paise bigint, reimbursed_paise bigint,
-  pending_claims_paise bigint, balance_paise bigint
+  pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
 )
 language sql stable security definer set search_path = public as $$
   with people as (
@@ -1028,17 +1036,30 @@ language sql stable security definer set search_path = public as $$
       sum(amount_paise) filter (where status = 'confirmed' and direction = 'out') as paid_out,
       sum(amount_paise) filter (where status = 'claimed'   and direction = 'in')  as pending
     from public.payments group by 1, 2
+  ),
+  cash as (
+    select team_id,
+      sum(case direction when 'in' then amount_paise else -amount_paise end)
+        filter (where status = 'confirmed' and method <> 'write_off') as held
+    from public.payments group by 1
+  ),
+  bal as (
+    select p.team_id, p.player_id,
+           coalesce(o.amt, 0)::bigint as owed, coalesce(u.amt, 0)::bigint as upfront,
+           coalesce(x.paid_in, 0)::bigint as paid_in, coalesce(x.written_off, 0)::bigint as written_off,
+           coalesce(x.paid_out, 0)::bigint as paid_out, coalesce(x.pending, 0)::bigint as pending,
+           (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
+            + coalesce(x.paid_out, 0))::bigint as balance,
+           case when p.player_id = coalesce(t.treasurer_id, t.captain_id) then coalesce(c.held, 0) else 0 end::bigint as held
+    from people p
+    join public.teams t  on t.id = p.team_id
+    left join owed o     on o.team_id = p.team_id and o.player_id = p.player_id
+    left join upfront u  on u.team_id = p.team_id and u.player_id = p.player_id
+    left join pays x     on x.team_id = p.team_id and x.player_id = p.player_id
+    left join cash c     on c.team_id = p.team_id
   )
-  select p.team_id, p.player_id,
-         coalesce(o.amt, 0)::bigint, coalesce(u.amt, 0)::bigint,
-         coalesce(x.paid_in, 0)::bigint, coalesce(x.written_off, 0)::bigint,
-         coalesce(x.paid_out, 0)::bigint, coalesce(x.pending, 0)::bigint,
-         (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
-          + coalesce(x.paid_out, 0))::bigint
-  from people p
-  left join owed o    on o.team_id = p.team_id and o.player_id = p.player_id
-  left join upfront u on u.team_id = p.team_id and u.player_id = p.player_id
-  left join pays x    on x.team_id = p.team_id and x.player_id = p.player_id
+  select team_id, player_id, owed, upfront, paid_in, written_off, paid_out, pending, balance, held, balance + held
+  from bal
 $$;
 revoke execute on function public.balances_for(uuid, uuid) from public, anon, authenticated;
 
@@ -1047,7 +1068,7 @@ create function public.team_dues(p_team uuid)
 returns table (
   player_id uuid, full_name text, member_status public.member_status, verified boolean,
   owed_paise bigint, paid_upfront_paise bigint, paid_in_paise bigint, written_off_paise bigint,
-  reimbursed_paise bigint, pending_claims_paise bigint, balance_paise bigint
+  reimbursed_paise bigint, pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -1057,11 +1078,11 @@ begin
   return query
     select b.player_id, pr.full_name, tm.status, pr.verified_at is not null,
            b.owed_paise, b.paid_upfront_paise, b.paid_in_paise, b.written_off_paise, b.reimbursed_paise,
-           b.pending_claims_paise, b.balance_paise
+           b.pending_claims_paise, b.balance_paise, b.held_paise, b.net_paise
     from public.balances_for(p_team, null) b
     join public.profiles pr on pr.id = b.player_id
     join public.team_members tm on tm.team_id = b.team_id and tm.player_id = b.player_id
-    order by b.balance_paise desc, pr.full_name;
+    order by b.net_paise desc, pr.full_name;
 end;
 $$;
 
@@ -1071,7 +1092,7 @@ create function public.player_dues(p_player uuid default null)
 returns table (
   team_id uuid, team_name text, member_status public.member_status,
   owed_paise bigint, paid_in_paise bigint, written_off_paise bigint, pending_claims_paise bigint,
-  balance_paise bigint
+  balance_paise bigint, held_paise bigint, net_paise bigint
 )
 language plpgsql stable security definer set search_path = public as $$
 declare v_player uuid := coalesce(p_player, public.require_me());
@@ -1079,7 +1100,7 @@ begin
   if not public.can_view_player(v_player) then perform public.deny('You cannot see this player''s dues'); end if;
   return query
     select b.team_id, t.name, tm.status, b.owed_paise, b.paid_in_paise, b.written_off_paise,
-           b.pending_claims_paise, b.balance_paise
+           b.pending_claims_paise, b.balance_paise, b.held_paise, b.net_paise
     from public.balances_for(null, v_player) b
     join public.teams t on t.id = b.team_id
     join public.team_members tm on tm.team_id = b.team_id and tm.player_id = b.player_id

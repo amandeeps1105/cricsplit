@@ -1,0 +1,128 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { BoardFigure, Chip, Scoreboard, SectionTitle, TopBar } from "@/components/kit";
+import { WhatsAppIcon } from "@/components/icons";
+import { ui } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { collectorOf, getMe, getMyBalance, getRoster, getTeam, getTeamPayments } from "@/lib/data";
+import { formatRupees } from "@/lib/money/split";
+import { shortDateTime } from "@/lib/format";
+import { waLink } from "@/lib/share";
+import { PayPanel } from "./PayPanel";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Pay" };
+
+const STATUS = {
+  claimed: { label: "Waiting for confirmation", tone: "gold" },
+  confirmed: { label: "Confirmed", tone: "green" },
+  rejected: { label: "Not confirmed", tone: "red" },
+} as const;
+
+export default async function PayPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ sent?: string }>;
+}) {
+  const { id } = await params;
+  const { sent } = await searchParams;
+  const supabase = await createClient();
+  const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
+  if (!team || !me) notFound();
+  const [roster, { net, pending }, payments] = await Promise.all([
+    getRoster(supabase, id),
+    getMyBalance(supabase, id),
+    getTeamPayments(supabase, id, 20),
+  ]);
+  const mine = payments.filter((p) => p.player_id === me);
+  const payeeId = collectorOf(team);
+  const iCollect = payeeId === me;
+  // The collector never pays himself: a positive position is money he's holding.
+  const balance = iCollect ? Math.min(0, net) : net;
+  const holding = iCollect ? Math.max(0, net) : 0;
+  const payeeRow = roster.find((r) => r.player_id === payeeId);
+  const payee = {
+    name: payeeRow?.full_name ?? "the treasurer",
+    upiId: payeeRow?.upi_id ?? null,
+    role: team.treasurer_id ? "Treasurer" : "Captain",
+  };
+  const toPay = Math.max(0, balance - pending);
+
+  return (
+    <>
+      <TopBar back={`/teams/${id}`} title={`Pay ${team.name}`} />
+      <main className={ui.page}>
+        {sent && (
+          <div className={`${ui.success} mb-4 flex flex-wrap items-center justify-between gap-2`} role="status">
+            <span>Sent. {payee.name.split(" ")[0]} will confirm it shortly.</span>
+            <a
+              className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
+              href={waLink(`Hi ${payee.name.split(" ")[0]}, I've paid my cricket dues for ${team.name}. Please confirm it on CricSplit.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <WhatsAppIcon size={16} /> Let them know
+            </a>
+          </div>
+        )}
+
+        <Scoreboard className="animate-rise">
+          {iCollect ? (
+            <BoardFigure label="Team money you're holding" value={formatRupees(holding)} tone="bail" />
+          ) : (
+            <BoardFigure label={toPay > 0 ? "Left to pay" : "Nothing left to pay"} value={formatRupees(toPay)} tone={toPay > 0 ? "white" : "bail"} />
+          )}
+          {iCollect && (
+            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
+              You collect this team's payments, so there's nothing for you to pay. Your own share comes out of what you collect.
+            </p>
+          )}
+          {pending > 0 && (
+            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
+              {formatRupees(pending)} you've paid is waiting for confirmation.
+            </p>
+          )}
+          {balance < 0 && (
+            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
+              The team owes you {formatRupees(-balance)}. {payee.name.split(" ")[0]} will pay you back.
+            </p>
+          )}
+        </Scoreboard>
+
+        {toPay > 0 && !iCollect && (
+          <div className="mt-5">
+            <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} />
+          </div>
+        )}
+
+        {mine.length > 0 && (
+          <>
+            <SectionTitle>Your payments</SectionTitle>
+            <ul className={`${ui.card} divide-y divide-line`}>
+              {mine.map((p) => (
+                <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">
+                      {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : p.method === "cash" ? "Cash" : "UPI"}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {shortDateTime(p.paid_at)}
+                      {p.utr ? `, UTR ${p.utr}` : ""}
+                      {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="numerals text-lg font-bold">{formatRupees(p.amount_paise)}</p>
+                    <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </main>
+    </>
+  );
+}

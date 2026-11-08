@@ -1,0 +1,187 @@
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { ActionForm } from "@/components/ActionForm";
+import { SubmitButton } from "@/components/forms";
+import { Avatar, Chip, EmptyState, SectionTitle, TopBar } from "@/components/kit";
+import { ui } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { canManage, collectorOf, getMe, getRoster, getTeam, getTeamDues, getTeamPayments } from "@/lib/data";
+import { confirmPayment, recordPayment } from "@/lib/actions/payments";
+import { formatRupees } from "@/lib/money/split";
+import { shortDateTime, todayIST } from "@/lib/format";
+import { RejectControl } from "./RejectControl";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Payments" };
+
+const METHOD = { upi: "UPI", cash: "Cash", write_off: "Write-off" } as const;
+
+export default async function PaymentsPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
+  if (!team) notFound();
+  if (!canManage(team, me)) redirect(`/teams/${id}/pay`);
+
+  const [roster, payments, dues] = await Promise.all([getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id)]);
+  const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
+  const pending = payments.filter((p) => p.status === "claimed");
+  const history = payments.filter((p) => p.status !== "claimed");
+  const collector = collectorOf(team);
+  const collectorRow = dues.find((d) => d.player_id === collector);
+  const others = dues.filter((d) => d.player_id !== collector);
+  const owing = others.filter((d) => d.net_paise > 0).sort((a, b) => b.net_paise - a.net_paise);
+  const owed = others.filter((d) => d.net_paise < 0);
+  const holding = collectorRow?.net_paise ?? 0;
+  const collectorName = name.get(collector) ?? "The treasurer";
+
+  return (
+    <>
+      <TopBar back={`/teams/${id}`} title="Payments" />
+      <main className={ui.page}>
+        <h1 className={ui.h1}>Payments</h1>
+        <p className={`${ui.hint} mt-1.5`}>Confirm what players say they've paid, and record cash or refunds.</p>
+
+        <div className={`${ui.card} mt-5 flex items-center justify-between gap-3 p-4`}>
+          <div>
+            <p className="text-sm text-muted">{collector === me ? "You're" : `${collectorName} is`} holding</p>
+            <p className="numerals text-2xl font-extrabold">{formatRupees(Math.max(0, holding))}</p>
+          </div>
+          <p className="max-w-[60%] text-right text-sm text-muted">
+            {holding > 0
+              ? owed.length > 0
+                ? "Use it to pay back players who paid upfront, below."
+                : "Team money, kept for the next match's costs."
+              : holding < 0
+                ? `The team still owes ${collector === me ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
+                : "All square."}
+          </p>
+        </div>
+
+        <SectionTitle>
+          To confirm {pending.length > 0 && <span className="numerals ml-1 text-ball">{pending.length}</span>}
+        </SectionTitle>
+        {pending.length === 0 ? (
+          <EmptyState title="Nothing waiting">When a player taps "I've paid", it shows up here.</EmptyState>
+        ) : (
+          <ul className={`${ui.card} divide-y divide-line`}>
+            {pending.map((p) => (
+              <li key={p.id} className="px-4 py-3.5">
+                <div className="flex items-center gap-3">
+                  <Avatar name={name.get(p.player_id) ?? "?"} size={38} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
+                    <p className="text-xs text-muted">
+                      {shortDateTime(p.paid_at)}
+                      {p.utr ? `, UTR ${p.utr}` : ", no UTR given"}
+                    </p>
+                  </div>
+                  <span className="numerals text-xl font-bold">{formatRupees(p.amount_paise)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 pl-[50px]">
+                  <ActionForm action={confirmPayment} className="contents">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="payment" value={p.id} />
+                    <SubmitButton className={ui.buttonSmallPrimary} pending="…">
+                      Confirm received
+                    </SubmitButton>
+                  </ActionForm>
+                  <RejectControl teamId={id} paymentId={p.id} label="Not received" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <SectionTitle>Record a cash payment</SectionTitle>
+        <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded.">
+          <input type="hidden" name="team" value={id} />
+          <input type="hidden" name="direction" value="in" />
+          <input type="hidden" name="method" value="cash" />
+          <select name="player" className={ui.input} required defaultValue="" aria-label="Player">
+            <option value="" disabled>Who paid?</option>
+            {owing.map((d) => (
+              <option key={d.player_id} value={d.player_id}>
+                {d.full_name}, owes {formatRupees(d.net_paise)}
+              </option>
+            ))}
+            {roster.filter((r) => !owing.some((d) => d.player_id === r.player_id)).map((r) => (
+              <option key={r.player_id} value={r.player_id}>{r.full_name}</option>
+            ))}
+          </select>
+          <div className="grid grid-cols-2 gap-3">
+            <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+            <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date received" />
+          </div>
+          <SubmitButton pending="Saving…">Record cash</SubmitButton>
+        </ActionForm>
+
+        {owed.length > 0 && (
+          <>
+            <SectionTitle>Pay someone back</SectionTitle>
+            <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Refund recorded.">
+              <input type="hidden" name="team" value={id} />
+              <input type="hidden" name="direction" value="out" />
+              <p className={ui.hint}>For players who paid for the ground, balls or food upfront.</p>
+              <select name="player" className={ui.input} required defaultValue="" aria-label="Player paid back">
+                <option value="" disabled>Who did you pay back?</option>
+                {owed.map((d) => (
+                  <option key={d.player_id} value={d.player_id}>
+                    {d.full_name}, team owes {formatRupees(-d.net_paise)}
+                  </option>
+                ))}
+              </select>
+              <div className="grid grid-cols-3 gap-3">
+                <input name="amount" inputMode="decimal" placeholder="₹" className={ui.input} required aria-label="Amount" />
+                <select name="method" className={ui.input} aria-label="Method" defaultValue="upi">
+                  <option value="upi">UPI</option>
+                  <option value="cash">Cash</option>
+                </select>
+                <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
+              </div>
+              <SubmitButton pending="Saving…">Record refund</SubmitButton>
+            </ActionForm>
+          </>
+        )}
+
+        <SectionTitle>History</SectionTitle>
+        {history.length === 0 ? (
+          <EmptyState title="No payments yet" />
+        ) : (
+          <ul className={`${ui.card} divide-y divide-line`}>
+            {history.map((p) => (
+              <li key={p.id} className={`px-4 py-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">
+                      {name.get(p.player_id) ?? "Former player"}
+                      {p.direction === "out" && <span className="font-normal text-muted"> (paid back)</span>}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {METHOD[p.method]}, {shortDateTime(p.paid_at)}
+                      {p.utr ? `, UTR ${p.utr}` : ""}
+                      {p.note ? `. ${p.note}` : ""}
+                      {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className={`numerals text-lg font-bold ${p.status === "rejected" ? "line-through" : ""}`}>
+                      {p.direction === "out" ? "−" : ""}
+                      {formatRupees(p.amount_paise)}
+                    </p>
+                    {p.status === "rejected" ? <Chip tone="red">Reversed</Chip> : <Chip tone="green">Confirmed</Chip>}
+                  </div>
+                </div>
+                {p.status === "confirmed" && p.method !== "write_off" && (
+                  <div className="mt-2">
+                    <RejectControl teamId={id} paymentId={p.id} label="Reverse" small />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </main>
+    </>
+  );
+}

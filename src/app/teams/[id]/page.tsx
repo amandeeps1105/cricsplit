@@ -6,7 +6,7 @@ import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { TIER_LABELS } from "@/lib/money/payScore";
@@ -33,17 +33,25 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const ids = matches.map((m) => m.id);
   const [totals, mine] = await Promise.all([getMatchTotals(supabase, ids), me ? getMySharesByMatch(supabase, me, ids) : new Map<string, number>()]);
   const { data: myDues } = await supabase.rpc("player_dues");
-  const myBalance = Number(
-    ((myDues ?? []) as { team_id: string; balance_paise: number }[]).find((d) => d.team_id === id)?.balance_paise ?? 0,
-  );
+  const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
+  const collector = collectorOf(team);
+  const iCollect = me === collector;
+  // For the collector, a positive net means team money in hand, not a debt.
+  const myNet = Number(myRow?.net_paise ?? 0);
+  const myBalance = iCollect ? Math.min(0, myNet) : myNet;
+  const myHolding = iCollect ? Math.max(0, myNet) : 0;
+  // What's left after payments waiting for confirmation.
+  const myToPay = Math.max(0, myBalance - Number(myRow?.pending_claims_paise ?? 0));
 
-  const toCollect = dues.reduce((s, d) => s + Math.max(0, d.balance_paise), 0);
-  const owing = dues.filter((d) => d.balance_paise > 0);
+  const others = dues.filter((d) => d.player_id !== collector);
+  const toCollect = others.reduce((s, d) => s + Math.max(0, d.net_paise), 0);
+  const owing = others.filter((d) => d.net_paise > 0);
   const ROLE_ORDER = { captain: 0, treasurer: 1, player: 2 } as const;
   const active = roster
     .filter((r) => r.member_status === "active")
     .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.full_name.localeCompare(b.full_name));
   const myRole = roleOf(team, me);
+  const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
   const byId = new Map(roster.map((r) => [r.player_id, r]));
 
   return (
@@ -64,8 +72,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               <BoardFigure label="Still to collect" value={formatRupees(toCollect)} tone={toCollect > 0 ? "white" : "bail"} />
             ) : (
               <BoardFigure
-                label={myBalance > 0 ? "You owe this team" : myBalance < 0 ? "Team owes you" : "You owe nothing"}
-                value={formatRupees(Math.abs(myBalance))}
+                label={myHolding > 0 ? "Team money you're holding" : myBalance > 0 ? "You owe this team" : myBalance < 0 ? "Team owes you" : "You owe nothing"}
+                value={formatRupees(myHolding || Math.abs(myBalance))}
                 tone={myBalance > 0 ? "white" : "bail"}
               />
             )}
@@ -91,6 +99,24 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             {ROLE_LABEL[myRole] && <span className="font-semibold text-bail">You're {ROLE_LABEL[myRole]?.toLowerCase()}</span>}
           </div>
         </Scoreboard>
+
+        {(myBalance > 0 || manager) && (
+          <div className={`mt-4 grid gap-2 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
+            {myBalance > 0 && (
+              <Link href={`/teams/${id}/pay`} className={myToPay > 0 ? ui.button : ui.buttonGhost}>
+                {myToPay > 0 ? `Pay ${formatRupees(myToPay)}` : "Payment sent"}
+              </Link>
+            )}
+            {manager && (
+              <Link href={`/teams/${id}/payments`} className={ui.buttonGhost}>
+                Payments
+                {pendingClaims > 0 && (
+                  <span className="numerals rounded-full bg-ball px-2 py-0.5 text-sm font-bold text-white">{pendingClaims}</span>
+                )}
+              </Link>
+            )}
+          </div>
+        )}
 
         <SectionTitle
           action={
@@ -146,14 +172,16 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         {manager && (
           <>
             <SectionTitle>Dues</SectionTitle>
-            {dues.every((d) => d.owed_paise === 0 && d.balance_paise === 0) ? (
+            {dues.every((d) => d.owed_paise === 0 && d.net_paise === 0) ? (
               <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
             ) : (
               <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
                 {dues
-                  .filter((d) => d.balance_paise !== 0 || d.pending_claims_paise > 0)
+                  .filter((d) => d.net_paise !== 0 || d.pending_claims_paise > 0)
                   .map((d) => {
                     const r = byId.get(d.player_id);
+                    const isCollector = d.player_id === collector;
+                    const owes = !isCollector && d.net_paise > 0;
                     return (
                       <li key={d.player_id} className="flex items-center gap-3 px-4 py-3">
                         <Avatar name={d.full_name} size={36} />
@@ -162,19 +190,23 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           <p className="text-xs text-muted">
                             {d.pending_claims_paise > 0
                               ? `${formatRupees(d.pending_claims_paise)} to confirm`
-                              : d.member_status === "removed"
-                                ? "Former member"
-                                : d.balance_paise < 0
-                                  ? "Team owes them"
-                                  : "Not paid yet"}
+                              : isCollector
+                                ? d.net_paise > 0
+                                  ? "Holding team money"
+                                  : "Team owes them; covered as players pay"
+                                : d.member_status === "removed"
+                                  ? "Former member"
+                                  : d.net_paise < 0
+                                    ? "Team owes them"
+                                    : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-lg font-bold ${d.balance_paise > 0 ? "text-ball" : "text-outfield"}`}>
-                          {formatRupees(Math.abs(d.balance_paise))}
+                        <span className={`numerals text-lg font-bold ${owes ? "text-ball" : isCollector && d.net_paise > 0 ? "text-ink" : "text-outfield"}`}>
+                          {formatRupees(Math.abs(d.net_paise))}
                         </span>
-                        {d.balance_paise > 0 && r?.phone && (
+                        {owes && r?.phone && (
                           <a
-                            href={waLink(reminderText({ name: d.full_name, teamName: team.name, amountPaise: d.balance_paise }), r.phone)}
+                            href={waLink(reminderText({ name: d.full_name, teamName: team.name, amountPaise: d.net_paise }), r.phone)}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Remind ${d.full_name} on WhatsApp`}

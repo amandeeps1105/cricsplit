@@ -19,6 +19,9 @@ export const ui = {
   buttonSmall:
     "inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3 py-1.5 text-sm " +
     "font-semibold transition hover:bg-turf disabled:opacity-60",
+  buttonSmallPrimary:
+    "inline-flex items-center justify-center gap-1.5 rounded-lg bg-outfield px-3 py-1.5 text-sm font-semibold text-white " +
+    "transition hover:bg-outfield-deep disabled:opacity-60",
   buttonDanger:
     "inline-flex items-center justify-center gap-1.5 rounded-lg bg-ball px-3 py-1.5 text-sm font-semibold text-white " +
     "transition hover:brightness-95 disabled:opacity-60",

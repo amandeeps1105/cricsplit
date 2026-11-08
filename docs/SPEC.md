@@ -129,8 +129,14 @@ balance = shares owed (finalized matches)
 
 A positive balance means the player owes the team. A negative balance means the team owes the player, and the Treasurer pays it back and records the reimbursement. Across a team, all balances add up to zero.
 
+**The collector:** players pay the **treasurer** (or the **captain** if there's no treasurer). Money he collects is **held** by him, and his real position is what he's owed for upfront costs minus what he's holding. So he never has to "pay himself":
+- If he's holding more than he's owed, the app shows "Holding ₹X". He uses it to pay back other players who paid upfront, or keeps it for the next match.
+- If he's holding less, the app shows "Team owes you ₹X". That closes as players pay.
+
+Across a team, everyone's net position adds up to zero.
+
 **Payments**
-- **UPI:** the player pays the Treasurer's UPI ID using the app's link, then taps **"I paid"** and adds the UTR. The payment shows as *pending* until the Treasurer confirms it.
+- **UPI:** on the **Pay** screen, the player taps **"Pay with a UPI app"**, which opens GPay, PhonePe or Paytm with the collector's UPI ID and the amount filled in. He can also copy the UPI ID. He then taps **"I've paid"**, adding the UTR (recommended). The payment shows as *waiting for confirmation* until the collector confirms it on the **Payments** screen, or marks it **Not received** with a reason.
 - **Cash:** the Treasurer records it with the date received. It counts as confirmed straight away.
 - A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
 
