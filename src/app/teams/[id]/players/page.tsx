@@ -5,8 +5,8 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamLifecycle, roleOf, type RosterRow, type TeamLifecycle } from "@/lib/data";
-import { addPlayer, closeTeam, deleteTeam, removePlayer, renameTeam, reopenTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
+import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamLifecycle, roleOf, type RosterRow } from "@/lib/data";
+import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone } from "@/lib/format";
@@ -14,6 +14,7 @@ import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
+import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team profile" };
@@ -132,7 +133,15 @@ export default async function PlayersPage({
               <input name="name" defaultValue={team.name} className={ui.input} maxLength={60} aria-label="Team name" />
               <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Save</SubmitButton>
             </ActionForm>
-            {life && <TeamLifecycleCard teamId={id} teamName={team.name} life={life} />}
+            {life && (
+              <TeamLifecyclePanel teamId={id} teamName={team.name} closed={!!life.closed_at}
+                canDelete={life.finalized === 0 && life.payments === 0 && life.transfers === 0}
+                blockers={[
+                  life.drafts > 0 && `${life.drafts} draft match${life.drafts === 1 ? "" : "es"} to finalize or delete`,
+                  life.in_review > 0 && `${life.in_review} payment${life.in_review === 1 ? "" : "s"} In Review`,
+                  life.unsettled > 0 && `${life.unsettled} player${life.unsettled === 1 ? "" : "s"} not settled (owing, owed, or holding team money)`,
+                ].filter((b): b is string => !!b)} />
+            )}
           </>
         )}
       </main>
@@ -179,7 +188,7 @@ function PlayerRow({
             </a>
           )}
           {r.role === "treasurer" ? (
-            <ActionForm action={setTreasurer} className="contents">
+            <ActionForm key="remove-treasurer" action={setTreasurer} className="contents">
               <input type="hidden" name="team" value={teamId} />
               <input type="hidden" name="player" value="" />
               <ConfirmSubmit label="Remove as treasurer" confirmLabel="Remove"
@@ -188,7 +197,7 @@ function PlayerRow({
                   : "You'll collect the money yourself."} />
             </ActionForm>
           ) : (
-            <ActionForm action={setTreasurer} className="contents">
+            <ActionForm key="make-treasurer" action={setTreasurer} className="contents">
               <input type="hidden" name="team" value={teamId} />
               <input type="hidden" name="player" value={r.player_id} />
               {treasurerHolds > 0 ? (
@@ -214,56 +223,5 @@ function PlayerRow({
         </div>
       )}
     </li>
-  );
-}
-
-/** Close, reopen or delete the team, with the reason when it can't be done yet. */
-function TeamLifecycleCard({ teamId, teamName, life }: { teamId: string; teamName: string; life: TeamLifecycle }) {
-  const canDelete = life.finalized === 0 && life.payments === 0 && life.transfers === 0;
-  const blockers = [
-    life.drafts > 0 && `${life.drafts} draft match${life.drafts === 1 ? "" : "es"} to finalize or delete`,
-    life.in_review > 0 && `${life.in_review} payment${life.in_review === 1 ? "" : "s"} In Review`,
-    life.unsettled > 0 && `${life.unsettled} player${life.unsettled === 1 ? "" : "s"} not settled (owing, owed, or holding team money)`,
-  ].filter(Boolean) as string[];
-  return (
-    <>
-      <SectionTitle>{life.closed_at ? "Closed team" : canDelete ? "Delete team" : "Close team"}</SectionTitle>
-      <div className={`${ui.card} space-y-3 p-4`}>
-        {life.closed_at ? (
-          <ActionForm action={reopenTeam} className="space-y-3" success="Team reopened.">
-            <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">{teamName} is closed. Reopen it to add matches and players again.</p>
-            <SubmitButton className={ui.buttonSmallPrimary}>Reopen team</SubmitButton>
-          </ActionForm>
-        ) : canDelete ? (
-          <ActionForm action={deleteTeam} className="space-y-3">
-            <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">
-              No matches have been finalized and no money has moved, so you can delete {teamName} completely. Players are removed from it and
-              draft matches are deleted.
-            </p>
-            <ConfirmSubmit label="Delete team" confirmLabel="Delete for good" question="This can't be undone." />
-          </ActionForm>
-        ) : (
-          <ActionForm action={closeTeam} className="space-y-3" success="Team closed.">
-            <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">
-              {teamName} has match and payment history, so it can&apos;t be deleted: everyone&apos;s Form depends on it. Once everyone is
-              settled you can close it. It moves to Closed teams, history stays, and no new matches can be added.
-            </p>
-            {blockers.length > 0 ? (
-              <div className="rounded-xl bg-wash px-3 py-2.5 text-sm">
-                <p className="font-semibold">Before you can close it:</p>
-                <ul className="mt-1 list-disc pl-5 text-muted">
-                  {blockers.map((b) => <li key={b}>{b}</li>)}
-                </ul>
-              </div>
-            ) : (
-              <ConfirmSubmit label="Close team" confirmLabel="Close team" question="You can reopen it later." />
-            )}
-          </ActionForm>
-        )}
-      </div>
-    </>
   );
 }
