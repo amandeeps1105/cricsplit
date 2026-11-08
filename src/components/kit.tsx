@@ -235,7 +235,7 @@ export function TeamBadge({
   );
 }
 
-/** "Office XI" -> "OX", "TCS" -> "TCS", "Infosys" -> "IN", "Weekend Warriors" -> "WW". */
+/** "Office XI" -> "OX", "TCS" -> "TCS", "Weekend Warriors" -> "WW". */
 export function teamInitials(name: string) {
   const words = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";

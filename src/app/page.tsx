@@ -49,7 +49,7 @@ export default function Landing() {
             <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
             <span className="flex w-24 flex-col items-center gap-1.5 text-[13px] font-bold"><TeamBadge name="Office XI" />Office XI</span>
             <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
-            <span className="flex w-24 flex-col items-center gap-1.5 text-[13px] font-bold"><TeamBadge name="Infosys" tone="blue" />Infosys</span>
+            <span className="flex w-24 flex-col items-center gap-1.5 text-[13px] font-bold"><TeamBadge name="Home XI" tone="blue" />Home XI</span>
           </div>
           <div className="p-5">
             <div className="flex items-end justify-between">

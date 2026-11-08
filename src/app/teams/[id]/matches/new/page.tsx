@@ -32,7 +32,7 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
           <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>
             <div>
               <label htmlFor="opponent" className={ui.label}>Opponent</label>
-              <input id="opponent" name="opponent" className={ui.input} placeholder="Infosys" maxLength={80} />
+              <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" maxLength={80} />
             </div>
             <div>
               <label htmlFor="date" className={ui.label}>Date</label>
