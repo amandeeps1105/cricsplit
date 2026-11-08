@@ -4,6 +4,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Profile: Mobile number row to add, verify (WhatsApp code) or change your number; shows once WhatsApp codes are live, 8 Nov 2026
 - "Pay Grade" renamed to **Form**; UPI IDs encrypted and masked for everyone (admin too); phone numbers masked; payments can be undone within 7 days and reversals ask why; duplicates only flagged when an unregistered or number-less account is involved, 8 Nov 2026
 - Dark mode: Auto / Light / Dark in Profile, saved on the device, no flash on open, 8 Nov 2026
 - Admin page (/admin): every team at a glance, rename a team, change a captain, fix a name or an unregistered number, find and merge duplicate accounts, recalculate grades; all logged, 8 Nov 2026

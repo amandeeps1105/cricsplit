@@ -9,16 +9,18 @@ import { VerifyPhoneForm } from "./VerifyPhoneForm";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Verify your number" };
 
-export default async function VerifyPhonePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function VerifyPhonePage({ searchParams }: { searchParams: Promise<{ next?: string; change?: string }> }) {
+  const { next, change } = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims?.sub) redirect("/login");
-  if (data.claims.phone) redirect(safeNext(next));
+  // Already verified: only stay here to change the number (from Profile).
+  if (data.claims.phone && !change) redirect(safeNext(next));
+  const changing = !!data.claims.phone;
 
   return (
     <>
-      <HeroHeader eyebrow="One quick check" title="Verify your mobile number" />
+      <HeroHeader back={changing ? "/profile" : undefined} eyebrow={changing ? "Your account" : "One quick check"} title={changing ? "Change your mobile number" : "Verify your mobile number"} />
       <main className={ui.pageHero}>
         <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
           <VerifyPhoneForm next={safeNext(next)} />

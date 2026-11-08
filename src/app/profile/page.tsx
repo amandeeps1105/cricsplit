@@ -13,6 +13,7 @@ import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/mone
 import { signOut } from "../dashboard/actions";
 import { saveProfile } from "./actions";
 import { formatPhone } from "@/lib/format";
+import { PHONE_OTP_LIVE } from "@/lib/supabase/env";
 import { PlayerTypePicker } from "./PlayerTypePicker";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -65,9 +66,27 @@ export default async function ProfilePage() {
               autoCapitalize="none" autoCorrect="off" spellCheck={false} className={ui.input} />
             <p className={`${ui.hint} mt-1.5`}>Stored encrypted. Others see it masked ({profile.upi_id ?? "ab••••@okaxis"}); it's only used inside a payment link when your treasurer pays you back.</p>
           </div>
-          {profile.phone && <p className={ui.hint}>Mobile: {formatPhone(profile.phone)}</p>}
           <SubmitButton>Save changes</SubmitButton>
         </ActionForm>
+
+        <SectionTitle>Mobile number</SectionTitle>
+        <div className={`${ui.card} flex items-center justify-between gap-3 p-4`}>
+          <div className="min-w-0">
+            <p className="font-semibold">{profile.phone ? formatPhone(profile.phone) : "Not added yet"}</p>
+            <p className="text-xs text-muted">
+              {!PHONE_OTP_LIVE
+                ? "Adding a number with a WhatsApp code is coming soon."
+                : profile.phone
+                  ? "Verified. You can log in with this number or Google. Others see it masked."
+                  : "Add it to log in with your number as well as Google. Verified with a WhatsApp code."}
+            </p>
+          </div>
+          {PHONE_OTP_LIVE && (
+            <Link href={`/verify-phone?next=/profile${profile.phone ? "&change=1" : ""}`} className={`${ui.buttonSmallPrimary} shrink-0`}>
+              {profile.phone ? "Change" : "Add & verify"}
+            </Link>
+          )}
+        </div>
 
         <SectionTitle>Appearance</SectionTitle>
         <div className={`${ui.card} p-4`}>
