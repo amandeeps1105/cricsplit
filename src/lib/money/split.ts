@@ -33,7 +33,7 @@ export interface SplitInput {
   adjustments?: Record<string, Adjustment>;
   /**
    * Who absorbs the rounding difference, in order of preference (normally:
-   * treasurer, then the person who paid). Only players paying a normal share
+   * captain, then the person who paid). Only players paying a normal share
    * can absorb. Falls back to the normal sharer with the smallest id.
    */
   absorberPreference?: (string | null | undefined)[];

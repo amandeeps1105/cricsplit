@@ -84,6 +84,11 @@ export interface DuesRow {
   net_paise: number;
 }
 
+/** A to Z by name, ignoring case and accents. */
+export function byName(a: string, b: string) {
+  return a.localeCompare(b, "en-IN", { sensitivity: "base" });
+}
+
 export async function getMe(supabase: SupabaseClient): Promise<string | null> {
   const { data } = await supabase.rpc("me");
   return (data as string | null) ?? null;
@@ -96,7 +101,10 @@ export async function getTeam(supabase: SupabaseClient, teamId: string): Promise
 
 export async function getRoster(supabase: SupabaseClient, teamId: string): Promise<RosterRow[]> {
   const { data } = await supabase.rpc("team_roster", { p_team: teamId });
-  return ((data ?? []) as RosterRow[]).map((r) => ({ ...r, dues_count: Number(r.dues_count) }));
+  // Current players first, then former; each A to Z by name (ignoring case).
+  return ((data ?? []) as RosterRow[])
+    .map((r) => ({ ...r, dues_count: Number(r.dues_count) }))
+    .sort((a, b) => (a.member_status === b.member_status ? 0 : a.member_status === "active" ? -1 : 1) || byName(a.full_name, b.full_name));
 }
 
 export async function getTeamMatches(supabase: SupabaseClient, teamId: string): Promise<Match[]> {

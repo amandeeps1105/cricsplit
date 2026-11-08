@@ -36,13 +36,13 @@ const SPLITS: { value: SplitType; label: string; hint: string }[] = [
 export function ExpenseEditor({
   matchId,
   teamId,
-  treasurerId,
+  roundingTo,
   players,
   initial,
 }: {
   matchId: string;
   teamId: string;
-  treasurerId: string | null;
+  roundingTo: string | null;
   players: EditorPlayer[];
   initial: EditorInitial;
 }) {
@@ -74,13 +74,13 @@ export function ExpenseEditor({
   const preview = useMemo(() => {
     if (amountPaise <= 0 || sharerIds.length === 0) return { shares: null as Map<string, number> | null, problem: null as string | null };
     try {
-      const out = allocate(amountPaise, sharerIds.map((id) => ({ playerId: id, adjustment: effective(id) })), [treasurerId, paidBy]);
+      const out = allocate(amountPaise, sharerIds.map((id) => ({ playerId: id, adjustment: effective(id) })), [roundingTo, paidBy]);
       return { shares: new Map(out.map((s) => [s.playerId, s.amountPaise])), problem: null };
     } catch (e) {
       return { shares: null, problem: e instanceof SplitError ? e.message : "Check the amounts." };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amountPaise, sharerIds.join(","), JSON.stringify(adj), paidBy, splitType, treasurerId]);
+  }, [amountPaise, sharerIds.join(","), JSON.stringify(adj), paidBy, splitType, roundingTo]);
 
   function toggle(id: string) {
     if (splitType === "single") {

@@ -9,12 +9,12 @@ export const metadata: Metadata = { title: "Add cost" };
 
 export default async function NewExpensePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { team, players, initial, treasurerId } = await loadEditor(id, null);
+  const { team, players, initial, roundingTo } = await loadEditor(id, null);
   return (
     <>
       <TopBar back={`/matches/${id}`} title="Add a cost" />
       <main className={ui.page}>
-        <ExpenseEditor matchId={id} teamId={team.id} treasurerId={treasurerId} players={players} initial={initial} />
+        <ExpenseEditor matchId={id} teamId={team.id} roundingTo={roundingTo} players={players} initial={initial} />
       </main>
     </>
   );

@@ -4,7 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/kit";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_IMAGE_INPUT_BYTES, storagePath, toSquareWebp } from "@/lib/image";
+import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
+import { CropDialog } from "@/components/CropDialog";
 import { setMyAvatar } from "./actions";
 
 /** Your photo with a camera button. Uploads into your own folder only (database rule). */
@@ -13,16 +14,23 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<File | null>(null);
   const [, startTransition] = useTransition();
 
-  async function onFile(file: File | undefined) {
+  function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
     if (!file.type.startsWith("image/")) return setError("Choose an image file.");
     if (file.size > MAX_IMAGE_INPUT_BYTES) return setError("That photo is too large. Pick one under 10 MB.");
+    setPicked(file);
+    if (input.current) input.current.value = "";
+  }
+
+  async function upload(blob: Blob) {
+    setPicked(null);
+    setError(null);
     setBusy(true);
     try {
-      const blob = await toSquareWebp(file, 400);
       const path = `${playerId}/photo-${Date.now()}.webp`;
       const supabase = createClient();
       const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, {
@@ -56,6 +64,11 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
   }
 
   return (
+    <>
+    {picked && (
+      <CropDialog file={picked} title="Crop your photo" outputSize={400}
+        onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
+    )}
     <div className="flex shrink-0 flex-col items-center gap-1">
       <div className={`relative ${busy ? "animate-pulse" : ""}`}>
         <Avatar name={name} src={avatarUrl} size={72} />
@@ -74,5 +87,6 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
       )}
       {error && <p className="max-w-[9rem] text-center text-xs text-owe" role="alert">{error}</p>}
     </div>
+    </>
   );
 }

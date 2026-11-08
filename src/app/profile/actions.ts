@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { UPI_PATTERN } from "@/lib/profile";
 import { friendly, type ActionResult } from "@/lib/actions/result";
@@ -19,7 +18,6 @@ export async function saveProfile(_: ActionResult, form: FormData): Promise<Acti
     p_full_name: name, p_upi_id: upi, p_player_types: types,
   });
   if (error) return { error: friendly(error) };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -28,6 +26,5 @@ export async function setMyAvatar(url: string | null): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_my_avatar", { p_avatar_url: url });
   if (error) return { error: friendly(error) };
-  revalidatePath("/", "layout");
   return { ok: true };
 }

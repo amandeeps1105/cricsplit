@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, EmptyState, HeroHeader, TeamBadge } from "@/components/kit";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
-import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyTeams } from "@/lib/data";
@@ -55,7 +54,6 @@ export default async function TeamsPage() {
           </ul>
         )}
       </main>
-      <TabBar canCreateMatch={managed.length > 0} />
     </>
   );
 }

@@ -1,8 +1,43 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import { PlusIcon } from "./icons";
+
+/** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
+const HIDDEN = [
+  /^\/$/, /^\/login/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/auth\//,
+  /^\/teams\/new$/, /^\/teams\/[^/]+\/matches\/new$/, /^\/matches\/[^/]+\/(edit|expenses)/,
+];
+
+/**
+ * Whether to show the "new match" button: only for captains and treasurers.
+ * Checked when the app opens, and again on later screens until it's true
+ * (so it appears right after someone creates their first team).
+ */
+function useCanCreateMatch(enabled: boolean, path: string) {
+  const [can, setCan] = useState(false);
+  useEffect(() => {
+    if (!enabled || can) return;
+    let live = true;
+    const supabase = createClient();
+    (async () => {
+      const [{ data: me }, { data: teams }] = await Promise.all([
+        supabase.rpc("me"),
+        supabase.from("teams").select("captain_id, treasurer_id"),
+      ]);
+      const yes = !!me && ((teams ?? []) as { captain_id: string; treasurer_id: string | null }[])
+        .some((t) => t.captain_id === me || t.treasurer_id === me);
+      if (live) setCan(yes);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [enabled, can, path]);
+  return can;
+}
 
 function Icon({ d }: { d: React.ReactNode }) {
   return (
@@ -24,9 +59,15 @@ const TABS = [
     icon: <Icon d={<><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6" /></>} /> },
 ];
 
-/** Bottom navigation, with a centre "new match" button for captains and treasurers. */
-export function TabBar({ canCreateMatch = false }: { canCreateMatch?: boolean }) {
-  const path = usePathname();
+/**
+ * Bottom navigation on every signed-in screen except step-by-step forms,
+ * with a centre "new match" button for captains and treasurers.
+ */
+export function TabBar() {
+  const path = usePathname() ?? "/";
+  const hidden = HIDDEN.some((r) => r.test(path));
+  const canCreateMatch = useCanCreateMatch(!hidden, path);
+  if (hidden) return null;
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.match(path);
     return (
@@ -38,7 +79,7 @@ export function TabBar({ canCreateMatch = false }: { canCreateMatch?: boolean })
     );
   };
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 bg-card/95 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur-md">
+    <nav aria-label="Main" data-tabbar className="fixed inset-x-0 bottom-0 z-30 bg-card/95 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur-md">
       <div className="relative mx-auto flex w-full max-w-lg items-end px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2.5">
         {tab(TABS[0])}
         {tab(TABS[1])}

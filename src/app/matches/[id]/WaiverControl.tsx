@@ -4,10 +4,12 @@ import { useActionState, useState } from "react";
 import { setWaiver } from "@/lib/actions/matches";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
+import { useRefreshOnOk } from "@/components/useRefreshOnOk";
 
 export function WaiverControl({ matchId, playerId, waived }: { matchId: string; playerId: string; waived: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(setWaiver, {});
+  useRefreshOnOk(state);
 
   if (waived) {
     return (

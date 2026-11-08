@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import { APP } from "@/config/app";
 import { RotateNotice } from "@/components/RotateNotice";
+import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className="antialiased">
         <div className="app-root">{children}</div>
+        <TabBar />
         <Splash />
         <RotateNotice />
       </body>

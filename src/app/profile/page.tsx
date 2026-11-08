@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
-import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
@@ -119,7 +118,6 @@ export default async function ProfilePage() {
           </form>
         </div>
       </main>
-      <TabBar canCreateMatch={managed.length > 0} />
     </>
   );
 }

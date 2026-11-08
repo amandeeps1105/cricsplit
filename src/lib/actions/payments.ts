@@ -43,7 +43,6 @@ export async function confirmPayment(_: ActionResult, form: FormData): Promise<A
   const supabase = await createClient();
   const { error } = await supabase.rpc("confirm_payment", { p_payment: str(form, "payment") });
   if (error) return { error: friendly(error) };
-  refresh(team);
   return { ok: true };
 }
 
@@ -56,7 +55,6 @@ export async function rejectPayment(_: ActionResult, form: FormData): Promise<Ac
     p_never_arrived: str(form, "why") === "never_arrived",
   });
   if (error) return { error: friendly(error) };
-  refresh(team);
   return { ok: true };
 }
 
@@ -82,7 +80,6 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
     p_note: str(form, "note"),
   });
   if (error) return { error: friendly(error) };
-  refresh(team);
   return { ok: true };
 }
 
@@ -92,6 +89,5 @@ export async function restorePayment(_: ActionResult, form: FormData): Promise<A
   const supabase = await createClient();
   const { error } = await supabase.rpc("restore_payment", { p_payment: str(form, "payment") });
   if (error) return { error: friendly(error) };
-  refresh(team);
   return { ok: true };
 }

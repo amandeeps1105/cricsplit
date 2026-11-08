@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
-import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -204,7 +203,6 @@ export default async function HomePage() {
           </ul>
         )}
       </main>
-      <TabBar canCreateMatch={managed.length > 0} />
     </>
   );
 }

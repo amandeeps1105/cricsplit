@@ -34,10 +34,8 @@ export default async function PlayersPage({
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
   ]);
   const captain = roleOf(team, me) === "captain";
-  const order = { captain: 0, treasurer: 1, player: 2 } as const;
   const active = roster
     .filter((r) => r.member_status === "active")
-    .sort((a, b) => order[a.role] - order[b.role] || a.full_name.localeCompare(b.full_name));
   const former = roster.filter((r) => r.member_status === "removed");
   const unregistered = active.filter((r) => !r.verified).length;
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;

@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { FormError } from "./forms";
+import { useRefreshOnOk } from "./useRefreshOnOk";
 
 /**
  * A form wired to a server action that returns { error?, ok? }. Shows the
@@ -20,6 +21,7 @@ export function ActionForm({
   success?: string;
 }) {
   const [state, formAction] = useActionState(action, {});
+  useRefreshOnOk(state);
   return (
     <form action={formAction} className={className}>
       {children}

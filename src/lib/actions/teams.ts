@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
@@ -24,7 +23,6 @@ export async function renameTeam(_: ActionResult, form: FormData): Promise<Actio
   const supabase = await createClient();
   const { error } = await supabase.rpc("rename_team", { p_team: team, p_name: name });
   if (error) return { error: friendly(error) };
-  revalidatePath(`/teams/${team}`, "layout");
   return { ok: true };
 }
 
@@ -37,7 +35,6 @@ export async function addPlayer(_: ActionResult, form: FormData): Promise<Action
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_player", { p_team: team, p_full_name: name, p_phone: phone });
   if (error) return { error: friendly(error) };
-  revalidatePath(`/teams/${team}`, "layout");
   return { ok: true };
 }
 
@@ -46,7 +43,6 @@ async function teamAction(form: FormData, fn: string, args: Record<string, unkno
   const supabase = await createClient();
   const { error } = await supabase.rpc(fn, { p_team: team, ...args });
   if (error) return { error: friendly(error) };
-  revalidatePath(`/teams/${team}`, "layout");
   return { ok: true };
 }
 
@@ -70,8 +66,5 @@ export async function setTeamLogo(team: string, url: string | null): Promise<Act
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_team_logo", { p_team: team, p_logo_url: url });
   if (error) return { error: friendly(error) };
-  revalidatePath(`/teams/${team}`, "layout");
-  revalidatePath("/dashboard");
-  revalidatePath("/teams");
   return { ok: true };
 }

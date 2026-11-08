@@ -181,8 +181,8 @@ begin
   -- Treasurer waives Sunil (man of the match): ground and food re-split, his own drink stays.
   perform public.set_participant_waiver(m, s, true, 'Man of the match');
   perform test.eq(test.share(g, s), 0::bigint, 'waived: pays no ground fee');
-  perform test.eq(test.share(g, a), 33300::bigint, '₹1,000 / 3 = ₹333');
-  perform test.eq(test.share(g, v), 33400::bigint, 'treasurer absorbs the ₹1 rounding');
+  perform test.eq(test.share(g, a), 33400::bigint, 'captain absorbs the ₹1 rounding');
+  perform test.eq(test.share(g, v), 33300::bigint, '₹1,000 / 3 = ₹333 for the treasurer');
   perform test.eq(test.share(f, s), 0::bigint, 'waived: pays no food');
   perform test.eq(test.share(f, r), 30000::bigint, 'Rahul covers the shared food');
   perform test.eq(test.share(d, s), 6000::bigint, 'personal extra still charged');

@@ -5,23 +5,31 @@ import { useRouter } from "next/navigation";
 import { TeamBadge } from "@/components/kit";
 import { createClient } from "@/lib/supabase/client";
 import { setTeamLogo } from "@/lib/actions/teams";
-import { MAX_IMAGE_INPUT_BYTES, storagePath, toSquareWebp } from "@/lib/image";
+import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
+import { CropDialog } from "@/components/CropDialog";
 
 export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: string; teamName: string; logoUrl: string | null; canEdit: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<File | null>(null);
   const [, startTransition] = useTransition();
 
-  async function onFile(file: File | undefined) {
+  function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
     if (!file.type.startsWith("image/")) return setError("Choose an image file.");
     if (file.size > MAX_IMAGE_INPUT_BYTES) return setError("That image is too large. Pick one under 10 MB.");
+    setPicked(file);
+    if (input.current) input.current.value = "";
+  }
+
+  async function upload(blob: Blob) {
+    setPicked(null);
+    setError(null);
     setBusy(true);
     try {
-      const blob = await toSquareWebp(file);
       const path = `${teamId}/logo-${Date.now()}.webp`;
       const supabase = createClient();
       const { error: upErr } = await supabase.storage.from("team-logos").upload(path, blob, {
@@ -56,6 +64,11 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
   }
 
   return (
+    <>
+    {picked && (
+      <CropDialog file={picked} title="Crop team logo" outputSize={320}
+        onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
+    )}
     <div className="mt-2 flex flex-col items-center gap-3 text-center">
       <div className={`rounded-full p-1 shadow-[0_10px_30px_-14px_rgb(15_61_40/0.6)] ${busy ? "animate-pulse" : ""}`}>
         <TeamBadge name={teamName} logoUrl={logoUrl} size={96} />
@@ -78,5 +91,6 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
         </div>
       )}
     </div>
+    </>
   );
 }

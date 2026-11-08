@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
@@ -12,7 +11,6 @@ async function run(fn: string, args: Record<string, unknown>): Promise<ActionRes
   const supabase = await createClient();
   const { error } = await supabase.rpc(fn, args);
   if (error) return { error: friendly(error) };
-  revalidatePath("/", "layout");
   return { ok: true };
 }
 
@@ -41,6 +39,5 @@ export async function adminRefreshGrades(_: ActionResult): Promise<ActionResult>
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_refresh_grades");
   if (error) return { error: friendly(error) };
-  revalidatePath("/", "layout");
   return { ok: true };
 }

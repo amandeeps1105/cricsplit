@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
-import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyTeams, type Payment } from "@/lib/data";
@@ -115,7 +114,6 @@ export default async function PaymentsTab() {
           </ul>
         )}
       </main>
-      <TabBar canCreateMatch={managed.length > 0} />
     </>
   );
 }

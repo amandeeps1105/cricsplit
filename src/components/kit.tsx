@@ -121,10 +121,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-/** Primary action pinned to the bottom of the screen on phones. */
+/** Primary action pinned just above the tab bar. */
 export function BottomAction({ children }: { children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line/70 bg-chalk/90 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+    <div className="fixed inset-x-0 bottom-[calc(4.3rem+env(safe-area-inset-bottom))] z-20 border-t border-line/70 bg-chalk/90 px-4 py-3 backdrop-blur-md">
       <div className="mx-auto w-full max-w-lg">{children}</div>
     </div>
   );

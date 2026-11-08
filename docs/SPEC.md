@@ -97,7 +97,7 @@ Each expense has an amount, a category (ground, balls, umpire, food, drinks, tra
 | **Selected** | Ticked players only, e.g. those who ate |
 | **One player** | A single player, e.g. their extra drink |
 
-**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Treasurer's** share, or to whoever paid upfront if the Treasurer isn't paying a normal share of that expense, or else to one of the other players paying a normal share. A waived player or one with a reduced fee never takes the rounding. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
+**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Captain's** share (changed from the Treasurer on 9 Nov 2026), or to whoever paid upfront if the Captain isn't paying a normal share of that expense, or else to one of the other players paying a normal share. A waived player or one with a reduced fee never takes the rounding. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
 
 **Example:** 12 players. Ground and balls ₹7,200 split among everyone, food ₹1,800 among 9 who ate, and a ₹60 drink for p1. That makes p1 owe ₹860, the other 8 who ate ₹800, and the 3 who didn't eat ₹600.
 
@@ -117,7 +117,7 @@ The captain or treasurer can mark a player **Waived** for a match, with an optio
 - To charge a waived player for one particular expense, set him to "charged" on that expense.
 - Fees can also be waived for just one expense instead of the whole match.
 
-*Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the treasurer pays ₹736 to absorb the rounding.
+*Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the captain pays ₹736 to absorb the rounding.
 
 **Form:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
 
@@ -205,6 +205,10 @@ Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, an
 - Push notifications work if the player adds the app to their home screen.
 
 ## 9. Screens
+
+- **Bottom tabs** (Home, Teams, new match, Payments, Profile) show on every signed-in screen except step-by-step forms that have their own bottom button (new team, new match, edit match, add/edit cost) and the sign-in screens.
+- Squad lists are sorted **A to Z by name** (current players, then former players).
+- Profile photos and team logos open a **crop** window (drag, pinch or slider to zoom) before uploading.
 
 1. Login, then profile setup (name, UPI ID, photo, history-visibility consent)
 2. My Dashboard: total owed across teams, my teams, my Form

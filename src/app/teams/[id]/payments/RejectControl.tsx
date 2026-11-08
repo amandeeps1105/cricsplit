@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { rejectPayment } from "@/lib/actions/payments";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
+import { useRefreshOnOk } from "@/components/useRefreshOnOk";
 
 /**
  * "Not received" (payment In Review) or "Reverse" (approved payment), with a
@@ -25,6 +26,7 @@ export function RejectControl({
 }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(rejectPayment, {});
+  useRefreshOnOk(state);
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}

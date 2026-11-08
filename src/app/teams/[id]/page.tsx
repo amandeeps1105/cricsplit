@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
-import { TabBar } from "@/components/TabBar";
 import { playerTypesLabel } from "@/lib/profile";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -52,10 +51,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const others = dues.filter((d) => d.player_id !== collector);
   const toCollect = others.reduce((s, d) => s + Math.max(0, d.net_paise), 0);
   const owing = others.filter((d) => d.net_paise > 0);
-  const ROLE_ORDER = { captain: 0, treasurer: 1, player: 2 } as const;
   const active = roster
-    .filter((r) => r.member_status === "active")
-    .sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || a.full_name.localeCompare(b.full_name));
+    .filter((r) => r.member_status === "active");
   const myRole = roleOf(team, me);
   const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
   const byId = new Map(roster.map((r) => [r.player_id, r]));
@@ -273,7 +270,6 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </ul>
       </main>
-      <TabBar canCreateMatch={manager} />
     </>
   );
 }

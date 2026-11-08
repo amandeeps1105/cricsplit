@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Edit cost" };
 
 export default async function EditExpensePage({ params }: { params: Promise<{ id: string; expenseId: string }> }) {
   const { id, expenseId } = await params;
-  const { match, team, players, initial, treasurerId } = await loadEditor(id, expenseId);
+  const { match, team, players, initial, roundingTo } = await loadEditor(id, expenseId);
   return (
     <>
       <TopBar back={`/matches/${id}`} title="Edit cost" />
@@ -22,7 +22,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
             This match is finalized. Changes update everyone's dues straight away and are recorded in the history.
           </p>
         )}
-        <ExpenseEditor matchId={id} teamId={team.id} treasurerId={treasurerId} players={players} initial={initial} />
+        <ExpenseEditor matchId={id} teamId={team.id} roundingTo={roundingTo} players={players} initial={initial} />
         <ActionForm action={deleteExpense} className="mt-6 flex justify-center">
           <input type="hidden" name="match" value={id} />
           <input type="hidden" name="expense" value={expenseId} />

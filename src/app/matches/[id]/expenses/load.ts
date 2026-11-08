@@ -52,5 +52,5 @@ export async function loadEditor(matchId: string, expenseId: string | null) {
   // The person who paid may have left the match list; keep the choice valid.
   if (!players.some((p) => p.id === initial.paidBy) && !players.length) initial.paidBy = team.captain_id;
 
-  return { match, team, players, initial, treasurerId: team.treasurer_id };
+  return { match, team, players, initial, roundingTo: team.captain_id };
 }

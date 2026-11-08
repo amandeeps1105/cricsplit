@@ -61,7 +61,6 @@ export async function setWaiver(_: ActionResult, form: FormData): Promise<Action
     p_reason: str(form, "reason"),
   });
   if (error) return { error: friendly(error) };
-  refresh(match);
   return { ok: true };
 }
 
