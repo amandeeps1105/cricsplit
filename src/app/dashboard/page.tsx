@@ -1,168 +1,196 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BrandMark } from "@/components/Brand";
-import { BoardFigure, Chip, EmptyState, Scoreboard, SectionTitle } from "@/components/kit";
+import { Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
+import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
+import { getMyTeams, type Match } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { MIN_DUES_FOR_SCORE, TIER_LABELS } from "@/lib/money/payScore";
-import { signOut } from "./actions";
+import { GRADE_LABELS, MIN_DUES_FOR_SCORE } from "@/lib/money/payScore";
+import { longDate, todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "My dashboard" };
+export const metadata: Metadata = { title: "Home" };
 
 interface TeamDues {
   team_id: string;
   team_name: string;
   member_status: "active" | "removed";
-  balance_paise: number;
+  owed_paise: number;
+  paid_in_paise: number;
   net_paise: number;
   pending_claims_paise: number;
 }
 
-const TIER_TONE = { excellent: "green", good: "green", fair: "gold", poor: "red" } as const;
+const MATCH_COLS = "id, team_id, match_date, opponent, venue, status, finalized_at";
 
-export default async function DashboardPage() {
+function greeting() {
+  const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+export default async function HomePage() {
   const supabase = await createClient();
-  const [profile, { data }, { data: teamRows }] = await Promise.all([
+  const today = todayIST();
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
-    supabase.from("teams").select("id, captain_id, treasurer_id"),
+    getMyTeams(supabase),
+    supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").limit(1),
+    supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).limit(1),
   ]);
   if (!profile) redirect("/login");
   if (!profile.history_consent_at) redirect("/welcome");
-  const teamInfo = (teamRows ?? []) as { id: string; captain_id: string; treasurer_id: string | null }[];
-  const roles = new Map(
-    teamInfo.map((t) => [t.id, t.captain_id === profile.id ? "Captain" : t.treasurer_id === profile.id ? "Treasurer" : null]),
-  );
+
   // If I collect a team's money, a positive position is money I'm holding, not a debt.
-  const collects = new Set(teamInfo.filter((t) => (t.treasurer_id ?? t.captain_id) === profile.id).map((t) => t.id));
-  const teams = ((data ?? []) as TeamDues[]).map((t) => {
+  const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === profile.id).map((t) => t.id));
+  const rows = ((data ?? []) as TeamDues[]).map((t) => {
     const net = Number(t.net_paise);
     const mine = collects.has(t.team_id);
     return {
       ...t,
-      balance_paise: mine ? Math.min(0, net) : net,
-      holding_paise: mine ? Math.max(0, net) : 0,
-      pending_claims_paise: Number(t.pending_claims_paise),
+      role: teams.find((x) => x.id === t.team_id)?.role ?? "player",
+      owe: mine ? 0 : Math.max(0, net),
+      owedToMe: Math.max(0, -net),
+      holding: mine ? Math.max(0, net) : 0,
+      owedTotal: Number(t.owed_paise),
+      paidTotal: Number(t.paid_in_paise),
+      pending: Number(t.pending_claims_paise),
     };
   });
-  const owed = teams.reduce((s, t) => s + Math.max(0, t.balance_paise), 0);
-  const owedToMe = teams.reduce((s, t) => s + Math.max(0, -t.balance_paise), 0);
-  const active = teams.filter((t) => t.member_status === "active");
-  const former = teams.filter((t) => t.member_status === "removed");
-  const rated = profile.pay_score !== null && profile.pay_tier !== null;
+  const owe = rows.reduce((s, t) => s + t.owe, 0);
+  const owing = rows.filter((t) => t.owe > 0);
+  const playerRows = rows.filter((t) => !collects.has(t.team_id));
+  const owedAll = playerRows.reduce((s, t) => s + t.owedTotal, 0);
+  const paidAll = playerRows.reduce((s, t) => s + t.paidTotal, 0);
+  const settledPct = owedAll > 0 ? Math.min(100, Math.round((100 * paidAll) / owedAll)) : 100;
+  const holding = rows.reduce((s, t) => s + t.holding, 0);
+  const owedToMe = rows.reduce((s, t) => s + t.owedToMe, 0);
+  const payHref = owing.length === 1 ? `/teams/${owing[0].team_id}/pay` : "/payments";
+  const active = rows.filter((t) => t.member_status === "active");
+
+  const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as Match | undefined;
+  const nextTeam = next ? teams.find((t) => t.id === next.team_id) : undefined;
+  const isUpcoming = !!(upcoming ?? []).length;
 
   return (
-    <main className={ui.page}>
-      <header className="mb-5 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <BrandMark size={34} />
-          <div>
-            <p className="text-sm text-muted">Welcome back</p>
-            <p className="font-display text-2xl font-bold leading-none">{profile.full_name.split(" ")[0]}</p>
-          </div>
-        </div>
-        <form action={signOut}>
-          <button className="rounded-full px-3 py-2 text-sm font-semibold text-muted transition hover:bg-turf hover:text-ink">
-            Log out
-          </button>
-        </form>
-      </header>
-
-      <Scoreboard className="animate-rise">
-        <div className="flex items-end justify-between gap-4">
-          <BoardFigure label={owed > 0 ? "You owe" : "You owe nothing"} value={formatRupees(owed)} tone={owed > 0 ? "white" : "bail"} />
-          <div className="text-right">
-            <p className="text-[13px] font-medium text-board-text">Pay Score</p>
-            {rated ? (
-              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95] text-bail">{profile.pay_score}</p>
-            ) : (
-              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95] text-white/70">
-                {Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/{MIN_DUES_FOR_SCORE}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-board-line pt-3 text-sm text-board-text">
-          <span>
-            {owedToMe > 0
-              ? `Your teams owe you ${formatRupees(owedToMe)}`
-              : owed > 0
-                ? `Across ${teams.filter((t) => t.balance_paise > 0).length} team${teams.filter((t) => t.balance_paise > 0).length === 1 ? "" : "s"}`
-                : "All square across your teams"}
-          </span>
-          <span className="font-semibold text-white">
-            {rated ? TIER_LABELS[profile.pay_tier!] : `Rated after ${MIN_DUES_FOR_SCORE} matches`}
-          </span>
-        </div>
-      </Scoreboard>
-
-      <SectionTitle
+    <>
+      <HeroHeader
+        eyebrow={greeting()}
+        title={`${profile.full_name.split(" ")[0]} 🏏`}
         action={
-          <Link href="/teams/new" className={ui.buttonSmall}>
-            <PlusIcon size={16} /> New team
+          <Link href="/profile" aria-label="Your Pay Grade">
+            <GradeBadge
+              pill
+              grade={profile.pay_grade}
+              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : `Unrated ${Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)}/${MIN_DUES_FOR_SCORE}`}
+            />
           </Link>
         }
-      >
-        My teams
-      </SectionTitle>
+      />
+      <main className={ui.pageHero}>
+        <HeroCard>
+          <p className="text-sm font-semibold text-muted">{owe > 0 ? "You owe" : "You owe nothing"}</p>
+          <p className={`numerals text-[2.9rem] font-extrabold leading-tight ${owe > 0 ? "text-ball" : "text-turf-deep"}`}>
+            {formatRupees(owe)}
+          </p>
+          {owedAll > 0 && (
+            <>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#e9efeb]" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
+                <div className="h-full rounded-full bg-gradient-to-r from-turf-bright to-turf-deep" style={{ width: `${settledPct}%` }} />
+              </div>
+              <div className="mt-2 flex justify-between text-xs font-semibold text-muted">
+                <span>{formatRupees(paidAll)} paid so far</span>
+                <span>{settledPct}% settled</span>
+              </div>
+            </>
+          )}
+          {(holding > 0 || owedToMe > 0) && (
+            <p className="mt-3 rounded-xl bg-turf px-3 py-2 text-sm font-medium text-turf-deep">
+              {holding > 0 && `You're holding ${formatRupees(holding)} of team money. `}
+              {owedToMe > 0 && `Your teams owe you ${formatRupees(owedToMe)}.`}
+            </p>
+          )}
+          {owe > 0 ? (
+            <Link href={payHref}
+              className="mt-4 flex min-h-12 items-center justify-center rounded-2xl bg-ball px-4 text-base font-extrabold text-white shadow-[0_10px_20px_-10px_rgb(226_59_46/0.9)] transition active:scale-[0.98]">
+              Pay {formatRupees(owe)} now
+            </Link>
+          ) : (
+            <p className="mt-2 text-sm font-semibold text-turf-deep">All square. Nothing to pay.</p>
+          )}
+        </HeroCard>
 
-      {active.length === 0 ? (
-        <EmptyState title="No teams yet">
-          Captains: create your team and add your squad. Players: your team appears here once your captain adds this
-          number.
-        </EmptyState>
-      ) : (
-        <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
-          {active.map((t) => (
-            <li key={t.team_id}>
-              <Link href={`/teams/${t.team_id}`} className="flex items-center gap-3 px-4 py-4 transition hover:bg-turf/50 active:bg-turf">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{t.team_name}</p>
-                  <div className="mt-1 flex gap-1.5">
-                    {roles.get(t.team_id) && <Chip tone="gold">{roles.get(t.team_id)}</Chip>}
-                    {t.pending_claims_paise > 0 && <Chip>{formatRupees(t.pending_claims_paise)} awaiting confirmation</Chip>}
-                  </div>
-                </div>
-                <Balance paise={t.balance_paise} holding={t.holding_paise} />
-                <ChevronIcon size={18} className="text-muted" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        {next && nextTeam && (
+          <>
+            <SectionTitle action={<Link href={`/teams/${next.team_id}`} className="text-sm font-bold text-turf-deep">All matches</Link>}>
+              {isUpcoming ? "Next match" : "Last match"}
+            </SectionTitle>
+            <Link href={`/matches/${next.id}`}
+              className="relative block overflow-hidden rounded-3xl bg-ink px-5 py-4 text-white transition active:scale-[0.99]">
+              <span aria-hidden className="absolute -bottom-10 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
+              <p className="text-xs font-semibold text-board-text">
+                {longDate(next.match_date)}
+                {next.venue ? `, ${next.venue}` : ""}
+              </p>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
+                  <TeamBadge name={nextTeam.name} />
+                  <span className="line-clamp-1">{nextTeam.name}</span>
+                </span>
+                <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
+                <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
+                  <TeamBadge name={next.opponent ?? "TBD"} tone="blue" />
+                  <span className="line-clamp-1">{next.opponent ?? "Opponent"}</span>
+                </span>
+              </div>
+              {next.status === "draft" && !isUpcoming && <p className="mt-3 text-center text-xs text-bail">Costs not finalized yet</p>}
+            </Link>
+          </>
+        )}
 
-      {former.length > 0 && (
-        <>
-          <SectionTitle>Former teams</SectionTitle>
-          <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
-            {former.map((t) => (
-              <li key={t.team_id} className="flex items-center gap-3 px-4 py-3.5">
-                <p className="min-w-0 flex-1 truncate text-muted">{t.team_name}</p>
-                <Balance paise={t.balance_paise} holding={t.holding_paise} />
+        <SectionTitle
+          action={<Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> New team</Link>}
+        >
+          My teams
+        </SectionTitle>
+        {active.length === 0 ? (
+          <EmptyState title="No teams yet">
+            Captains: create your team and add your squad. Players: your team appears here once your captain adds your number.
+          </EmptyState>
+        ) : (
+          <ul className="space-y-2.5">
+            {active.map((t) => (
+              <li key={t.team_id}>
+                <Link href={`/teams/${t.team_id}`}
+                  className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                  <TeamBadge name={t.team_name} size={42} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{t.team_name}</span>
+                    <span className="mt-0.5 flex gap-1.5">
+                      {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
+                      {t.pending > 0 && <Chip>{formatRupees(t.pending)} awaiting confirmation</Chip>}
+                    </span>
+                  </span>
+                  <TeamAmount owe={t.owe} owedToMe={t.owedToMe} holding={t.holding} />
+                  <ChevronIcon size={18} className="text-muted" />
+                </Link>
               </li>
             ))}
           </ul>
-        </>
-      )}
-
-      {rated && (
-        <p className="mt-6 text-center text-sm text-muted">
-          Your Pay Score is <Chip tone={TIER_TONE[profile.pay_tier!]}>{TIER_LABELS[profile.pay_tier!]}</Chip>. Pay within a
-          day of each match to keep it high.
-        </p>
-      )}
-    </main>
+        )}
+      </main>
+      <TabBar canCreateMatch={managed.length > 0} />
+    </>
   );
 }
 
-function Balance({ paise, holding = 0 }: { paise: number; holding?: number }) {
-  if (holding > 0) return <span className="text-right text-sm font-semibold text-ink">Holding {formatRupees(holding)}</span>;
-  if (paise > 0) return <span className="numerals text-xl font-bold text-ball">{formatRupees(paise)}</span>;
-  if (paise < 0) return <span className="text-right text-sm font-semibold text-outfield">Owes you {formatRupees(-paise)}</span>;
-  return <span className="text-sm font-semibold text-outfield">Settled</span>;
+function TeamAmount({ owe, owedToMe, holding }: { owe: number; owedToMe: number; holding: number }) {
+  if (owe > 0) return <span className="numerals text-lg font-extrabold text-ball">{formatRupees(owe)}</span>;
+  if (owedToMe > 0) return <span className="numerals text-lg font-extrabold text-turf-deep">+{formatRupees(owedToMe)}</span>;
+  if (holding > 0) return <span className="text-right text-xs font-bold text-muted">Holding<br />{formatRupees(holding)}</span>;
+  return <span className="text-sm font-bold text-turf-deep">Settled</span>;
 }

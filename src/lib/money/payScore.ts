@@ -1,5 +1,5 @@
 /**
- * Pay Score: a public 300-900 rating of how quickly a player clears dues.
+ * Pay Grade: a public A+ to E rating of how quickly a player clears dues.
  *
  * Rules (agreed in the spec):
  * - Every finalized match where a player's share is above ₹0 is one "due".
@@ -11,8 +11,10 @@
  *   confirmed it.
  * - Unpaid dues count at their current delay, so the score drops while a
  *   payment is pending.
- * - Score = 300 + 600 x weighted average points over the last 20 dues,
- *   newest weighted most (1, 0.9, 0.81, ...).
+ * - Points = weighted average over the last 20 dues, newest weighted most
+ *   (1, 0.9, 0.81, ...), turned into a grade:
+ *     A+  not a single late payment (all within 3 days) and nothing overdue
+ *     A   points >= 0.80    B >= 0.60    C >= 0.40    D >= 0.20    E below
  * - Unpaid dues always count at full weight, however old they are, so a
  *   player can't outrun a debt by playing enough matches elsewhere.
  * - Needs at least 5 dues to be rated.
@@ -45,12 +47,33 @@ export interface ResolvedDue extends Due {
   points: number;
 }
 
-export type Tier = "excellent" | "good" | "fair" | "poor";
+export type Grade = "A+" | "A" | "B" | "C" | "D" | "E";
 
-export interface PayScoreResult {
+export const GRADES: Grade[] = ["A+", "A", "B", "C", "D", "E"];
+
+export const GRADE_LABELS: Record<Grade, string> = {
+  "A+": "Exceptional",
+  A: "Excellent",
+  B: "Good",
+  C: "Average",
+  D: "Slow",
+  E: "Very slow",
+};
+
+export const GRADE_HINTS: Record<Grade, string> = {
+  "A+": "Never paid late",
+  A: "Pays within a day or two",
+  B: "Usually pays within the week",
+  C: "Often takes a week or more",
+  D: "Regularly pays late",
+  E: "Rarely pays on time",
+};
+
+export interface PayGradeResult {
   rated: boolean;
-  score: number | null;
-  tier: Tier | null;
+  grade: Grade | null;
+  /** Weighted average points, 0-100. Useful for sorting; not shown to players. */
+  points: number | null;
   duesCount: number;
   onTimePct: number | null;
   avgDaysToPay: number | null;
@@ -66,19 +89,14 @@ export function pointsForDays(days: number): number {
   return 0;
 }
 
-export function tierForScore(score: number): Tier {
-  if (score >= 800) return "excellent";
-  if (score >= 700) return "good";
-  if (score >= 550) return "fair";
-  return "poor";
+export function gradeFor(averagePoints: number, neverLate: boolean): Grade {
+  if (neverLate) return "A+";
+  if (averagePoints >= 0.8) return "A";
+  if (averagePoints >= 0.6) return "B";
+  if (averagePoints >= 0.4) return "C";
+  if (averagePoints >= 0.2) return "D";
+  return "E";
 }
-
-export const TIER_LABELS: Record<Tier, string> = {
-  excellent: "Excellent",
-  good: "Good",
-  fair: "Fair",
-  poor: "Poor",
-};
 
 /** Works out when each due was cleared, team by team, oldest due first. */
 export function resolveDues(dues: Due[], credits: CreditEvent[], now: Date): ResolvedDue[] {
@@ -116,7 +134,7 @@ export function resolveDues(dues: Due[], credits: CreditEvent[], now: Date): Res
   return out.sort((a, b) => b.finalizedAt.getTime() - a.finalizedAt.getTime());
 }
 
-export function computePayScore(dues: Due[], credits: CreditEvent[], now: Date = new Date()): PayScoreResult {
+export function computePayGrade(dues: Due[], credits: CreditEvent[], now: Date = new Date()): PayGradeResult {
   const resolved = resolveDues(dues, credits, now); // newest first
   const duesCount = resolved.length;
 
@@ -130,19 +148,29 @@ export function computePayScore(dues: Due[], credits: CreditEvent[], now: Date =
     : null;
 
   if (duesCount < MIN_DUES_FOR_SCORE) {
-    return { rated: false, score: null, tier: null, duesCount, onTimePct, avgDaysToPay, resolved };
+    return { rated: false, grade: null, points: null, duesCount, onTimePct, avgDaysToPay, resolved };
   }
 
   let weighted = 0;
   let weights = 0;
+  let neverLate = true;
   resolved.forEach((d, i) => {
     const unpaid = d.paidAt === null;
     if (i >= SCORE_WINDOW && !unpaid) return;
+    if (d.daysToPay > ON_TIME_DAYS) neverLate = false; // paid late, or unpaid and already overdue
     const w = unpaid ? 1 : RECENCY_DECAY ** i;
     weighted += w * d.points;
     weights += w;
   });
-  const score = Math.round(300 + 600 * (weighted / weights));
+  const average = weighted / weights;
 
-  return { rated: true, score, tier: tierForScore(score), duesCount, onTimePct, avgDaysToPay, resolved };
+  return {
+    rated: true,
+    grade: gradeFor(average, neverLate),
+    points: Math.round(100 * average),
+    duesCount,
+    onTimePct,
+    avgDaysToPay,
+    resolved,
+  };
 }

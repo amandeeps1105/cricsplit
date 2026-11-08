@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
-import { Avatar, BoardFigure, BottomAction, Chip, EmptyState, Scoreboard, SectionTitle, TopBar } from "@/components/kit";
+import { Avatar, BottomAction, Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -75,46 +75,54 @@ export default async function MatchPage({
 
   return (
     <>
-      <TopBar
+      <HeroHeader
         back={`/teams/${team.id}`}
+        eyebrow={`${longDate(match.match_date)}${match.venue ? `, ${match.venue}` : ""}`}
         title={matchTitle(match)}
         action={manager && (
-          <Link href={`/matches/${id}/edit`} className={ui.buttonSmall}>Edit</Link>
+          <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold text-white backdrop-blur active:scale-95">Edit</Link>
         )}
       />
-      <main className={ui.page}>
+      <main className={ui.pageHero}>
+        <HeroCard flush>
+          {/* Fixture strip */}
+          <div className="relative flex items-center justify-between bg-ink px-5 py-4 text-white">
+            <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
+            <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
+              <TeamBadge name={team.name} />
+              <span className="line-clamp-1">{team.name}</span>
+            </span>
+            <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
+            <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
+              <TeamBadge name={match.opponent ?? "TBD"} tone="blue" />
+              <span className="line-clamp-1">{match.opponent ?? "Opponent"}</span>
+            </span>
+          </div>
+          <div className="p-5">
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-sm font-semibold text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
+                <p className={`numerals text-[2.4rem] font-extrabold leading-tight ${!manager && myShare ? "text-ball" : "text-ink"}`}>
+                  {formatRupees(manager || myShare === undefined ? total : myShare)}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-semibold text-muted">Played</p>
+                <p className="numerals text-2xl font-extrabold">{participants.length}</p>
+              </div>
+            </div>
+            <div className="mt-2 flex items-center justify-between text-sm">
+              <span className="text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</span>
+              {draft ? <Chip tone="gold">Draft, not shared yet</Chip> : <Chip tone="green">Finalized</Chip>}
+            </div>
+          </div>
+        </HeroCard>
+
         {justFinalized && (
-          <p className={`${ui.success} mb-4`} role="status">
+          <p className={`${ui.success} mt-4`} role="status">
             Match finalized. Dues are live; share them with the team below.
           </p>
         )}
-
-        <Scoreboard className="animate-rise">
-          <p className="text-sm text-board-text">
-            {team.name} {matchTitle(match)}
-          </p>
-          <p className="mb-4 font-display text-lg font-semibold text-white/90">
-            {longDate(match.match_date)}
-            {match.venue ? `, ${match.venue}` : ""}
-          </p>
-          <div className="flex items-end justify-between gap-4">
-            {manager || myShare === undefined ? (
-              <BoardFigure label="Match cost" value={formatRupees(total)} />
-            ) : (
-              <BoardFigure label="Your share" value={formatRupees(myShare)} tone={myShare === 0 ? "bail" : "white"} />
-            )}
-            <div className="text-right">
-              <p className="text-[13px] text-board-text">Played</p>
-              <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{participants.length}</p>
-            </div>
-          </div>
-          <div className="mt-5 flex items-center justify-between border-t border-board-line pt-3 text-sm">
-            <span className="text-board-text">
-              {paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}
-            </span>
-            {draft ? <span className="font-semibold text-bail">Draft, not shared yet</span> : <span className="font-semibold text-white">Finalized</span>}
-          </div>
-        </Scoreboard>
 
         {draft && manager && (
           <p className="mt-4 rounded-xl border border-[#efd98f] bg-[#fdf6e0] px-4 py-3 text-sm text-[#5c3f0a]">

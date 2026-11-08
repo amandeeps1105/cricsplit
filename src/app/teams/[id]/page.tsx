@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, BoardFigure, Chip, EmptyState, Scoreboard, SectionTitle, TopBar } from "@/components/kit";
+import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { TabBar } from "@/components/TabBar";
+import { PLAYER_TYPE_LABEL } from "@/lib/profile";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -9,7 +11,6 @@ import {
   canManage, collectorOf, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { TIER_LABELS } from "@/lib/money/payScore";
 import { matchTitle, shortDate } from "@/lib/format";
 import { reminderText, waLink } from "@/lib/share";
 
@@ -61,67 +62,73 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
   return (
     <>
-      <TopBar
-        back="/dashboard"
+      <HeroHeader
+        back="/teams"
+        eyebrow={ROLE_LABEL[myRole] ? `You're ${ROLE_LABEL[myRole]?.toLowerCase()}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`}
         title={team.name}
         action={
-          <Link href={`/teams/${id}/players`} className={ui.buttonSmall}>
+          <Link href={`/teams/${id}/players`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold text-white backdrop-blur active:scale-95">
             Squad
           </Link>
         }
       />
-      <main className={ui.page}>
-        <Scoreboard className="animate-rise">
-          <div className="flex items-end justify-between gap-4">
-            {manager ? (
-              <BoardFigure label="Still to collect" value={formatRupees(toCollect)} tone={toCollect > 0 ? "white" : "bail"} />
-            ) : (
-              <BoardFigure
-                label={myHolding > 0 ? "Team money you're holding" : myBalance > 0 ? "You owe this team" : myBalance < 0 ? "Team owes you" : "You owe nothing"}
-                value={formatRupees(myHolding || Math.abs(myBalance))}
-                tone={myBalance > 0 ? "white" : "bail"}
-              />
-            )}
-            <div className="flex gap-5 text-right">
+      <main className={ui.pageHero}>
+        <HeroCard>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-muted">
+                {manager
+                  ? "Still to collect"
+                  : myHolding > 0
+                    ? "Team money you're holding"
+                    : myBalance > 0
+                      ? "You owe this team"
+                      : myBalance < 0
+                        ? "Team owes you"
+                        : "You owe nothing"}
+              </p>
+              <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${(manager ? toCollect : myBalance) > 0 ? "text-ball" : "text-turf-deep"}`}>
+                {formatRupees(manager ? toCollect : myHolding || Math.abs(myBalance))}
+              </p>
+            </div>
+            <div className="flex gap-4 pt-1 text-right">
               <div>
-                <p className="text-[13px] text-board-text">Matches</p>
-                <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{matches.length}</p>
+                <p className="text-xs font-semibold text-muted">Matches</p>
+                <p className="numerals text-2xl font-extrabold">{matches.length}</p>
               </div>
               <div>
-                <p className="text-[13px] text-board-text">Squad</p>
-                <p className="numerals text-[1.85rem] font-extrabold leading-[0.95]">{active.length}</p>
+                <p className="text-xs font-semibold text-muted">Squad</p>
+                <p className="numerals text-2xl font-extrabold">{active.length}</p>
               </div>
             </div>
           </div>
-          <div className="mt-5 flex items-center justify-between border-t border-board-line pt-3 text-sm text-board-text">
-            <span>
-              {manager
-                ? owing.length > 0
-                  ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay`
-                  : "Everyone has paid"
-                : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`}
-            </span>
-            {ROLE_LABEL[myRole] && <span className="font-semibold text-bail">You're {ROLE_LABEL[myRole]?.toLowerCase()}</span>}
-          </div>
-        </Scoreboard>
-
-        {(myBalance > 0 || manager) && (
-          <div className={`mt-4 grid gap-2 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
-            {myBalance > 0 && (
-              <Link href={`/teams/${id}/pay`} className={myToPay > 0 ? ui.button : ui.buttonGhost}>
-                {myToPay > 0 ? `Pay ${formatRupees(myToPay)}` : "Payment sent"}
-              </Link>
-            )}
-            {manager && (
-              <Link href={`/teams/${id}/payments`} className={ui.buttonGhost}>
-                Payments
-                {pendingClaims > 0 && (
-                  <span className="numerals rounded-full bg-ball px-2 py-0.5 text-sm font-bold text-white">{pendingClaims}</span>
-                )}
-              </Link>
-            )}
-          </div>
-        )}
+          {manager && (
+            <p className="text-sm text-muted">
+              {owing.length > 0 ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
+              {manager && myBalance > 0 ? `. Your own share: ${formatRupees(myToPay)}` : ""}
+            </p>
+          )}
+          {(myBalance > 0 || manager) && (
+            <div className={`mt-4 grid gap-2 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
+              {myBalance > 0 && (
+                <Link href={`/teams/${id}/pay`}
+                  className={myToPay > 0
+                    ? "flex min-h-12 items-center justify-center rounded-2xl bg-ball px-4 font-extrabold text-white shadow-[0_10px_20px_-10px_rgb(226_59_46/0.9)] active:scale-[0.98]"
+                    : ui.buttonGhost}>
+                  {myToPay > 0 ? `Pay ${formatRupees(myToPay)}` : "Payment sent"}
+                </Link>
+              )}
+              {manager && (
+                <Link href={`/teams/${id}/payments`} className={`${ui.buttonGhost} rounded-2xl`}>
+                  Payments
+                  {pendingClaims > 0 && (
+                    <span className="numerals rounded-full bg-ball px-2 py-0.5 text-sm font-bold text-white">{pendingClaims}</span>
+                  )}
+                </Link>
+              )}
+            </div>
+          )}
+        </HeroCard>
 
         <SectionTitle
           action={
@@ -139,14 +146,14 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
           </EmptyState>
         ) : (
-          <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+          <ul className="space-y-2.5">
             {matches.map((m) => {
               const [day, mon] = shortDate(m.match_date).split(" ");
               const share = mine.get(m.id);
               return (
                 <li key={m.id}>
-                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-turf/50 active:bg-turf">
-                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-board py-1.5 text-white">
+                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-ink py-1.5 text-white">
                       <span className="numerals text-xl font-extrabold leading-none">{day}</span>
                       <span className="text-[11px] text-board-text">{mon}</span>
                     </span>
@@ -206,7 +213,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                                     : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-lg font-bold ${owes ? "text-ball" : isCollector && d.net_paise > 0 ? "text-ink" : "text-outfield"}`}>
+                        <span className={`numerals text-lg font-bold ${owes ? "text-ball" : isCollector && d.net_paise > 0 ? "text-ink" : "text-turf-deep"}`}>
                           {formatRupees(Math.abs(d.net_paise))}
                         </span>
                         {owes && r?.phone && (
@@ -215,7 +222,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Remind ${d.full_name} on WhatsApp`}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-turf text-outfield transition hover:bg-outfield hover:text-white"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-turf text-turf-deep transition hover:bg-outfield hover:text-white"
                           >
                             <WhatsAppIcon size={18} />
                           </a>
@@ -230,7 +237,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         <SectionTitle
           action={
-            <Link href={`/teams/${id}/players`} className="text-sm font-semibold text-outfield">
+            <Link href={`/teams/${id}/players`} className="text-sm font-semibold text-turf-deep">
               {myRole === "captain" ? "Manage" : "See all"}
             </Link>
           }
@@ -244,10 +251,12 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               <p className="min-w-0 flex-1 truncate font-medium">
                 {r.full_name}
                 {r.player_id === me && <span className="text-muted"> (you)</span>}
+                {r.player_type && <span className="block text-xs font-normal text-muted sm:hidden">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
               </p>
               {ROLE_LABEL[r.role] && <Chip tone="gold">{ROLE_LABEL[r.role]}</Chip>}
               {!r.verified && <Chip>Not joined yet</Chip>}
-              {r.pay_tier && <Chip tone="green">{TIER_LABELS[r.pay_tier]}</Chip>}
+              {r.player_type && <span className="hidden text-xs text-muted sm:inline">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
+              <GradeBadge grade={r.pay_grade} size={28} />
             </li>
           ))}
           {active.length > 8 && (
@@ -259,6 +268,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </ul>
       </main>
+      <TabBar canCreateMatch={manager} />
     </>
   );
 }

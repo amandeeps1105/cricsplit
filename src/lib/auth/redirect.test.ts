@@ -28,3 +28,16 @@ describe("toE164", () => {
     expect(toE164("abc")).toBeNull();
   });
 });
+
+import { teamInitials } from "../../components/kit";
+import { formatPhone } from "../format";
+
+describe("display helpers", () => {
+  it("makes team initials", () => {
+    expect(["Office XI", "TCS", "Infosys", "Weekend Warriors", "the 11 Stars"].map(teamInitials)).toEqual(["OX", "TCS", "IN", "WW", "T1"]);
+  });
+  it("formats Indian numbers", () => {
+    expect(formatPhone("919876543210")).toBe("+91 98765 43210");
+    expect(formatPhone("447700900123")).toBe("+447700900123");
+  });
+});

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Brand } from "@/components/Brand";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { safeNext } from "@/lib/auth/redirect";
 import { LoginForm } from "./LoginForm";
@@ -10,22 +10,23 @@ export const metadata: Metadata = { title: "Log in" };
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
-    <main className={ui.page}>
-      <div className="space-y-6">
-        <Brand />
-        <div className="space-y-1">
-          <h1 className={ui.h1}>Log in</h1>
-          <p className={ui.hint}>No password needed. Your captain may have already added you; use the same number.</p>
+    <>
+      <HeroHeader back="/" eyebrow="No password needed" title="Log in" />
+      <main className={ui.pageHero}>
+        <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
+          <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
-        <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
-        <p className={ui.hint}>
+        <p className={`${ui.hint} mt-5`}>
+          Your captain may have already added you. Use the same number they have, and your matches will be waiting.
+        </p>
+        <p className={`${ui.hint} mt-3`}>
           By continuing you agree to how we handle your data, explained in our{" "}
           <Link href="/privacy" className={ui.link}>
             privacy notice
           </Link>
           .
         </p>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

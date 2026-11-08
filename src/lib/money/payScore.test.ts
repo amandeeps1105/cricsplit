@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeBalances } from "./balance";
-import { computePayScore, CreditEvent, Due, pointsForDays, resolveDues, tierForScore } from "./payScore";
+import { computePayGrade, CreditEvent, Due, gradeFor, pointsForDays, resolveDues } from "./payScore";
 
 const DAY = 24 * 60 * 60 * 1000;
 const start = new Date("2026-01-01T10:00:00Z");
@@ -24,11 +24,14 @@ describe("pointsForDays", () => {
   });
 });
 
-describe("tierForScore", () => {
-  it("maps score bands to tiers", () => {
-    expect([900, 800, 799, 700, 699, 550, 549, 300].map(tierForScore)).toEqual([
-      "excellent", "excellent", "good", "good", "fair", "fair", "poor", "poor",
+describe("gradeFor", () => {
+  it("maps average points to letter grades", () => {
+    expect([1, 0.8, 0.79, 0.6, 0.59, 0.4, 0.39, 0.2, 0.19, 0].map((p) => gradeFor(p, false))).toEqual([
+      "A", "A", "B", "B", "C", "C", "D", "D", "E", "E",
     ]);
+  });
+  it("gives A+ only for never late", () => {
+    expect(gradeFor(0.9, true)).toBe("A+");
   });
 });
 
@@ -81,24 +84,24 @@ describe("resolveDues", () => {
   });
 });
 
-describe("computePayScore", () => {
+describe("computePayGrade", () => {
   it("stays unrated below 5 dues", () => {
-    const result = computePayScore(weeklyDues(4), [{ teamId: "t", at: day(30), amountPaise: 240000 }], day(40));
+    const result = computePayGrade(weeklyDues(4), [{ teamId: "t", at: day(30), amountPaise: 240000 }], day(40));
     expect(result.rated).toBe(false);
-    expect(result.score).toBeNull();
+    expect(result.grade).toBeNull();
     expect(result.duesCount).toBe(4);
   });
 
-  it("gives 900 to someone who always pays the same day", () => {
+  it("gives A+ to someone who always pays the same day", () => {
     const dues = weeklyDues(6);
     const credits = dues.map((d) => ({ teamId: "t", at: new Date(d.finalizedAt.getTime() + 3600_000), amountPaise: 60000 }));
-    const result = computePayScore(dues, credits, day(50));
-    expect(result).toMatchObject({ rated: true, score: 900, tier: "excellent", onTimePct: 100, avgDaysToPay: 0 });
+    const result = computePayGrade(dues, credits, day(50));
+    expect(result).toMatchObject({ rated: true, grade: "A+", points: 100, onTimePct: 100, avgDaysToPay: 0 });
   });
 
-  it("gives 300 to someone who never pays", () => {
-    const result = computePayScore(weeklyDues(6), [], day(200));
-    expect(result).toMatchObject({ rated: true, score: 300, tier: "poor", onTimePct: 0, avgDaysToPay: null });
+  it("gives E to someone who never pays", () => {
+    const result = computePayGrade(weeklyDues(6), [], day(200));
+    expect(result).toMatchObject({ rated: true, grade: "E", points: 0, onTimePct: 0, avgDaysToPay: null });
   });
 
   it("weights recent matches more, so players can recover", () => {
@@ -109,9 +112,9 @@ describe("computePayScore", () => {
       at: new Date(d.finalizedAt.getTime() + (i < 5 ? 20 : 0) * DAY + 1000),
       amountPaise: 60000,
     }));
-    const improving = computePayScore(dues, credits, day(500));
+    const improving = computePayGrade(dues, credits, day(500));
     // Mirror image: good first, late recently.
-    const worsening = computePayScore(
+    const worsening = computePayGrade(
       dues,
       dues.map((d, i) => ({
         teamId: "t",
@@ -120,21 +123,22 @@ describe("computePayScore", () => {
       })),
       day(500),
     );
-    expect(improving.score!).toBeGreaterThan(worsening.score!);
+    expect(improving.points!).toBeGreaterThan(worsening.points!);
   });
 
   it("drops while a payment is pending, and recovers once paid", () => {
     const dues = weeklyDues(6);
     const paidFirstFive = dues.slice(0, 5).map((d) => ({ teamId: "t", at: d.finalizedAt, amountPaise: 60000 }));
     const lastFinalized = dues[5].finalizedAt.getTime();
-    const pending = computePayScore(dues, paidFirstFive, new Date(lastFinalized + 20 * DAY));
-    const settled = computePayScore(
+    const pending = computePayGrade(dues, paidFirstFive, new Date(lastFinalized + 20 * DAY));
+    const settled = computePayGrade(
       dues,
       [...paidFirstFive, { teamId: "t", at: new Date(lastFinalized + DAY), amountPaise: 60000 }],
       new Date(lastFinalized + 20 * DAY),
     );
-    expect(pending.score!).toBeLessThan(settled.score!);
-    expect(settled.score).toBe(900);
+    expect(pending.points!).toBeLessThan(settled.points!);
+    expect(settled.grade).toBe("A+");
+    expect(pending.grade).not.toBe("A+");
   });
 
   it("only uses the last 20 dues", () => {
@@ -144,9 +148,11 @@ describe("computePayScore", () => {
     // ...then 20 newer dues, all paid the same day.
     const recent = weeklyDues(20, "t").map((d) => ({ ...d, finalizedAt: new Date(d.finalizedAt.getTime() + 100 * DAY) }));
     const recentCredits = recent.map((d) => ({ teamId: "t", at: d.finalizedAt, amountPaise: 60000 }));
-    const result = computePayScore([...old, ...recent], [...oldCredits, ...recentCredits], day(400));
+    const result = computePayGrade([...old, ...recent], [...oldCredits, ...recentCredits], day(400));
     expect(result.duesCount).toBe(30);
-    expect(result.score).toBe(900);
+    expect(result.points).toBe(100);
+    // Old late payments have dropped out of the window, so A+ again.
+    expect(result.grade).toBe("A+");
   });
 
   it("keeps counting an old unpaid due after 20 newer matches elsewhere", () => {
@@ -156,15 +162,14 @@ describe("computePayScore", () => {
     const paidElsewhere = elsewhere.map((d) => ({ teamId: "b", at: d.finalizedAt, amountPaise: 60000 }));
     const now = day(400);
 
-    const withDebt = computePayScore([owed, ...elsewhere], paidElsewhere, now);
+    const withDebt = computePayGrade([owed, ...elsewhere], paidElsewhere, now);
     expect(withDebt.resolved.findIndex((d) => d.matchId === "a-m1")).toBeGreaterThanOrEqual(20);
-    expect(withDebt.score!).toBeLessThan(900);
-    // One unpaid due at full weight against 20 perfect ones: clearly below 900.
-    expect(withDebt.score!).toBeLessThanOrEqual(875);
+    expect(withDebt.grade).not.toBe("A+");
+    expect(withDebt.points!).toBeLessThan(100);
 
     // Once he pays team A, the old due drops out of the window and he's back to 900.
-    const settled = computePayScore([owed, ...elsewhere], [...paidElsewhere, { teamId: "a", at: day(399), amountPaise: 60000 }], now);
-    expect(settled.score).toBe(900);
+    const settled = computePayGrade([owed, ...elsewhere], [...paidElsewhere, { teamId: "a", at: day(399), amountPaise: 60000 }], now);
+    expect(settled.grade).toBe("A+");
   });
 
   it("weighs an unpaid due fully even inside the window", () => {
@@ -172,10 +177,10 @@ describe("computePayScore", () => {
     // An unpaid due in another team, older than six on-time dues in team "t".
     const open: Due = { teamId: "x", matchId: "x-m1", finalizedAt: day(-7), amountPaise: 60000 };
     const credits = dues.map((d) => ({ teamId: "t", at: d.finalizedAt, amountPaise: 60000 }));
-    const result = computePayScore([open, ...dues], credits, day(60));
+    const result = computePayGrade([open, ...dues], credits, day(60));
     // 6 perfect dues (weights 1 .. 0.59) + 1 unpaid at weight 1 with 0 points.
     const w = [0, 1, 2, 3, 4, 5].reduce((s, i) => s + 0.9 ** i, 0);
-    expect(result.score).toBe(Math.round(300 + (600 * w) / (w + 1)));
+    expect(result.points).toBe(Math.round((100 * w) / (w + 1)));
   });
 
   it("applies money to the oldest unpaid due first", () => {
@@ -185,6 +190,31 @@ describe("computePayScore", () => {
     const resolved = resolveDues(dues, [{ teamId: "t", at: day(7), amountPaise: 60000 }], day(30));
     expect(resolved.find((d) => d.matchId === "t-m1")!.daysToPay).toBe(7);
     expect(resolved.find((d) => d.matchId === "t-m2")!.paidAt).toBeNull();
+  });
+});
+
+describe("grade examples", () => {
+  const paidAfter = (days: number[]) => {
+    const dues = weeklyDues(days.length);
+    return computePayGrade(
+      dues,
+      dues.map((d, i) => ({ teamId: "t", at: new Date(d.finalizedAt.getTime() + days[i] * DAY + 1000), amountPaise: 60000 })),
+      day(400),
+    );
+  };
+  it("one payment 5 days late costs A+ but stays A or B", () => {
+    const r = paidAfter([0, 0, 0, 0, 5, 0]);
+    expect(["A", "B"]).toContain(r.grade);
+  });
+  it("paying within 2-3 days every time is A", () => {
+    expect(paidAfter([2, 3, 2, 3, 2]).grade).toBe("A+");
+    expect(paidAfter([2, 3, 2, 3, 4]).grade).toBe("A");
+  });
+  it("paying after about a week is B or C", () => {
+    expect(["B", "C"]).toContain(paidAfter([6, 7, 6, 7, 6]).grade);
+  });
+  it("paying after two weeks is D", () => {
+    expect(paidAfter([10, 12, 14, 10, 12]).grade).toBe("D");
   });
 });
 

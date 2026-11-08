@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BoardFigure, Chip, Scoreboard, SectionTitle, TopBar } from "@/components/kit";
+import { Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -52,10 +52,34 @@ export default async function PayPage({
 
   return (
     <>
-      <TopBar back={`/teams/${id}`} title={`Pay ${team.name}`} />
-      <main className={ui.page}>
+      <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title={iCollect ? "Team money" : "Pay your dues"} />
+      <main className={ui.pageHero}>
+        <HeroCard>
+          <p className="text-sm font-semibold text-muted">
+            {iCollect ? "Team money you're holding" : toPay > 0 ? "Left to pay" : "Nothing left to pay"}
+          </p>
+          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${!iCollect && toPay > 0 ? "text-ball" : "text-turf-deep"}`}>
+            {formatRupees(iCollect ? holding : toPay)}
+          </p>
+          {iCollect && (
+            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+              You collect this team's payments, so there's nothing for you to pay. Your own share comes out of what you collect.
+            </p>
+          )}
+          {pending > 0 && (
+            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+              {formatRupees(pending)} you've paid is waiting for confirmation.
+            </p>
+          )}
+          {balance < 0 && (
+            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+              The team owes you {formatRupees(-balance)}. {payee.name.split(" ")[0]} will pay you back.
+            </p>
+          )}
+        </HeroCard>
+
         {sent && (
-          <div className={`${ui.success} mb-4 flex flex-wrap items-center justify-between gap-2`} role="status">
+          <div className={`${ui.success} mt-4 flex flex-wrap items-center justify-between gap-2`} role="status">
             <span>Sent. {payee.name.split(" ")[0]} will confirm it shortly.</span>
             <a
               className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
@@ -68,28 +92,6 @@ export default async function PayPage({
           </div>
         )}
 
-        <Scoreboard className="animate-rise">
-          {iCollect ? (
-            <BoardFigure label="Team money you're holding" value={formatRupees(holding)} tone="bail" />
-          ) : (
-            <BoardFigure label={toPay > 0 ? "Left to pay" : "Nothing left to pay"} value={formatRupees(toPay)} tone={toPay > 0 ? "white" : "bail"} />
-          )}
-          {iCollect && (
-            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
-              You collect this team's payments, so there's nothing for you to pay. Your own share comes out of what you collect.
-            </p>
-          )}
-          {pending > 0 && (
-            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
-              {formatRupees(pending)} you've paid is waiting for confirmation.
-            </p>
-          )}
-          {balance < 0 && (
-            <p className="mt-4 border-t border-board-line pt-3 text-sm text-board-text">
-              The team owes you {formatRupees(-balance)}. {payee.name.split(" ")[0]} will pay you back.
-            </p>
-          )}
-        </Scoreboard>
 
         {toPay > 0 && !iCollect && (
           <div className="mt-5">

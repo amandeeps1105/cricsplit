@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Brand } from "@/components/Brand";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -20,15 +20,13 @@ export default async function WelcomePage() {
   const addedByCaptain = Array.isArray(teams) && teams.length > 0;
 
   return (
-    <main className={ui.page}>
-      <div className="space-y-6">
-        <Brand href="/dashboard" />
-        <div className="space-y-1">
-          <h1 className={ui.h1}>Welcome to CricSplit</h1>
-          <p className={ui.hint}>One quick step before you start.</p>
+    <>
+      <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit 🏏" />
+      <main className={ui.pageHero}>
+        <div className="relative z-10 -mt-20 [&>form]:rounded-[1.6rem] [&>form]:border-0 [&>form]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
+          <WelcomeForm name={profile.full_name} upi={profile.upi_id ?? ""} addedByCaptain={addedByCaptain} />
         </div>
-        <WelcomeForm name={profile.full_name} upi={profile.upi_id ?? ""} addedByCaptain={addedByCaptain} />
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

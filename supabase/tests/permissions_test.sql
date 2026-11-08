@@ -262,7 +262,9 @@ select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rah
 -- ---------------------------------------------------------------------------
 -- Personal data: teammates see only what they need
 -- ---------------------------------------------------------------------------
-select public.update_my_profile('Rahul', 'rahul@okaxis');
+select public.update_my_profile('Rahul', 'rahul@okaxis', null, 'bowler');
+select test.eq((select player_type from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'bowler', 'player type saved and shown to team');
+select test.expect_error($q$select public.update_my_profile('Rahul', 'rahul@okaxis', null, 'umpire')$q$, 'check constraint');
 select test.login(test.id('auth_vikram'));
 select public.update_my_profile('Vikram', 'vikram@okhdfc');
 
@@ -302,7 +304,7 @@ select test.eq((select count(*) from public.matches), 0::bigint, 'outsider sees 
 select test.eq((select count(*) from public.payments), 0::bigint, 'outsider sees no payments');
 select test.eq((select count(*) from public.profiles), 1::bigint, 'outsider sees only own profile');
 select test.eq((select count(*) from public.public_profile(test.id('Rahul'))), 1::bigint, 'public card of one player is visible');
-select test.eq((select pay_tier from public.public_profile(test.id('Rahul'))), null::text, 'public card has score fields only');
+select test.eq((select pay_grade from public.public_profile(test.id('Rahul'))), null::text, 'public card shows grade (unrated yet)');
 select test.expect_error(format($q$select * from public.team_roster(%L)$q$, test.id('team_a')), 'not in this team');
 select test.expect_error(format($q$select public.claim_payment(%L, 100, null)$q$, test.id('team_a')), 'not in this team');
 select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test.id('Rahul')), 'cannot see');

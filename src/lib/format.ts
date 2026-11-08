@@ -19,6 +19,13 @@ export function todayIST() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
 
+/** "919876543210" -> "+91 98765 43210" */
+export function formatPhone(digits: string) {
+  return digits.length === 12 && digits.startsWith("91")
+    ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
+    : `+${digits}`;
+}
+
 export function matchTitle(m: { opponent: string | null }) {
   return m.opponent ? `vs ${m.opponent}` : "Match";
 }

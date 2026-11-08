@@ -1,0 +1,88 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ActionForm } from "@/components/ActionForm";
+import { SubmitButton } from "@/components/forms";
+import { Avatar, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { TabBar } from "@/components/TabBar";
+import { ui } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { getMyProfile, PLAYER_TYPE_LABEL } from "@/lib/profile";
+import { getMyTeams } from "@/lib/data";
+import { GRADE_HINTS, GRADE_LABELS, GRADES, MIN_DUES_FOR_SCORE } from "@/lib/money/payScore";
+import { signOut } from "../dashboard/actions";
+import { saveProfile } from "./actions";
+import { formatPhone } from "@/lib/format";
+import { PlayerTypePicker } from "./PlayerTypePicker";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Profile" };
+
+export default async function ProfilePage() {
+  const supabase = await createClient();
+  const [profile, { managed }] = await Promise.all([getMyProfile(supabase), getMyTeams(supabase)]);
+  if (!profile) redirect("/login");
+
+  return (
+    <>
+      <HeroHeader title={profile.full_name} eyebrow={profile.player_type ? PLAYER_TYPE_LABEL[profile.player_type] : "Your profile"} />
+      <main className={ui.pageHero}>
+        <HeroCard className="flex items-center gap-4">
+          <Avatar name={profile.full_name} size={60} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-muted">Pay Grade</p>
+            <p className="font-display text-xl font-extrabold">
+              {profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
+            </p>
+            <p className="text-xs text-muted">
+              {profile.pay_grade
+                ? `${profile.on_time_pct ?? 0}% paid on time across ${profile.dues_count} matches`
+                : `Rated after ${MIN_DUES_FOR_SCORE} matches (${Math.min(profile.dues_count, MIN_DUES_FOR_SCORE)} so far)`}
+            </p>
+          </div>
+          <GradeBadge grade={profile.pay_grade} size={54} />
+        </HeroCard>
+
+        <SectionTitle>Your details</SectionTitle>
+        <ActionForm action={saveProfile} className={`${ui.card} space-y-4 p-4`} success="Saved.">
+          <div>
+            <label htmlFor="full_name" className={ui.label}>Name</label>
+            <input id="full_name" name="full_name" defaultValue={profile.full_name} maxLength={80} className={ui.input} required />
+          </div>
+          <div>
+            <p className={ui.label}>Player type</p>
+            <PlayerTypePicker initial={profile.player_type} />
+          </div>
+          <div>
+            <label htmlFor="upi_id" className={ui.label}>UPI ID <span className="font-normal text-muted">(optional)</span></label>
+            <input id="upi_id" name="upi_id" defaultValue={profile.upi_id ?? ""} placeholder="yourname@okaxis"
+              autoCapitalize="none" autoCorrect="off" spellCheck={false} className={ui.input} />
+            <p className={`${ui.hint} mt-1.5`}>Only your captain and treasurer see it, so they can pay you back.</p>
+          </div>
+          {profile.phone && <p className={ui.hint}>Mobile: {formatPhone(profile.phone)}</p>}
+          <SubmitButton>Save changes</SubmitButton>
+        </ActionForm>
+
+        <SectionTitle>What the grades mean</SectionTitle>
+        <ul className={`${ui.card} divide-y divide-line`}>
+          {GRADES.map((g) => (
+            <li key={g} className={`flex items-center gap-3 px-4 py-2.5 ${g === profile.pay_grade ? "bg-turf" : ""}`}>
+              <GradeBadge grade={g} size={32} />
+              <span className="font-bold">{GRADE_LABELS[g]}</span>
+              <span className="ml-auto text-right text-sm text-muted">{GRADE_HINTS[g]}</span>
+            </li>
+          ))}
+        </ul>
+        <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. Recent matches count most, so you can always improve.</p>
+
+        <div className="mt-8 flex items-center justify-between">
+          <Link href="/privacy" className={ui.link}>Privacy notice</Link>
+          <form action={signOut}>
+            <button className="rounded-full px-4 py-2 text-sm font-bold text-ball transition hover:bg-ball-soft">Log out</button>
+          </form>
+        </div>
+      </main>
+      <TabBar canCreateMatch={managed.length > 0} />
+    </>
+  );
+}

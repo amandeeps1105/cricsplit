@@ -83,8 +83,10 @@ create table public.profiles (
   created_by         uuid references public.profiles (id) on delete set null,
   created_at         timestamptz not null default now(),
   -- Pay Score cache, refreshed by the scoring job
-  pay_score          int check (pay_score between 300 and 900),
-  pay_tier           text check (pay_tier in ('excellent', 'good', 'fair', 'poor')),
+  player_type        text check (player_type in ('batsman', 'bowler', 'all_rounder', 'wicket_keeper')),
+  -- Pay Grade cache (A+ best, E worst), refreshed by the scoring job
+  pay_grade          text check (pay_grade in ('A+', 'A', 'B', 'C', 'D', 'E')),
+  pay_points         int check (pay_points between 0 and 100),  -- for sorting; not shown
   dues_count         int not null default 0,
   on_time_pct        int,
   avg_days_to_pay    numeric(6, 1),
@@ -449,11 +451,11 @@ create policy audit_read on public.audit_log for select to authenticated
 -- nobody can download the whole player directory.
 create function public.public_profile(p_player uuid)
 returns table (
-  id uuid, full_name text, avatar_url text, verified boolean, pay_score int, pay_tier text,
+  id uuid, full_name text, avatar_url text, verified boolean, player_type text, pay_grade text,
   dues_count int, on_time_pct int, avg_days_to_pay numeric, score_updated_at timestamptz
 )
 language sql stable security definer set search_path = public as $$
-  select p.id, p.full_name, p.avatar_url, p.verified_at is not null, p.pay_score, p.pay_tier,
+  select p.id, p.full_name, p.avatar_url, p.verified_at is not null, p.player_type, p.pay_grade,
          p.dues_count, p.on_time_pct, p.avg_days_to_pay, p.score_updated_at
   from public.profiles p
   where p.id = p_player and auth.uid() is not null
@@ -467,7 +469,7 @@ create function public.team_roster(p_team uuid)
 returns table (
   player_id uuid, full_name text, avatar_url text, verified boolean,
   member_status public.member_status, role text, upi_id text, phone text,
-  pay_score int, pay_tier text, dues_count int
+  player_type text, pay_grade text, dues_count int
 )
 language plpgsql stable security definer set search_path = public as $$
 declare v_manager boolean := public.is_manager(p_team) or public.is_admin();
@@ -483,7 +485,7 @@ begin
            case when v_manager or p.id in (t.captain_id, t.treasurer_id) or p.id = public.me()
                 then p.upi_id end,
            case when v_manager or p.id = public.me() then p.phone end,
-           p.pay_score, p.pay_tier, p.dues_count
+           p.player_type, p.pay_grade, p.dues_count
     from public.team_members tm
     join public.profiles p on p.id = tm.player_id
     join public.teams t on t.id = tm.team_id
@@ -496,14 +498,15 @@ $$;
 -- Profile actions
 -- ---------------------------------------------------------------------------
 create function public.update_my_profile(
-  p_full_name text, p_upi_id text, p_avatar_url text default null
+  p_full_name text, p_upi_id text, p_avatar_url text default null, p_player_type text default null
 ) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   update public.profiles
      set full_name = btrim(p_full_name),
          upi_id = nullif(btrim(p_upi_id), ''),
-         avatar_url = coalesce(p_avatar_url, avatar_url)
+         avatar_url = coalesce(p_avatar_url, avatar_url),
+         player_type = coalesce(nullif(p_player_type, ''), player_type)
    where id = public.require_me();
 end;
 $$;
@@ -1279,11 +1282,11 @@ grant select on
 to authenticated;
 -- Internal columns (login id, admin flag, who created the row) stay hidden.
 grant select (id, full_name, phone, upi_id, avatar_url, verified_at, history_consent_at, created_at,
-              pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at,
+              player_type, pay_grade, dues_count, on_time_pct, avg_days_to_pay, score_updated_at,
               deletion_requested_at, deleted_at)
   on public.profiles to authenticated;
 grant select on all tables in schema public to service_role;
-grant update (pay_score, pay_tier, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
+grant update (pay_grade, pay_points, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
   on public.profiles to service_role;
 
 -- ---------------------------------------------------------------------------

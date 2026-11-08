@@ -1,6 +1,8 @@
 /** Shared class names so every screen looks consistent. */
 export const ui = {
   page: "mx-auto w-full max-w-lg px-4 pb-28 pt-4 sm:px-6 sm:pt-8",
+  /** For screens that start with a HeroHeader + HeroCard; leaves room for the tab bar. */
+  pageHero: "mx-auto w-full max-w-lg px-4 pb-32 sm:px-6",
   shell: "",
   card: "rounded-2xl border border-line bg-white",
   h1: "font-display text-[1.85rem] font-extrabold leading-tight",

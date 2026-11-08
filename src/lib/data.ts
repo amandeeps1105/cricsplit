@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category } from "@/components/icons";
+import type { Grade } from "@/lib/money/payScore";
+import type { PlayerType } from "@/lib/profile";
 
 export type Role = "captain" | "treasurer" | "player";
 export type SplitType = "all" | "selected" | "single";
@@ -22,8 +24,8 @@ export interface RosterRow {
   role: Role;
   upi_id: string | null;
   phone: string | null;
-  pay_score: number | null;
-  pay_tier: "excellent" | "good" | "fair" | "poor" | null;
+  player_type: PlayerType | null;
+  pay_grade: Grade | null;
   dues_count: number;
 }
 
@@ -228,4 +230,14 @@ export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
     held: Number(row?.held_paise ?? 0),
     net: Number(row?.net_paise ?? 0),
   };
+}
+
+/** Teams I'm in, with my role, for navigation (e.g. the "new match" button). */
+export async function getMyTeams(supabase: SupabaseClient) {
+  const [me, { data }] = await Promise.all([
+    getMe(supabase),
+    supabase.from("teams").select("id, name, captain_id, treasurer_id").order("name"),
+  ]);
+  const teams = ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, me) }));
+  return { me, teams, managed: teams.filter((t) => t.role !== "player") };
 }

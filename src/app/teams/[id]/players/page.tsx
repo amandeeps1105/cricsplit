@@ -7,7 +7,9 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMe, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
-import { TIER_LABELS } from "@/lib/money/payScore";
+import { GRADE_LABELS } from "@/lib/money/payScore";
+import { formatPhone } from "@/lib/format";
+import { PLAYER_TYPE_LABEL } from "@/lib/profile";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Squad" };
@@ -113,8 +115,9 @@ function PlayerRow({ r, teamId, me, captain }: { r: RosterRow; teamId: string; m
             {r.role === "captain" && <Chip tone="gold">Captain</Chip>}
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {!r.verified && <Chip>Not joined yet</Chip>}
-            {r.pay_tier ? <Chip tone="green">{TIER_LABELS[r.pay_tier]} payer</Chip> : r.verified && <Chip>Unrated</Chip>}
-            {r.phone && captain && <span className="text-xs text-muted">+{r.phone}</span>}
+            {r.player_type && <Chip>{PLAYER_TYPE_LABEL[r.player_type]}</Chip>}
+            {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade].toLowerCase()}</Chip> : r.verified && <Chip>Unrated</Chip>}
+            {r.phone && captain && <span className="text-xs text-muted">{formatPhone(r.phone)}</span>}
           </div>
         </div>
       </div>

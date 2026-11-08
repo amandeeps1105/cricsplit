@@ -1,13 +1,13 @@
 # CricSplit V1 Spec
 
-CricSplit splits cricket match costs among the players who played, tells each player what they owe, and tracks who has paid. Each player gets a public Pay Score for how quickly they pay.
+CricSplit splits cricket match costs among the players who played, tells each player what they owe, and tracks who has paid. Each player gets a public Pay Grade for how quickly they pay.
 
 V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get it into real use.
 
 ## 1. Scope
 
 **In V1**
-- Login (WhatsApp OTP, with Google as a backup), player profiles, and the public Pay Score
+- Login (WhatsApp OTP, with Google as a backup), player profiles, and the public Pay Grade
 - Teams; one player can be in any number of teams
 - Roles: Admin, Captain, Treasurer, Player
 - Matches, participants, expenses, three ways to split them, and per-player expenses
@@ -28,7 +28,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 ## 2. Accounts and players
 
 - A player is identified by **phone number**. Numbers are stored as digits with the country code, e.g. `919876543210`. Entering 10 digits assumes India (+91).
-- When a captain adds a phone number that isn't in the app yet, an **unverified profile** is created on the spot. It can be added to matches, gets dues, and builds a Pay Score from the start.
+- When a captain adds a phone number that isn't in the app yet, an **unverified profile** is created on the spot. It can be added to matches, gets dues, and builds a Pay Grade from the start.
 - The player **claims** that profile by logging in with the same number through a WhatsApp OTP. Everything recorded so far becomes theirs.
 - A profile is linked only **after the OTP is confirmed**. Requesting a code for someone else's number claims nothing.
 - While a profile is unverified, a captain of one of the player's teams can correct its name or number. Once it's verified, only the player can change them.
@@ -51,7 +51,7 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 | See every member's dues in the team | ✅ | ✅ | ✅ | |
 | See a player's **full history across all their teams** | ✅ | of current or former members | of current or former members | own |
 | Claim "I paid" (UPI + UTR) | | ✅ | ✅ | ✅ (former members too) |
-| See a public Pay Score card | ✅ | ✅ | ✅ | ✅ |
+| See a public Pay Grade card | ✅ | ✅ | ✅ | ✅ |
 
 Rules:
 - If there's no Treasurer, the Captain does the treasurer's work.
@@ -65,19 +65,19 @@ Rules:
 - They're marked **"Former member · left <date>"**. All their history stays.
 - They can't be added to new matches.
 - They can still see and pay pending dues, and Captains and Treasurers can still confirm them.
-- Their Pay Score carries on, since it's global.
+- Their Pay Grade carries on, since it's global.
 - Adding them again reactivates the same membership.
 
 ## 4a. Deleting an account and writing off dues
 
 - **Deleting an account:** a player can delete his account. If he owes nothing, his personal details are erased at once and he appears as "Former player". If he still owes money, deletion waits until his dues are paid or written off. Full rules are in [SECURITY.md](SECURITY.md#7-account-deletion-decided).
-- **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Pay Score.
+- **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Pay Grade.
 
 ## 5. Matches and splitting
 
 Each match has two states:
 - **Draft:** fully editable, and no dues exist yet.
-- **Finalized:** dues go live and the Pay Score clock starts.
+- **Finalized:** dues go live and the Pay Grade clock starts.
 
 Edits after finalizing are allowed. Every change is recorded in the audit log, and team members can see the change history of matches and expenses.
 
@@ -111,7 +111,7 @@ The captain or treasurer can mark a player **Waived** for a match, with an optio
 
 *Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the treasurer pays ₹736 to absorb the rounding.
 
-**Pay Score:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
+**Pay Grade:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
 
 **Transparency:** players see "Waived · Man of the match" or "Reduced to ₹300" next to the name. Every waiver and reduction is recorded in the change history, with who made it and the reason.
 
@@ -140,7 +140,7 @@ Across a team, everyone's net position adds up to zero.
 - **Cash:** the Treasurer records it with the date received. It counts as confirmed straight away.
 - A wrong payment can be **rejected or reversed** by the Captain or Treasurer, with a reason. Nothing is deleted, so the record stays.
 
-## 7. Pay Score (300–900, public)
+## 7. Pay Grade (A+ to E, public)
 
 - **One due** = one finalized match in which the player's total share is more than ₹0.
 - The clock starts at **finalization**, not on the match date.
@@ -157,20 +157,24 @@ Across a team, everyone's net position adds up to zero.
 | 15–30 | 0.10 |
 | More than 30, or still unpaid | 0.00 |
 
-**Score** = `300 + 600 × weighted average points` over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. A player needs **at least 5 dues** to be rated; until then the card shows "Unrated · 3/5 matches".
+**Points** = the weighted average over the **last 20 dues**. The most recent due has weight 1, the one before 0.9, then 0.81, and so on. A player needs **at least 5 dues** to be graded; until then he shows as "Unrated" with his progress, e.g. 3/5.
+
+| Grade | Name | Rule |
+|---|---|---|
+| **A+** | Exceptional | Not a single late payment (all within 3 days) in the graded dues, and nothing overdue |
+| **A** | Excellent | Points 0.80 or more |
+| **B** | Good | 0.60 or more |
+| **C** | Average | 0.40 or more |
+| **D** | Slow | 0.20 or more |
+| **E** | Very slow | Below 0.20 |
+
+"Late" means more than 3 days after the match is finalized. The grade replaced the earlier 300–900 score, which players found confusing.
 
 **Unpaid dues always count, at full weight (1), however old they are.** A player can't outrun a debt by playing 20 more matches elsewhere. Once he pays it, the due goes back to the normal last-20 rule, so old late payments fade away over time.
 
 **Playing for several teams:** oldest-first applies **within each team**. Paying Team B never clears dues owed to Team A, because that money went to a different treasurer. The score combines dues from all teams.
 
-| Score | Tier |
-|---|---|
-| 800–900 | 🟢 Excellent |
-| 700–799 | 🔵 Good |
-| 550–699 | 🟡 Fair |
-| Below 550 | 🔴 Poor |
-
-The **public card** shows name, photo, verified badge, score, tier, number of dues rated, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
+The **public card** shows name, photo, verified badge, Pay Grade, player type, number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
 Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
 
@@ -184,7 +188,7 @@ Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, an
 ## 9. Screens
 
 1. Login, then profile setup (name, UPI ID, photo, history-visibility consent)
-2. My Dashboard: total owed across teams, my teams, my Pay Score
+2. My Dashboard: total owed across teams, my teams, my Pay Grade
 3. Team page: members, roles, and dues (dues for Captain and Treasurer only)
 4. Team settings: add player, appoint Treasurer, remove player, hand over captaincy
 5. Create or edit match: date, opponent, venue, who played

@@ -2,6 +2,13 @@
 
 What's built, what's next, and what's saved for later. Update this as plans change.
 
+## Done recently
+
+- Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026
+- Pay Grade A+ to E replaces the 300-900 score, 8 Nov 2026
+- Profile tab: edit name, UPI ID and player type, 8 Nov 2026 (photo upload still to come)
+- Server moved to Mumbai and instant loading screens, 8 Nov 2026
+
 ## Next up (V1)
 
 1. ~~Paying and confirming~~ **Built 8 Nov 2026:** Pay screen (UPI link, copy UPI ID, "I've paid" with UTR) and Payments screen (confirm / not received, record cash, record refunds, history with reverse).
@@ -16,7 +23,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
    - The choice is remembered on the device.
    - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
-4. **Pay Score job:** recalculates scores nightly and after each confirmed payment.
+4. **Pay Grade job:** recalculates scores nightly and after each confirmed payment.
 5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
 6. **Google sign-in** as a backup login.
 
