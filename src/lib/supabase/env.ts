@@ -6,3 +6,17 @@ export function supabaseEnv() {
   }
   return { url, key };
 }
+
+/**
+ * Login cookies last 400 days (the most browsers allow) and are renewed on
+ * every visit, so a player stays logged in until he logs out.
+ */
+export const SESSION_COOKIE_OPTIONS = {
+  maxAge: 400 * 24 * 60 * 60,
+  path: "/",
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+};
+
+/** On once WhatsApp login codes are being delivered; then Google users must verify a mobile number. */
+export const PHONE_OTP_LIVE = process.env.NEXT_PUBLIC_WHATSAPP_OTP === "on";

@@ -4,6 +4,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Stay logged in (400-day login, refresh fix, one web address); Google sign-ins must verify a mobile number once WhatsApp codes are live, and a registered number can't make a second account, 8 Nov 2026
 - Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
 - Pay Grade calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
 - Profile photo upload and several player types per player (e.g. Batsman + Wicket-keeper), 8 Nov 2026

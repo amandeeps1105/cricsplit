@@ -1,16 +1,29 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
 
 /** Pages anyone can open without signing in. */
 const PUBLIC_PATHS = ["/", "/login", "/privacy", "/auth/callback"];
+/** Pages a signed-in Google user can open before verifying a mobile number. */
+const BEFORE_PHONE = ["/verify-phone", "/privacy", "/auth/callback"];
 
 export async function middleware(request: NextRequest) {
+  // One address for the app: www.cricsplit.com -> cricsplit.com. Logins are
+  // saved per address, so mixing the two looks like being logged out.
+  const host = request.headers.get("host") ?? "";
+  if (host.startsWith("www.")) {
+    const apex = request.nextUrl.clone();
+    apex.host = host.slice(4);
+    return NextResponse.redirect(apex, 308);
+  }
+
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
 
   const supabase = createServerClient(url, key, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
@@ -25,7 +38,16 @@ export async function middleware(request: NextRequest) {
   // login token locally when the project uses signing keys (no round trip to
   // the auth server on every tap), and falls back to asking the server.
   const { data } = await supabase.auth.getClaims();
-  const user = data?.claims?.sub ? { id: data.claims.sub } : null;
+  const claims = data?.claims;
+  const user = claims?.sub ? { id: claims.sub, phone: String(claims.phone ?? "") } : null;
+
+  // A redirect must carry any refreshed login cookies, or the browser keeps
+  // the old (now used-up) refresh token and the player gets logged out.
+  const redirectTo = (target: URL) => {
+    const r = NextResponse.redirect(target);
+    for (const c of response.cookies.getAll()) r.cookies.set(c);
+    return r;
+  };
 
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.includes(path);
@@ -35,14 +57,23 @@ export async function middleware(request: NextRequest) {
     login.pathname = "/login";
     login.search = "";
     login.searchParams.set("next", path);
-    return NextResponse.redirect(login);
+    return redirectTo(login);
   }
   // Signed-in people skip the landing and login pages.
   if (user && (path === "/login" || path === "/")) {
     const home = request.nextUrl.clone();
     home.pathname = "/dashboard";
     home.search = "";
-    return NextResponse.redirect(home);
+    return redirectTo(home);
+  }
+  // Signed in with Google but no verified mobile number yet: verify it first,
+  // so the same person can't end up with two accounts.
+  if (user && PHONE_OTP_LIVE && !user.phone && !BEFORE_PHONE.includes(path)) {
+    const verify = request.nextUrl.clone();
+    verify.pathname = "/verify-phone";
+    verify.search = "";
+    if (path !== "/dashboard") verify.searchParams.set("next", path);
+    return redirectTo(verify);
   }
   return response;
 }

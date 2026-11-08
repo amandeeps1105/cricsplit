@@ -32,6 +32,8 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 - The player **claims** that profile by logging in with the same number through a WhatsApp OTP. Everything recorded so far becomes theirs.
 - A profile is linked only **after the OTP is confirmed**. Requesting a code for someone else's number claims nothing.
 - While a profile is unverified, a captain of one of the player's teams can correct its name or number. Once it's verified, only the player can change them.
+- **One account per person (decided 8 Nov 2026):** there's no separate sign-up. Entering a number that's already registered simply logs into that account with the WhatsApp code. Once WhatsApp codes are live (`NEXT_PUBLIC_WHATSAPP_OTP=on`), anyone who signs in with Google must verify a mobile number once; if that number already has an account, they're told to log in with the number instead.
+- **Stay logged in:** a login lasts until the player logs out (cookies kept for 400 days and renewed on each visit). The app lives at one address (www.cricsplit.com redirects to cricsplit.com).
 - Google login is a backup. A Google user who later verifies a phone number is moved onto the captain-created profile for that number, but only if their Google profile has no teams or money recorded yet. Otherwise an admin merges the two.
 - In the team profile each player shows **Registered** (has logged in) or **Not registered yet** (added by the captain, never logged in). For a player not registered yet, the captain gets an **Invite on WhatsApp** button that opens WhatsApp with a ready invite to that number.
 - At first login, the player accepts: *"Your payment history is visible to captains and treasurers of teams you join."*
