@@ -9,7 +9,7 @@ import { getMe, getRoster, getTeam, roleOf, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { formatPhone } from "@/lib/format";
-import { PLAYER_TYPE_LABEL } from "@/lib/profile";
+import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
@@ -59,7 +59,7 @@ export default async function PlayersPage({
         {captain && (
           <ActionForm action={addPlayer} className={`${ui.card} mt-5 space-y-3 p-4`} success="Player added.">
             <input type="hidden" name="team" value={id} />
-            <p className="font-display text-lg font-extrabold">Add a player</p>
+            <p className="font-display text-lg font-extrabold capitalize">Add a player</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="name" className={ui.input} placeholder="Name" maxLength={80} required aria-label="Player name" />
               <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
@@ -87,7 +87,7 @@ export default async function PlayersPage({
             <ul className={`${ui.card} divide-y divide-line`}>
               {former.map((r) => (
                 <li key={r.player_id} className="flex items-center gap-3 px-4 py-3 text-muted">
-                  <Avatar name={r.full_name} size={34} />
+                  <Avatar name={r.full_name} src={r.avatar_url} size={34} />
                   <span className="flex-1 truncate">{r.full_name}</span>
                   <Chip>Left the team</Chip>
                 </li>
@@ -116,7 +116,7 @@ function PlayerRow({ r, teamId, me, captain, invite }: { r: RosterRow; teamId: s
   return (
     <li className="px-4 py-3.5">
       <div className="flex items-center gap-3">
-        <Avatar name={r.full_name} size={40} />
+        <Avatar name={r.full_name} src={r.avatar_url} size={40} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">
             {r.full_name}
@@ -126,7 +126,7 @@ function PlayerRow({ r, teamId, me, captain, invite }: { r: RosterRow; teamId: s
             {r.role === "captain" && <Chip tone="gold">Captain</Chip>}
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
-            {r.player_type && <Chip>{PLAYER_TYPE_LABEL[r.player_type]}</Chip>}
+            {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
             {r.pay_grade ? <Chip tone="green">Grade {r.pay_grade}, {GRADE_LABELS[r.pay_grade].toLowerCase()}</Chip> : r.verified && <Chip>Unrated</Chip>}
             {r.phone && captain && <span className="text-xs text-muted">{formatPhone(r.phone)}</span>}
           </div>

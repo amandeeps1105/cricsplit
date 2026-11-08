@@ -51,7 +51,7 @@ export default async function PaymentsTab() {
       <HeroHeader title="Payments" eyebrow="Pay and get paid" />
       <main className={ui.pageHero}>
         <HeroCard>
-          <p className="text-sm font-semibold text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
+          <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
           <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${owe > 0 ? "text-ball" : "text-turf-deep"}`}>{formatRupees(owe)}</p>
           {owing.length > 0 ? (
             <ul className="mt-3 space-y-2">

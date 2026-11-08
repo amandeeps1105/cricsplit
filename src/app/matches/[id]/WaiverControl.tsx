@@ -24,7 +24,7 @@ export function WaiverControl({ matchId, playerId, waived }: { matchId: string; 
   }
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold text-muted underline-offset-2 hover:text-ink hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="text-xs font-semibold capitalize text-muted underline-offset-2 hover:text-ink hover:underline">
         Waive
       </button>
     );

@@ -28,7 +28,7 @@ export default async function TeamsPage() {
         eyebrow="Your squads"
         tall={false}
         action={
-          <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold text-turf-deep shadow-sm active:scale-95">
+          <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold capitalize text-turf-deep shadow-sm active:scale-95">
             <PlusIcon size={16} /> New team
           </Link>
         }

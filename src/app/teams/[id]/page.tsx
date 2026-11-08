@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { TabBar } from "@/components/TabBar";
-import { PLAYER_TYPE_LABEL } from "@/lib/profile";
+import { playerTypesLabel } from "@/lib/profile";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -72,7 +72,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           </span>
         }
         action={
-          <Link href={`/teams/${id}/players`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold text-white backdrop-blur active:scale-95">
+          <Link href={`/teams/${id}/players`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">
             Team profile
           </Link>
         }
@@ -81,7 +81,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         <HeroCard>
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-muted">
+              <p className="text-sm font-semibold capitalize text-muted">
                 {manager
                   ? "Still to collect"
                   : myHolding > 0
@@ -98,11 +98,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             </div>
             <div className="flex gap-4 pt-1 text-right">
               <div>
-                <p className="text-xs font-semibold text-muted">Matches</p>
+                <p className="text-xs font-semibold capitalize text-muted">Matches</p>
                 <p className="numerals text-2xl font-extrabold">{matches.length}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-muted">Squad</p>
+                <p className="text-xs font-semibold capitalize text-muted">Squad</p>
                 <p className="numerals text-2xl font-extrabold">{active.length}</p>
               </div>
             </div>
@@ -201,10 +201,10 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                     const owes = !isCollector && d.net_paise > 0;
                     return (
                       <li key={d.player_id} className="flex items-center gap-3 px-4 py-3">
-                        <Avatar name={d.full_name} size={36} />
+                        <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={36} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-semibold">{d.full_name}</p>
-                          <p className="text-xs text-muted">
+                          <p className="text-xs capitalize text-muted">
                             {d.pending_claims_paise > 0
                               ? `${formatRupees(d.pending_claims_paise)} to confirm`
                               : isCollector
@@ -242,7 +242,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         <SectionTitle
           action={
-            <Link href={`/teams/${id}/players`} className="text-sm font-semibold text-turf-deep">
+            <Link href={`/teams/${id}/players`} className="text-sm font-semibold capitalize text-turf-deep">
               {myRole === "captain" ? "Manage" : "See all"}
             </Link>
           }
@@ -252,15 +252,15 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
           {active.slice(0, 8).map((r) => (
             <li key={r.player_id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar name={r.full_name} size={36} />
+              <Avatar name={r.full_name} src={r.avatar_url} size={36} />
               <p className="min-w-0 flex-1 truncate font-medium">
                 {r.full_name}
                 {r.player_id === me && <span className="text-muted"> (you)</span>}
-                {r.player_type && <span className="block text-xs font-normal text-muted sm:hidden">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
+                {r.player_types?.length > 0 && <span className="block text-xs font-normal text-muted sm:hidden">{playerTypesLabel(r.player_types)}</span>}
               </p>
               {ROLE_LABEL[r.role] && <Chip tone="gold">{ROLE_LABEL[r.role]}</Chip>}
               {!r.verified && <Chip>Not registered yet</Chip>}
-              {r.player_type && <span className="hidden text-xs text-muted sm:inline">{PLAYER_TYPE_LABEL[r.player_type]}</span>}
+              {r.player_types?.length > 0 && <span className="hidden text-xs text-muted sm:inline">{playerTypesLabel(r.player_types)}</span>}
               <GradeBadge grade={r.pay_grade} size={28} />
             </li>
           ))}

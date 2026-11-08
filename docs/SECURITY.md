@@ -27,6 +27,8 @@ CricSplit stores people's phone numbers, UPI IDs and payment records. This docum
 | Team name and logo | ✅ | ✅ | ✅ | ❌ (logo file is at a public, unguessable address) | ✅ |
 | Dues and payments | ✅ | ❌ | ✅ (all teams, after consent) | ❌ | ✅ |
 
+The app can only point a player's photo, or a team's logo, at a file in that player's or team's own folder, so nobody can plant an outside image (for example a tracking pixel).
+
 Team logos live in the `team-logos` storage bucket: public to read, max 512 KB, WebP/PNG/JPEG only, and only the team's captain can upload, replace or delete files in that team's folder (checked by a storage policy). The app shrinks the image to a 320 px WebP in the browser before upload, which also strips photo metadata such as location.
 
 The public score card can only be looked up **one player at a time**. There is no way to list or download all players.
@@ -91,7 +93,8 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 **While building login and screens**
 - [ ] Limits on OTP requests per phone number and per IP address (Supabase Auth rate limits) *(Amandeep: Authentication → Rate Limits)*
 - [x] Security headers (content security policy, frame protection, HSTS)
-- [ ] Profile photos in a private storage bucket, with size and type limits
+- [x] Profile photos: `avatars` bucket, public to read (agreed: photos are on the public card), 512 KB max, WebP/PNG/JPEG only; only the player can write to his own folder; resized to 400 px WebP in the browser, which strips location metadata. Old photos are deleted when replaced.
+- [ ] When an account is erased, delete the player's photo files too (needs the server-side storage API)
 - [ ] Server-side validation of every form, in addition to the database checks
 - [x] Error messages that don't reveal whether a phone number is registered
 - [x] WhatsApp OTP hook accepts only requests signed by Supabase, rejects replays, never logs codes or full numbers

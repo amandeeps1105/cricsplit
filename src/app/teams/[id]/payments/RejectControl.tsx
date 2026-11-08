@@ -12,7 +12,7 @@ export function RejectControl({ teamId, paymentId, label, small }: { teamId: str
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className={small ? "text-xs font-semibold text-muted underline-offset-2 hover:text-ball hover:underline" : ui.buttonSmall}>
+        className={small ? "text-xs font-semibold capitalize text-muted underline-offset-2 hover:text-ball hover:underline" : ui.buttonSmall}>
         {label}
       </button>
     );

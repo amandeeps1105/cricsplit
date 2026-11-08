@@ -5,25 +5,7 @@ import { useRouter } from "next/navigation";
 import { TeamBadge } from "@/components/kit";
 import { createClient } from "@/lib/supabase/client";
 import { setTeamLogo } from "@/lib/actions/teams";
-
-const MAX_INPUT_BYTES = 10 * 1024 * 1024; // phone photos; we shrink them before upload
-const SIZE = 320;
-
-/** Crop to a centred square and shrink to 320px WebP in the browser, so uploads are tiny. */
-async function toSquareWebp(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no canvas");
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIZE, SIZE);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.85));
-  if (!blob) throw new Error("encode failed");
-  return blob;
-}
+import { MAX_IMAGE_INPUT_BYTES, storagePath, toSquareWebp } from "@/lib/image";
 
 export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: string; teamName: string; logoUrl: string | null; canEdit: boolean }) {
   const input = useRef<HTMLInputElement>(null);
@@ -36,7 +18,7 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
     if (!file) return;
     setError(null);
     if (!file.type.startsWith("image/")) return setError("Choose an image file.");
-    if (file.size > MAX_INPUT_BYTES) return setError("That image is too large. Pick one under 10 MB.");
+    if (file.size > MAX_IMAGE_INPUT_BYTES) return setError("That image is too large. Pick one under 10 MB.");
     setBusy(true);
     try {
       const blob = await toSquareWebp(file);
@@ -51,6 +33,9 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
       const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
       const res = await setTeamLogo(teamId, data.publicUrl);
       if (res.error) throw new Error(res.error);
+      // Tidy up the previous file; failure here doesn't matter to the user.
+      const old = storagePath(logoUrl, "team-logos");
+      if (old) void supabase.storage.from("team-logos").remove([old]);
       startTransition(() => router.refresh());
     } catch {
       setError("The logo couldn't be uploaded. Try another image.");
@@ -64,8 +49,10 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
     setBusy(true);
     const res = await setTeamLogo(teamId, null);
     setBusy(false);
-    if (res.error) setError(res.error);
-    else startTransition(() => router.refresh());
+    if (res.error) return setError(res.error);
+    const old = storagePath(logoUrl, "team-logos");
+    if (old) void createClient().storage.from("team-logos").remove([old]);
+    startTransition(() => router.refresh());
   }
 
   return (
@@ -83,7 +70,7 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
               {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
             </label>
             {logoUrl && !busy && (
-              <button type="button" onClick={onRemove} className="text-sm font-semibold text-muted hover:text-ball">Remove</button>
+              <button type="button" onClick={onRemove} className="text-sm font-semibold capitalize text-muted hover:text-ball">Remove</button>
             )}
           </div>
           <p className="text-xs text-muted">Square images look best. Everyone can see the logo.</p>

@@ -14,6 +14,12 @@ export const PLAYER_TYPE_LABEL: Record<PlayerType, string> = Object.fromEntries(
   PLAYER_TYPES.map((t) => [t.value, t.label]),
 ) as Record<PlayerType, string>;
 
+/** ["bowler", "batsman"] -> "Batsman, Bowler" (in a fixed order). */
+export function playerTypesLabel(types: readonly string[] | null | undefined) {
+  if (!types?.length) return "";
+  return PLAYER_TYPES.filter((t) => types.includes(t.value)).map((t) => t.label).join(", ");
+}
+
 export interface MyProfile {
   id: string;
   full_name: string;
@@ -21,7 +27,8 @@ export interface MyProfile {
   upi_id: string | null;
   verified_at: string | null;
   history_consent_at: string | null;
-  player_type: PlayerType | null;
+  avatar_url: string | null;
+  player_types: PlayerType[];
   pay_grade: Grade | null;
   dues_count: number;
   on_time_pct: number | null;
@@ -30,7 +37,7 @@ export interface MyProfile {
 }
 
 const COLUMNS =
-  "id, full_name, phone, upi_id, verified_at, history_consent_at, player_type, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at";
+  "id, full_name, phone, upi_id, verified_at, history_consent_at, avatar_url, player_types, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at";
 
 /** The signed-in player's own profile, or null if the login isn't linked to one yet. */
 export async function getMyProfile(supabase: SupabaseClient): Promise<MyProfile | null> {

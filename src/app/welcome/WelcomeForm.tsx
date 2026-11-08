@@ -32,11 +32,11 @@ export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: 
           Needed if you're a treasurer or captain, so teammates can pay you. Only your captain and treasurer see it.
         </p>
       </div>
-      <label className="flex gap-3 rounded-xl border border-line p-3.5">
+      <label className="flex gap-3 rounded-xl border border-line p-3.5 normal-case">
         <input type="checkbox" name="consent" className="mt-0.5 h-5 w-5 shrink-0 accent-outfield" required />
         <span className="text-sm">
           I understand that my <strong>payment history is visible to captains and treasurers</strong> of teams I play
-          for, and my <strong>Pay Score is public</strong> to other CricSplit players. My phone number and UPI ID are
+          for, and my <strong>Pay Grade is public</strong> to other CricSplit players. My phone number and UPI ID are
           never public.{" "}
           <Link href="/privacy" className={ui.link} target="_blank">
             Read the privacy notice

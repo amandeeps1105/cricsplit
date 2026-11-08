@@ -175,7 +175,7 @@ Across a team, everyone's net position adds up to zero.
 
 **Playing for several teams:** oldest-first applies **within each team**. Paying Team B never clears dues owed to Team A, because that money went to a different treasurer. The score combines dues from all teams.
 
-The **public card** shows name, photo, verified badge, Pay Grade, player type, number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
+The **public card** shows name, photo, verified badge, Pay Grade, player types (any of Batsman, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
 Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
 

@@ -25,7 +25,7 @@ export interface RosterRow {
   role: Role;
   upi_id: string | null;
   phone: string | null;
-  player_type: PlayerType | null;
+  player_types: PlayerType[];
   pay_grade: Grade | null;
   dues_count: number;
 }

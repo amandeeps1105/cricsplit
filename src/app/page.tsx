@@ -54,7 +54,7 @@ export default function Landing() {
           <div className="p-5">
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-sm font-semibold text-muted">Match cost, 11 played</p>
+                <p className="text-sm font-semibold capitalize text-muted">Match cost, 11 played</p>
                 <p className="numerals text-[2.2rem] font-extrabold leading-tight">₹6,600</p>
               </div>
               <span className="rounded-full bg-turf px-2.5 py-1 text-xs font-bold text-turf-deep">Split automatically</span>

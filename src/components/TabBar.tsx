@@ -31,7 +31,7 @@ export function TabBar({ canCreateMatch = false }: { canCreateMatch?: boolean })
     const on = t.match(path);
     return (
       <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
-        className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold transition active:scale-95 ${on ? "text-turf-deep" : "text-[#9aa9a0]"}`}>
+        className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold capitalize transition active:scale-95 ${on ? "text-turf-deep" : "text-[#9aa9a0]"}`}>
         {t.icon}
         {t.label}
       </Link>

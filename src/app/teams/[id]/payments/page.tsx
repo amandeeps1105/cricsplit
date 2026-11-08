@@ -25,6 +25,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
   const [roster, payments, dues] = await Promise.all([getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id)]);
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
+  const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = payments.filter((p) => p.status === "claimed");
   const history = payments.filter((p) => p.status !== "claimed");
   const collector = collectorOf(team);
@@ -68,7 +69,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             {pending.map((p) => (
               <li key={p.id} className="px-4 py-3.5">
                 <div className="flex items-center gap-3">
-                  <Avatar name={name.get(p.player_id) ?? "?"} size={38} />
+                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
                     <p className="text-xs text-muted">

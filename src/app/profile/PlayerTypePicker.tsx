@@ -3,24 +3,34 @@
 import { useState } from "react";
 import { PLAYER_TYPES, type PlayerType } from "@/lib/profile";
 
-export function PlayerTypePicker({ initial }: { initial: PlayerType | null }) {
-  const [value, setValue] = useState<PlayerType | "">(initial ?? "");
+/** Pick any number of roles (e.g. Batsman + Wicket-keeper). */
+export function PlayerTypePicker({ initial }: { initial: PlayerType[] }) {
+  const [picked, setPicked] = useState<PlayerType[]>(initial);
+  const toggle = (t: PlayerType) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
   return (
     <div>
-      <input type="hidden" name="player_type" value={value} />
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Player type">
+      {picked.map((t) => (
+        <input key={t} type="hidden" name="player_types" value={t} />
+      ))}
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Player type">
         {PLAYER_TYPES.map((t) => {
-          const on = value === t.value;
+          const on = picked.includes(t.value);
           return (
-            <button key={t.value} type="button" role="radio" aria-checked={on} onClick={() => setValue(t.value)}
-              className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.98] ${
+            <button key={t.value} type="button" aria-pressed={on} onClick={() => toggle(t.value)}
+              className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.98] ${
                 on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-white text-ink"
               }`}>
+              {on && (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              )}
               {t.label}
             </button>
           );
         })}
       </div>
+      <p className="mt-1.5 text-xs text-muted">Pick all that apply.</p>
     </div>
   );
 }

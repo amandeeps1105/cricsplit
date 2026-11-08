@@ -55,7 +55,7 @@ export default async function PayPage({
       <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title={iCollect ? "Team money" : "Pay your dues"} />
       <main className={ui.pageHero}>
         <HeroCard>
-          <p className="text-sm font-semibold text-muted">
+          <p className="text-sm font-semibold capitalize text-muted">
             {iCollect ? "Team money you're holding" : toPay > 0 ? "Left to pay" : "Nothing left to pay"}
           </p>
           <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${!iCollect && toPay > 0 ? "text-ball" : "text-turf-deep"}`}>

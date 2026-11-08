@@ -22,7 +22,7 @@ export function TopBar({
         ) : (
           <span className="w-2" />
         )}
-        <p className="min-w-0 flex-1 truncate font-display text-lg font-extrabold">{title}</p>
+        <p className="min-w-0 flex-1 truncate font-display text-lg font-extrabold capitalize">{title}</p>
         {action}
       </div>
     </header>
@@ -60,7 +60,7 @@ export function BoardFigure({
   const color = tone === "bail" ? "text-bail" : tone === "ball" ? "text-[#ff8a7a]" : "text-white";
   return (
     <div className="min-w-0">
-      <p className="text-[13px] font-medium text-board-text">{label}</p>
+      <p className="text-[13px] font-medium capitalize text-board-text">{label}</p>
       <p className={`numerals ${color} ${size === "lg" ? "text-[2.9rem]" : "text-[1.85rem]"} font-extrabold leading-[0.95]`}>
         {value}
       </p>
@@ -70,7 +70,14 @@ export function BoardFigure({
 
 const AVATAR_TONES = ["bg-[#d9eadf] text-outfield-deep", "bg-[#f6e6c4] text-[#7a5410]", "bg-[#e3e8f4] text-[#2d3f6b]", "bg-[#f4dedc] text-[#7d221e]"];
 
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 40, src }: { name: string; size?: number; src?: string | null }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async"
+        className="shrink-0 rounded-full bg-[#eef1ee] object-cover" style={{ width: size, height: size }} />
+    );
+  }
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -93,13 +100,13 @@ export function Chip({ children, tone = "neutral" }: { children: React.ReactNode
     gold: "bg-[#fbf0d2] text-[#7a5410]",
     red: "bg-ball-soft text-ball",
   };
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${tones[tone]}`}>{children}</span>;
 }
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-2.5 mt-7 flex items-end justify-between gap-3">
-      <h2 className="font-display text-xl font-extrabold tracking-tight">{children}</h2>
+      <h2 className="font-display text-xl font-extrabold capitalize tracking-tight">{children}</h2>
       {action}
     </div>
   );
@@ -108,7 +115,7 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-line bg-white/60 px-5 py-8 text-center">
-      <p className="font-semibold">{title}</p>
+      <p className="font-semibold capitalize">{title}</p>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
   );
@@ -153,7 +160,7 @@ export function HeroHeader({
           {action}
         </div>
         <div className="mt-1">
-          {eyebrow && <p className="text-sm font-medium text-white/80">{eyebrow}</p>}
+          {eyebrow && <p className="text-sm font-medium capitalize text-white/80">{eyebrow}</p>}
           <h1 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
         </div>
       </div>

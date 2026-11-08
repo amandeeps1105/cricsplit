@@ -18,7 +18,7 @@ export async function completeProfile(_prev: WelcomeState, form: FormData): Prom
   if (!consent) return { error: "Please tick the box to continue." };
 
   const supabase = await createClient();
-  const { error: e1 } = await supabase.rpc("update_my_profile", { p_full_name: name, p_upi_id: upi, p_avatar_url: null });
+  const { error: e1 } = await supabase.rpc("update_my_profile", { p_full_name: name, p_upi_id: upi });
   if (e1) return { error: "We couldn't save your details. Please try again." };
   const { error: e2 } = await supabase.rpc("accept_history_visibility");
   if (e2) return { error: "We couldn't save your details. Please try again." };

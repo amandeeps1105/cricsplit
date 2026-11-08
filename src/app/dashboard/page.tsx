@@ -93,7 +93,7 @@ export default async function HomePage() {
       />
       <main className={ui.pageHero}>
         <HeroCard>
-          <p className="text-sm font-semibold text-muted">{owe > 0 ? "You owe" : "You owe nothing"}</p>
+          <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "You owe" : "You owe nothing"}</p>
           <p className={`numerals text-[2.9rem] font-extrabold leading-tight ${owe > 0 ? "text-ball" : "text-turf-deep"}`}>
             {formatRupees(owe)}
           </p>
@@ -102,7 +102,7 @@ export default async function HomePage() {
               <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#e9efeb]" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
                 <div className="h-full rounded-full bg-gradient-to-r from-turf-bright to-turf-deep" style={{ width: `${settledPct}%` }} />
               </div>
-              <div className="mt-2 flex justify-between text-xs font-semibold text-muted">
+              <div className="mt-2 flex justify-between text-xs font-semibold capitalize text-muted">
                 <span>{formatRupees(paidAll)} paid so far</span>
                 <span>{settledPct}% settled</span>
               </div>

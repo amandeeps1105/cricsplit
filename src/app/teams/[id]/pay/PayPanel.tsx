@@ -38,7 +38,7 @@ export function PayPanel({
   return (
     <div className="space-y-5">
       <section className={`${ui.card} p-5`}>
-        <p className="text-sm font-semibold text-muted">1. Pay {payee.name}</p>
+        <p className="text-sm font-semibold capitalize text-muted">1. Pay {payee.name}</p>
         <div className="mt-3 flex items-center gap-2">
           <span className="text-2xl font-extrabold">₹</span>
           <input
@@ -81,7 +81,7 @@ export function PayPanel({
       </section>
 
       <section className={`${ui.card} p-5`}>
-        <p className="text-sm font-semibold text-muted">2. Tell {payee.name.split(" ")[0]} you've paid</p>
+        <p className="text-sm font-semibold capitalize text-muted">2. Tell {payee.name.split(" ")[0]} you've paid</p>
         <ActionForm action={claimPayment} className="mt-3 space-y-3">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="amount" value={amount} />

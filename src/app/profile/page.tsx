@@ -3,17 +3,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { Avatar, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { TabBar } from "@/components/TabBar";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMyProfile, PLAYER_TYPE_LABEL } from "@/lib/profile";
+import { getMyProfile, playerTypesLabel } from "@/lib/profile";
 import { getMyTeams } from "@/lib/data";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, MIN_DUES_FOR_SCORE } from "@/lib/money/payScore";
 import { signOut } from "../dashboard/actions";
 import { saveProfile } from "./actions";
 import { formatPhone } from "@/lib/format";
 import { PlayerTypePicker } from "./PlayerTypePicker";
+import { ProfilePhoto } from "./ProfilePhoto";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
@@ -25,13 +26,13 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <HeroHeader title={profile.full_name} eyebrow={profile.player_type ? PLAYER_TYPE_LABEL[profile.player_type] : "Your profile"} />
+      <HeroHeader title={profile.full_name} eyebrow={playerTypesLabel(profile.player_types) || "Your profile"} />
       <main className={ui.pageHero}>
-        <HeroCard className="flex items-center gap-4">
-          <Avatar name={profile.full_name} size={60} />
+        <HeroCard className="flex items-start gap-4">
+          <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-muted">Pay Grade</p>
-            <p className="font-display text-xl font-extrabold">
+            <p className="text-sm font-semibold capitalize text-muted">Pay Grade</p>
+            <p className="font-display text-xl font-extrabold capitalize">
               {profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
             </p>
             <p className="text-xs text-muted">
@@ -51,7 +52,7 @@ export default async function ProfilePage() {
           </div>
           <div>
             <p className={ui.label}>Player type</p>
-            <PlayerTypePicker initial={profile.player_type} />
+            <PlayerTypePicker initial={profile.player_types ?? []} />
           </div>
           <div>
             <label htmlFor="upi_id" className={ui.label}>UPI ID <span className="font-normal text-muted">(optional)</span></label>
@@ -68,7 +69,7 @@ export default async function ProfilePage() {
           {GRADES.map((g) => (
             <li key={g} className={`flex items-center gap-3 px-4 py-2.5 ${g === profile.pay_grade ? "bg-turf" : ""}`}>
               <GradeBadge grade={g} size={32} />
-              <span className="font-bold">{GRADE_LABELS[g]}</span>
+              <span className="font-bold capitalize">{GRADE_LABELS[g]}</span>
               <span className="ml-auto text-right text-sm text-muted">{GRADE_HINTS[g]}</span>
             </li>
           ))}

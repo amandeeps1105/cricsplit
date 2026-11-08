@@ -4,12 +4,14 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Profile photo upload and several player types per player (e.g. Batsman + Wicket-keeper), 8 Nov 2026
+- Buttons, labels, tags and titles in Capitalised Words; headlines and explanations stay as sentences, 8 Nov 2026
 - Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
 - Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
 - Team profile: team logo (captain uploads), Registered / Not registered yet, one-tap WhatsApp invite, add and remove players, 8 Nov 2026
 - Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026
 - Pay Grade A+ to E replaces the 300-900 score, 8 Nov 2026
-- Profile tab: edit name, UPI ID and player type, 8 Nov 2026 (photo upload still to come)
+- Profile tab: edit name, UPI ID and player type, 8 Nov 2026
 - Server moved to Mumbai and instant loading screens, 8 Nov 2026
 
 ## Next up (V1)

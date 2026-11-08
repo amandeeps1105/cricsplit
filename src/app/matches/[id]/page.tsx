@@ -40,6 +40,7 @@ export default async function MatchPage({
   const draft = match.status === "draft";
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
+  const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   const total = expenses.reduce((s, e) => s + e.amount_paise, 0);
 
   const perPlayer = new Map<string, number>();
@@ -80,7 +81,7 @@ export default async function MatchPage({
         eyebrow={`${longDate(match.match_date)}${match.venue ? `, ${match.venue}` : ""}`}
         title={matchTitle(match)}
         action={manager && (
-          <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold text-white backdrop-blur active:scale-95">Edit</Link>
+          <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">Edit</Link>
         )}
       />
       <main className={ui.pageHero}>
@@ -101,13 +102,13 @@ export default async function MatchPage({
           <div className="p-5">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
+                <p className="text-sm font-semibold capitalize text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
                 <p className={`numerals text-[2.4rem] font-extrabold leading-tight ${!manager && myShare ? "text-ball" : "text-ink"}`}>
                   {formatRupees(manager || myShare === undefined ? total : myShare)}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs font-semibold text-muted">Played</p>
+                <p className="text-xs font-semibold capitalize text-muted">Played</p>
                 <p className="numerals text-2xl font-extrabold">{participants.length}</p>
               </div>
             </div>
@@ -186,7 +187,7 @@ export default async function MatchPage({
               return (
                 <li key={p.player_id} className="px-4 py-3">
                   <div className="flex items-center gap-3">
-                    <Avatar name={name(p.player_id)} size={36} />
+                    <Avatar name={name(p.player_id)} src={photos.get(p.player_id)} size={36} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">
                         {name(p.player_id)}

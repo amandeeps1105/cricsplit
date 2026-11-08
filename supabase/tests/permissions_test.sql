@@ -262,9 +262,11 @@ select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rah
 -- ---------------------------------------------------------------------------
 -- Personal data: teammates see only what they need
 -- ---------------------------------------------------------------------------
-select public.update_my_profile('Rahul', 'rahul@okaxis', null, 'bowler');
-select test.eq((select player_type from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'bowler', 'player type saved and shown to team');
-select test.expect_error($q$select public.update_my_profile('Rahul', 'rahul@okaxis', null, 'umpire')$q$, 'check constraint');
+select public.update_my_profile('Rahul', 'rahul@okaxis', array['wicket_keeper', 'bowler', 'bowler']);
+select test.eq((select player_types from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), array['bowler', 'wicket_keeper']::text[], 'several player types saved, de-duplicated, shown to team');
+select test.expect_error($q$select public.update_my_profile('Rahul', 'rahul@okaxis', array['umpire'])$q$, 'check constraint');
+select public.update_my_profile('Rahul', 'rahul@okaxis');
+select test.eq((select player_types from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), array['bowler', 'wicket_keeper']::text[], 'player types kept when not sent');
 select test.login(test.id('auth_vikram'));
 select public.update_my_profile('Vikram', 'vikram@okhdfc');
 
@@ -473,6 +475,30 @@ select test.expect_error(format($q$insert into storage.objects (bucket_id, name)
 select test.login(test.id('auth_kabir'));
 select public.set_team_logo(test.id('team_b'), null);
 select test.eq((select logo_url from public.teams where id = test.id('team_b')), null::text, 'logo removed');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- Profile photos
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+insert into storage.objects (bucket_id, name) values ('avatars', test.id('Kabir')::text || '/photo-1.webp');
+select public.set_my_avatar('https://x.supabase.co/storage/v1/object/public/avatars/' || test.id('Kabir')::text || '/photo-1.webp');
+select test.eq((select avatar_url is not null from public.team_roster(test.id('team_b')) where player_id = test.id('Kabir')), true, 'player set own photo');
+-- Not into someone else's folder, not a URL from elsewhere, not another player's photo.
+select test.expect_error(format($q$insert into storage.objects (bucket_id, name) values ('avatars', %L)$q$, test.id('Vikram')::text || '/x.webp'), 'row-level security');
+select test.expect_error($q$insert into storage.objects (bucket_id, name) values ('avatars', 'not-a-uuid/x.webp')$q$, 'row-level security');
+select test.expect_error($q$select public.set_my_avatar('https://evil.example/track.png')$q$, 'photo folder');
+select test.expect_error(format($q$select public.set_my_avatar(%L)$q$, 'https://x.supabase.co/storage/v1/object/public/avatars/' || test.id('Vikram')::text || '/x.webp'), 'photo folder');
+-- Another player can't delete Kabir's file.
+select test.login(test.id('auth_vikram'));
+delete from storage.objects where bucket_id = 'avatars' and name like test.id('Kabir')::text || '/%';
+reset role;
+select test.eq((select count(*) from storage.objects where bucket_id = 'avatars'), 1::bigint, 'others cannot delete my photo');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.set_my_avatar(null);
+select test.eq((select avatar_url from public.team_roster(test.id('team_b')) where player_id = test.id('Kabir')), null::text, 'photo removed');
 reset role;
 
 \echo 'permissions_test.sql: all checks passed'

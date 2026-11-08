@@ -124,3 +124,8 @@ body {
   .splash { animation: none; }
   .splash-letter, .splash-tagword, .splash-underline { animation: none; }
 }
+
+/* Buttons and field labels read in Capitalised Words (sentences inside them can opt out with normal-case). */
+@layer base {
+  button, label { text-transform: capitalize; }
+}
