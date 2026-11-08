@@ -62,7 +62,7 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="profile-photo"
           onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
         <label htmlFor="profile-photo" aria-label={avatarUrl ? "Change photo" : "Add photo"}
-          className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-turf-deep text-white shadow ring-2 ring-white active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turf-bright">
+          className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-turf-deep text-white shadow ring-2 ring-card active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turf-bright">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
             <circle cx="12" cy="13" r="3.5" />
@@ -70,9 +70,9 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
         </label>
       </div>
       {avatarUrl && !busy && (
-        <button type="button" onClick={onRemove} className="text-xs font-semibold capitalize text-muted hover:text-ball">Remove</button>
+        <button type="button" onClick={onRemove} className="text-xs font-semibold capitalize text-muted hover:text-owe">Remove</button>
       )}
-      {error && <p className="max-w-[9rem] text-center text-xs text-ball" role="alert">{error}</p>}
+      {error && <p className="max-w-[9rem] text-center text-xs text-owe" role="alert">{error}</p>}
     </div>
   );
 }

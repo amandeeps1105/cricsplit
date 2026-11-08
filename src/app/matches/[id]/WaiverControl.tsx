@@ -15,10 +15,10 @@ export function WaiverControl({ matchId, playerId, waived }: { matchId: string; 
         <input type="hidden" name="match" value={matchId} />
         <input type="hidden" name="player" value={playerId} />
         <input type="hidden" name="waived" value="false" />
-        <SubmitButton className="text-xs font-semibold text-outfield underline-offset-2 hover:underline" pending="…">
+        <SubmitButton className="text-xs font-semibold text-pitch underline-offset-2 hover:underline" pending="…">
           Undo waiver
         </SubmitButton>
-        {state.error && <p className="mt-1 text-xs text-ball">{state.error}</p>}
+        {state.error && <p className="mt-1 text-xs text-owe">{state.error}</p>}
       </form>
     );
   }
@@ -38,7 +38,7 @@ export function WaiverControl({ matchId, playerId, waived }: { matchId: string; 
         className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-outfield" autoFocus />
       <SubmitButton className={ui.buttonSmall} pending="Waiving…">Waive fee</SubmitButton>
       <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>Cancel</button>
-      {state.error && <p className="w-full text-xs text-ball">{state.error}</p>}
+      {state.error && <p className="w-full text-xs text-owe">{state.error}</p>}
     </form>
   );
 }

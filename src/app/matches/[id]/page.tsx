@@ -87,7 +87,7 @@ export default async function MatchPage({
       <main className={ui.pageHero}>
         <HeroCard flush>
           {/* Fixture strip */}
-          <div className="relative flex items-center justify-between bg-ink px-5 py-4 text-white">
+          <div className="relative flex items-center justify-between bg-panel px-5 py-4 text-white">
             <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
             <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
               <TeamBadge name={team.name} logoUrl={team.logo_url} />
@@ -103,7 +103,7 @@ export default async function MatchPage({
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="text-sm font-semibold capitalize text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
-                <p className={`numerals text-[2.4rem] font-extrabold leading-tight ${!manager && myShare ? "text-ball" : "text-ink"}`}>
+                <p className={`numerals text-[2.4rem] font-extrabold leading-tight ${!manager && myShare ? "text-owe" : "text-ink"}`}>
                   {formatRupees(manager || myShare === undefined ? total : myShare)}
                 </p>
               </div>
@@ -126,7 +126,7 @@ export default async function MatchPage({
         )}
 
         {draft && manager && (
-          <p className="mt-4 rounded-xl border border-[#efd98f] bg-[#fdf6e0] px-4 py-3 text-sm text-[#5c3f0a]">
+          <p className="mt-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Players don't owe anything until you finalize. Add every cost first, then finalize to share the dues.
           </p>
         )}
@@ -149,7 +149,7 @@ export default async function MatchPage({
               const Icon = meta.icon;
               const row = (
                 <>
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-turf text-outfield">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-turf text-pitch">
                     <Icon size={22} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -211,7 +211,7 @@ export default async function MatchPage({
             <input type="hidden" name="match" value={id} />
             <input type="hidden" name="team" value={team.id} />
             <ConfirmSubmit label="Delete this draft match" confirmLabel="Delete" question="This can't be undone."
-              className="text-sm font-semibold text-ball underline-offset-2 hover:underline" />
+              className="text-sm font-semibold text-owe underline-offset-2 hover:underline" />
           </ActionForm>
         )}
       </main>

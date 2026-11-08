@@ -562,4 +562,52 @@ select test.eq(public.pay_grade_calc(
 select test.eq(public.pay_grade_calc('[]', '[]', '[]', now())->>'grade', null::text, 'no dues, no grade');
 select test.eq((select count(*) from public.profiles where pay_grade is not null) > 0, true, 'grades worked out for existing players');
 
+-- ---------------------------------------------------------------------------
+-- Admin tools
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select * from public.admin_teams()$q$, 'admins only');
+select test.expect_error(format($q$select public.admin_merge_players(%L, %L)$q$, test.id('Sunil'), test.id('Vikram')), 'admins only');
+select test.expect_error($q$select public.admin_refresh_grades()$q$, 'admins only');
+-- Kabir adds a duplicate of Sunil to his team by mistake (different number), with a cash payment.
+do $$
+declare v uuid;
+begin
+  v := public.add_player(test.id('team_b'), 'Sunil V', '9000000555');
+  perform public.record_payment(test.id('team_b'), v, 5000, 'in', 'cash', now(), 'dup cash');
+end $$;
+reset role;
+insert into test.ids select 'SunilDup', id from public.profiles where phone = '919000000555';
+update public.profiles set is_admin = true where id = test.id('Amandeep');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_teams()) >= 2, true, 'admin sees every team');
+select test.eq((select count(*) from public.admin_find_players('sunil')), 2::bigint, 'admin finds both Sunils');
+select test.eq((select login from public.admin_find_players('Kabir') limit 1), 'phone', 'admin sees how a player logs in');
+-- Fix mistakes.
+select public.admin_rename_team(test.id('team_b'), 'Weekend Warriors CC');
+select test.eq((select name from public.teams where id = test.id('team_b')), 'Weekend Warriors CC', 'admin renamed team');
+select test.expect_error(format($q$select public.admin_fix_player(%L, 'Vikram R', '9000000999')$q$, test.id('Vikram')), 'only he can change');
+select public.admin_fix_player(test.id('SunilDup'), 'Sunil Verma', '9000000556');
+select test.eq((select phone from public.profiles where id = test.id('SunilDup')), '919000000556', 'admin fixed an unregistered number');
+select test.expect_error(format($q$select public.admin_fix_player(%L, 'x', '9000000004')$q$, test.id('SunilDup')), 'merge the two');
+select test.expect_error(format($q$select public.admin_set_captain(%L, %L)$q$, test.id('team_b'), test.id('Rahul')), 'active member');
+-- Merge.
+select test.expect_error(format($q$select public.admin_merge_players(%L, %L)$q$, test.id('Vikram'), test.id('Kabir')), 'own login');
+select test.expect_error(format($q$select public.admin_merge_players(%L, %L)$q$, test.id('Sunil'), test.id('Sunil')), 'two different');
+select public.admin_merge_players(test.id('Sunil'), test.id('SunilDup'));
+reset role;
+select test.eq((select count(*) from public.profiles where id = test.id('SunilDup')), 0::bigint, 'duplicate removed');
+select test.eq((select status::text from public.team_members where team_id = test.id('team_b') and player_id = test.id('Sunil')), 'active', 'membership moved to the kept player');
+select test.eq((select count(*) from public.payments where note = 'dup cash' and player_id = test.id('Sunil')), 1::bigint, 'payment moved to the kept player');
+select test.eq((select count(*) from public.audit_log where action = 'admin_merge_players'), 1::bigint, 'merge is in the audit log');
+select test.eq((select count(*) from public.audit_log where action like 'admin_%' and actor_id = test.id('Amandeep')) >= 3, true, 'admin changes are logged');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select public.admin_set_captain(test.id('team_b'), test.id('Sunil'));
+select test.eq((select captain_id from public.teams where id = test.id('team_b')), test.id('Sunil'), 'admin changed the captain');
+select test.eq(public.admin_refresh_grades() > 0, true, 'admin can recalculate grades');
+reset role;
+
 \echo 'permissions_test.sql: all checks passed'

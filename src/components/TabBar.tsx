@@ -31,14 +31,14 @@ export function TabBar({ canCreateMatch = false }: { canCreateMatch?: boolean })
     const on = t.match(path);
     return (
       <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
-        className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold capitalize transition active:scale-95 ${on ? "text-turf-deep" : "text-[#9aa9a0]"}`}>
+        className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold capitalize transition active:scale-95 ${on ? "text-pitch" : "text-faint"}`}>
         {t.icon}
         {t.label}
       </Link>
     );
   };
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 bg-white/95 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur-md">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 bg-card/95 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur-md">
       <div className="relative mx-auto flex w-full max-w-lg items-end px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2.5">
         {tab(TABS[0])}
         {tab(TABS[1])}

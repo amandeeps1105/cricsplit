@@ -54,7 +54,7 @@ export default async function PlayersPage({
         </p>
 
         {isNew && (
-          <p className="mt-4 rounded-xl bg-[#fbf0d2] px-4 py-3 text-sm text-[#5c3f0a]">
+          <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.
           </p>
         )}

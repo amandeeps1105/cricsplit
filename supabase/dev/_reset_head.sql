@@ -28,7 +28,9 @@ begin
         'confirm_payment','reject_payment','record_payment','balances_for','team_dues','player_dues','player_history',
         'try_complete_deletion','request_account_deletion','cancel_account_deletion','write_off_dues',
         'admin_request_deletion','public_profile','team_roster','set_team_logo','can_manage_team_logo','set_my_avatar','can_manage_avatar','pay_grade_calc','refresh_pay_grade','refresh_all_pay_grades',
-        'pay_grade_on_payment','pay_grade_on_match','pay_grade_on_share','pay_grade_on_expense')
+        'pay_grade_on_payment','pay_grade_on_match','pay_grade_on_share','pay_grade_on_expense',
+        'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
+        'admin_fix_player','admin_merge_players','admin_refresh_grades')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;

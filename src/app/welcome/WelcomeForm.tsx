@@ -11,7 +11,7 @@ export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: 
   return (
     <form action={action} className={`${ui.card} space-y-5 p-5`}>
       {addedByCaptain && (
-        <p className="rounded-xl bg-turf px-3.5 py-2.5 text-sm text-outfield-deep">
+        <p className="rounded-xl bg-turf px-3.5 py-2.5 text-sm text-pitch">
           Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.
         </p>
       )}

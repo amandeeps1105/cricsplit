@@ -52,7 +52,7 @@ export default async function PaymentsTab() {
       <main className={ui.pageHero}>
         <HeroCard>
           <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
-          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${owe > 0 ? "text-ball" : "text-turf-deep"}`}>{formatRupees(owe)}</p>
+          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${owe > 0 ? "text-owe" : "text-pitch"}`}>{formatRupees(owe)}</p>
           {owing.length > 0 ? (
             <ul className="mt-3 space-y-2">
               {owing.map((r) => (
@@ -66,7 +66,7 @@ export default async function PaymentsTab() {
               ))}
             </ul>
           ) : (
-            <p className="mt-1 text-sm font-semibold text-turf-deep">You're all paid up.</p>
+            <p className="mt-1 text-sm font-semibold text-pitch">You're all paid up.</p>
           )}
         </HeroCard>
 
@@ -77,7 +77,7 @@ export default async function PaymentsTab() {
               {managed.map((t) => (
                 <li key={t.id}>
                   <Link href={`/teams/${t.id}/payments`}
-                    className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
+                    className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
                     <TeamBadge name={t.name} size={40} logoUrl={t.logo_url} />
                     <span className="flex-1 font-bold">{t.name}</span>
                     {toConfirm.get(t.id) ? (

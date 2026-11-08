@@ -18,7 +18,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
       <TopBar back={`/matches/${id}`} title="Edit cost" />
       <main className={ui.page}>
         {match.status === "finalized" && (
-          <p className="mb-4 rounded-xl border border-[#efd98f] bg-[#fdf6e0] px-4 py-3 text-sm text-[#5c3f0a]">
+          <p className="mb-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             This match is finalized. Changes update everyone's dues straight away and are recorded in the history.
           </p>
         )}
@@ -27,7 +27,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
           <input type="hidden" name="match" value={id} />
           <input type="hidden" name="expense" value={expenseId} />
           <ConfirmSubmit label="Delete this cost" confirmLabel="Delete" question="Shares are removed too."
-            className="text-sm font-semibold text-ball underline-offset-2 hover:underline" />
+            className="text-sm font-semibold text-owe underline-offset-2 hover:underline" />
         </ActionForm>
       </main>
     </>

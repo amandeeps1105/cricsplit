@@ -4,6 +4,8 @@ What's built, what's next, and what's saved for later. Update this as plans chan
 
 ## Done recently
 
+- Dark mode: Auto / Light / Dark in Profile, saved on the device, no flash on open, 8 Nov 2026
+- Admin page (/admin): every team at a glance, rename a team, change a captain, fix a name or an unregistered number, find and merge duplicate accounts, recalculate grades; all logged, 8 Nov 2026
 - Stay logged in (400-day login, refresh fix, one web address); Google sign-ins must verify a mobile number once WhatsApp codes are live, and a registered number can't make a second account, 8 Nov 2026
 - Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
 - Pay Grade calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
@@ -27,7 +29,7 @@ What's built, what's next, and what's saved for later. Update this as plans chan
    - **Player type:** Batsman, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
    - **Decided:** just these four for now. Batting hand and bowling style wait for player feedback.
    - Delete account (the rules are already built in the database).
-3. **Dark mode** (requested 8 Nov 2026)
+3. ~~Dark mode~~ **Built 8 Nov 2026.** (requested 8 Nov 2026)
    - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
    - The choice is remembered on the device.
    - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.

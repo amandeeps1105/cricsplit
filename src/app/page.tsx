@@ -40,12 +40,12 @@ export default function Landing() {
           <LoginForm next="/dashboard" googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </section>
         <p className="mt-3 text-center text-xs text-muted">
-          No password. By continuing you agree to our <Link href="/privacy" className="font-semibold text-turf-deep underline-offset-2 hover:underline">privacy notice</Link>.
+          No password. By continuing you agree to our <Link href="/privacy" className="font-semibold text-pitch underline-offset-2 hover:underline">privacy notice</Link>.
         </p>
 
         <h2 className="mt-10 font-display text-xl font-extrabold">How a match looks</h2>
-        <section className="mt-3 overflow-hidden rounded-[1.6rem] bg-white shadow-[0_10px_30px_-22px_rgb(15_61_40/0.6)]">
-          <div className="relative flex items-center justify-between bg-ink px-5 py-4 text-white">
+        <section className="mt-3 overflow-hidden rounded-[1.6rem] bg-card shadow-[0_10px_30px_-22px_rgb(15_61_40/0.6)]">
+          <div className="relative flex items-center justify-between bg-panel px-5 py-4 text-white">
             <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
             <span className="flex w-24 flex-col items-center gap-1.5 text-[13px] font-bold"><TeamBadge name="Office XI" />Office XI</span>
             <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
@@ -57,14 +57,14 @@ export default function Landing() {
                 <p className="text-sm font-semibold capitalize text-muted">Match cost, 11 played</p>
                 <p className="numerals text-[2.2rem] font-extrabold leading-tight">₹6,600</p>
               </div>
-              <span className="rounded-full bg-turf px-2.5 py-1 text-xs font-bold text-turf-deep">Split automatically</span>
+              <span className="rounded-full bg-turf px-2.5 py-1 text-xs font-bold text-pitch">Split automatically</span>
             </div>
             <ul className="mt-3 divide-y divide-line">
               {sample.map((r) => (
                 <li key={r.name} className="flex items-center justify-between py-2.5">
                   <span className="font-medium">
                     {r.name}
-                    {r.note && <span className="ml-2 rounded-full bg-[#fbf0d2] px-2 py-0.5 text-xs font-bold text-[#7a5410]">{r.note}</span>}
+                    {r.note && <span className="ml-2 rounded-full bg-gold-soft px-2 py-0.5 text-xs font-bold text-gold-ink">{r.note}</span>}
                   </span>
                   <span className="numerals text-lg font-extrabold">{r.amount}</span>
                 </li>
@@ -75,7 +75,7 @@ export default function Landing() {
 
         <ul className="mt-6 space-y-3">
           {points.map((p) => (
-            <li key={p.title} className="rounded-[1.25rem] bg-white px-5 py-4 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)]">
+            <li key={p.title} className="rounded-[1.25rem] bg-card px-5 py-4 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)]">
               <p className="font-bold">{p.title}</p>
               <p className="mt-0.5 text-sm text-muted">{p.body}</p>
             </li>

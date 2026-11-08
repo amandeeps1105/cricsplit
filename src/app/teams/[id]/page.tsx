@@ -92,7 +92,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                         ? "Team owes you"
                         : "You owe nothing"}
               </p>
-              <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${(manager ? toCollect : myBalance) > 0 ? "text-ball" : "text-turf-deep"}`}>
+              <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${(manager ? toCollect : myBalance) > 0 ? "text-owe" : "text-pitch"}`}>
                 {formatRupees(manager ? toCollect : myHolding || Math.abs(myBalance))}
               </p>
             </div>
@@ -157,8 +157,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               const share = mine.get(m.id);
               return (
                 <li key={m.id}>
-                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
-                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-ink py-1.5 text-white">
+                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-panel py-1.5 text-white">
                       <span className="numerals text-xl font-extrabold leading-none">{day}</span>
                       <span className="text-[11px] text-board-text">{mon}</span>
                     </span>
@@ -218,7 +218,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                                     : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-lg font-bold ${owes ? "text-ball" : isCollector && d.net_paise > 0 ? "text-ink" : "text-turf-deep"}`}>
+                        <span className={`numerals text-lg font-bold ${owes ? "text-owe" : isCollector && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
                           {formatRupees(Math.abs(d.net_paise))}
                         </span>
                         {owes && r?.phone && (
@@ -227,7 +227,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Remind ${d.full_name} on WhatsApp`}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-turf text-turf-deep transition hover:bg-outfield hover:text-white"
+                            className="grid h-9 w-9 place-items-center rounded-full bg-turf text-pitch transition hover:bg-outfield hover:text-white"
                           >
                             <WhatsAppIcon size={18} />
                           </a>
@@ -242,7 +242,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         <SectionTitle
           action={
-            <Link href={`/teams/${id}/players`} className="text-sm font-semibold capitalize text-turf-deep">
+            <Link href={`/teams/${id}/players`} className="text-sm font-semibold capitalize text-pitch">
               {myRole === "captain" ? "Manage" : "See all"}
             </Link>
           }

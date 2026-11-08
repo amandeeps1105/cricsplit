@@ -15,13 +15,16 @@ import { saveProfile } from "./actions";
 import { formatPhone } from "@/lib/format";
 import { PlayerTypePicker } from "./PlayerTypePicker";
 import { ProfilePhoto } from "./ProfilePhoto";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
   const supabase = await createClient();
-  const [profile, { managed }] = await Promise.all([getMyProfile(supabase), getMyTeams(supabase)]);
+  const [profile, { managed }, { data: isAdmin }] = await Promise.all([
+    getMyProfile(supabase), getMyTeams(supabase), supabase.rpc("is_admin"),
+  ]);
   if (!profile) redirect("/login");
 
   return (
@@ -66,6 +69,11 @@ export default async function ProfilePage() {
           <SubmitButton>Save changes</SubmitButton>
         </ActionForm>
 
+        <SectionTitle>Appearance</SectionTitle>
+        <div className={`${ui.card} p-4`}>
+          <ThemeSwitch />
+        </div>
+
         <SectionTitle>What the grades mean</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {GRADES.map((g) => (
@@ -78,10 +86,17 @@ export default async function ProfilePage() {
         </ul>
         <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
 
+        {isAdmin && (
+          <Link href="/admin" className={`${ui.card} mt-6 flex items-center justify-between px-4 py-3.5 font-bold`}>
+            <span>Admin</span>
+            <span className="text-sm font-semibold text-muted">All teams and players</span>
+          </Link>
+        )}
+
         <div className="mt-8 flex items-center justify-between">
           <Link href="/privacy" className={ui.link}>Privacy notice</Link>
           <form action={signOut}>
-            <button className="rounded-full px-4 py-2 text-sm font-bold text-ball transition hover:bg-ball-soft">Log out</button>
+            <button className="rounded-full px-4 py-2 text-sm font-bold text-owe transition hover:bg-ball-soft">Log out</button>
           </form>
         </div>
       </main>

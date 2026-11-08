@@ -147,7 +147,7 @@ export function ExpenseEditor({
             return (
               <button key={c} type="button" onClick={() => setCategory(c)} aria-pressed={on}
                 className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
-                  on ? "border-outfield bg-outfield text-white" : "border-line bg-white text-ink hover:border-muted/40"
+                  on ? "border-outfield bg-outfield text-white" : "border-line bg-card text-ink hover:border-muted/40"
                 }`}>
                 <Icon size={22} />
                 {CATEGORY_META[c].label}
@@ -171,7 +171,7 @@ export function ExpenseEditor({
 
       <div>
         <p className={ui.label}>Split between</p>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-[#e4ebe6] p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-wash p-1">
           {SPLITS.map((s) => (
             <button key={s.value} type="button" aria-pressed={splitType === s.value}
               onClick={() => {
@@ -179,7 +179,7 @@ export function ExpenseEditor({
                 if (s.value === "single" && selected.size !== 1) setSelected(new Set(selected.size ? [[...selected][0]] : []));
               }}
               className={`rounded-lg px-2 py-2 text-sm font-semibold transition ${
-                splitType === s.value ? "bg-white text-ink shadow-sm" : "text-muted"
+                splitType === s.value ? "bg-card text-ink shadow-sm" : "text-muted"
               }`}>
               {s.label}
             </button>
@@ -203,7 +203,7 @@ export function ExpenseEditor({
                 <Avatar name={p.name} size={34} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-medium">{p.name}</p>
-                  {p.waivedForMatch && <p className="text-xs text-[#7a5410]">Waived for this match</p>}
+                  {p.waivedForMatch && <p className="text-xs text-gold-ink">Waived for this match</p>}
                 </div>
                 <span className={`numerals w-20 text-right text-lg font-bold ${share === 0 ? "text-muted" : ""}`}>
                   {included && share !== undefined ? formatRupees(share) : included ? "–" : ""}
@@ -212,7 +212,7 @@ export function ExpenseEditor({
               {included && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px]">
                   <select value={a.mode} onChange={(e) => setMode(p.id, e.target.value as Mode)}
-                    className="rounded-lg border border-line bg-white px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
+                    className="rounded-lg border border-line bg-card px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
                     <option value="none">{p.waivedForMatch && splitType !== "single" ? "Waived (match)" : "Normal share"}</option>
                     <option value="fixed">Reduce fee</option>
                     <option value="waived">Waive</option>

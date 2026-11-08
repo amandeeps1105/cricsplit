@@ -18,7 +18,7 @@ export function PlayerTypePicker({ initial }: { initial: PlayerType[] }) {
           return (
             <button key={t.value} type="button" aria-pressed={on} onClick={() => toggle(t.value)}
               className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.98] ${
-                on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-white text-ink"
+                on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-card text-ink"
               }`}>
               {on && (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -70,11 +70,11 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
               {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
             </label>
             {logoUrl && !busy && (
-              <button type="button" onClick={onRemove} className="text-sm font-semibold capitalize text-muted hover:text-ball">Remove</button>
+              <button type="button" onClick={onRemove} className="text-sm font-semibold capitalize text-muted hover:text-owe">Remove</button>
             )}
           </div>
           <p className="text-xs text-muted">Square images look best. Everyone can see the logo.</p>
-          {error && <p className="text-xs text-ball" role="alert">{error}</p>}
+          {error && <p className="text-xs text-owe" role="alert">{error}</p>}
         </div>
       )}
     </div>

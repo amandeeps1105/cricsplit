@@ -30,7 +30,7 @@ export default async function NewMatchChooser() {
             {managed.map((t) => (
               <li key={t.id}>
                 <Link href={`/teams/${t.id}/matches/new`}
-                  className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
+                  className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
                   <TeamBadge name={t.name} size={42} logoUrl={t.logo_url} />
                   <span className="flex-1 font-bold">{t.name}</span>
                   <ChevronIcon size={18} className="text-muted" />

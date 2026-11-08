@@ -61,7 +61,12 @@ Rules:
 - A Captain can't remove himself. He hands over captaincy first.
 - The new captain must be an active member who has logged in at least once. If the Treasurer becomes captain, the Treasurer role is cleared.
 - Captains and Treasurers can look up **only** players who are or were in their team. There is no searching the whole app.
-- **Admin** is the app owner, set directly in the database (`profiles.is_admin`).
+- **Admin** is the app owner, set directly in the database (`profiles.is_admin`). The **Admin page** (/admin, linked from Profile, invisible to everyone else) shows every team (captain, treasurer, players, matches, money owed, payments In Review) and lets the admin:
+  - rename a team, or change its captain (when the captain left or lost access)
+  - fix a player's name, or the number of a player who hasn't registered yet
+  - find players by name or number, see likely duplicates (same name), and **merge** two accounts: teams, matches, payments and history move to the kept account and the other is deleted. Refused when both accounts have their own login (delete the unused login in Supabase first) or both are in the same match.
+  - recalculate every Pay Grade
+  Every admin change goes in the audit log.
 
 ## 4. Removed players
 

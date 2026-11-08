@@ -68,14 +68,14 @@ export function BoardFigure({
   );
 }
 
-const AVATAR_TONES = ["bg-[#d9eadf] text-outfield-deep", "bg-[#f6e6c4] text-[#7a5410]", "bg-[#e3e8f4] text-[#2d3f6b]", "bg-[#f4dedc] text-[#7d221e]"];
+const AVATAR_TONES = ["bg-av1 text-av1-ink", "bg-av2 text-av2-ink", "bg-av3 text-av3-ink", "bg-av4 text-av4-ink"];
 
 export function Avatar({ name, size = 40, src }: { name: string; size?: number; src?: string | null }) {
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={src} alt="" width={size} height={size} loading="lazy" decoding="async"
-        className="shrink-0 rounded-full bg-[#eef1ee] object-cover" style={{ width: size, height: size }} />
+        className="shrink-0 rounded-full bg-wash object-cover" style={{ width: size, height: size }} />
     );
   }
   const initials = name
@@ -95,10 +95,10 @@ export function Avatar({ name, size = 40, src }: { name: string; size?: number; 
 
 export function Chip({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "green" | "gold" | "red" }) {
   const tones = {
-    neutral: "bg-[#eef1ee] text-muted",
-    green: "bg-turf text-outfield-deep",
-    gold: "bg-[#fbf0d2] text-[#7a5410]",
-    red: "bg-ball-soft text-ball",
+    neutral: "bg-wash text-muted",
+    green: "bg-turf text-pitch",
+    gold: "bg-gold-soft text-gold-ink",
+    red: "bg-ball-soft text-owe",
   };
   return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${tones[tone]}`}>{children}</span>;
 }
@@ -114,7 +114,7 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-white/60 px-5 py-8 text-center">
+    <div className="rounded-2xl border border-dashed border-line bg-card/60 px-5 py-8 text-center">
       <p className="font-semibold capitalize">{title}</p>
       {children && <div className="mt-1 text-sm text-muted">{children}</div>}
     </div>
@@ -171,7 +171,7 @@ export function HeroHeader({
 /** The white card that sits over the bottom of the HeroHeader. */
 export function HeroCard({ children, className = "", flush = false }: { children: React.ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={`animate-rise relative z-10 -mt-20 overflow-hidden rounded-[1.6rem] bg-white shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)] ${flush ? "" : "p-5"} ${className}`}>
+    <section className={`animate-rise relative z-10 -mt-20 overflow-hidden rounded-[1.6rem] bg-card shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)] ${flush ? "" : "p-5"} ${className}`}>
       {children}
     </section>
   );
@@ -199,14 +199,14 @@ export function GradeBadge({
   pill?: boolean;
 }) {
   const disc = (
-    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${grade ? GRADE_STYLE[grade] : "bg-[#e4ebe6] text-muted"}`}
+    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${grade ? GRADE_STYLE[grade] : "bg-wash text-muted"}`}
       style={{ width: size, height: size, fontSize: size * (grade === "A+" ? 0.4 : 0.48) }}>
       {grade ?? "–"}
     </span>
   );
   if (!pill) return disc;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-white py-1 pl-1 pr-3 text-sm font-bold text-turf-deep shadow-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-card py-1 pl-1 pr-3 text-sm font-bold text-pitch shadow-sm">
       {disc}
       {label}
     </span>
@@ -229,7 +229,7 @@ export function TeamBadge({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={logoUrl} alt="" width={size} height={size} loading="lazy"
-        className="shrink-0 rounded-full bg-white object-cover ring-2 ring-white/80" style={{ width: size, height: size }} />
+        className="shrink-0 rounded-full bg-card object-cover ring-2 ring-white/80" style={{ width: size, height: size }} />
     );
   }
   const initials = teamInitials(name);

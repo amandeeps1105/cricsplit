@@ -31,6 +31,8 @@ The app can only point a player's photo, or a team's logo, at a file in that pla
 
 Team logos live in the `team-logos` storage bucket: public to read, max 512 KB, WebP/PNG/JPEG only, and only the team's captain can upload, replace or delete files in that team's folder (checked by a storage policy). The app shrinks the image to a 320 px WebP in the browser before upload, which also strips photo metadata such as location.
 
+Admin tools are database functions that check `is_admin` themselves, so hiding the page isn't the only protection. Each admin change is written to the audit log with what changed. A registered player's number can't be changed by the admin (it's his login).
+
 The public score card can only be looked up **one player at a time**. There is no way to list or download all players.
 
 These rules are enforced **inside the database**, not just hidden in the app's screens. Someone who bypasses the app and queries the database directly still gets only what this table allows. Automated tests in `supabase/tests/permissions_test.sql` check each row of this table.

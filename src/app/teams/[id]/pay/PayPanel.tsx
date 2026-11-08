@@ -77,7 +77,7 @@ export function PayPanel({
             <p className={`${ui.hint} mt-2`}>The button opens GPay, PhonePe or Paytm on your phone. On a computer, copy the UPI ID instead.</p>
           </>
         ) : (
-          <p className="mt-4 rounded-xl bg-[#fdf6e0] px-4 py-3 text-sm text-[#5c3f0a]">
+          <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             {payee.name} hasn't added a UPI ID yet. Pay them in cash or ask for their UPI ID; they record cash payments themselves.
           </p>
         )}
@@ -97,7 +97,7 @@ export function PayPanel({
                 return (
                   <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setHow(o.value)}
                     className={`rounded-full border px-3.5 py-2 text-sm font-bold transition active:scale-95 ${
-                      on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-white text-ink"
+                      on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-card text-ink"
                     }`}>
                     {o.label}
                   </button>

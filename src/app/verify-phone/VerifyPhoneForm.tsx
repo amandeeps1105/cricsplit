@@ -124,7 +124,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
           <button type="submit" className={ui.button} disabled={busy}>{busy ? "Checking…" : "Verify"}</button>
           <div className="flex justify-between text-sm">
             <button type="button" className="font-semibold text-muted" onClick={() => setStep("phone")}>Change number</button>
-            <button type="button" className="font-semibold text-turf-deep disabled:text-muted" disabled={resendIn > 0 || busy}
+            <button type="button" className="font-semibold text-pitch disabled:text-muted" disabled={resendIn > 0 || busy}
               onClick={() => sendCode(phone)}>
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
             </button>

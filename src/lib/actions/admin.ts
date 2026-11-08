@@ -1,0 +1,46 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { friendly, type ActionResult } from "./result";
+
+const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+/** Every admin action is checked again in the database (is_admin); this just calls it. */
+async function run(fn: string, args: Record<string, unknown>): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(fn, args);
+  if (error) return { error: friendly(error) };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function adminRenameTeam(_: ActionResult, form: FormData) {
+  return run("admin_rename_team", { p_team: str(form, "team"), p_name: str(form, "name") });
+}
+
+export async function adminSetCaptain(_: ActionResult, form: FormData) {
+  const player = str(form, "player");
+  if (!player) return { error: "Pick the new captain." };
+  return run("admin_set_captain", { p_team: str(form, "team"), p_player: player });
+}
+
+export async function adminFixPlayer(_: ActionResult, form: FormData) {
+  return run("admin_fix_player", { p_player: str(form, "player"), p_full_name: str(form, "name"), p_phone: str(form, "phone") });
+}
+
+export async function adminMergePlayers(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const keep = str(form, "keep");
+  const result = await run("admin_merge_players", { p_keep: keep, p_remove: str(form, "remove") });
+  if (result.error) return result;
+  redirect(`/admin?q=${encodeURIComponent(keep)}&merged=1#players`);
+}
+
+export async function adminRefreshGrades(_: ActionResult): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_refresh_grades");
+  if (error) return { error: friendly(error) };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}

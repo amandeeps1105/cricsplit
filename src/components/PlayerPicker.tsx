@@ -26,9 +26,9 @@ export function PlayerPicker({
     <div>
       <div className="mb-2.5 flex items-center justify-between">
         <p className="text-sm font-semibold">
-          Who played? <span className="numerals ml-1 text-lg text-outfield">{picked.size}</span>
+          Who played? <span className="numerals ml-1 text-lg text-pitch">{picked.size}</span>
         </p>
-        <button type="button" className="text-sm font-semibold text-outfield"
+        <button type="button" className="text-sm font-semibold text-pitch"
           onClick={() => setPicked(all ? new Set() : new Set(players.map((p) => p.id)))}>
           {all ? "Clear all" : "Select all"}
         </button>
@@ -39,7 +39,7 @@ export function PlayerPicker({
           return (
             <label key={p.id}
               className={`relative flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 transition select-none ${
-                on ? "border-outfield bg-turf" : "border-line bg-white hover:border-muted/40"
+                on ? "border-outfield bg-turf" : "border-line bg-card hover:border-muted/40"
               }`}>
               <input type="checkbox" name="players" value={p.id} checked={on} onChange={() => toggle(p.id)} className="sr-only" />
               <Avatar name={p.name} size={30} />

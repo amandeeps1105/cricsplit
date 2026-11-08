@@ -23,6 +23,24 @@
   --color-turf-deep: #0f6b40;
   --color-ball-soft: #fbe9e7;
   --color-bail: #e7b43c;
+  /* Surfaces and text that change in dark mode */
+  --color-card: #ffffff;
+  --color-panel: #0f1d16;
+  --color-wash: #eef1ee;
+  --color-faint: #8b9b92;
+  --color-pitch: #0f6b40;
+  --color-owe: #e23b2e;
+  --color-gold-soft: #fbf0d2;
+  --color-gold-ink: #6b4a0d;
+  --color-gold-line: #efd98f;
+  --color-av1: #d9eadf;
+  --color-av1-ink: #0f5b3a;
+  --color-av2: #f6e6c4;
+  --color-av2-ink: #7a5410;
+  --color-av3: #e3e8f4;
+  --color-av3-ink: #2d3f6b;
+  --color-av4: #f4dedc;
+  --color-av4-ink: #7d221e;
 
   --font-display: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -34,7 +52,68 @@
   }
 }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+
+/* Dark mode: follows the phone unless the player picked Light or Dark in Profile
+   (stored on the device, applied before first paint by a script in the layout). */
+:root[data-theme="dark"] {
+  --color-chalk: #0b1410;
+  --color-ink: #e6eee8;
+  --color-muted: #9aada2;
+  --color-faint: #6d8177;
+  --color-line: #253a2f;
+  --color-turf: #15301f;
+  --color-card: #13201a;
+  --color-panel: #060d09;
+  --color-wash: #1c2b23;
+  --color-outfield: #138a52;
+  --color-outfield-deep: #0f6b40;
+  --color-pitch: #62d79c;
+  --color-owe: #ff7b6f;
+  --color-ball-soft: #3a1a17;
+  --color-gold-soft: #2c2410;
+  --color-gold-ink: #f0cf7a;
+  --color-gold-line: #5a4a1c;
+  --color-av1: #1d3a2a;
+  --color-av1-ink: #9fe0bc;
+  --color-av2: #3a2f14;
+  --color-av2-ink: #f0cf7a;
+  --color-av3: #1f2740;
+  --color-av3-ink: #b4c2f2;
+  --color-av4: #3d1f1d;
+  --color-av4-ink: #f2aba4;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  --color-chalk: #0b1410;
+  --color-ink: #e6eee8;
+  --color-muted: #9aada2;
+  --color-faint: #6d8177;
+  --color-line: #253a2f;
+  --color-turf: #15301f;
+  --color-card: #13201a;
+  --color-panel: #060d09;
+  --color-wash: #1c2b23;
+  --color-outfield: #138a52;
+  --color-outfield-deep: #0f6b40;
+  --color-pitch: #62d79c;
+  --color-owe: #ff7b6f;
+  --color-ball-soft: #3a1a17;
+  --color-gold-soft: #2c2410;
+  --color-gold-ink: #f0cf7a;
+  --color-gold-line: #5a4a1c;
+  --color-av1: #1d3a2a;
+  --color-av1-ink: #9fe0bc;
+  --color-av2: #3a2f14;
+  --color-av2-ink: #f0cf7a;
+  --color-av3: #1f2740;
+  --color-av3-ink: #b4c2f2;
+  --color-av4: #3d1f1d;
+  --color-av4-ink: #f2aba4;
+  color-scheme: dark;
+  }
+}
 
 body {
   background: var(--color-chalk);

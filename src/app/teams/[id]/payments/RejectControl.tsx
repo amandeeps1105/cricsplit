@@ -12,7 +12,7 @@ export function RejectControl({ teamId, paymentId, label, small }: { teamId: str
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className={small ? "text-xs font-semibold capitalize text-muted underline-offset-2 hover:text-ball hover:underline" : ui.buttonSmall}>
+        className={small ? "text-xs font-semibold capitalize text-muted underline-offset-2 hover:text-owe hover:underline" : ui.buttonSmall}>
         {label}
       </button>
     );
@@ -28,7 +28,7 @@ export function RejectControl({ teamId, paymentId, label, small }: { teamId: str
       {label === "Not received" && (
         <p className="w-full text-xs text-muted">The payment is removed and counts as a late mark on their Pay Grade. Check your account first.</p>
       )}
-      {state.error && <p className="w-full text-xs text-ball">{state.error}</p>}
+      {state.error && <p className="w-full text-xs text-owe">{state.error}</p>}
     </form>
   );
 }

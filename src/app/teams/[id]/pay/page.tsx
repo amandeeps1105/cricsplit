@@ -59,7 +59,7 @@ export default async function PayPage({
           <p className="text-sm font-semibold capitalize text-muted">
             {iCollect ? "Team money you're holding" : toPay > 0 ? "Left to pay" : "Nothing left to pay"}
           </p>
-          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${!iCollect && toPay > 0 ? "text-ball" : "text-turf-deep"}`}>
+          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${!iCollect && toPay > 0 ? "text-owe" : "text-pitch"}`}>
             {formatRupees(iCollect ? holding : toPay)}
           </p>
           {iCollect && (

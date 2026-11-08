@@ -98,12 +98,12 @@ export default async function HomePage() {
       <main className={ui.pageHero}>
         <HeroCard>
           <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "You owe" : "You owe nothing"}</p>
-          <p className={`numerals text-[2.9rem] font-extrabold leading-tight ${owe > 0 ? "text-ball" : "text-turf-deep"}`}>
+          <p className={`numerals text-[2.9rem] font-extrabold leading-tight ${owe > 0 ? "text-owe" : "text-pitch"}`}>
             {formatRupees(owe)}
           </p>
           {owedAll > 0 && (
             <>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-[#e9efeb]" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-wash" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
                 <div className="h-full rounded-full bg-gradient-to-r from-turf-bright to-turf-deep" style={{ width: `${settledPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-xs font-semibold capitalize text-muted">
@@ -113,12 +113,12 @@ export default async function HomePage() {
             </>
           )}
           {myInReview > 0 && (
-            <p className="mt-3 rounded-xl bg-[#fbf0d2] px-3 py-2 text-sm font-medium text-[#5c3f0a]">
+            <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-sm font-medium text-gold-ink">
               {formatRupees(myInReview)} you&apos;ve paid is In Review. Your payment time is locked.
             </p>
           )}
           {(holding > 0 || owedToMe > 0) && (
-            <p className="mt-3 rounded-xl bg-turf px-3 py-2 text-sm font-medium text-turf-deep">
+            <p className="mt-3 rounded-xl bg-turf px-3 py-2 text-sm font-medium text-pitch">
               {holding > 0 && `You're holding ${formatRupees(holding)} of team money. `}
               {owedToMe > 0 && `Your teams owe you ${formatRupees(owedToMe)}.`}
             </p>
@@ -129,17 +129,17 @@ export default async function HomePage() {
               Pay {formatRupees(owe)} now
             </Link>
           ) : (
-            <p className="mt-2 text-sm font-semibold text-turf-deep">All square. Nothing to pay.</p>
+            <p className="mt-2 text-sm font-semibold text-pitch">All square. Nothing to pay.</p>
           )}
         </HeroCard>
 
         {inReviewTotal > 0 && (
           <Link href={reviewHref}
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-[#f0d58a] bg-[#fdf6e0] px-4 py-3 transition active:scale-[0.99]">
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 transition active:scale-[0.99]">
             <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-extrabold text-white">{inReviewTotal}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold capitalize text-[#5c3f0a]">Payments In Review</span>
-              <span className="block text-sm text-[#7a5410]">Check your account and approve, or mark not received.</span>
+              <span className="block font-bold capitalize text-gold-ink">Payments In Review</span>
+              <span className="block text-sm text-gold-ink">Check your account and approve, or mark not received.</span>
             </span>
             <ChevronIcon size={18} />
           </Link>
@@ -147,11 +147,11 @@ export default async function HomePage() {
 
         {next && nextTeam && (
           <>
-            <SectionTitle action={<Link href={`/teams/${next.team_id}`} className="text-sm font-bold text-turf-deep">All matches</Link>}>
+            <SectionTitle action={<Link href={`/teams/${next.team_id}`} className="text-sm font-bold text-pitch">All matches</Link>}>
               {isUpcoming ? "Next match" : "Last match"}
             </SectionTitle>
             <Link href={`/matches/${next.id}`}
-              className="relative block overflow-hidden rounded-3xl bg-ink px-5 py-4 text-white transition active:scale-[0.99]">
+              className="relative block overflow-hidden rounded-3xl bg-panel px-5 py-4 text-white transition active:scale-[0.99]">
               <span aria-hidden className="absolute -bottom-10 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
               <p className="text-xs font-semibold text-board-text">
                 {longDate(next.match_date)}
@@ -187,7 +187,7 @@ export default async function HomePage() {
             {active.map((t) => (
               <li key={t.team_id}>
                 <Link href={`/teams/${t.team_id}`}
-                  className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                  className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
                   <TeamBadge name={t.team_name} size={42} logoUrl={teams.find((x) => x.id === t.team_id)?.logo_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{t.team_name}</span>
@@ -210,8 +210,8 @@ export default async function HomePage() {
 }
 
 function TeamAmount({ owe, owedToMe, holding }: { owe: number; owedToMe: number; holding: number }) {
-  if (owe > 0) return <span className="numerals text-lg font-extrabold text-ball">{formatRupees(owe)}</span>;
-  if (owedToMe > 0) return <span className="numerals text-lg font-extrabold text-turf-deep">+{formatRupees(owedToMe)}</span>;
+  if (owe > 0) return <span className="numerals text-lg font-extrabold text-owe">{formatRupees(owe)}</span>;
+  if (owedToMe > 0) return <span className="numerals text-lg font-extrabold text-pitch">+{formatRupees(owedToMe)}</span>;
   if (holding > 0) return <span className="text-right text-xs font-bold text-muted">Holding<br />{formatRupees(holding)}</span>;
-  return <span className="text-sm font-bold text-turf-deep">Settled</span>;
+  return <span className="text-sm font-bold text-pitch">Settled</span>;
 }

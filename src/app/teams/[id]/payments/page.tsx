@@ -61,7 +61,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         </div>
 
         <SectionTitle>
-          In Review {pending.length > 0 && <span className="numerals ml-1 text-ball">{pending.length}</span>}
+          In Review {pending.length > 0 && <span className="numerals ml-1 text-owe">{pending.length}</span>}
         </SectionTitle>
         {pending.length === 0 ? (
           <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
@@ -78,7 +78,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     </p>
                     {p.utr && <p className="numerals text-sm font-semibold tracking-wider">UTR {p.utr}</p>}
                     {(notReceived.get(p.player_id) ?? 0) > 0 && (
-                      <p className="mt-0.5 text-xs font-semibold text-ball">
+                      <p className="mt-0.5 text-xs font-semibold text-owe">
                         {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
                       </p>
                     )}

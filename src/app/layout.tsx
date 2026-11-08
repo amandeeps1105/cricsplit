@@ -25,10 +25,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        {/* Skip the splash before first paint if it was already shown this session. */}
+        {/* Before first paint: skip the splash if already shown this session, and apply the
+            Light/Dark choice saved on this device (Auto follows the phone). */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{if(sessionStorage.getItem("cs-splash-seen"))document.documentElement.classList.add("no-splash")}catch(e){}`,
+            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}`,
           }}
         />
       </head>

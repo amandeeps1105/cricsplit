@@ -28,7 +28,7 @@ export default async function TeamsPage() {
         eyebrow="Your squads"
         tall={false}
         action={
-          <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-sm font-bold capitalize text-turf-deep shadow-sm active:scale-95">
+          <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-2 text-sm font-bold capitalize text-pitch shadow-sm active:scale-95">
             <PlusIcon size={16} /> New team
           </Link>
         }
@@ -41,7 +41,7 @@ export default async function TeamsPage() {
             {teams.map((t) => (
               <li key={t.id}>
                 <Link href={`/teams/${t.id}`}
-                  className="flex items-center gap-3 rounded-[1.25rem] bg-white px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                  className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
                   <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{t.name}</span>
