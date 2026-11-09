@@ -84,3 +84,13 @@ export async function deleteTeam(_: ActionResult, form: FormData): Promise<Actio
   if (error) return { error: friendly(error) };
   redirect(str(form, "after") === "admin" ? "/admin#teams" : "/teams?deleted=1");
 }
+
+/** Captain cancels what a player owes (e.g. he asked to delete his account and won't pay). */
+export async function writeOffDues(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const reason = str(form, "reason");
+  if (!reason) return { error: "Give a reason, e.g. “Left the company”." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("write_off_dues", { p_team: str(form, "team"), p_player: str(form, "player"), p_reason: reason });
+  if (error) return { error: friendly(error) };
+  return { ok: true };
+}

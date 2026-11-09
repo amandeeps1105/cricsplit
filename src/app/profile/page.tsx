@@ -117,6 +117,11 @@ export default async function ProfilePage() {
             <button className="rounded-full px-4 py-2 text-sm font-bold text-owe transition hover:bg-ball-soft">Log out</button>
           </form>
         </div>
+        <div className="mt-2 text-center">
+          <Link href="/profile/delete" className="text-sm font-semibold text-muted underline-offset-2 hover:text-owe hover:underline">
+            {profile.deletion_requested_at ? "Account deletion requested" : "Delete my account"}
+          </Link>
+        </div>
       </main>
     </>
   );

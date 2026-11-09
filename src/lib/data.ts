@@ -313,3 +313,26 @@ export async function getTeamLifecycle(supabase: SupabaseClient, teamId: string)
   const { data } = await supabase.rpc("team_lifecycle", { p_team: teamId });
   return ((data ?? []) as TeamLifecycle[])[0] ?? null;
 }
+
+export interface DeletionCheck {
+  requested_at: string | null;
+  captain_of: { team_id: string; name: string }[];
+  /** Teams where money is still open: net > 0 he owes (or holds team money), net < 0 the team owes him. */
+  teams: { team_id: string; name: string; balance: number; held: number; net: number }[];
+}
+
+/** What stands in the way of deleting my account. */
+export async function getDeletionCheck(supabase: SupabaseClient): Promise<DeletionCheck | null> {
+  const { data } = await supabase.rpc("my_deletion_check");
+  if (!data) return null;
+  const d = data as DeletionCheck;
+  return { ...d, teams: d.teams.map((t) => ({ ...t, balance: Number(t.balance), held: Number(t.held), net: Number(t.net) })) };
+}
+
+export interface DeletionRequest { player_id: string; requested_at: string; owes_paise: number; holds_paise: number }
+
+/** Players in this team who asked to delete their account (captain/treasurer only). */
+export async function getTeamDeletionRequests(supabase: SupabaseClient, teamId: string): Promise<Map<string, DeletionRequest>> {
+  const { data } = await supabase.rpc("team_deletion_requests", { p_team: teamId });
+  return new Map(((data ?? []) as DeletionRequest[]).map((r) => [r.player_id, { ...r, owes_paise: Number(r.owes_paise), holds_paise: Number(r.holds_paise) }]));
+}

@@ -85,7 +85,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
         </li>
         <li>
           Questions or complaints:{" "}
-          <a className={ui.link} href={`mailto:${APP.supportEmail}`}>
+          <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>
             {APP.supportEmail}
           </a>
           . We reply within 7 days.

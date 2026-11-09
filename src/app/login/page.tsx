@@ -7,8 +7,8 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string }> }) {
+  const { next, deleted } = await searchParams;
   return (
     <>
       <HeroHeader back="/" eyebrow="No password needed" title="Log in" />
@@ -16,6 +16,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
+        {deleted && (
+          <p className={`${ui.success} mt-5`} role="status">
+            Your account has been deleted. Thanks for playing.
+          </p>
+        )}
         <p className={`${ui.hint} mt-5`}>
           Your captain may have already added you. Use the same number they have, and your matches will be waiting.
         </p>

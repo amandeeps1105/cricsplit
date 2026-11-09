@@ -804,4 +804,58 @@ select test.login(test.id('auth_olivia'));
 select test.expect_error(format($q$select public.reopen_match(%L)$q$,
   (select id from public.matches where opponent = 'Lock XI')), 'only the captain or treasurer');
 
+-- ---------------------------------------------------------------------------
+-- Account deletion, end to end
+-- ---------------------------------------------------------------------------
+reset role;
+select test.eq((select count(*) from auth.users where id = test.id('auth_olivia')), 0::bigint, 'deleted player''s login is removed');
+insert into auth.users (id, phone, phone_confirmed_at) values
+  ('a0000000-0000-0000-0000-000000000012', '919000000012', now()),
+  ('a0000000-0000-0000-0000-000000000013', '919000000013', now());
+set role authenticated;
+
+-- The check screen: a captain sees which teams he must hand over.
+select test.login(test.id('auth_vikram'));
+select test.eq((select jsonb_array_length(public.my_deletion_check() -> 'captain_of')), 1, 'captain sees his team');
+
+-- Pooja paid the ground upfront, so the team owes her. Deleting gives that up.
+do $$
+declare v_team uuid := test.id('team_a'); po uuid; ra uuid; m uuid;
+begin
+  po := public.add_player(v_team, 'Pooja', '9000000012');
+  ra := public.add_player(v_team, 'Ravi', '9000000013');
+  m := public.create_match(v_team, current_date, 'TCS', null, array[test.id('Vikram'), po, ra]);
+  perform public.save_expense(null, m, 30000, 'ground', null, po, 'all', '[]');
+  perform public.finalize_match(m);
+end $$;
+select test.login('a0000000-0000-0000-0000-000000000012');
+select test.eq((select (t ->> 'net')::bigint from jsonb_array_elements(public.my_deletion_check() -> 'teams') t), -20000::bigint, 'she sees the ₹200 refund she''d give up');
+select test.eq(public.request_account_deletion(), 'deleted', 'owed money only: deleted at once');
+select test.login(test.id('auth_vikram'));
+reset role;
+select test.eq((select count(*) from public.payments where player_id = (select id from public.profiles where full_name = 'Former player' and upi_id is null and deleted_at is not null order by deleted_at desc limit 1)
+                and direction = 'out' and method = 'write_off' and amount_paise = 20000), 1::bigint, 'refund given up is recorded');
+select test.eq((select b.net_paise from public.balances_for(test.id('team_a'), null) b
+                join public.profiles p on p.id = b.player_id where p.phone is null and p.deleted_at is not null
+                and exists (select 1 from public.payments x where x.player_id = p.id and x.direction = 'out' and x.method = 'write_off')), 0::bigint, 'her balance is settled');
+set role authenticated;
+
+-- Ravi owes ₹100: pending, and the captain can see it.
+select test.login('a0000000-0000-0000-0000-000000000013');
+select test.eq(public.request_account_deletion(), 'pending', 'Ravi owes: pending');
+select test.expect_error(format($q$select * from public.team_deletion_requests(%L)$q$, test.id('team_a')), 'only the captain or treasurer');
+select test.login(test.id('auth_vikram'));
+select test.eq((select owes_paise from public.team_deletion_requests(test.id('team_a'))), 10000::bigint, 'captain sees Ravi owes ₹100');
+
+-- The nightly sweep finishes requests once nothing is owed.
+reset role;
+select test.eq(public.complete_pending_deletions(), 0, 'sweep waits while he owes');
+insert into public.payments (team_id, player_id, amount_paise, direction, method, status, paid_at, confirmed_at)
+  select test.id('team_a'), p.id, 10000, 'in', 'cash', 'confirmed', now(), now() from public.profiles p where p.phone = '919000000013';
+select test.eq(public.complete_pending_deletions(), 1, 'sweep completes it once paid');
+select test.eq((select count(*) from auth.users where id = 'a0000000-0000-0000-0000-000000000013'), 0::bigint, 'and removes his login');
+set role authenticated;
+select test.expect_error($q$select public.complete_pending_deletions()$q$, 'permission denied');
+select test.expect_error(format($q$select public.try_complete_deletion(%L)$q$, test.id('Vikram')), 'permission denied');
+
 \echo 'permissions_test.sql: all checks passed'

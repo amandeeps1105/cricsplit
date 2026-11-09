@@ -5,8 +5,8 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamLifecycle, roleOf, type RosterRow } from "@/lib/data";
-import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy } from "@/lib/actions/teams";
+import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type DeletionRequest, type RosterRow } from "@/lib/data";
+import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone } from "@/lib/format";
@@ -32,11 +32,12 @@ export default async function PlayersPage({
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const captain = roleOf(team, me) === "captain";
-  const [roster, notReceived, dues, life] = await Promise.all([
+  const [roster, notReceived, dues, life, leaving] = await Promise.all([
     getRoster(supabase, id),
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
     canManage(team, me) ? getTeamDues(supabase, id) : Promise.resolve([]),
     captain ? getTeamLifecycle(supabase, id) : Promise.resolve(null),
+    canManage(team, me) ? getTeamDeletionRequests(supabase, id) : Promise.resolve(new Map<string, DeletionRequest>()),
   ]);
   const held = new Map(dues.map((d) => [d.player_id, d.held_paise]));
   // Team money someone holds beyond what the team owes them: theirs to pass on.
@@ -106,6 +107,7 @@ export default async function PlayersPage({
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={notReceived.get(r.player_id) ?? 0}
+              leaving={leaving.get(r.player_id) ?? null}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
@@ -150,10 +152,11 @@ export default async function PlayersPage({
 }
 
 function PlayerRow({
-  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName,
+  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving,
 }: {
   r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
+  leaving: DeletionRequest | null;
 }) {
   const isMe = r.player_id === me;
   return (
@@ -174,11 +177,30 @@ function PlayerRow({
             {passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer) && (
               <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>
             )}
+            {leaving && (
+              <Chip tone="red">
+                Asked to delete account{leaving.owes_paise > 0 ? `, owes ${formatRupees(leaving.owes_paise)}` : leaving.holds_paise > 0 ? `, holds ${formatRupees(leaving.holds_paise)}` : ""}
+              </Chip>
+            )}
             {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
             {r.phone && captain && <span className="text-xs text-muted">{maskPhone(r.phone)}</span>}
           </div>
         </div>
       </div>
+      {captain && !isMe && leaving && leaving.owes_paise > 0 && (
+        <ActionForm action={writeOffDues} className="mt-3 space-y-2 pl-[52px]" success="Written off. Their account is now deleted.">
+          <input type="hidden" name="team" value={teamId} />
+          <input type="hidden" name="player" value={r.player_id} />
+          <p className="text-xs text-muted">
+            Their account is deleted once they pay. If they won&apos;t, write it off: the {formatRupees(leaving.owes_paise)} becomes a team
+            loss and doesn&apos;t count as paid for their Form.
+          </p>
+          <div className="flex gap-2">
+            <input name="reason" placeholder="Reason, e.g. left the company" maxLength={200} className={ui.input} aria-label="Reason for writing off" />
+            <ConfirmSubmit label="Write off" confirmLabel="Write off" question="Can't be undone." className={`${ui.buttonSmall} shrink-0 whitespace-nowrap`} />
+          </div>
+        </ActionForm>
+      )}
       {captain && !isMe && (
         <div className="mt-3 flex flex-wrap gap-2 pl-[52px]">
           {invite && (

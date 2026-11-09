@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRoster } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
-import { adminFixPlayer, adminMergePlayers, adminRefreshGrades, adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
+import { adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminRefreshGrades, adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
 import { deleteTeam } from "@/lib/actions/teams";
 
 export const dynamic = "force-dynamic";
@@ -328,6 +328,14 @@ function PlayerRow({ p, params }: { p: FoundPlayer; params: Params }) {
         )}
         {!isKeep && (
           <Link href={href(params, { remove: p.player_id }, "#players")} className={ui.buttonSmall}>{isRemove ? "Merging" : "Merge this one"}</Link>
+        )}
+        {!p.deleted && (
+          <ActionForm action={adminDeletePlayer} className="contents" success="Deleted.">
+            <input type="hidden" name="player" value={p.player_id} />
+            <input type="hidden" name="avatar" value={p.avatar_url ?? ""} />
+            <ConfirmSubmit label="Delete account" confirmLabel="Delete"
+              question="Erases their details and login. If they owe money, it waits until that's settled." />
+          </ActionForm>
         )}
       </div>
     </li>

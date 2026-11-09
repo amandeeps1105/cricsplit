@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
+import { storagePath } from "@/lib/storage-path";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -40,4 +41,20 @@ export async function adminRefreshGrades(_: ActionResult): Promise<ActionResult>
   const { error } = await supabase.rpc("admin_refresh_grades");
   if (error) return { error: friendly(error) };
   return { ok: true };
+}
+
+/** Delete a player's account for them (a request received by email). Photo first, then the database. */
+export async function adminDeletePlayer(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (!isAdmin) return { error: "Admins only." };
+  const photo = storagePath(str(form, "avatar") || null, "avatars");
+  const { data, error } = await supabase.rpc("admin_request_deletion", { p_player: str(form, "player") });
+  if (error) return { error: friendly(error) };
+  if (photo) {
+    await supabase.storage.from("avatars").remove([photo]);
+  }
+  return data === "deleted"
+    ? { ok: true }
+    : { error: "Requested. It finishes by itself once they've paid what they owe or the captain writes it off." };
 }
