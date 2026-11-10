@@ -14,6 +14,9 @@ import { getMyProfile } from "@/lib/profile";
 export async function deleteMyAccount(_: ActionResult, form: FormData): Promise<ActionResult> {
   if (form.get("confirm") !== "yes") return { error: "Tick the box to confirm." };
   const supabase = await createClient();
+  // Checked again by the database; asked first so nothing (like the photo) goes before it.
+  const { data: fresh } = await supabase.rpc("recently_signed_in");
+  if (!fresh) return { error: "Confirm it's you first: we'll send a code on WhatsApp. (The confirmation lasts 10 minutes.)" };
 
   const me = await getMyProfile(supabase);
   if (!me) redirect("/login");

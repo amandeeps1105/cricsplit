@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
@@ -11,7 +11,8 @@ import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/mone
 import { signOut } from "../dashboard/actions";
 import { saveProfile } from "./actions";
 import { formatPhone } from "@/lib/format";
-import { PHONE_OTP_LIVE } from "@/lib/supabase/env";
+import { EMAIL_VERIFY_LIVE, PHONE_OTP_LIVE } from "@/lib/supabase/env";
+import { EmailRow } from "./EmailRow";
 import { PlayerTypePicker } from "./PlayerTypePicker";
 import { ProfilePhoto } from "./ProfilePhoto";
 import { ThemeSwitch } from "./ThemeSwitch";
@@ -19,10 +20,16 @@ import { ThemeSwitch } from "./ThemeSwitch";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
+  const { email: emailNotice } = await searchParams;
   const supabase = await createClient();
-  const [profile, { data: isAdmin }] = await Promise.all([getMyProfile(supabase), supabase.rpc("is_admin")]);
+  const [profile, { data: isAdmin }, { data: { user } }] = await Promise.all([
+    getMyProfile(supabase), supabase.rpc("is_admin"), supabase.auth.getUser(),
+  ]);
   if (!profile) redirect("/login");
+  // The number you log in with (and whether it's verified) comes from your login itself.
+  const phone = user?.phone || null;
+  const phoneVerified = !!user?.phone_confirmed_at;
 
   return (
     <>
@@ -65,23 +72,35 @@ export default async function ProfilePage() {
           <SubmitButton>Save changes</SubmitButton>
         </ActionForm>
 
-        <SectionTitle>Mobile number</SectionTitle>
-        <div className={`${ui.card} flex items-center justify-between gap-3 p-4`}>
-          <div className="min-w-0">
-            <p className="font-semibold">{profile.phone ? formatPhone(profile.phone) : "Not added yet"}</p>
-            <p className="text-xs text-muted">
-              {!PHONE_OTP_LIVE
-                ? "Adding a number with a WhatsApp code is coming soon."
-                : profile.phone
-                  ? "Verified. You can log in with this number or Google. Others see it masked."
-                  : "Add it to log in with your number as well as Google. Verified with a WhatsApp code."}
-            </p>
+        <SectionTitle>Login details</SectionTitle>
+        {emailNotice && (
+          <p className={`${emailNotice === "confirmed" ? ui.success : ui.error} mb-3`} role={emailNotice === "confirmed" ? "status" : "alert"}>
+            {emailNotice === "confirmed" ? "Email confirmed." : "That email link didn't work. It may have expired; ask for a new one below."}
+          </p>
+        )}
+        <div className={`${ui.card} divide-y divide-line`}>
+          <div className="flex items-start justify-between gap-3 p-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold capitalize text-muted">Mobile number</p>
+              <p className="font-semibold">{phone ? formatPhone(phone) : "Not added yet"}</p>
+              <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                {phone && phoneVerified && <Chip tone="green">Verified</Chip>}
+                <span className="text-xs text-muted">
+                  {!PHONE_OTP_LIVE
+                    ? "Adding a number with a WhatsApp code is coming soon."
+                    : phone
+                      ? "Log in with a WhatsApp code. Others see it masked."
+                      : "Add it to log in with a WhatsApp code."}
+                </span>
+              </div>
+            </div>
+            {PHONE_OTP_LIVE && (
+              <Link href={`/verify-phone?next=/profile${phone ? "&change=1" : ""}`} className={`${phone ? ui.buttonSmall : ui.buttonSmallPrimary} shrink-0`}>
+                {phone ? "Change" : "Add & verify"}
+              </Link>
+            )}
           </div>
-          {PHONE_OTP_LIVE && (
-            <Link href={`/verify-phone?next=/profile${profile.phone ? "&change=1" : ""}`} className={`${ui.buttonSmallPrimary} shrink-0`}>
-              {profile.phone ? "Change" : "Add & verify"}
-            </Link>
-          )}
+          <EmailRow email={user?.email || null} verified={!!user?.email_confirmed_at} pending={user?.new_email || null} canEdit={EMAIL_VERIFY_LIVE} />
         </div>
 
         <SectionTitle>Appearance</SectionTitle>

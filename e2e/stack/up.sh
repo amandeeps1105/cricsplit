@@ -57,6 +57,7 @@ export NEXT_PUBLIC_SUPABASE_ANON_KEY="$E2E_ANON_KEY"
 export NEXT_PUBLIC_APP_URL="http://localhost:$APP_PORT"
 export NEXT_PUBLIC_GOOGLE_LOGIN=off
 export NEXT_PUBLIC_WHATSAPP_OTP=on
+export NEXT_PUBLIC_EMAIL_VERIFY=on
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then
   echo "== building the app (test settings)"

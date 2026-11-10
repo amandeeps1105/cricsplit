@@ -11,6 +11,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { APP } from "@/config/app";
 import { cancelDeletion, deleteMyAccount } from "./actions";
+import { ConfirmItsYou } from "./ConfirmItsYou";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Delete account" };
@@ -93,8 +94,20 @@ export default async function DeleteAccountPage() {
             </ActionForm>
           </div>
         ) : (
-          !blocked && (
+          !blocked && !check.confirmed_until ? (
+            <div className="mt-6">
+              <ConfirmItsYou phone={check.login_phone} />
+              <p className={`${ui.card} mt-3 p-4 text-sm text-muted`}>
+                <span className="font-bold text-ink">2. Delete</span>
+                <br />
+                Available once you&apos;ve confirmed.
+              </p>
+            </div>
+          ) : !blocked && (
             <ActionForm action={deleteMyAccount} className={`${ui.card} mt-6 space-y-4 p-4`}>
+              <p className="flex items-center gap-2 text-sm font-semibold text-pitch">
+                <span aria-hidden>✓</span> Confirmed it&apos;s you. Finish within 10 minutes.
+              </p>
               <label className="flex items-start gap-3 text-sm normal-case">
                 <input type="checkbox" name="confirm" value="yes" required className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-ball)]" />
                 <span>

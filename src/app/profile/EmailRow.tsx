@@ -1,0 +1,118 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { Chip } from "@/components/kit";
+import { ui } from "@/components/ui";
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/**
+ * The email on your login. Google users already have a verified one. Anyone can
+ * add or change it; it only counts once you tap the link we email you. Only you
+ * see it, never your captain or teammates.
+ */
+export function EmailRow({
+  email,
+  verified,
+  pending,
+  canEdit,
+}: {
+  email: string | null;
+  verified: boolean;
+  /** An address waiting for its confirmation link to be tapped. */
+  pending: string | null;
+  canEdit: boolean;
+}) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const redirect = () => `${window.location.origin}/auth/confirm?next=${encodeURIComponent("/profile")}`;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const next = value.trim().toLowerCase();
+    if (!EMAIL.test(next)) return setError("That email doesn't look right.");
+    if (next === email) return setError("That's already your email.");
+    setBusy(true);
+    setError(null);
+    const { error } = await createClient().auth.updateUser({ email: next }, { emailRedirectTo: redirect() });
+    setBusy(false);
+    if (error) {
+      if (error.code === "email_exists" || /already.*registered/i.test(error.message)) {
+        setError("That email already belongs to another CricSplit account.");
+      } else if (error.status === 429) {
+        setError("Too many emails asked for. Please wait a while and try again.");
+      } else {
+        setError("We couldn't send the email. Please try again.");
+      }
+      return;
+    }
+    setEditing(false);
+    setValue("");
+    router.refresh();
+  }
+
+  async function resend() {
+    if (!pending) return;
+    setBusy(true);
+    setError(null);
+    const { error } = await createClient().auth.resend({ type: "email_change", email: pending, options: { emailRedirectTo: redirect() } });
+    setBusy(false);
+    if (error) setError(error.status === 429 ? "Please wait a minute before asking again." : "We couldn't send it. Please try again.");
+    else setNotice("Sent again.");
+  }
+
+  return (
+    <div className="p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold capitalize text-muted">Email</p>
+          <p className="truncate font-semibold normal-case">{email ?? "Not added yet"}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            {email && (verified ? <Chip tone="green">Verified</Chip> : <Chip tone="gold">Not verified</Chip>)}
+            {!canEdit && !email && <span className="text-xs text-muted">Adding an email is coming soon.</span>}
+          </div>
+        </div>
+        {canEdit && !editing && (
+          <button type="button" onClick={() => { setEditing(true); setError(null); setNotice(null); }}
+            className={`${email ? ui.buttonSmall : ui.buttonSmallPrimary} shrink-0`}>
+            {email ? "Change" : "Add & verify"}
+          </button>
+        )}
+      </div>
+
+      {pending && !editing && (
+        <div className="mt-3 rounded-xl bg-gold-soft px-3.5 py-3 text-sm text-gold-ink">
+          <p>
+            We sent a link to <b className="normal-case">{pending}</b>. Tap it to confirm (check spam too).
+            {email ? " For your safety, confirm from your current email as well." : ""}
+          </p>
+          <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline underline-offset-2">
+            {busy ? "Sending…" : "Send the link again"}
+          </button>
+          {notice && <span className="ml-2" role="status">{notice}</span>}
+        </div>
+      )}
+
+      {editing && (
+        <form onSubmit={save} className="mt-3 space-y-2">
+          <label htmlFor="new-email" className={ui.label}>{email ? "New email" : "Your email"}</label>
+          <input id="new-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+            value={value} onChange={(e) => setValue(e.target.value)} placeholder="you@example.com" className={ui.input} required />
+          <p className={ui.hint}>We&apos;ll email you a link to confirm it. Only you can see your email.</p>
+          {error && <p className={ui.error} role="alert">{error}</p>}
+          <div className="flex gap-2">
+            <button className={ui.buttonSmallPrimary} disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
+            <button type="button" className={ui.buttonSmall} onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

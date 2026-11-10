@@ -1,13 +1,43 @@
 // Local stand-in for the Supabase API, for the end-to-end tests only.
 //   /rest/v1/*     -> PostgREST (which checks the test JWT)
-//   /auth/v1/user  -> the user in the test JWT (logins are made by the tests)
+//   /auth/v1/*     -> logins, from auth.users in the test database (phone code 123456)
 //   /storage/v1/*  -> files in a local folder
 // Never used in production.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { execFileSync } = require("child_process");
+const { Pool } = require("pg");
+
+// The test database (connection from the usual PGHOST/PGPORT/PGUSER/PGPASSWORD).
+const db = new Pool({ database: process.env.E2E_DB || "cricsplit_e2e", max: 10 });
+
+function subOf(req) {
+  try {
+    const token = (req.headers.authorization || "").replace(/^Bearer /, "");
+    const c = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+    return c.role === "authenticated" ? c.sub : null;
+  } catch {
+    return null;
+  }
+}
+async function userById(id) {
+  const u = (await db.query(
+    `select id, coalesce(phone, '') phone, email, phone_confirmed_at, email_confirmed_at, email_change, last_sign_in_at
+     from auth.users where id = $1`, [id])).rows[0];
+  if (!u) return null;
+  return {
+    id: u.id, aud: "authenticated", role: "authenticated", phone: u.phone, email: u.email ?? undefined,
+    phone_confirmed_at: u.phone_confirmed_at, email_confirmed_at: u.email_confirmed_at, new_email: u.email_change ?? undefined,
+    last_sign_in_at: u.last_sign_in_at, app_metadata: { provider: u.phone ? "phone" : "email" }, user_metadata: {},
+    identities: [], created_at: new Date().toISOString(),
+  };
+}
+async function sessionFor(id) {
+  const user = await userById(id);
+  const token = sign({ sub: id, role: "authenticated", phone: user.phone, email: user.email ?? "" });
+  return { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800, user };
+}
 
 // Same test-only key as keys.mjs (the stack passes it in).
 const SECRET = process.env.E2E_JWT_SECRET || "cricsplit-e2e-only-secret-not-used-anywhere-real";
@@ -42,44 +72,59 @@ http
   .createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204);
 
+    // Who is logged in: read from the database, like Supabase Auth does.
     if (req.url.startsWith("/auth/v1/user") && req.method === "GET") {
-      const token = (req.headers.authorization || "").replace(/^Bearer /, "");
-      try {
-        const c = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
-        if (c.role !== "authenticated") throw new Error("not a user");
-        return send(res, 200, {
-          id: c.sub, aud: "authenticated", role: "authenticated", phone: c.phone || "",
-          app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString(),
-        });
-      } catch {
-        return send(res, 401, { msg: "bad token" });
-      }
+      const id = subOf(req);
+      const user = id && (await userById(id));
+      return user ? send(res, 200, user) : send(res, 401, { msg: "bad token" });
     }
     if (req.url.startsWith("/auth/v1/logout")) return send(res, 204);
 
     // Phone login: any number gets "sent" a code; the code is always 123456.
-    // Verifying finds or creates the login, like Supabase Auth does.
+    // Verifying finds or creates the login (and records the sign-in), like Supabase Auth.
     if (req.url.startsWith("/auth/v1/otp") && req.method === "POST") {
       await readBody(req);
       return send(res, 200, {});
     }
     if (req.url.startsWith("/auth/v1/verify") && req.method === "POST") {
       const body = JSON.parse((await readBody(req)).toString() || "{}");
+      // Email confirmation link (test links carry "e2e-<user id>").
+      if (body.token_hash) {
+        const m = String(body.token_hash).match(/^e2e-([0-9a-f-]{36})$/);
+        const id = m && (await db.query(
+          `update auth.users set email = email_change, email_confirmed_at = now(), email_change = null, last_sign_in_at = now()
+           where id = $1 and email_change is not null returning id`, [m[1]])).rows[0]?.id;
+        if (!id) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Email link is invalid or has expired" });
+        return send(res, 200, await sessionFor(id));
+      }
       const phone = String(body.phone || "").replace(/\D/g, "");
       if (body.token !== "123456" || !/^\d{10,15}$/.test(phone)) {
         return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
       }
-      const db = process.env.E2E_DB || "cricsplit_e2e";
-      const psql = (q) => execFileSync("psql", ["-d", db, "-Atq", "-c", q]).toString().trim();
-      let id = psql(`select id from auth.users where phone = '${phone}'`);
-      if (!id) id = psql(`insert into auth.users (phone, phone_confirmed_at) values ('${phone}', now()) returning id`);
-      const token = sign({ sub: id, role: "authenticated", phone });
-      const user = { id, aud: "authenticated", role: "authenticated", phone, app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
-      return send(res, 200, { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800, user });
+      let id = (await db.query("select id from auth.users where phone = $1", [phone])).rows[0]?.id;
+      if (id) await db.query("update auth.users set last_sign_in_at = now() where id = $1", [id]);
+      else id = (await db.query("insert into auth.users (phone, phone_confirmed_at) values ($1, now()) returning id", [phone])).rows[0].id;
+      return send(res, 200, await sessionFor(id));
     }
+    // Change login details: an email change waits for its confirmation link.
     if (req.url.startsWith("/auth/v1/user") && req.method === "PUT") {
       const body = JSON.parse((await readBody(req)).toString() || "{}");
-      return send(res, 200, { id: "g", aud: "authenticated", role: "authenticated", phone: "", new_phone: body.phone, app_metadata: {}, user_metadata: {} });
+      const id = subOf(req);
+      if (!id) return send(res, 401, { msg: "bad token" });
+      if (body.email) {
+        const email = String(body.email).toLowerCase();
+        const taken = (await db.query("select 1 from auth.users where lower(email) = $1 and id <> $2", [email, id])).rowCount;
+        if (taken) return send(res, 422, { code: "email_exists", error_code: "email_exists", msg: "A user with this email address has already been registered" });
+        await db.query("update auth.users set email_change = $1 where id = $2", [email, id]);
+      }
+      if (body.phone) {
+        return send(res, 200, { ...(await userById(id)), new_phone: body.phone });
+      }
+      return send(res, 200, await userById(id));
+    }
+    if (req.url.startsWith("/auth/v1/resend") && req.method === "POST") {
+      await readBody(req);
+      return send(res, 200, {});
     }
 
     if (req.url.startsWith("/rest/v1/")) {

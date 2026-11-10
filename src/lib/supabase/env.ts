@@ -20,3 +20,6 @@ export const SESSION_COOKIE_OPTIONS = {
 
 /** On once WhatsApp login codes are being delivered; then Google users must verify a mobile number. */
 export const PHONE_OTP_LIVE = process.env.NEXT_PUBLIC_WHATSAPP_OTP === "on";
+
+/** On once email sending is set up in Supabase (custom SMTP); then players can add and verify an email. */
+export const EMAIL_VERIFY_LIVE = process.env.NEXT_PUBLIC_EMAIL_VERIFY === "on";

@@ -1,5 +1,6 @@
 "use client";
 
+import { APP } from "@/config/app";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -116,6 +117,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
         <form onSubmit={onCodeSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="code" className={ui.label}>Code sent to {phone}</label>
+            <p className={`${ui.hint} -mt-0.5 mb-2`}>On WhatsApp, from {APP.name} ({APP.whatsappNumber}).</p>
             <input id="code" className={`${ui.input} numerals text-center text-2xl tracking-[0.4em]`} inputMode="numeric"
               autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               disabled={busy} autoFocus />

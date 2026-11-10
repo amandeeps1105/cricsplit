@@ -1,5 +1,6 @@
 "use client";
 
+import { APP } from "@/config/app";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -131,6 +132,9 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
             <label htmlFor="code" className={ui.label}>
               Enter the code sent to {phone.replace(/^\+91/, "+91 ")}
             </label>
+            <p className={`${ui.hint} -mt-0.5 mb-2`}>
+              It&apos;s on WhatsApp from {APP.name} ({APP.whatsappNumber}). Save the number so you always recognise it.
+            </p>
             <input
               id="code"
               className={`${ui.input} text-center text-2xl tracking-[0.5em]`}

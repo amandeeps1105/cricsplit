@@ -7,11 +7,23 @@ import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
 
+/** What the person was trying to open, so the page can say why they're logging in. */
+function purpose(next: string | undefined) {
+  if (!next) return null;
+  if (/^\/teams\/[^/]+\/pay/.test(next)) return "Log in to pay your dues";
+  if (next.startsWith("/matches/")) return "Log in to see this match";
+  if (next.startsWith("/teams/")) return "Log in to see your team";
+  if (next.startsWith("/payments")) return "Log in to see your payments";
+  if (next.startsWith("/profile")) return "Log in to see your profile";
+  if (next.startsWith("/new") || next.startsWith("/teams")) return "Log in to carry on";
+  return null;
+}
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string }> }) {
   const { next, deleted } = await searchParams;
   return (
     <>
-      <HeroHeader back="/" eyebrow="No password needed" title="Log in" />
+      <HeroHeader back="/" eyebrow={purpose(next) ? "No password needed. You'll go straight back to it" : "No password needed"} title={purpose(next) ?? "Log in"} />
       <main className={ui.pageHero}>
         <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />

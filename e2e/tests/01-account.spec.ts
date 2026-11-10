@@ -1,5 +1,5 @@
 import path from "node:path";
-import { confirm, expect, newPerson, PEOPLE, press, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 test.describe("Signing in and the first visit", () => {
   test("visitors see the landing page; private pages send them to log in", async ({ as }) => {
@@ -53,6 +53,21 @@ test.describe("Signing in and the first visit", () => {
     await expect(page.getByText("Office XI").first()).toBeVisible();
     // Logging in again doesn't make a second account.
     expect(sqlValue(`select count(*) from profiles where phone = '91${phone}'`)).toBe("1");
+  });
+
+  test("a shared Pay link: log in, then land straight on the Pay screen", async ({ as }) => {
+    const team = sqlValue("select id from teams where name = 'Office XI'");
+    const page = await as(null);
+    await page.goto(`/teams/${team}/pay`);
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await expect(page.getByRole("heading", { name: "Log in to pay your dues" })).toBeVisible();
+    await page.getByLabel("Mobile number").fill(PEOPLE.rahul.phone.slice(2));
+    await press(page, "Send code on WhatsApp");
+    await expect(page.getByText(/on WhatsApp from CricSplit \(\+91 92057 01105\)/)).toBeVisible();
+    await page.getByPlaceholder("••••••").fill("123456");
+    await press(page, "Log in");
+    await expect(page).toHaveURL(new RegExp(`/teams/${team}/pay$`));
+    await expect(page.getByRole("heading", { name: "Pay your dues" })).toBeVisible();
   });
 
   test("logged-in people skip the landing and login pages; log out works", async ({ as }) => {
@@ -112,9 +127,20 @@ test.describe("Profile", () => {
   test("delete account: someone in no team is erased at once and can sign up again", async ({ as }) => {
     const me = newPerson("Short Stay");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    // Logged in a while ago: deleting needs a fresh WhatsApp code first.
+    sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
     await page.getByRole("link", { name: "Delete my account" }).click();
+    await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
+    await expect(page.getByText(/send a code on WhatsApp to your registered number/)).toContainText(me.phone.slice(-4));
+    await press(page, "Send code on WhatsApp");
+    await page.getByLabel(/Enter the code we just sent/).fill("111111");
+    await press(page, "Confirm");
+    await expect(page.getByText("That code didn't work.")).toBeVisible();
+    await page.getByLabel(/Enter the code we just sent/).fill("123456");
+    await press(page, "Confirm");
+    await expect(page.getByText(/Confirmed it's you/)).toBeVisible();
     await press(page, "Delete my account"); // without the tick: refused by the browser
     await expect(page).toHaveURL(/\/profile\/delete/);
     await page.getByRole("checkbox").check();
@@ -139,8 +165,16 @@ test.describe("Profile", () => {
     await expect(page.getByRole("button", { name: /Delete my account|Request deletion/ })).toHaveCount(0);
   });
 
+  test("delete account: the database refuses without a fresh code", async () => {
+    const me = newPerson("Old Login");
+    sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
+    await expect(rpc(me, "request_account_deletion")).rejects.toThrow(/Confirm it's you/);
+    expect(sqlValue(`select count(*) from auth.users where id = '${me.auth}'`)).toBe("1");
+  });
+
   test("delete account: someone who owes waits, and can keep their account", async ({ as }) => {
     sql(`update profiles set deletion_requested_at = null where auth_user_id = '${PEOPLE.rahul.auth}'`);
+    sql(`update auth.users set last_sign_in_at = now() where id = '${PEOPLE.rahul.auth}'`); // just confirmed
     const page = await as("rahul");
     await page.goto("/profile/delete");
     await expect(page.getByText(/You owe/).first()).toBeVisible();
@@ -154,4 +188,60 @@ test.describe("Profile", () => {
   });
 
   void confirm;
+});
+
+test.describe("Login details: number and email", () => {
+  test("a WhatsApp player adds an email, confirms it from the link, and sees Verified on both", async ({ as }) => {
+    const me = newPerson("Email Adder");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    const number = page.locator("div").filter({ hasText: /^Mobile number/ }).first();
+    await expect(number.getByText("Verified")).toBeVisible();
+    await expect(page.getByText("Not added yet")).toBeVisible();
+
+    const email = `adder.${uid()}@example.com`;
+    await page.getByRole("button", { name: "Add & verify" }).click();
+    await page.getByLabel("Your email").fill(email);
+    await press(page, "Send link");
+    await expect(page.getByText(new RegExp(`We sent a link to ${email.replace(/\./g, "\\.")}`))).toBeVisible();
+
+    // Tapping the link in the email.
+    await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
+    await expect(page).toHaveURL(/\/profile\?email=confirmed/);
+    await expect(page.getByText("Email confirmed.")).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+    await expect(page.getByText("Verified")).toHaveCount(2);
+    expect(sqlValue(`select email || '|' || (email_confirmed_at is not null) from auth.users where id = '${me.auth}'`)).toBe(`${email}|true`);
+  });
+
+  test("an email that's already used, or an expired link, gets a clear message", async ({ as }) => {
+    const owner = newPerson("Email Owner");
+    const taken = `taken.${uid()}@example.com`;
+    sql(`update auth.users set email = '${taken}', email_confirmed_at = now() where id = '${owner.auth}'`);
+    const me = newPerson("Email Second");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "Add & verify" }).click();
+    await page.getByLabel("Your email").fill(taken);
+    await press(page, "Send link");
+    await expect(page.getByText("That email already belongs to another CricSplit account.")).toBeVisible();
+
+    await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
+    await expect(page.getByText(/That email link didn't work/)).toBeVisible();
+  });
+
+  test("teammates and the captain never see a player's email", async ({ as }) => {
+    const mail = `private.${uid()}@example.com`;
+    sql(`update auth.users set email = '${mail}', email_confirmed_at = now() where id = '${PEOPLE.neha.auth}'`);
+    const team = sqlValue("select id from teams where name = 'Office XI'");
+    for (const who of ["amandeep", "rahul", "admin"] as const) {
+      const page = await as(who);
+      for (const path of [`/teams/${team}/players`, `/teams/${team}`, "/admin?q=Neha"]) {
+        const body = (await (await page.goto(path))?.text()) ?? "";
+        expect(body, `${who} sees Neha's email on ${path}`).not.toContain(mail);
+      }
+    }
+  });
 });

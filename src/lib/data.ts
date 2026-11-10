@@ -319,6 +319,10 @@ export interface DeletionCheck {
   captain_of: { team_id: string; name: string }[];
   /** Teams where money is still open: net > 0 he owes (or holds team money), net < 0 the team owes him. */
   teams: { team_id: string; name: string; balance: number; held: number; net: number }[];
+  /** The registered number the confirmation code goes to (own number only). */
+  login_phone: string | null;
+  /** Set while a fresh confirmation (code or Google) still counts. */
+  confirmed_until: string | null;
 }
 
 /** What stands in the way of deleting my account. */

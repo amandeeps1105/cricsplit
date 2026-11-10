@@ -858,4 +858,21 @@ set role authenticated;
 select test.expect_error($q$select public.complete_pending_deletions()$q$, 'permission denied');
 select test.expect_error(format($q$select public.try_complete_deletion(%L)$q$, test.id('Vikram')), 'permission denied');
 
+-- ---------------------------------------------------------------------------
+-- Deleting an account needs a fresh login (WhatsApp code / Google) in the last 10 minutes
+-- ---------------------------------------------------------------------------
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at)
+  values ('a0000000-0000-0000-0000-000000000021', '919000000021', now(), now() - interval '2 hours');
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-000000000021');
+select test.eq((public.my_deletion_check() ->> 'confirmed_until') is null, true, 'old login: not confirmed');
+select test.eq(public.my_deletion_check() ->> 'login_phone', '919000000021', 'own number for the code');
+select test.expect_error($q$select public.request_account_deletion()$q$, 'confirm it''s you');
+reset role;
+update auth.users set last_sign_in_at = now() where id = 'a0000000-0000-0000-0000-000000000021';
+set role authenticated;
+select test.eq((public.my_deletion_check() ->> 'confirmed_until') is not null, true, 'fresh login: confirmed');
+select test.eq(public.request_account_deletion(), 'deleted', 'deleted after a fresh code');
+
 \echo 'permissions_test.sql: all checks passed'

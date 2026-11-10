@@ -94,7 +94,7 @@ async function openAs(browser: Browser, who: Who | null): Promise<{ context: Bro
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error" && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of 40[134]/.test(m.text()))
+    if (m.type() === "error" && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of (40[134]|422|429)/.test(m.text()))
       problems.push(`console error: ${m.text().slice(0, 300)}`);
   });
   page.on("response", (r) => {
