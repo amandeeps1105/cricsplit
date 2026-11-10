@@ -34,6 +34,7 @@ test.describe("Privacy", () => {
       for (const phone of fullPhones) expect(body, `${path} leaks ${phone}`).not.toContain(phone);
       for (const upi of realUpis) expect(body, `${path} leaks ${upi}`).not.toContain(upi);
     }
+    await page.goto("/admin?q=Rahul");
     await expect(page.getByText(/\+91 •+ •\d{4}/).first()).toBeVisible();
   });
 
