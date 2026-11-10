@@ -82,7 +82,7 @@ export async function deleteTeam(_: ActionResult, form: FormData): Promise<Actio
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_team", { p_team: str(form, "team") });
   if (error) return { error: friendly(error) };
-  redirect(str(form, "after") === "admin" ? "/admin#teams" : "/teams?deleted=1");
+  redirect(str(form, "after") === "admin" ? "/admin/teams?deleted=1" : "/teams?deleted=1");
 }
 
 /** Captain cancels what a player owes (e.g. he asked to delete his account and won't pay). */

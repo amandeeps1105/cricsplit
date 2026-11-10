@@ -33,7 +33,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;

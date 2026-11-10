@@ -1,0 +1,88 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+/** Read-only admin data. Every function is checked again in the database (is_admin). */
+
+export interface AdminOverview {
+  players_registered: number; players_not_registered: number; players_deleted: number;
+  new_players_7d: number; active_players_7d: number;
+  teams_active: number; teams_closed: number;
+  matches_draft: number; matches_finalized: number; matches_7d: number;
+  costs_paise: number; collected_paise: number; outstanding_paise: number;
+  in_review: number; in_review_paise: number; deletion_pending: number;
+}
+
+export interface AdminPlayer {
+  player_id: string; full_name: string; avatar_url: string | null;
+  status: "registered" | "not_registered" | "deletion_pending" | "deleted";
+  phone: string | null; phone_verified: boolean; email: string | null; email_verified: boolean;
+  teams: string | null; team_count: number; pay_grade: string | null; dues_count: number;
+  owes_paise: number; joined_at: string; last_active: string | null; total: number;
+}
+
+export interface AdminTeamRow {
+  team_id: string; name: string; logo_url: string | null; created_at: string; closed_at: string | null;
+  captain_id: string; captain_name: string; captain_can_login: boolean; treasurer_name: string | null;
+  players: number; unregistered: number; matches: number; finalized: number; drafts: number;
+  costs_paise: number; outstanding_paise: number; in_review: number; last_activity: string | null;
+}
+
+export interface AdminMatch {
+  match_id: string; team_id: string; team_name: string; opponent: string | null; venue: string | null;
+  match_date: string; status: "draft" | "finalized"; created_at: string; finalized_at: string | null;
+  total_paise: number; players: number; waived: number; costs: number; old_draft: boolean; total: number;
+}
+
+export interface AdminAttention {
+  kind: "review" | "captain" | "draft" | "deletion"; title: string; detail: string;
+  team_id: string | null; ref_id: string; since: string;
+}
+
+export interface AdminActivity {
+  id: number; created_at: string; actor_name: string; team_id: string | null; team_name: string | null;
+  action: string; entity: string; entity_id: string | null; details: Record<string, unknown> | null; total: number;
+}
+
+const num = <T extends object>(row: T, keys: (keyof T)[]) => {
+  const r = { ...row };
+  for (const k of keys) (r as Record<keyof T, unknown>)[k] = Number(r[k] ?? 0);
+  return r;
+};
+
+export async function getAdminOverview(supabase: SupabaseClient): Promise<AdminOverview | null> {
+  const { data } = await supabase.rpc("admin_overview");
+  if (!data) return null;
+  return Object.fromEntries(Object.entries(data as Record<string, unknown>).map(([k, v]) => [k, Number(v ?? 0)])) as unknown as AdminOverview;
+}
+
+export async function getAdminPlayers(supabase: SupabaseClient, o: { q?: string; filter?: string; grade?: string; page: number; perPage: number }) {
+  const { data } = await supabase.rpc("admin_players", {
+    p_query: o.q ?? null, p_filter: o.filter ?? "all", p_grade: o.grade ?? null, p_limit: o.perPage, p_offset: (o.page - 1) * o.perPage,
+  });
+  const rows = ((data ?? []) as AdminPlayer[]).map((r) => num(r, ["owes_paise", "total", "dues_count", "team_count"]));
+  return { rows, total: rows[0]?.total ?? 0 };
+}
+
+export async function getAdminTeams(supabase: SupabaseClient, o: { filter?: string; q?: string }) {
+  const { data } = await supabase.rpc("admin_team_list", { p_filter: o.filter ?? "active", p_query: o.q ?? null });
+  return ((data ?? []) as AdminTeamRow[]).map((r) => num(r, ["costs_paise", "outstanding_paise"]));
+}
+
+export async function getAdminMatches(supabase: SupabaseClient, o: { status?: string; team?: string; q?: string; page: number; perPage: number }) {
+  const { data } = await supabase.rpc("admin_matches", {
+    p_status: o.status ?? "all", p_team: o.team ?? null, p_query: o.q ?? null, p_limit: o.perPage, p_offset: (o.page - 1) * o.perPage,
+  });
+  const rows = ((data ?? []) as AdminMatch[]).map((r) => num(r, ["total_paise", "total"]));
+  return { rows, total: rows[0]?.total ?? 0 };
+}
+
+export async function getAdminAttention(supabase: SupabaseClient) {
+  const { data } = await supabase.rpc("admin_attention");
+  return (data ?? []) as AdminAttention[];
+}
+
+export async function getAdminActivity(supabase: SupabaseClient, o: { team?: string; page: number; perPage: number }) {
+  const { data } = await supabase.rpc("admin_activity", { p_team: o.team ?? null, p_limit: o.perPage, p_offset: (o.page - 1) * o.perPage });
+  const rows = ((data ?? []) as AdminActivity[]).map((r) => num(r, ["total"]));
+  return { rows, total: rows[0]?.total ?? 0 };
+}

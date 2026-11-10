@@ -875,4 +875,45 @@ set role authenticated;
 select test.eq((public.my_deletion_check() ->> 'confirmed_until') is not null, true, 'fresh login: confirmed');
 select test.eq(public.request_account_deletion(), 'deleted', 'deleted after a fresh code');
 
+-- ---------------------------------------------------------------------------
+-- Admin dashboard (read-only)
+-- ---------------------------------------------------------------------------
+reset role;
+update auth.users set email = 'kabir.mehta@example.com', email_confirmed_at = now() where id = test.id('auth_kabir');
+update public.profiles set is_admin = true where id = test.id('Amandeep');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.admin_overview()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_players()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_team_list()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_matches()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_attention()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_activity()$q$, 'admins only');
+
+select test.login(test.id('auth_vikram'));
+select public.create_match(test.id('team_a'), current_date, 'Draft Check', null, array[test.id('Vikram')]);
+select test.login(test.id('auth_aman'));
+select test.eq((public.admin_overview() ->> 'teams_active')::int >= 1, true, 'overview counts teams');
+select test.eq((public.admin_overview() ->> 'players_registered')::int >= 3, true, 'overview counts players');
+select test.eq((select email from public.admin_players('Kabir') limit 1), 'ka••••@example.com', 'admin sees emails masked');
+select test.eq((select email_verified and phone_verified from public.admin_players('Kabir') limit 1), true, 'admin sees what is verified');
+select test.eq((select phone from public.admin_players('Kabir') limit 1) like '+91 ••••• •%', true, 'admin sees numbers masked');
+select test.eq((select count(*) from public.admin_players(null, 'deleted') where status <> 'deleted'), 0::bigint, 'deleted filter');
+select test.eq((select count(*) from public.admin_players(null, 'all') where status = 'deleted'), 0::bigint, 'all hides deleted');
+select test.eq((select count(*) from public.admin_players(null, 'not_registered')) > 0, true, 'not registered filter');
+select test.eq((select count(*) from public.admin_players(null, 'all', 'unrated') where pay_grade is not null), 0::bigint, 'Form filter: not rated');
+select test.eq((select count(*) from public.admin_players(null, 'all', 'A+') where pay_grade <> 'A+'), 0::bigint, 'Form filter: A+');
+select test.eq((select max(total) from public.admin_players(null, 'all', null, 2, 0)) > 2, true, 'paging keeps the total');
+select test.eq((select count(*) from public.admin_players(null, 'all', null, 2, 0)), 2::bigint, 'paging limits rows');
+select test.eq((select count(*) from public.admin_team_list('all')) >= (select count(*) from public.admin_team_list('active')), true, 'team filter');
+select test.eq((select coalesce(bool_and(status = 'finalized'), false) from public.admin_matches('finalized')), true, 'match filter: finalized');
+select test.eq((select coalesce(bool_and(status = 'draft'), false) from public.admin_matches('draft')), true, 'match filter: draft');
+select test.eq((select count(*) from public.admin_activity()) > 0, true, 'activity log');
+reset role;
+update public.matches set created_at = now() - interval '10 days' where opponent = 'Draft Check';
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_attention() where kind = 'draft') >= 1, true, 'old draft needs attention');
+select test.eq((select count(*) from public.admin_matches('old_drafts')) >= 1, true, 'old drafts filter');
+
 \echo 'permissions_test.sql: all checks passed'

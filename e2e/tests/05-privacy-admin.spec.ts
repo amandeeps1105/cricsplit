@@ -29,12 +29,13 @@ test.describe("Privacy", () => {
 
   test("the admin sees phone numbers and UPI IDs only masked", async ({ as }) => {
     const page = await as("admin");
-    for (const path of [`/admin?q=Rahul`, `/admin?team=${officeXI()}`]) {
+    for (const path of ["/admin", "/admin/players", `/admin/players?q=Rahul`, "/admin/players?filter=duplicates", "/admin/teams",
+      `/admin/teams?team=${officeXI()}`, "/admin/matches", "/admin/activity"]) {
       const body = await everythingSent(page, path);
       for (const phone of fullPhones) expect(body, `${path} leaks ${phone}`).not.toContain(phone);
       for (const upi of realUpis) expect(body, `${path} leaks ${upi}`).not.toContain(upi);
     }
-    await page.goto("/admin?q=Rahul");
+    await page.goto("/admin/players?q=Rahul");
     await expect(page.getByText(/\+91 •+ •\d{4}/).first()).toBeVisible();
   });
 
@@ -43,7 +44,9 @@ test.describe("Privacy", () => {
     expect((await olivia.goto(`/teams/${officeXI()}`))?.status()).toBe(404);
     expect((await olivia.goto(`/matches/${infosysMatch()}`))?.status()).toBe(404);
     expect((await olivia.goto(`/teams/${officeXI()}/players`))?.status()).toBe(404);
-    expect((await olivia.goto("/admin"))?.status()).toBe(404);
+    for (const path of ["/admin", "/admin/players", "/admin/teams", "/admin/matches", "/admin/activity"]) {
+      expect((await olivia.goto(path))?.status(), path).toBe(404);
+    }
 
     const rahul = await as("rahul");
     await rahul.goto(`/teams/${officeXI()}/payments`);
@@ -63,6 +66,9 @@ test.describe("Privacy", () => {
     });
     expect([401, 403], "reading phone numbers straight from the table").toContain(res.status);
     await expect(rpc("rahul", "admin_teams")).rejects.toThrow(/admin/i);
+    for (const fn of ["admin_overview", "admin_players", "admin_team_list", "admin_matches", "admin_attention", "admin_activity"]) {
+      await expect(rpc("rahul", fn), fn).rejects.toThrow(/admin/i);
+    }
     await expect(rpc("rahul", "write_off_dues", { p_team: officeXI(), p_player: sqlValue(`select id from profiles where full_name = 'Sunil Verma'`), p_reason: "x" })).rejects.toThrow(/captain/i);
   });
 });
@@ -71,7 +77,7 @@ test.describe("Admin", () => {
   test("rename a team, change its captain and fix a player's name", async ({ as }) => {
     const { team } = await makeTeam("kabir", "Admin Team " + uid(), [{ name: "Neha Kapoor", phone: PEOPLE.neha.phone }, { name: "Typo Nmae", phone: "98444" + String(Date.now()).slice(-5) }]);
     const page = await as("admin");
-    await page.goto(`/admin?team=${team}#t-${team}`);
+    await page.goto(`/admin/teams?team=${team}#t-${team}`);
     const card = page.locator(`#t-${team}`);
     const name = "Renamed " + uid();
     await card.getByLabel("Team name").fill(name);
@@ -83,7 +89,8 @@ test.describe("Admin", () => {
     await expect(card.getByText("Captain changed.")).toBeVisible();
     expect(sqlValue(`select name || '|' || (captain_id = '${nehaId}') from teams where id = '${team}'`)).toBe(`${name}|true`);
 
-    await page.goto(`/admin?q=Typo+Nmae#players`);
+    await page.goto(`/admin/players?q=Typo+Nmae`);
+    await page.getByText("Manage", { exact: true }).first().click();
     await page.getByRole("link", { name: "Fix details" }).first().click();
     await page.getByLabel("Name", { exact: true }).fill("Typo Name");
     await press(page, "Save");
@@ -97,11 +104,15 @@ test.describe("Admin", () => {
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${real.auth}'`);
     await makeTeam("kabir", "Dup Team " + tag, [{ name: "Merge Person " + tag, phone: "98555" + String(Date.now()).slice(-5) }]);
     const page = await as("admin");
-    await page.goto(`/admin?q=Merge+Person+${tag}#players`);
-    const rows = page.locator("li").filter({ hasText: "Merge Person " + tag });
-    await rows.filter({ hasText: "Logs in by number" }).first().getByRole("link", { name: "Keep this one" }).click();
+    await page.goto(`/admin/players?q=Merge+Person+${tag}`);
+    const rows = () => page.locator("li[data-player]").filter({ hasText: "Merge Person " + tag });
+    const keepRow = rows().filter({ hasNotText: "Not registered" }).first();
+    await keepRow.getByText("Manage", { exact: true }).click();
+    await keepRow.getByRole("link", { name: "Keep this one" }).click();
     // Second tap straight away, before the page has caught up: both picks must stick.
-    await page.locator("li").filter({ hasText: "Merge Person " + tag }).filter({ hasText: "Not registered" }).first().getByRole("link", { name: "Merge this one" }).click();
+    const dupRow = rows().filter({ hasText: "Not registered" }).first();
+    if (!(await dupRow.locator("details").evaluate((d) => (d as HTMLDetailsElement).open))) await dupRow.getByText("Manage", { exact: true }).click();
+    await dupRow.getByRole("link", { name: "Merge this one" }).click();
     await confirm(page, "Merge accounts", "Merge");
     await expect(page.getByText("Merged. Everything is now on this player.")).toBeVisible();
     expect(sqlValue(`select count(*) from profiles where full_name = 'Merge Person ${tag}'`)).toBe("1");
@@ -114,12 +125,83 @@ test.describe("Admin", () => {
     const leaver = newPerson("Email Leaver " + tag);
     const { team } = await makeTeam("kabir", "Junk Team " + tag);
     const page = await as("admin");
-    await page.goto(`/admin?q=Email+Leaver+${tag}#players`);
+    await page.goto(`/admin/players?q=Email+Leaver+${tag}`);
+    await page.getByText("Manage", { exact: true }).first().click();
     await confirm(page, "Delete account", "Delete");
     await expect.poll(() => sqlValue(`select count(*) from auth.users where id = '${leaver.auth}'`)).toBe("0");
 
-    await page.goto(`/admin?team=${team}#t-${team}`);
+    await page.goto(`/admin/teams?team=${team}#t-${team}`);
     await confirm(page, "Delete this team", "Delete for good");
-    await expect.poll(() => sqlValue(`select count(*) from teams where id = '${team}'`)).toBe("0");
+    await expect(page).toHaveURL(/\/admin\/teams\?deleted=1/);
+    await expect(page.getByText("Team deleted.")).toBeVisible();
+    expect(sqlValue(`select count(*) from teams where id = '${team}'`)).toBe("0");
+  });
+});
+
+test.describe("Admin dashboard", () => {
+  test("the overview shows the same numbers as the database", async ({ as }) => {
+    const page = await as("admin");
+    await page.goto("/admin");
+    const card = (label: string) => page.locator("main").locator("a, div").filter({ has: page.getByText(label, { exact: true }) }).last();
+    const registered = sqlValue("select count(*) from profiles where auth_user_id is not null and deleted_at is null");
+    const teams = sqlValue("select count(*) from teams where closed_at is null");
+    const done = sqlValue("select count(*) from matches where status = 'finalized'");
+    await expect(card("Players registered")).toContainText(registered);
+    await expect(card("Teams")).toContainText(teams);
+    await expect(card("Matches completed")).toContainText(done);
+    await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  });
+
+  test("an old draft shows in Needs attention and under Old drafts", async ({ as }) => {
+    const tag = uid();
+    const { team } = await makeTeam("kabir", "Late Team " + tag);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
+    const match = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Slowcoaches " + tag, p_venue: null, p_players: [me] });
+    sql(`update matches set created_at = now() - interval '9 days' where id = '${match}'`);
+
+    const page = await as("admin");
+    await page.goto("/admin");
+    const item = page.getByRole("link").filter({ hasText: "Slowcoaches " + tag });
+    await expect(item).toContainText("Draft match not finalized for over 7 days");
+    await item.click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${match}`));
+
+    await page.goto("/admin/matches?status=old_drafts");
+    await expect(page.getByRole("link").filter({ hasText: "Slowcoaches " + tag })).toContainText("Old draft");
+    await page.goto("/admin/matches?status=finalized");
+    await expect(page.getByText("Slowcoaches " + tag)).toHaveCount(0);
+    await page.goto(`/admin/matches?team=${team}`);
+    await expect(page.getByRole("link", { name: /Show every team/ })).toContainText("Late Team " + tag);
+  });
+
+  test("player filters: status, Form and search", async ({ as }) => {
+    const page = await as("admin");
+    await page.goto("/admin/players");
+    await page.getByRole("group", { name: "Status" }).getByRole("link", { name: "Not registered" }).click();
+    await expect(page).toHaveURL(/filter=not_registered/);
+    const rows = page.locator("li[data-player]");
+    await expect(rows.first()).toBeVisible();
+    expect(await rows.filter({ hasNotText: "Not registered" }).count()).toBe(0);
+
+    await page.getByRole("group", { name: "Form" }).getByRole("link", { name: "Not rated" }).click();
+    await expect(page).toHaveURL(/filter=not_registered/);
+    await expect(page).toHaveURL(/grade=unrated/);
+
+    await page.goto("/admin/players");
+    await page.getByRole("searchbox", { name: "Search by name or number" }).fill("Kabir");
+    await page.getByRole("button", { name: "Search" }).click();
+    await expect(rows.filter({ hasText: "Kabir Mehta" })).toHaveCount(1);
+  });
+
+  test("activity reads as plain sentences and keeps the stored data on the server", async ({ as }) => {
+    const { team } = await makeTeam("kabir", "Log Team " + uid());
+    const page = await as("admin");
+    const newName = "Logged " + uid();
+    await rpc("admin", "admin_rename_team", { p_team: team, p_name: newName });
+    const body = (await (await page.goto(`/admin/activity?team=${team}`))?.text()) ?? "";
+    await expect(page.getByText(`Admin renamed the team to “${newName}”`)).toBeVisible();
+    await expect(page.getByText(`Created the team`).first()).toBeVisible();
+    for (const raw of ["captain_id", "upi_enc", "\"before\"", "auth_user_id"]) expect(body, `activity sends ${raw}`).not.toContain(raw);
   });
 });

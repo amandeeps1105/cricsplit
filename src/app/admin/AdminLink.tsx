@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 // The choices waiting to show in the address bar. Two quick taps (e.g. "Keep this
 // one" then "Merge this one") must build on each other, not on the old address.
 let pending: URLSearchParams | null = null;
 
 /**
- * A link on the Admin page that changes some of its choices (?keep=, ?remove=, ?team=…)
+ * A link on an Admin page that changes some of its choices (?keep=, ?remove=, ?team=…)
  * and keeps the rest. `href` is the same link worked out on the server, for no-JS use.
  */
 export function AdminLink({
@@ -26,6 +26,7 @@ export function AdminLink({
 }) {
   const router = useRouter();
   const params = useSearchParams();
+  const path = usePathname() ?? "/admin";
   // Once the address has caught up, start from it again.
   useEffect(() => {
     pending = null;
@@ -45,7 +46,7 @@ export function AdminLink({
           else next.delete(k);
         }
         pending = next;
-        router.push(`/admin${next.size ? `?${next}` : ""}${hash}`);
+        router.push(`${path}${next.size ? `?${next}` : ""}${hash}`);
       }}
     >
       {children}

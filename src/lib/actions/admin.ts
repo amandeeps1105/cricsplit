@@ -33,7 +33,7 @@ export async function adminMergePlayers(_: ActionResult, form: FormData): Promis
   const keep = str(form, "keep");
   const result = await run("admin_merge_players", { p_keep: keep, p_remove: str(form, "remove") });
   if (result.error) return result;
-  redirect(`/admin?q=${encodeURIComponent(keep)}&merged=1#players`);
+  redirect(`/admin/players?q=${encodeURIComponent(keep)}&merged=1`);
 }
 
 export async function adminRefreshGrades(): Promise<ActionResult> {

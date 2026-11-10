@@ -238,9 +238,14 @@ test.describe("Login details: number and email", () => {
     const team = sqlValue("select id from teams where name = 'Office XI'");
     for (const who of ["amandeep", "rahul", "admin"] as const) {
       const page = await as(who);
-      for (const path of [`/teams/${team}/players`, `/teams/${team}`, "/admin?q=Neha"]) {
+      for (const path of [`/teams/${team}/players`, `/teams/${team}`, "/admin/players?q=Neha"]) {
         const body = (await (await page.goto(path))?.text()) ?? "";
         expect(body, `${who} sees Neha's email on ${path}`).not.toContain(mail);
+      }
+      // The admin sees it masked, with its Verified tick.
+      if (who === "admin") {
+        const row = page.locator("li[data-player]").filter({ hasText: "Neha Kapoor" }).first();
+        await expect(row.getByText("pr••••@example.com")).toBeVisible();
       }
     }
   });
