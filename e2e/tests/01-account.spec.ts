@@ -1,3 +1,4 @@
+import path from "node:path";
 import { confirm, expect, newPerson, PEOPLE, press, sql, sqlValue, test, uid } from "./helpers";
 
 test.describe("Signing in and the first visit", () => {
@@ -89,7 +90,7 @@ test.describe("Profile", () => {
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
-    await page.locator("#profile-photo").setInputFiles(require("node:path").join(__dirname, "..", "fixtures", "photo.jpg"));
+    await page.locator("#profile-photo").setInputFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Zoom").fill("1.5");
     await page.getByRole("button", { name: "Use photo" }).click();
@@ -142,7 +143,7 @@ test.describe("Profile", () => {
     sql(`update profiles set deletion_requested_at = null where auth_user_id = '${PEOPLE.rahul.auth}'`);
     const page = await as("rahul");
     await page.goto("/profile/delete");
-    await expect(page.getByText(/You owe/)).toBeVisible();
+    await expect(page.getByText(/You owe/).first()).toBeVisible();
     await page.getByRole("checkbox").check();
     await press(page, "Request deletion");
     await expect(page.getByText(/Deletion requested on/)).toBeVisible();

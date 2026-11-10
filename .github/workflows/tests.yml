@@ -1,0 +1,74 @@
+# Runs every test on each push and pull request. Uses a throwaway database and
+# made-up data only: no keys or secrets are needed, and nothing touches cricsplit.com.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      POSTGREST_VERSION: v12.2.12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Type check and lint
+        run: npm run typecheck && npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Database tests (permissions, money maths, privacy)
+        run: npm run db:test
+
+      - name: Install PostgREST and the test browser
+        run: |
+          curl -fsSL "https://github.com/PostgREST/postgrest/releases/download/${POSTGREST_VERSION}/postgrest-${POSTGREST_VERSION}-linux-static-x86-64.tar.xz" | tar -xJ -C /usr/local/bin
+          npx playwright install --with-deps chromium
+
+      - name: Start the test copy of the app
+        run: npm run e2e:up
+
+      - name: Browser tests (phone-sized)
+        run: npm run e2e
+
+      - name: Browser tests again on a slow connection
+        run: npm run e2e:slow
+
+      - name: Keep the report if something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: |
+            playwright-report/
+            test-results/
+            e2e/.run/*.log
+          retention-days: 7

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { confirm, expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const alert = (page: import("@playwright/test").Page) => page.locator("[role=alert]:not(#__next-route-announcer__)");
@@ -43,7 +44,7 @@ test.describe("Teams", () => {
     const { team } = await makeTeam("amandeep", "Logo Test " + uid());
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
-    await page.locator("#team-logo").setInputFiles(require("node:path").join(__dirname, "..", "fixtures", "photo.jpg"));
+    await page.locator("#team-logo").setInputFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByRole("button", { name: /^Use / }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });

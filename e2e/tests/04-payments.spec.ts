@@ -1,0 +1,184 @@
+import type { Page } from "@playwright/test";
+import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
+
+const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
+const alertOn = (page: Page) => page.locator("[role=alert]:not(#__next-route-announcer__)").first();
+
+/**
+ * A team with a finalized ₹900 ground fee split three ways, paid upfront by the captain:
+ * Rahul and Neha owe ₹300 each. Optionally Vikram is treasurer (collects instead of the captain).
+ */
+async function teamWithDues(opts: { treasurer?: boolean } = {}) {
+  const players = [
+    { name: "Rahul Sharma", phone: PEOPLE.rahul.phone },
+    { name: "Neha Kapoor", phone: PEOPLE.neha.phone },
+    ...(opts.treasurer ? [{ name: "Vikram Rao", phone: PEOPLE.vikram.phone }] : []),
+  ];
+  const { team, ids } = await makeTeam("amandeep", "Pay Test " + uid(), players);
+  const me = pid(PEOPLE.amandeep.auth);
+  if (opts.treasurer) await rpc("amandeep", "set_treasurer", { p_team: team, p_player: ids["Vikram Rao"] });
+  const m = await rpc<string>("amandeep", "create_match", {
+    p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Dues FC", p_venue: null,
+    p_players: [me, ids["Rahul Sharma"], ids["Neha Kapoor"]],
+  });
+  await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+  await rpc("amandeep", "finalize_match", { p_match: m });
+  return { team, ids };
+}
+
+/** The player submits a UPI payment with a UTR on the Pay screen. */
+async function payByUpi(page: Page, team: string, code: string, app = "GPay") {
+  await page.goto(`/teams/${team}/pay`);
+  await page.getByRole("radio", { name: app }).click();
+  await page.getByLabel("UPI reference (UTR)").fill(code);
+  await press(page, /^Submit .*for review$/);
+}
+
+const status = (team: string, who: keyof typeof PEOPLE) =>
+  sqlValue(`select string_agg(status::text || case when not_received then '/not_received' else '' end, ',' order by created_at)
+            from payments where team_id = '${team}' and player_id = '${pid(PEOPLE[who].auth)}'`);
+
+test.describe("Payments", () => {
+  test("player pays by UPI with a UTR; it's In Review until the collector approves", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const rahul = await as("rahul");
+    await rahul.goto(`/teams/${team}/pay`);
+    await expect(rahul.getByLabel("Amount to pay")).toHaveValue("300");
+    await expect(rahul.getByRole("link", { name: /Pay ₹300 with a UPI app/ })).toHaveAttribute("href", /^upi:\/\/pay\?/);
+    // The collector's real UPI ID is only inside the payment link, never shown as text.
+    await expect(rahul.getByText("amandeep@okhdfc")).toHaveCount(0);
+
+    // A short UTR can't be submitted.
+    await rahul.getByRole("radio", { name: "PhonePe" }).click();
+    await rahul.getByLabel("UPI reference (UTR)").fill("12345");
+    await expect(rahul.getByText("5 of 12 digits")).toBeVisible();
+    await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();
+
+    const code = utr();
+    await payByUpi(rahul, team, code, "PhonePe");
+    await expect(rahul.getByText(/It's In Review until/)).toBeVisible();
+    await expect(rahul.getByText("In Review").first()).toBeVisible();
+    expect(status(team, "rahul")).toBe("claimed");
+
+    // The captain sees it on Home and approves it on Payments.
+    const cap = await as("amandeep");
+    await cap.goto("/dashboard");
+    await expect(cap.getByText(/In Review/).first()).toBeVisible();
+    await cap.goto(`/teams/${team}/payments`);
+    await expect(cap.getByText(`UTR ${code}`)).toBeVisible();
+    await press(cap, "Approve");
+    await expect.poll(() => status(team, "rahul")).toBe("confirmed");
+    await expect(cap.getByRole("button", { name: "Approve" })).toHaveCount(0); // the In Review list empties
+
+    await rahul.goto(`/teams/${team}/pay`);
+    await expect(rahul.getByText("Paid", { exact: true }).first()).toBeVisible();
+
+    // The same UTR can't be used again, by anyone.
+    const neha = await as("neha");
+    await payByUpi(neha, team, code);
+    await expect(alertOn(neha)).toContainText(/UTR|reference/i);
+  });
+
+  test("Not received gives a late mark; Undo within 7 days restores it", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const neha = await as("neha");
+    await payByUpi(neha, team, utr());
+
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await cap.getByRole("button", { name: "Not received" }).click();
+    await cap.getByPlaceholder(/Reason/).fill("Not in my account");
+    await press(cap, "Not received");
+    await expect.poll(() => status(team, "neha")).toBe("rejected/not_received");
+
+    await neha.goto(`/teams/${team}/pay`);
+    await expect(neha.getByText("Not received").first()).toBeVisible();
+
+    await cap.reload();
+    await confirm(cap, "Undo: money did arrive", "Undo");
+    await expect.poll(() => status(team, "neha")).toBe("confirmed");
+  });
+
+  test("reversing an approved payment asks why; 'my mistake' leaves no mark", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const rahul = await as("rahul");
+    await payByUpi(rahul, team, utr());
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await press(cap, "Approve");
+    await expect.poll(() => status(team, "rahul")).toBe("confirmed");
+    await cap.reload();
+    await cap.getByRole("button", { name: "Reverse" }).first().click();
+    await expect(cap.getByText("Why are you reversing it?")).toBeVisible();
+    await cap.getByText("My mistake").click();
+    await cap.getByPlaceholder(/Reason/).fill("Approved the wrong player");
+    await press(cap, "Reverse");
+    await expect.poll(() => status(team, "rahul")).toBe("rejected");
+  });
+
+  test("the collector records cash; the player's dues clear", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const nehaOption = await cap.locator('select[aria-label="Player"] option', { hasText: "Neha Kapoor" }).getAttribute("value");
+    await cap.getByLabel("Player", { exact: true }).selectOption(nehaOption!);
+    await cap.getByLabel("Amount", { exact: true }).last().fill("300");
+    await press(cap, "Record cash");
+    await expect(cap.getByText("Payment recorded.")).toBeVisible();
+    expect(sqlValue(`select net_paise from balances_for('${team}', '${pid(PEOPLE.neha.auth)}')`)).toBe("0");
+  });
+
+  test("treasurer collects, pays the captain back, and the team is All square; a hand-over after removal", async ({ as }) => {
+    const { team } = await teamWithDues({ treasurer: true });
+    // Both players pay the treasurer.
+    for (const who of ["rahul", "neha"] as const) {
+      const p = await as(who);
+      await payByUpi(p, team, utr());
+    }
+    const vik = await as("vikram");
+    await vik.goto(`/teams/${team}/payments`);
+    await press(vik, "Approve");
+    await vik.reload();
+    await press(vik, "Approve");
+    await expect.poll(() => sqlValue(`select held_paise from balances_for('${team}', '${pid(PEOPLE.vikram.auth)}')`)).toBe("60000");
+
+    // The captain paid the ground upfront: the treasurer pays him back from what he holds.
+    await vik.goto(`/teams/${team}/payments`);
+    await expect(vik.getByRole("heading", { name: "Pay players back" })).toBeVisible();
+    await press(vik, "Paid in cash");
+    await expect(vik.getByText(/paid back\./).first()).toBeVisible();
+    await vik.goto(`/teams/${team}`);
+    await expect(vik.getByText("All square")).toBeVisible();
+
+    // New money, then the captain removes the treasurer: what he holds must be handed over.
+    const me = pid(PEOPLE.amandeep.auth);
+    const m = await rpc<string>("amandeep", "create_match", {
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Second FC", p_venue: null,
+      p_players: [me, pid(PEOPLE.rahul.auth)],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 20000, p_category: "balls", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+    await rpc("vikram", "record_payment", { p_team: team, p_player: pid(PEOPLE.rahul.auth), p_amount_paise: 10000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString() });
+    await rpc("amandeep", "set_treasurer", { p_team: team, p_player: null });
+
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await expect(cap.getByRole("heading", { name: "Team money held by others" })).toBeVisible();
+    await press(cap, "Received in cash");
+    await expect(cap.getByText(/Recorded: you received/)).toBeVisible();
+    expect(sqlValue(`select count(*) from money_transfers where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("Form updates when a payment is approved", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const before = sqlValue(`select score_updated_at from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`);
+    const rahul = await as("rahul");
+    await payByUpi(rahul, team, utr());
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await press(cap, "Approve");
+    await expect.poll(() => sqlValue(`select score_updated_at from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`)).not.toBe(before);
+    expect(sqlValue(`select pay_grade is not null from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`)).toBe("t");
+  });
+});

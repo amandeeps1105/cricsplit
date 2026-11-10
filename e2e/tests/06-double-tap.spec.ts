@@ -1,0 +1,91 @@
+import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
+
+// People double-tap on phones, especially on a slow connection. A double tap must never
+// record something twice.
+
+const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+
+async function teamWithDue() {
+  const { team, ids } = await makeTeam("amandeep", "Double Tap " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+  const me = pid(PEOPLE.amandeep.auth);
+  const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Tap FC", p_venue: null, p_players: [me, ids["Rahul Sharma"]] });
+  await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+  await rpc("amandeep", "finalize_match", { p_match: m });
+  return { team, match: m };
+}
+
+test.describe("Double taps", () => {
+  test("Create match", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Double Tap " + uid());
+    const page = await as("amandeep");
+    await page.goto(`/teams/${team}/matches/new`);
+    await page.getByLabel("Opponent").fill("Twice FC");
+    await page.getByRole("button", { name: "Create match" }).dblclick();
+    await expect(page).toHaveURL(/\/matches\/[0-9a-f-]+$/);
+    await page.waitForLoadState("networkidle");
+    expect(sqlValue(`select count(*) from matches where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("Add cost", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Double Tap " + uid());
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Tap FC", p_venue: null, p_players: [pid(PEOPLE.amandeep.auth)] });
+    const page = await as("amandeep");
+    await page.goto(`/matches/${m}/expenses/new`);
+    await page.getByLabel("Amount").fill("500");
+    await page.getByRole("button", { name: /^Add ₹/ }).dblclick();
+    await expect(page).toHaveURL(new RegExp(`/matches/${m}$`));
+    await page.waitForLoadState("networkidle");
+    expect(sqlValue(`select count(*) from expenses where match_id = '${m}'`)).toBe("1");
+  });
+
+  test("Submit payment for review", async ({ as }) => {
+    const { team } = await teamWithDue();
+    const page = await as("rahul");
+    await page.goto(`/teams/${team}/pay`);
+    await page.getByRole("radio", { name: "Cash" }).click();
+    await page.getByRole("button", { name: /for review/ }).dblclick();
+    await expect(page.getByText(/In Review until/)).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("Record cash", async ({ as }) => {
+    const { team } = await teamWithDue();
+    const page = await as("amandeep");
+    await page.goto(`/teams/${team}/payments`);
+    const value = await page.locator('select[aria-label="Player"] option', { hasText: "Rahul Sharma" }).getAttribute("value");
+    await page.getByLabel("Player", { exact: true }).selectOption(value!);
+    await page.getByLabel("Amount", { exact: true }).last().fill("300");
+    await page.getByRole("button", { name: "Record cash" }).dblclick();
+    await expect(page.getByText("Payment recorded.")).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("Approve", async ({ as }) => {
+    const { team } = await teamWithDue();
+    await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "cash", p_app: null, p_utr: null });
+    const page = await as("amandeep");
+    await page.goto(`/teams/${team}/payments`);
+    await page.getByRole("button", { name: "Approve" }).dblclick();
+    await expect.poll(() => sqlValue(`select status from payments where team_id = '${team}'`)).toBe("confirmed");
+    await page.waitForLoadState("networkidle");
+    // No error shown for the second tap, and still exactly one payment.
+    await expect(page.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ })).toHaveCount(0);
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("Finalize", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Double Tap " + uid());
+    const me = pid(PEOPLE.amandeep.auth);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Tap FC", p_venue: null, p_players: [me] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 50000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    const page = await as("amandeep");
+    await page.goto(`/matches/${m}`);
+    await page.getByRole("button", { name: /Finalize and share dues/ }).click();
+    await page.getByRole("button", { name: "Finalize", exact: true }).dblclick();
+    await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page.locator("[role=alert]:not(#__next-route-announcer__)").filter({ hasText: /\S/ })).toHaveCount(0);
+  });
+});
