@@ -47,7 +47,7 @@ export function PayBackList({
                   1. Pay {formatRupees(d.owed_paise)} by UPI
                 </a>
               )}
-              <ActionForm action={recordPayment} className="contents" success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}>
+              <ActionForm action={recordPayment} className="contents" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}>
                 <input type="hidden" name="team" value={teamId} />
                 <input type="hidden" name="direction" value="out" />
                 <input type="hidden" name="player" value={d.player_id} />

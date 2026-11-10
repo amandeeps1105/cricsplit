@@ -143,7 +143,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     </div>
                     <span className="numerals text-xl font-bold">{formatRupees(h.passOn)}</span>
                   </div>
-                  <ActionForm action={recordHandover} className="mt-3 flex flex-wrap gap-2 pl-[50px]"
+                  <ActionForm action={recordHandover} className="mt-3 flex flex-wrap gap-2 pl-[50px]" floating
                     success={`Recorded: you received ${formatRupees(h.passOn)} from ${h.full_name.split(" ")[0]}.`}>
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="from" value={h.player_id} />
@@ -157,7 +157,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   </ActionForm>
                   <details className="mt-2 pl-[50px]">
                     <summary className="cursor-pointer text-xs font-semibold text-muted">Received only part of it?</summary>
-                    <ActionForm action={recordHandover} className="mt-2 flex flex-wrap gap-2" success="Recorded.">
+                    <ActionForm action={recordHandover} className="mt-2 flex flex-wrap gap-2" floating success="Recorded.">
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="from" value={h.player_id} />
                       <input name="amount" inputMode="decimal" placeholder="₹" required aria-label="Amount received"
