@@ -1,0 +1,156 @@
+import { confirm, expect, newPerson, PEOPLE, press, sql, sqlValue, test, uid } from "./helpers";
+
+test.describe("Signing in and the first visit", () => {
+  test("visitors see the landing page; private pages send them to log in", async ({ as }) => {
+    const page = await as(null);
+    await page.goto("/");
+    await expect(page.getByLabel("Mobile number")).toBeVisible();
+    for (const path of ["/dashboard", "/teams", "/profile", "/admin"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login/);
+    }
+  });
+
+  test("a new player logs in with a WhatsApp code and finishes the welcome step", async ({ as }) => {
+    const page = await as(null);
+    const phone = "98" + String(Date.now()).slice(-8);
+    await page.goto("/login");
+    await page.getByLabel("Mobile number").fill(phone);
+    await press(page, "Send code on WhatsApp");
+    await page.getByPlaceholder("••••••").fill("111111");
+    await press(page, "Log in");
+    await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toContainText("didn't work");
+    await page.getByPlaceholder("••••••").fill("123456");
+    await press(page, "Log in");
+    await expect(page).toHaveURL(/\/welcome/);
+
+    await page.getByLabel("Your name").fill("Test Newcomer");
+    await page.getByRole("textbox", { name: /UPI ID/ }).fill("newcomer@okaxis");
+    await page.getByRole("checkbox").check();
+    await press(page, "Continue");
+    await expect(page).toHaveURL(/\/dashboard/);
+    expect(sqlValue(`select full_name from profiles where phone = '91${phone}'`)).toBe("Test Newcomer");
+    // Stored masked; the real ID only encrypted.
+    expect(sqlValue(`select upi_id <> 'newcomer@okaxis' and upi_enc is not null from profiles where phone = '91${phone}'`)).toBe("t");
+  });
+
+  test("a player the captain already added picks up their matches on first login", async ({ as }) => {
+    const phone = "97" + String(Date.now()).slice(-8);
+    const team = sqlValue("select id from teams where name = 'Office XI'");
+    sql(`set request.jwt.claim.sub = '${PEOPLE.amandeep.auth}'; set role authenticated; select add_player('${team}', 'Late Joiner', '${phone}')`);
+    const page = await as(null);
+    await page.goto("/login");
+    await page.getByLabel("Mobile number").fill(phone);
+    await press(page, "Send code on WhatsApp");
+    await page.getByPlaceholder("••••••").fill("123456");
+    await press(page, "Log in");
+    await expect(page).toHaveURL(/\/welcome/);
+    await expect(page.getByLabel("Your name")).toHaveValue("Late Joiner");
+    await page.getByRole("checkbox").check();
+    await press(page, "Continue");
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect(page.getByText("Office XI").first()).toBeVisible();
+    // Logging in again doesn't make a second account.
+    expect(sqlValue(`select count(*) from profiles where phone = '91${phone}'`)).toBe("1");
+  });
+
+  test("logged-in people skip the landing and login pages; log out works", async ({ as }) => {
+    const page = await as("olivia");
+    await page.goto("/login");
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+  });
+});
+
+test.describe("Profile", () => {
+  test("edit name, UPI ID and player types; a bad UPI ID is refused; UPI shows masked", async ({ as }) => {
+    const me = newPerson("Profile Tester");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    await page.getByLabel("Name", { exact: true }).fill("Profile Tester " + uid());
+    await page.getByRole("textbox", { name: /UPI ID/ }).fill("not a upi id");
+    await press(page, "Save changes");
+    await expect(page.locator("[role=alert]:not(#__next-route-announcer__)")).toContainText("UPI ID");
+    await page.getByRole("textbox", { name: /UPI ID/ }).fill("tester@okhdfc");
+    await page.getByRole("button", { name: "Bowler", exact: true }).click();
+    await page.getByRole("button", { name: "Wicket-keeper", exact: true }).click();
+    await press(page, "Save changes");
+    await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+    expect(sqlValue(`select array_to_string(player_types, ',') from profiles where auth_user_id = '${me.auth}'`)).toBe("bowler,wicket_keeper");
+    await page.reload();
+    await expect(page.getByText(/Bowler/).first()).toBeVisible();
+  });
+
+  test("profile photo: pick, crop, save, then remove", async ({ as }) => {
+    const me = newPerson("Photo Tester");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    await page.locator("#profile-photo").setInputFiles(require("node:path").join(__dirname, "..", "fixtures", "photo.jpg"));
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabel("Zoom").fill("1.5");
+    await page.getByRole("button", { name: "Use photo" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(() => sqlValue(`select coalesce(avatar_url, '') from profiles where auth_user_id = '${me.auth}'`)).toContain("/avatars/");
+    await page.getByRole("button", { name: "Remove" }).click();
+    await expect.poll(() => sqlValue(`select avatar_url is null from profiles where auth_user_id = '${me.auth}'`)).toBe("t");
+  });
+
+  test("dark mode can be switched and stays after reload", async ({ as }) => {
+    const page = await as("olivia");
+    await page.goto("/profile");
+    await page.getByRole("radio", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("delete account: someone in no team is erased at once and can sign up again", async ({ as }) => {
+    const me = newPerson("Short Stay");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    await page.getByRole("link", { name: "Delete my account" }).click();
+    await press(page, "Delete my account"); // without the tick: refused by the browser
+    await expect(page).toHaveURL(/\/profile\/delete/);
+    await page.getByRole("checkbox").check();
+    await press(page, "Delete my account");
+    await expect(page).toHaveURL(/\/login\?deleted=1/);
+    await expect(page.getByRole("status")).toContainText("deleted");
+    expect(sqlValue(`select count(*) from auth.users where id = '${me.auth}'`)).toBe("0");
+    expect(sqlValue(`select count(*) from profiles where phone = '${me.phone}'`)).toBe("0");
+
+    // Same number, fresh start.
+    await page.getByLabel("Mobile number").fill(me.phone.slice(2));
+    await press(page, "Send code on WhatsApp");
+    await page.getByPlaceholder("••••••").fill("123456");
+    await press(page, "Log in");
+    await expect(page).toHaveURL(/\/welcome/);
+  });
+
+  test("delete account: a captain must hand over first", async ({ as }) => {
+    const page = await as("kabir");
+    await page.goto("/profile/delete");
+    await expect(page.getByText("First hand over captaincy of:")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Delete my account|Request deletion/ })).toHaveCount(0);
+  });
+
+  test("delete account: someone who owes waits, and can keep their account", async ({ as }) => {
+    sql(`update profiles set deletion_requested_at = null where auth_user_id = '${PEOPLE.rahul.auth}'`);
+    const page = await as("rahul");
+    await page.goto("/profile/delete");
+    await expect(page.getByText(/You owe/)).toBeVisible();
+    await page.getByRole("checkbox").check();
+    await press(page, "Request deletion");
+    await expect(page.getByText(/Deletion requested on/)).toBeVisible();
+    expect(sqlValue(`select deleted_at is null and deletion_requested_at is not null from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`)).toBe("t");
+    await press(page, "Keep my account");
+    await expect(page.getByRole("button", { name: "Request deletion" })).toBeVisible();
+    expect(sqlValue(`select deletion_requested_at is null from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`)).toBe("t");
+  });
+
+  void confirm;
+});

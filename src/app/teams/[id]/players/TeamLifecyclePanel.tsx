@@ -5,6 +5,7 @@ import { ConfirmSubmit, FormError, SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { closeTeam, deleteTeam, reopenTeam } from "@/lib/actions/teams";
 import type { ActionResult } from "@/lib/actions/result";
+import { useRefreshOnOk } from "@/components/useRefreshOnOk";
 
 /**
  * Close, reopen or delete the team. Switches straight away when the action
@@ -48,6 +49,9 @@ export function TeamLifecyclePanel({
     return res;
   }, {});
   const [deleteState, deleteAction] = useActionState(deleteTeam, {});
+  // The rest of the page (add player, captain controls) follows in the background.
+  useRefreshOnOk(closeState);
+  useRefreshOnOk(reopenState);
 
   const title = closed ? "Closed team" : canDelete ? "Delete team" : "Close team";
   return (

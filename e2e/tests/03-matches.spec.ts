@@ -1,0 +1,139 @@
+import type { Page } from "@playwright/test";
+import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+
+const profileId = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+/** Each player's total share of a match, in rupees. */
+function shares(match: string): Record<string, number> {
+  const rows = sql(`select p.full_name, sum(s.amount_paise) from expense_shares s join expenses e on e.id = s.expense_id
+    join profiles p on p.id = s.player_id where e.match_id = '${match}' group by 1`);
+  return Object.fromEntries(rows.split("\n").filter(Boolean).map((r) => { const [n, v] = r.split("\t"); return [n, Number(v) / 100]; }));
+}
+const billTotal = (match: string) => Number(sqlValue(`select coalesce(sum(amount_paise),0) from expenses where match_id = '${match}'`)) / 100;
+
+async function addCost(page: Page, matchUrl: string, o: { amount: string; category: string; paidBy?: string; split: "Everyone" | "Some players" | "One player"; leaveOut?: string[]; only?: string }) {
+  await page.goto(matchUrl);
+  await page.getByRole("link", { name: /Add cost/ }).click();
+  await expect(page).toHaveURL(/\/expenses\/new/);
+  await page.getByLabel("Amount").fill(o.amount);
+  await page.getByRole("button", { name: o.category, exact: true }).click();
+  if (o.paidBy) await page.getByLabel("Who paid for it?").selectOption({ label: o.paidBy });
+  await page.getByRole("button", { name: o.split, exact: true }).click();
+  for (const n of o.leaveOut ?? []) await page.getByLabel(`Include ${n}`).uncheck();
+  if (o.only) await page.getByLabel(`Include ${o.only}`).check();
+  await page.getByRole("button", { name: /^Add ₹/ }).click();
+  await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
+}
+
+test.describe("Matches and costs", () => {
+  test("full match: who played, every split, reduced fee, waiver, rounding, finalize, lock, reopen", async ({ as }) => {
+    const tag = uid();
+    const { team } = await makeTeam("amandeep", "Match Test " + tag, [
+      { name: "Rahul Sharma", phone: PEOPLE.rahul.phone },
+      { name: "Pawan Rao", phone: "98330" + String(Date.now()).slice(-5) },
+      { name: "Bench Warmer", phone: "98331" + String(Date.now()).slice(-5) },
+    ]);
+    const page = await as("amandeep");
+
+    // New match: the "Who played?" list is one row per player.
+    await page.goto(`/teams/${team}/matches/new`);
+    await page.getByLabel("Opponent").fill("Rivals " + tag);
+    const rows = page.locator("label").filter({ has: page.locator('input[name="players"]') });
+    await expect(rows).toHaveCount(4);
+    const widths = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+    const lefts = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
+    expect(new Set(lefts).size, "rows, not a grid").toBe(1);
+    expect(Math.min(...widths)).toBeGreaterThan(300);
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await page.getByRole("button", { name: "Select all" }).click();
+    await rows.filter({ hasText: "Bench Warmer" }).click(); // didn't play
+    await press(page, "Create match");
+    await expect(page).toHaveURL(/\/matches\/[0-9a-f-]+$/);
+    const matchUrl = new URL(page.url()).pathname;
+    const match = matchUrl.split("/").pop()!;
+    expect(sqlValue(`select count(*) from match_participants where match_id = '${match}'`)).toBe("3");
+
+    // ₹1,000 ground for everyone: 333 + 333 + 334, the extra rupee goes to the captain.
+    await addCost(page, matchUrl, { amount: "1000", category: "Ground", split: "Everyone" });
+    expect(shares(match)).toEqual({ "Amandeep Singh": 334, "Rahul Sharma": 333, "Pawan Rao": 333 });
+
+    // ₹300 food for two (Pawan didn't eat), paid by Rahul.
+    await addCost(page, matchUrl, { amount: "300", category: "Food", paidBy: "Rahul Sharma", split: "Some players", leaveOut: ["Pawan Rao"] });
+    // ₹60 drink for Rahul only.
+    await addCost(page, matchUrl, { amount: "60", category: "Drinks", split: "One player", only: "Rahul Sharma" });
+    expect(shares(match)).toEqual({ "Amandeep Singh": 484, "Rahul Sharma": 543, "Pawan Rao": 333 });
+
+    // Reduce Pawan's ground fee to ₹200: the other two split the rest.
+    await page.goto(matchUrl);
+    await page.getByRole("link", { name: /Ground/ }).first().click();
+    await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
+    await page.getByLabel("Reduced fee for Pawan Rao").fill("200");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
+    expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
+    await expect(page.getByText("Reduced fee")).toBeVisible();
+
+    // Waive Rahul (Player of the match): he keeps only his own drink.
+    const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });
+    await rahulRow.getByRole("button", { name: "Waive" }).click();
+    await rahulRow.getByPlaceholder(/Reason/).fill("Player of the match");
+    // Submit from the keyboard: the reason box auto-focuses and scrolls, which can move the button mid-tap.
+    await rahulRow.getByPlaceholder(/Reason/).press("Enter");
+    await expect(rahulRow.getByText(/Waived: Player of the match/)).toBeVisible();
+    const s = shares(match);
+    expect(s["Rahul Sharma"]).toBe(60);
+    expect(Object.values(s).reduce((a, b) => a + b, 0), "shares add up to the bills").toBe(billTotal(match));
+    await rahulRow.getByRole("button", { name: "Undo waiver" }).click();
+    await expect(rahulRow.getByText(/Waived/)).toHaveCount(0);
+    await page.waitForLoadState("networkidle"); // let the background refresh land, as a person would
+    await rahulRow.getByRole("button", { name: "Waive" }).click();
+    await rahulRow.getByPlaceholder(/Reason/).fill("Player of the match");
+    // Submit from the keyboard: the reason box auto-focuses and scrolls, which can move the button mid-tap.
+    await rahulRow.getByPlaceholder(/Reason/).press("Enter");
+
+    // Finalize: dues go live and the match locks.
+    await confirm(page, /Finalize and share dues/, "Finalize");
+    await expect(page).toHaveURL(/finalized=1/);
+    await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Add cost/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Waive" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Share dues on WhatsApp/ })).toBeVisible();
+    const firstFinal = sqlValue(`select finalized_at from matches where id = '${match}'`);
+    // Typing an editor link directly doesn't get round the lock.
+    await page.goto(`${matchUrl}/expenses/new`);
+    await expect(page).toHaveURL(new RegExp(`${matchUrl}$`));
+    await page.goto(`${matchUrl}/edit`);
+    await expect(page).toHaveURL(new RegExp(`${matchUrl}$`));
+
+    // Reopen to fix something, then finalize again: the original time is kept.
+    await confirm(page, "Reopen to make changes", "Reopen");
+    await expect(page.getByRole("link", { name: /Add cost/ })).toBeVisible();
+    await confirm(page, /Finalize and share dues/, "Finalize");
+    await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+    expect(sqlValue(`select finalized_at from matches where id = '${match}'`)).toBe(firstFinal);
+  });
+
+  test("a match can't be finalized without costs; a draft can be deleted", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Draft Test " + uid());
+    const me = profileId(PEOPLE.amandeep.auth);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Empty FC", p_venue: null, p_players: [me] });
+    const page = await as("amandeep");
+    await page.goto(`/matches/${m}`);
+    await expect(page.getByRole("button", { name: "Add costs to finalize" })).toBeVisible();
+    await confirm(page, "Add costs to finalize", "Finalize");
+    await expect(page.locator("[role=alert]:not(#__next-route-announcer__)").first()).toContainText(/expense/i);
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await confirm(page, "Delete this draft match", "Delete");
+    await expect(page).toHaveURL(new RegExp(`/teams/${team}$`));
+    expect(sqlValue(`select count(*) from matches where id = '${m}'`)).toBe("0");
+  });
+
+  test("players see their own share, not the editing controls", async ({ as }) => {
+    const m = sqlValue(`select m.id from matches m join teams t on t.id = m.team_id where t.name = 'Office XI' and m.opponent = 'Infosys'`);
+    const page = await as("rahul");
+    await page.goto(`/matches/${m}`);
+    await expect(page.getByText("Your share")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Add cost|Edit/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Finalize|Reopen|Waive/ })).toHaveCount(0);
+  });
+});

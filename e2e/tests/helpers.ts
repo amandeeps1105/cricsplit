@@ -1,0 +1,152 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { test as base, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { sign } from "../stack/keys.mjs";
+
+/** Test people from e2e/stack/seed.sql. */
+export const PEOPLE = {
+  amandeep: { auth: "a0000000-0000-0000-0000-000000000001", phone: "919000000001", name: "Amandeep Singh" },
+  vikram: { auth: "a0000000-0000-0000-0000-000000000002", phone: "919000000002", name: "Vikram Rao" },
+  rahul: { auth: "a0000000-0000-0000-0000-000000000003", phone: "919000000003", name: "Rahul Sharma" },
+  kabir: { auth: "a0000000-0000-0000-0000-000000000005", phone: "919000000005", name: "Kabir Mehta" },
+  neha: { auth: "a0000000-0000-0000-0000-000000000007", phone: "919000000007", name: "Neha Kapoor" },
+  olivia: { auth: "a0000000-0000-0000-0000-000000000008", phone: "919000000008", name: "Olivia Dsouza" },
+  admin: { auth: "a0000000-0000-0000-0000-000000000009", phone: "919000000009", name: "Admin Tester" },
+} as const;
+export type Who = keyof typeof PEOPLE | { auth: string; phone: string };
+
+// Database connection saved by e2e/stack/up.sh (unless already set).
+const pgEnv = path.join(__dirname, "..", ".run", "pg.env");
+if (existsSync(pgEnv)) {
+  for (const line of readFileSync(pgEnv, "utf8").split("\n")) {
+    const [k, ...v] = line.split("=");
+    if (k && v.join("=") && !process.env[k]) process.env[k] = v.join("=");
+  }
+}
+
+const GATEWAY = "http://localhost:54321";
+const SLOW = process.env.E2E_SLOW === "1";
+/** Buttons show these while working; none may still be showing when a step is done. */
+export const PENDING = /^([A-Z][a-z]+ing)?…$/;
+
+const person = (who: Who) => (typeof who === "string" ? PEOPLE[who] : who);
+export const tokenFor = (who: Who) => {
+  const p = person(who);
+  return sign({ sub: p.auth, role: "authenticated", phone: p.phone }) as string;
+};
+
+/** Run SQL as the database owner (test setup and checks only). Returns rows as tab-separated text. */
+export function sql(query: string): string {
+  return execFileSync("psql", ["-d", process.env.E2E_DB ?? "cricsplit_e2e", "-Atq", "-F", "\t", "-c", query], {
+    env: { ...process.env, PGOPTIONS: "-c client_min_messages=warning" },
+  }).toString().trim();
+}
+export const sqlValue = (query: string) => sql(query).split("\n")[0] ?? "";
+
+/** Call a database function as a person, the way the app does. */
+export async function rpc<T = unknown>(who: Who, fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const res = await fetch(`${GATEWAY}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: `Bearer ${tokenFor(who)}`, apikey: tokenFor(who) },
+    body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${fn}: ${res.status} ${text}`);
+  return (text ? JSON.parse(text) : null) as T;
+}
+
+/** A brand-new signed-up person (as Supabase Auth would create them). */
+export function newPerson(name: string) {
+  const auth = crypto.randomUUID();
+  const phone = "9198" + String(Date.now() + Math.floor(Math.random() * 1e6)).slice(-8);
+  sql(`insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data)
+       values ('${auth}', '${phone}', now(), '{"full_name":"${name}"}')`);
+  return { auth, phone, name };
+}
+
+/** Short unique suffix so repeated runs never collide. */
+export const uid = () => Math.random().toString(36).slice(2, 7);
+
+/** A fresh team captained by `captain`, with extra players added by phone (existing people are linked). */
+export async function makeTeam(captain: Who, name: string, players: { name: string; phone: string }[] = []) {
+  const team = await rpc<string>(captain, "create_team", { p_name: name });
+  const ids: Record<string, string> = {};
+  for (const p of players) ids[p.name] = await rpc<string>(captain, "add_player", { p_team: team, p_full_name: p.name, p_phone: p.phone.replace(/^91/, "") });
+  return { team, ids };
+}
+
+type Guarded = { page: Page; problems: string[] };
+
+async function openAs(browser: Browser, who: Who | null): Promise<{ context: BrowserContext; guarded: Guarded }> {
+  const context = await browser.newContext({ ...(test.info().project.use as object) });
+  await context.addInitScript(() => {
+    try { sessionStorage.setItem("cs-splash-seen", "1"); } catch {}
+  });
+  if (who) {
+    const access = tokenFor(who);
+    const session = { access_token: access, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800,
+      user: { id: person(who).auth, aud: "authenticated", role: "authenticated" } };
+    await context.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"),
+      domain: "localhost", path: "/" }]);
+  }
+  const page = await context.newPage();
+  const problems: string[] = [];
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of 40[134]/.test(m.text()))
+      problems.push(`console error: ${m.text().slice(0, 300)}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 500 && r.url().startsWith("http://localhost:3100")) problems.push(`server error ${r.status()} on ${r.request().method()} ${r.url()}`);
+  });
+  if (SLOW) {
+    // Slow phone connection: every page load and every button press waits 1.5 s.
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      if (req.url().startsWith("http://localhost:3100") && (req.headers()["rsc"] === "1" || req.method() === "POST"))
+        await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+  }
+  return { context, guarded: { page, problems } };
+}
+
+/**
+ * `as("captain")` opens a phone-sized browser signed in as that person.
+ * After every test: no button may still be stuck on "Working…", and no page may
+ * have crashed or returned a server error.
+ */
+export const test = base.extend<{ as: (who: Who | null) => Promise<Page> }>({
+  as: async ({ browser }, use) => {
+    const opened: { context: BrowserContext; guarded: Guarded }[] = [];
+    await use(async (who) => {
+      const o = await openAs(browser, who);
+      opened.push(o);
+      return o.guarded.page;
+    });
+    for (const { context, guarded } of opened) {
+      if (!guarded.page.isClosed()) {
+        await expect(guarded.page.getByRole("button", { name: PENDING }), "a button is stuck working").toHaveCount(0, { timeout: 15_000 });
+      }
+      await context.close();
+      expect(guarded.problems, "page errors").toEqual([]);
+    }
+  },
+});
+export { expect };
+
+/** Click, then wait for any "Working…" on the page to finish. */
+export async function press(page: Page, name: string | RegExp, opts: { exact?: boolean; nth?: number } = {}) {
+  const btn = page.getByRole("button", { name, exact: opts.exact ?? typeof name === "string" });
+  await (opts.nth === undefined ? btn.first() : btn.nth(opts.nth)).click();
+  await expect(page.getByRole("button", { name: PENDING })).toHaveCount(0, { timeout: 15_000 });
+}
+
+/** Two-step "Are you sure?" buttons: tap, then confirm. */
+export async function confirm(page: Page, label: string | RegExp, confirmLabel: string | RegExp) {
+  await page.getByRole("button", { name: label, exact: typeof label === "string" }).first().click();
+  await press(page, confirmLabel);
+}
+
+export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN");
