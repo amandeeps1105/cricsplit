@@ -6,7 +6,7 @@ import { Avatar, Chip, EmptyState, SectionTitle, TopBar } from "@/components/kit
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
-import { paymentMethodLabel, upiLink } from "@/lib/upi";
+import { paymentMethodLabel } from "@/lib/upi";
 import { confirmPayment, recordHandover, recordPayment, restorePayment } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";

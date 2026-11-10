@@ -11,6 +11,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminRefreshGrades, adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
 import { deleteTeam } from "@/lib/actions/teams";
+import { AdminLink } from "./AdminLink";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -153,10 +154,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href={`/teams/${t.team_id}`} className={ui.buttonSmall}>Open team</Link>
                     <Link href={`/teams/${t.team_id}/payments`} className={ui.buttonSmall}>Payments</Link>
-                    <Link href={open ? href(params, { team: undefined }, "#teams") : href(params, { team: t.team_id }, `#t-${t.team_id}`)}
+                    <AdminLink href={open ? href(params, { team: undefined }, "#teams") : href(params, { team: t.team_id }, `#t-${t.team_id}`)}
+                      change={{ team: open ? null : t.team_id }} hash={open ? "#teams" : `#t-${t.team_id}`}
                       className={ui.buttonSmall}>
                       {open ? "Close" : "Fix"}
-                    </Link>
+                    </AdminLink>
                     <span className="ml-auto self-center text-xs text-muted">Since {shortDate(t.created_at.slice(0, 10))}</span>
                   </div>
                   {open && (
@@ -218,7 +220,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <input type="hidden" name="player" value={edit.player_id} />
             <div className="flex items-center justify-between">
               <p className="font-bold capitalize">Fix player details</p>
-              <Link href={href(params, { edit: undefined }, "#players")} className="text-sm font-semibold capitalize text-muted">Close</Link>
+              <AdminLink href={href(params, { edit: undefined }, "#players")} change={{ edit: null }} hash="#players" className="text-sm font-semibold capitalize text-muted">Close</AdminLink>
             </div>
             <div>
               <label htmlFor="fix-name" className={ui.label}>Name</label>
@@ -242,8 +244,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
           <section className={`${ui.card} mt-3 space-y-3 border-gold-line p-4`}>
             <p className="font-bold capitalize">Merge duplicate accounts</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <MergeSlot label="Keep" player={keep} clear={href(params, { keep: undefined }, "#players")} />
-              <MergeSlot label="Merge into it, then delete" player={remove} clear={href(params, { remove: undefined }, "#players")} />
+              <MergeSlot label="Keep" player={keep} clearKey="keep" clear={href(params, { keep: undefined }, "#players")} />
+              <MergeSlot label="Merge into it, then delete" player={remove} clearKey="remove" clear={href(params, { remove: undefined }, "#players")} />
             </div>
             {keep && remove ? (
               <ActionForm action={adminMergePlayers} className="space-y-2">
@@ -322,12 +324,12 @@ function PlayerRow({ p, params }: { p: FoundPlayer; params: Params }) {
         {p.pay_grade !== null && <GradeBadge grade={p.pay_grade} size={30} />}
       </div>
       <div className="mt-2 flex flex-wrap gap-2 pl-12">
-        <Link href={href(params, { edit: p.player_id }, "#players")} className={ui.buttonSmall}>Fix details</Link>
+        <AdminLink href={href(params, { edit: p.player_id }, "#players")} change={{ edit: p.player_id }} hash="#players" className={ui.buttonSmall}>Fix details</AdminLink>
         {!isRemove && (
-          <Link href={href(params, { keep: p.player_id }, "#players")} className={ui.buttonSmall}>{isKeep ? "Keeping" : "Keep this one"}</Link>
+          <AdminLink href={href(params, { keep: p.player_id }, "#players")} change={{ keep: p.player_id }} hash="#players" className={ui.buttonSmall}>{isKeep ? "Keeping" : "Keep this one"}</AdminLink>
         )}
         {!isKeep && (
-          <Link href={href(params, { remove: p.player_id }, "#players")} className={ui.buttonSmall}>{isRemove ? "Merging" : "Merge this one"}</Link>
+          <AdminLink href={href(params, { remove: p.player_id }, "#players")} change={{ remove: p.player_id }} hash="#players" className={ui.buttonSmall}>{isRemove ? "Merging" : "Merge this one"}</AdminLink>
         )}
         {!p.deleted && (
           <ActionForm action={adminDeletePlayer} className="contents" success="Deleted.">
@@ -342,7 +344,7 @@ function PlayerRow({ p, params }: { p: FoundPlayer; params: Params }) {
   );
 }
 
-function MergeSlot({ label, player, clear }: { label: string; player: FoundPlayer | null; clear: string }) {
+function MergeSlot({ label, player, clear, clearKey }: { label: string; player: FoundPlayer | null; clear: string; clearKey: "keep" | "remove" }) {
   return (
     <div className="rounded-xl border border-line p-3">
       <p className="text-xs font-semibold capitalize text-muted">{label}</p>
@@ -353,7 +355,7 @@ function MergeSlot({ label, player, clear }: { label: string; player: FoundPlaye
             <p className="truncate font-semibold">{player.full_name}</p>
             <p className="truncate text-xs text-muted">{LOGIN[player.login]}{player.teams ? `. ${player.teams}` : ""}</p>
           </div>
-          <Link href={clear} className="text-xs font-semibold capitalize text-muted">Change</Link>
+          <AdminLink href={clear} change={{ [clearKey]: null }} hash="#players" className="text-xs font-semibold capitalize text-muted">Change</AdminLink>
         </div>
       ) : (
         <p className="mt-1 text-sm text-muted">Not picked yet</p>

@@ -100,7 +100,7 @@ test.describe("Admin", () => {
     await page.goto(`/admin?q=Merge+Person+${tag}#players`);
     const rows = page.locator("li").filter({ hasText: "Merge Person " + tag });
     await rows.filter({ hasText: "Logs in by number" }).first().getByRole("link", { name: "Keep this one" }).click();
-    await expect(page).toHaveURL(/keep=/);
+    // Second tap straight away, before the page has caught up: both picks must stick.
     await page.locator("li").filter({ hasText: "Merge Person " + tag }).filter({ hasText: "Not registered" }).first().getByRole("link", { name: "Merge this one" }).click();
     await confirm(page, "Merge accounts", "Merge");
     await expect(page.getByText("Merged. Everything is now on this player.")).toBeVisible();

@@ -33,7 +33,7 @@ export async function deleteMyAccount(_: ActionResult, form: FormData): Promise<
   return { ok: true };
 }
 
-export async function cancelDeletion(_: ActionResult): Promise<ActionResult> {
+export async function cancelDeletion(): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_account_deletion");
   if (error) return { error: friendly(error) };

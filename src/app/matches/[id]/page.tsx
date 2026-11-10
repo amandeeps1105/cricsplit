@@ -86,7 +86,7 @@ export default async function MatchPage({
           <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">Edit</Link>
         )}
       />
-      <main className="mx-auto w-full max-w-lg px-4 pb-52 sm:px-6">
+      <main className="mx-auto w-full max-w-lg px-4 pb-24 sm:px-6">
         <HeroCard flush>
           {/* Fixture strip */}
           <div className="relative flex items-center justify-between bg-panel px-5 py-4 text-white">

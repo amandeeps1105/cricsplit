@@ -7,7 +7,6 @@ import { GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
-import { getMyTeams } from "@/lib/data";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/money/payScore";
 import { signOut } from "../dashboard/actions";
 import { saveProfile } from "./actions";
@@ -22,9 +21,7 @@ export const metadata: Metadata = { title: "Profile" };
 
 export default async function ProfilePage() {
   const supabase = await createClient();
-  const [profile, { managed }, { data: isAdmin }] = await Promise.all([
-    getMyProfile(supabase), getMyTeams(supabase), supabase.rpc("is_admin"),
-  ]);
+  const [profile, { data: isAdmin }] = await Promise.all([getMyProfile(supabase), supabase.rpc("is_admin")]);
   if (!profile) redirect("/login");
 
   return (

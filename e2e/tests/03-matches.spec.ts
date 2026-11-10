@@ -122,7 +122,7 @@ test.describe("Matches and costs", () => {
     await expect(page.getByRole("button", { name: "Add costs to finalize" })).toBeVisible();
     await confirm(page, "Add costs to finalize", "Finalize");
     await expect(page.locator("[role=alert]:not(#__next-route-announcer__)").first()).toContainText(/expense/i);
-    await page.getByRole("button", { name: "Cancel" }).click();
+    // With the "Are you sure?" bar still open, nothing on the page may be hidden behind it.
     await confirm(page, "Delete this draft match", "Delete");
     await expect(page).toHaveURL(new RegExp(`/teams/${team}$`));
     expect(sqlValue(`select count(*) from matches where id = '${m}'`)).toBe("0");

@@ -39,7 +39,6 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
 }
 
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const team = str(form, "team");
   const supabase = await createClient();
   const { error } = await supabase.rpc("confirm_payment", { p_payment: str(form, "payment") });
   if (error) return { error: friendly(error) };
@@ -47,7 +46,6 @@ export async function confirmPayment(_: ActionResult, form: FormData): Promise<A
 }
 
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const team = str(form, "team");
   const supabase = await createClient();
   const { error } = await supabase.rpc("reject_payment", {
     p_payment: str(form, "payment"),
@@ -85,7 +83,6 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
 
 /** Undo a "Not received" or a reversal (within 7 days): Paid again at the original time. */
 export async function restorePayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const team = str(form, "team");
   const supabase = await createClient();
   const { error } = await supabase.rpc("restore_payment", { p_payment: str(form, "payment") });
   if (error) return { error: friendly(error) };

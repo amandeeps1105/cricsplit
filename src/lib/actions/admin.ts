@@ -36,7 +36,7 @@ export async function adminMergePlayers(_: ActionResult, form: FormData): Promis
   redirect(`/admin?q=${encodeURIComponent(keep)}&merged=1#players`);
 }
 
-export async function adminRefreshGrades(_: ActionResult): Promise<ActionResult> {
+export async function adminRefreshGrades(): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("admin_refresh_grades");
   if (error) return { error: friendly(error) };
