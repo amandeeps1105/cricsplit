@@ -68,8 +68,8 @@ export default async function PlayersPage({
         )}
 
         {captain && team.treasurer_id && (
-          <div className={`${ui.card} mt-5 flex flex-wrap items-center gap-3 p-4`}>
-            <p className="min-w-0 flex-1 text-sm text-muted">
+          <div className={`${ui.card} mt-5 flex flex-col items-start gap-3 p-4`}>
+            <p className="text-sm text-muted">
               {treasurerName ?? "Your treasurer"} collects the money. Prefer to do it yourself as captain & treasurer?
             </p>
             <ActionForm action={setTreasurer} className="contents">
