@@ -916,4 +916,49 @@ select test.login(test.id('auth_aman'));
 select test.eq((select count(*) from public.admin_attention() where kind = 'draft') >= 1, true, 'old draft needs attention');
 select test.eq((select count(*) from public.admin_matches('old_drafts')) >= 1, true, 'old drafts filter');
 
+-- ---------------------------------------------------------------------------
+-- Match progress: payments clear a player's oldest match first
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_aman'));
+do $$
+declare
+  v_team uuid := public.create_team('Progress XI');
+  a uuid := test.id('Amandeep');
+  r uuid := public.add_player(v_team, 'Vikram', '9000000002');
+  z uuid := public.add_player(v_team, 'Zed Newbie', '9123400099');
+  m1 uuid; m2 uuid; m3 uuid;
+begin
+  m1 := public.create_match(v_team, current_date - 3, 'Old Match', null, array[a, r, z]);
+  perform public.save_expense(null, m1, 30000, 'ground', '', a, 'all', '[]');   -- ₹100 each
+  m2 := public.create_match(v_team, current_date - 1, 'New Match', null, array[a, r, z]);
+  perform public.save_expense(null, m2, 60000, 'ground', '', a, 'all', '[]');   -- ₹200 each
+  m3 := public.create_match(v_team, current_date, 'Draft Match', null, array[a, r]);
+  -- Finalize the newer one first: the match date decides the order, not finalizing.
+  perform public.finalize_match(m2);
+  perform public.finalize_match(m1);
+  -- Vikram pays ₹150: clears ₹100 (old match), ₹50 towards the new one.
+  perform public.record_payment(v_team, r, 15000, 'in', 'cash', now(), null);
+
+  perform test.eq((select due_paise from public.team_match_progress(v_team) where match_id = m1), 20000::bigint, 'old match: players owe ₹200 (not the collector)');
+  perform test.eq((select paid_paise from public.team_match_progress(v_team) where match_id = m1), 10000::bigint, 'old match: ₹100 in');
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m1), '1/2', 'old match: 1 of 2 paid');
+  perform test.eq((select paid_paise from public.team_match_progress(v_team) where match_id = m2), 5000::bigint, 'new match: the other ₹50');
+  perform test.eq((select players_paid from public.team_match_progress(v_team) where match_id = m2), 0, 'new match: nobody fully paid');
+  perform test.eq((select due_paise from public.team_match_progress(v_team) where match_id = m3), 0::bigint, 'draft: nothing due yet');
+end $$;
+
+reset role;
+insert into test.ids select 'team_p', id from public.teams where name = 'Progress XI';
+insert into test.ids select 'match_p1', id from public.matches where opponent = 'Old Match';
+insert into test.ids select 'match_p2', id from public.matches where opponent = 'New Match';
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq((select my_left_paise from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p1')), 0::bigint, 'Vikram: old match paid');
+select test.eq((select my_share_paise || '/' || my_left_paise from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p2')), '20000/15000', 'Vikram: ₹150 of ₹200 left on the new match');
+select public.claim_payment(test.id('team_p'), 15000, 'upi', 'phonepe', '612345678901');
+select test.eq((select my_in_review from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p2')), true, 'Vikram: rest In Review');
+select test.eq((select my_left_paise from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p2')), 15000::bigint, 'still owing until approved');
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select * from public.team_match_progress(%L)$q$, test.id('team_p')), 'not in this team');
+
 \echo 'permissions_test.sql: all checks passed'

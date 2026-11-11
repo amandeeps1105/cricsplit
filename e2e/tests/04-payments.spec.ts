@@ -201,3 +201,45 @@ test.describe("Payments", () => {
     expect(sqlValue(`select pay_grade is not null from profiles where auth_user_id = '${PEOPLE.rahul.auth}'`)).toBe("t");
   });
 });
+
+test.describe("Team page", () => {
+  test("open matches look different from settled ones; payments clear the oldest match first", async ({ as }) => {
+    const { team, ids } = await teamWithDues();
+    const me = pid(PEOPLE.amandeep.auth);
+    const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    // An older match (₹100 each) and a draft.
+    const old = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(5), p_opponent: "Old Boys", p_venue: null,
+      p_players: [me, ids["Rahul Sharma"], ids["Neha Kapoor"]] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: old, p_amount_paise: 30000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: old });
+    await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(-2), p_opponent: "Next Week", p_venue: null, p_players: [me] });
+    // Rahul and Neha each pay ₹100: the old match is settled, Dues FC still collecting.
+    for (const who of ["Rahul Sharma", "Neha Kapoor"])
+      await rpc("amandeep", "record_payment", { p_team: team, p_player: ids[who], p_amount_paise: 10000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString() });
+
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}`);
+    const row = (t: string) => cap.getByRole("link").filter({ hasText: t });
+    await expect(row("Dues FC")).toHaveAttribute("data-stage", "collecting");
+    await expect(row("Dues FC")).toContainText("0 of 2 paid, ₹900 total");
+    await expect(row("Dues FC")).toContainText("₹600");
+    await expect(row("Old Boys")).toHaveAttribute("data-stage", "settled");
+    await expect(row("Old Boys")).toContainText("Settled");
+    await expect(row("Next Week")).toHaveAttribute("data-stage", "draft");
+    // Open matches come before the Settled ones.
+    const order = await cap.locator("a[data-stage]").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));
+    expect(order.indexOf("settled")).toBeGreaterThan(order.lastIndexOf("collecting"));
+
+    // Rahul sees his own version.
+    const rahul = await as("rahul");
+    await rahul.goto(`/teams/${team}`);
+    await expect(rahul.getByRole("link").filter({ hasText: "Old Boys" })).toContainText("Paid");
+    await expect(rahul.getByRole("link").filter({ hasText: "Dues FC" })).toContainText("₹300");
+
+    // The squad is one compact card.
+    await expect(cap.getByRole("link", { name: "View and manage squad" })).toContainText("3 players");
+    await cap.getByRole("link", { name: "View and manage squad" }).click();
+    await expect(cap).toHaveURL(new RegExp(`/teams/${team}/players$`));
+    await expect(rahul.getByRole("link", { name: "View squad" })).toBeVisible();
+  });
+});

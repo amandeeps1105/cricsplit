@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
-import { playerTypesLabel } from "@/lib/profile";
+import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, collectorOf, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getMatchProgress, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { matchTitle, shortDate } from "@/lib/format";
 import { reminderText, waLink } from "@/lib/share";
+import { MatchList } from "./MatchList";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team" };
@@ -33,10 +32,11 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
   const manager = canManage(team, me);
   const ids = matches.map((m) => m.id);
-  const [dues, totals, mine] = await Promise.all([
+  const [dues, totals, mine, progress] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
+    getMatchProgress(supabase, id),
   ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
@@ -56,6 +56,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const myRole = roleOf(team, me);
   const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
   const byId = new Map(roster.map((r) => [r.player_id, r]));
+  const unregistered = active.filter((r) => !r.verified).length;
 
   return (
     <>
@@ -109,10 +110,6 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                 <p className="text-xs font-semibold capitalize text-muted">Matches</p>
                 <p className="numerals text-2xl font-extrabold">{matches.length}</p>
               </div>
-              <div>
-                <p className="text-xs font-semibold capitalize text-muted">Squad</p>
-                <p className="numerals text-2xl font-extrabold">{active.length}</p>
-              </div>
             </div>
           </div>
           {manager && (
@@ -159,39 +156,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
           </EmptyState>
         ) : (
-          <ul className="space-y-2.5">
-            {matches.map((m) => {
-              const [day, mon] = shortDate(m.match_date).split(" ");
-              const share = mine.get(m.id);
-              return (
-                <li key={m.id}>
-                  <Link href={`/matches/${m.id}`} className="flex items-center gap-3.5 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
-                    <span className="grid w-12 shrink-0 place-items-center rounded-xl bg-panel py-1.5 text-white">
-                      <span className="numerals text-xl font-extrabold leading-none">{day}</span>
-                      <span className="text-[11px] text-board-text">{mon}</span>
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{matchTitle(m)}</span>
-                      <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
-                        {m.status === "draft" && <Chip tone="gold">Draft</Chip>}
-                        <span className="truncate">{m.venue ?? (manager ? `${formatRupees(totals.get(m.id) ?? 0)} total` : "")}</span>
-                      </span>
-                    </span>
-                    <span className="text-right">
-                      {manager ? (
-                        <span className="numerals text-lg font-bold">{formatRupees(totals.get(m.id) ?? 0)}</span>
-                      ) : share !== undefined ? (
-                        <span className="numerals text-lg font-bold">{formatRupees(share)}</span>
-                      ) : (
-                        <span className="text-sm text-muted">Didn't play</span>
-                      )}
-                    </span>
-                    <ChevronIcon size={18} className="text-muted" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
         )}
 
         {manager && (
@@ -262,40 +227,36 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           </>
         )}
 
-        <SectionTitle
-          action={
-            <Link href={`/teams/${id}/players`} className="text-sm font-semibold capitalize text-pitch">
-              {myRole === "captain" ? "Manage" : "See all"}
-            </Link>
-          }
-        >
-          Squad
-        </SectionTitle>
-        <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
-          {active.slice(0, 8).map((r) => (
-            <li key={r.player_id} className="flex items-center gap-3 px-4 py-3">
-              <Avatar name={r.full_name} src={r.avatar_url} size={36} />
-              <p className="min-w-0 flex-1 truncate font-medium">
-                {r.full_name}
-                {r.player_id === me && <span className="text-muted"> (you)</span>}
-                {r.player_types?.length > 0 && <span className="block text-xs font-normal text-muted sm:hidden">{playerTypesLabel(r.player_types)}</span>}
-              </p>
-              {ROLE_LABEL[r.role] && (
-                <Chip tone="gold">{r.role === "captain" && !team.treasurer_id ? "Captain & Treasurer" : ROLE_LABEL[r.role]}</Chip>
+        <SectionTitle>Squad</SectionTitle>
+        <Link href={`/teams/${id}/players`} aria-label={myRole === "captain" ? "View and manage squad" : "View squad"}
+          className={`${ui.card} flex items-center gap-4 p-4 transition hover:border-outfield/40 active:scale-[0.99]`}>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-lg font-extrabold">
+              <span className="numerals">{active.length}</span> player{active.length === 1 ? "" : "s"}
+            </p>
+            <div className="mt-2 flex items-center">
+              {active.slice(0, 5).map((r, i) => (
+                <span key={r.player_id} className={`rounded-full ring-2 ring-card ${i ? "-ml-1.5" : ""}`}>
+                  <Avatar name={r.full_name} src={r.avatar_url} size={34} />
+                </span>
+              ))}
+              {active.length > 5 && (
+                <span className="numerals -ml-1.5 grid h-[34px] min-w-[34px] place-items-center rounded-full bg-wash px-1.5 text-xs font-bold text-muted ring-2 ring-card">
+                  +{active.length - 5}
+                </span>
               )}
-              {!r.verified && <Chip>Not registered yet</Chip>}
-              {r.player_types?.length > 0 && <span className="hidden text-xs text-muted sm:inline">{playerTypesLabel(r.player_types)}</span>}
-              <GradeBadge grade={r.pay_grade} size={28} />
-            </li>
-          ))}
-          {active.length > 8 && (
-            <li className="px-4 py-3 text-sm">
-              <Link href={`/teams/${id}/players`} className={ui.link}>
-                See all {active.length} players
-              </Link>
-            </li>
-          )}
-        </ul>
+            </div>
+            {unregistered > 0 && (
+              <p className="mt-2 text-xs text-muted">
+                {active.length - unregistered} registered, {unregistered} not yet
+              </p>
+            )}
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm font-semibold capitalize">
+            {myRole === "captain" ? "View & Manage" : "View Squad"}
+            <ChevronIcon size={16} className="text-muted" />
+          </span>
+        </Link>
       </main>
     </>
   );

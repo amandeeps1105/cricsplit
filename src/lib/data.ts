@@ -169,6 +169,25 @@ export async function getMySharesByMatch(supabase: SupabaseClient, me: string, m
   return totals;
 }
 
+export interface MatchProgress {
+  due_paise: number; paid_paise: number; players_due: number; players_paid: number;
+  my_share_paise: number | null; my_left_paise: number | null; my_in_review: boolean;
+}
+
+/** Per match: how much of the players' dues is paid (payments clear each player's oldest match first). */
+export async function getMatchProgress(supabase: SupabaseClient, teamId: string) {
+  const { data } = await supabase.rpc("team_match_progress", { p_team: teamId });
+  const map = new Map<string, MatchProgress>();
+  for (const r of (data ?? []) as (MatchProgress & { match_id: string })[]) {
+    map.set(r.match_id, {
+      due_paise: Number(r.due_paise), paid_paise: Number(r.paid_paise), players_due: r.players_due, players_paid: r.players_paid,
+      my_share_paise: r.my_share_paise === null ? null : Number(r.my_share_paise),
+      my_left_paise: r.my_left_paise === null ? null : Number(r.my_left_paise), my_in_review: r.my_in_review,
+    });
+  }
+  return map;
+}
+
 export async function getMatchTotals(supabase: SupabaseClient, matchIds: string[]) {
   if (matchIds.length === 0) return new Map<string, number>();
   const { data } = await supabase.from("expenses").select("match_id, amount_paise").in("match_id", matchIds);
