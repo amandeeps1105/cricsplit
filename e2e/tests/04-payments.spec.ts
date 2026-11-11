@@ -28,7 +28,7 @@ async function teamWithDues(opts: { treasurer?: boolean } = {}) {
 }
 
 /** The player submits a UPI payment with a UTR on the Pay screen. */
-async function payByUpi(page: Page, team: string, code: string, app = "GPay") {
+async function payByUpi(page: Page, team: string, code: string, app = "Google Pay") {
   await page.goto(`/teams/${team}/pay`);
   await page.getByRole("radio", { name: app }).click();
   await page.getByLabel("UPI reference (UTR)").fill(code);
@@ -45,7 +45,26 @@ test.describe("Payments", () => {
     const rahul = await as("rahul");
     await rahul.goto(`/teams/${team}/pay`);
     await expect(rahul.getByLabel("Amount to pay")).toHaveValue("300");
-    await expect(rahul.getByRole("link", { name: /Pay ₹300 with a UPI app/ })).toHaveAttribute("href", /^upi:\/\/pay\?/);
+    // One button per UPI app, each naming its app, so the phone's default (often WhatsApp) can't take over.
+    const apps = rahul.getByRole("group", { name: "Pay with" });
+    await expect(apps.getByRole("link", { name: "Google Pay" })).toHaveAttribute("href",
+      /^intent:\/\/pay\?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=300\.00.*package=com\.google\.android\.apps\.nbu\.paisa\.user;/);
+    await expect(apps.getByRole("link", { name: "PhonePe" })).toHaveAttribute("href", /package=com\.phonepe\.app;S\.browser_fallback_url=/);
+    await expect(rahul.getByRole("link", { name: "Other UPI app" })).toHaveAttribute("href", /^upi:\/\/pay\?/);
+    // Copy puts the real ID in the clipboard without showing it.
+    await rahul.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await rahul.getByRole("button", { name: "Copy UPI ID" }).click();
+    await expect(rahul.getByRole("button", { name: "UPI ID copied" })).toBeVisible();
+    expect(await rahul.evaluate(() => navigator.clipboard.readText())).toBe("amandeep@okhdfc");
+    // The last app used comes first; an app that isn't installed sends the player back with a hint.
+    await rahul.evaluate(() => localStorage.setItem("cs-upi-app", "phonepe"));
+    await rahul.reload();
+    await expect(apps.getByRole("link").first()).toContainText("PhonePe");
+    await expect(apps.getByRole("link").first()).toContainText("Last used");
+    // What Chrome does when the app isn't installed: comes back to this page with a mark.
+    await rahul.evaluate(() => { location.hash = "#no-upi-app-gpay"; });
+    await expect(rahul.getByText("Google Pay didn't open?")).toBeVisible();
+    await expect(rahul).toHaveURL(new RegExp(`/teams/${team}/pay$`));
     // The collector's real UPI ID is only inside the payment link, never shown as text.
     await expect(rahul.getByText("amandeep@okhdfc")).toHaveCount(0);
 

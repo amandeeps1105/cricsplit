@@ -5,7 +5,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, type Payment } from "@/lib/data";
-import { upiLink } from "@/lib/upi";
+import { UpiApps } from "@/components/UpiApps";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
@@ -121,10 +121,10 @@ export default async function PayPage({
                 {passOn < heldByMe && ` You keep the other ${formatRupees(heldByMe - passOn)}: the team owes you that.`}
               </p>
               {payee.upiForLink && (
-                <a href={upiLink({ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` })}
-                  className={`${ui.buttonSmallPrimary} mt-3`}>
-                  Hand {formatRupees(passOn)} to {payee.name.split(" ")[0]} by UPI
-                </a>
+                <div className="mt-3">
+                  <UpiApps compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`}
+                    payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` }} />
+                </div>
               )}
               <p className="mt-2 text-xs text-muted">{payee.name.split(" ")[0]} records it as received on their Payments screen.</p>
             </div>

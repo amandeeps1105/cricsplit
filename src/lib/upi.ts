@@ -1,5 +1,7 @@
-/** UPI payment link (NPCI deep link) that opens GPay, PhonePe, Paytm etc. with the amount filled in. */
-export function upiLink(opts: { upiId: string; payeeName: string; amountPaise: number; note: string }) {
+export type UpiPayment = { upiId: string; payeeName: string; amountPaise: number; note: string };
+
+/** The payment details every UPI app understands (pa, pn, am, cu, tn). */
+function upiQuery(opts: UpiPayment) {
   const params = new URLSearchParams({
     pa: opts.upiId,
     pn: opts.payeeName,
@@ -7,7 +9,55 @@ export function upiLink(opts: { upiId: string; payeeName: string; amountPaise: n
     cu: "INR",
     tn: opts.note.slice(0, 50),
   });
-  return `upi://pay?${params.toString().replace(/\+/g, "%20")}`;
+  return params.toString().replace(/\+/g, "%20");
+}
+
+/**
+ * Plain UPI payment link (NPCI deep link). The phone decides which app opens it,
+ * which is often WhatsApp, so the Pay screen prefers the per-app links below.
+ */
+export function upiLink(opts: UpiPayment) {
+  return `upi://pay?${upiQuery(opts)}`;
+}
+
+export type Platform = "android" | "ios" | "other";
+
+/** UPI apps that can be opened directly, so the phone's default app doesn't matter. */
+export const UPI_APPS: { id: PayApp; label: string; android: string; ios: string | null }[] = [
+  { id: "gpay", label: "Google Pay", android: "com.google.android.apps.nbu.paisa.user", ios: "gpay://upi/pay" },
+  { id: "phonepe", label: "PhonePe", android: "com.phonepe.app", ios: "phonepe://pay" },
+  { id: "paytm", label: "Paytm", android: "net.one97.paytm", ios: "paytmmp://pay" },
+  { id: "cred", label: "CRED", android: "com.dreamplug.androidapp", ios: "credpay://upi/pay" },
+  { id: "bhim", label: "BHIM", android: "in.org.npci.upiapp", ios: null },
+];
+
+/** Which UPI apps can be offered on this phone (BHIM has no reliable iPhone link). */
+export function appsFor(platform: Platform) {
+  return platform === "ios" ? UPI_APPS.filter((a) => a.ios) : UPI_APPS;
+}
+
+/**
+ * A link that opens one particular UPI app with everything filled in.
+ * Android: an intent naming the app; if it isn't installed, Chrome goes to `fallbackUrl`
+ * (our own page) instead of the Play Store. iPhone: the app's own link.
+ */
+export function appPayLink(app: PayApp, platform: Platform, opts: UpiPayment, fallbackUrl?: string) {
+  const a = UPI_APPS.find((x) => x.id === app);
+  const q = upiQuery(opts);
+  if (!a) return `upi://pay?${q}`;
+  if (platform === "android") {
+    const fallback = fallbackUrl ? `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};` : "";
+    return `intent://pay?${q}#Intent;scheme=upi;package=${a.android};${fallback}end`;
+  }
+  if (platform === "ios" && a.ios) return `${a.ios}?${q}`;
+  return `upi://pay?${q}`;
+}
+
+/** Android, iPhone/iPad (iPads can say "Macintosh"), or anything else. */
+export function detectPlatform(ua: string, touchPoints = 0): Platform {
+  if (/android/i.test(ua)) return "android";
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && touchPoints > 1)) return "ios";
+  return "other";
 }
 
 /** UTR / UPI reference: always 12 digits. People paste it with spaces. */
@@ -23,7 +73,7 @@ export type PayApp = "gpay" | "phonepe" | "paytm" | "cred" | "bhim" | "other_upi
 
 /** How a player says he paid: a UPI app, or cash. */
 export const PAY_OPTIONS: { value: PayApp | "cash"; label: string }[] = [
-  { value: "gpay", label: "GPay" },
+  { value: "gpay", label: "Google Pay" },
   { value: "phonepe", label: "PhonePe" },
   { value: "paytm", label: "Paytm" },
   { value: "cred", label: "CRED" },

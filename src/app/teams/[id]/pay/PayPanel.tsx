@@ -6,7 +6,8 @@ import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
-import { cleanUtr, isValidUtr, PAY_OPTIONS, upiLink } from "@/lib/upi";
+import { UpiApps } from "@/components/UpiApps";
+import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
 
 export function PayPanel({
   teamId,
@@ -46,20 +47,17 @@ export function PayPanel({
 
         {payee.upiForLink ? (
           <>
-            <a
-              href={paise > 0 ? upiLink({ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }) : undefined}
-              aria-disabled={paise <= 0}
-              className={`${ui.button} mt-4 ${paise <= 0 ? "pointer-events-none opacity-60" : ""}`}
-            >
-              Pay {paise > 0 ? formatRupees(paise) : ""} with a UPI app
-            </a>
-            <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-turf px-3.5 py-2.5">
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-turf px-3.5 py-2.5">
               <div className="min-w-0">
                 <p className="text-xs text-muted">{payee.role}'s UPI ID</p>
                 <p className="truncate font-semibold">{payee.upiMasked}</p>
               </div>
             </div>
-            <p className={`${ui.hint} mt-2`}>The button opens GPay, PhonePe or Paytm on your phone with everything filled in. UPI IDs are kept private, so open CricSplit on your phone to pay.</p>
+            <UpiApps
+              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }}
+              onPick={setHow}
+            />
+            <p className={`${ui.hint} mt-2`}>Each button opens that app with the amount filled in. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
           </>
         ) : (
           <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">

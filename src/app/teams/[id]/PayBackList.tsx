@@ -6,7 +6,7 @@ import { recordPayment } from "@/lib/actions/payments";
 import type { OwedPlayer } from "@/lib/data";
 import { todayIST } from "@/lib/format";
 import { formatRupees } from "@/lib/money/split";
-import { upiLink } from "@/lib/upi";
+import { UpiApps } from "@/components/UpiApps";
 
 /**
  * One card per player the team owes: pay them by UPI (when we're allowed
@@ -42,10 +42,8 @@ export function PayBackList({
             </div>
             <div className="mt-3 flex flex-wrap gap-2 pl-[50px]">
               {id && (
-                <a href={upiLink({ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` })}
-                  className={ui.buttonSmallPrimary}>
-                  1. Pay {formatRupees(d.owed_paise)} by UPI
-                </a>
+                <UpiApps compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
+                  payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
               )}
               <ActionForm action={recordPayment} className="contents" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}>
                 <input type="hidden" name="team" value={teamId} />

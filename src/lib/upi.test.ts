@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanUtr, isValidUtr, upiLink } from "./upi";
+import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, upiLink } from "./upi";
 
 describe("upiLink", () => {
   it("builds a UPI deep link with the amount in rupees", () => {
@@ -15,5 +15,35 @@ describe("UTR", () => {
     expect(isValidUtr("12")).toBe(false);
     expect(isValidUtr("AB1234567890")).toBe(false);
     expect(cleanUtr("UTR: 4123-4567-8901-99")).toBe("412345678901");
+  });
+});
+
+describe("appPayLink", () => {
+  const pay = { upiId: "vikram@okhdfc", payeeName: "Vikram Rao", amountPaise: 30000, note: "CricSplit Office XI" };
+  const q = "pa=vikram%40okhdfc&pn=Vikram%20Rao&am=300.00&cu=INR&tn=CricSplit%20Office%20XI";
+  it("opens one app on Android, falling back to our page", () => {
+    expect(appPayLink("phonepe", "android", pay, "https://cricsplit.com/teams/x/pay#no-app")).toBe(
+      `intent://pay?${q}#Intent;scheme=upi;package=com.phonepe.app;S.browser_fallback_url=https%3A%2F%2Fcricsplit.com%2Fteams%2Fx%2Fpay%23no-app;end`,
+    );
+  });
+  it("uses each app's own link on iPhone", () => {
+    expect(appPayLink("gpay", "ios", pay)).toBe(`gpay://upi/pay?${q}`);
+    expect(appPayLink("phonepe", "ios", pay)).toBe(`phonepe://pay?${q}`);
+    expect(appPayLink("paytm", "ios", pay)).toBe(`paytmmp://pay?${q}`);
+    expect(appPayLink("cred", "ios", pay)).toBe(`credpay://upi/pay?${q}`);
+  });
+  it("falls back to the plain UPI link", () => {
+    expect(appPayLink("bhim", "ios", pay)).toBe(`upi://pay?${q}`);
+    expect(appPayLink("other_upi", "android", pay)).toBe(`upi://pay?${q}`);
+  });
+  it("offers BHIM only on Android", () => {
+    expect(appsFor("ios").map((a) => a.id)).not.toContain("bhim");
+    expect(appsFor("android").map((a) => a.id)).toContain("bhim");
+  });
+  it("tells phones apart", () => {
+    expect(detectPlatform("Mozilla/5.0 (Linux; Android 14; Pixel 7)")).toBe("android");
+    expect(detectPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("ios");
+    expect(detectPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("ios");
+    expect(detectPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe("other");
   });
 });
