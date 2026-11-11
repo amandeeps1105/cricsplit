@@ -75,8 +75,20 @@ test.describe("Signing in and the first visit", () => {
     await page.goto("/login");
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto("/profile");
+    // Help & account card: FAQs, support email, privacy notice, log out, delete account.
+    await expect(page.getByRole("link", { name: /Support/ })).toHaveAttribute("href", /^mailto:hello@cricsplit\.com/);
+    await expect(page.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy");
+    await expect(page.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/profile/delete");
+    await page.getByRole("link", { name: "FAQs" }).click();
+    await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
+    await page.getByText("Where do I find the UTR?").click();
+    await expect(page.getByText(/12-digit number called UPI reference/)).toBeVisible();
+    await page.goto("/profile");
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/login/);
+    // The FAQs are open to anyone, logged in or not.
+    await page.goto("/help");
+    await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
   });
 });
 
@@ -131,7 +143,7 @@ test.describe("Profile", () => {
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
-    await page.getByRole("link", { name: "Delete my account" }).click();
+    await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
     await expect(page.getByText(/send a code on WhatsApp to your registered number/)).toContainText(me.phone.slice(-4));
     await press(page, "Send code on WhatsApp");

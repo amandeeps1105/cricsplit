@@ -5,6 +5,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
+import { ChevronIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
+import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/money/payScore";
@@ -127,17 +129,52 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </Link>
         )}
 
-        <div className="mt-8 flex items-center justify-between">
-          <Link href="/privacy" className={ui.link}>Privacy notice</Link>
-          <form action={signOut}>
-            <button className="rounded-full px-4 py-2 text-sm font-bold text-owe transition hover:bg-ball-soft">Log out</button>
-          </form>
-        </div>
-        <div className="mt-2 text-center">
-          <Link href="/profile/delete" className="text-sm font-semibold text-muted underline-offset-2 hover:text-owe hover:underline">
-            {profile.deletion_requested_at ? "Account deletion requested" : "Delete my account"}
-          </Link>
-        </div>
+        <SectionTitle>Help &amp; account</SectionTitle>
+        <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+          <li>
+            <Link href="/help" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+              <HelpIcon size={20} className="text-pitch" />
+              <span className="flex-1 font-semibold">FAQs</span>
+              <ChevronIcon size={18} className="text-muted" />
+            </Link>
+          </li>
+          <li>
+            <a href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+              <MailIcon size={20} className="text-pitch" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Support</span>
+                <span className="block truncate text-sm text-muted">{APP.supportEmail}</span>
+              </span>
+              <ChevronIcon size={18} className="text-muted" />
+            </a>
+          </li>
+          <li>
+            <Link href="/privacy" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+              <ShieldIcon size={20} className="text-pitch" />
+              <span className="flex-1 font-semibold">Privacy notice</span>
+              <ChevronIcon size={18} className="text-muted" />
+            </Link>
+          </li>
+          <li>
+            <form action={signOut}>
+              <button className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+                <LogoutIcon size={20} className="text-owe" />
+                <span className="flex-1 font-semibold text-owe">Log out</span>
+              </button>
+            </form>
+          </li>
+          <li>
+            <Link href="/profile/delete" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+              <TrashIcon size={20} className="text-muted" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-muted">
+                  {profile.deletion_requested_at ? "Account deletion requested" : "Delete account"}
+                </span>
+              </span>
+              <ChevronIcon size={18} className="text-muted" />
+            </Link>
+          </li>
+        </ul>
       </main>
     </>
   );
