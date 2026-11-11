@@ -6,7 +6,7 @@ import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
+import { getCreationAccess, getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
@@ -34,12 +34,13 @@ function greeting() {
 export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
     supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").limit(1),
     supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).limit(1),
+    getCreationAccess(supabase),
   ]);
   if (!profile) redirect("/login");
   if (!profile.history_consent_at) redirect("/welcome");
@@ -175,13 +176,15 @@ export default async function HomePage() {
         )}
 
         <SectionTitle
-          action={<Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> New team</Link>}
+          action={access.canCreateTeam && <Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> New team</Link>}
         >
           My teams
         </SectionTitle>
         {active.length === 0 ? (
           <EmptyState title="No teams yet">
-            Captains: create your team and add your squad. Players: your team appears here once your captain adds your number.
+            {access.canCreateTeam
+              ? "Captains: create your team and add your squad. Players: your team appears here once your captain adds your number."
+              : "Your team appears here once your captain adds your number."}
           </EmptyState>
         ) : (
           <ul className="space-y-2.5">

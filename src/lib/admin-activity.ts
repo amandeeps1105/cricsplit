@@ -26,6 +26,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_merge_players: "Admin merged two accounts",
       admin_request_deletion: d.result === "deleted" ? "Admin deleted a player's account" : "Admin asked to delete a player's account",
       admin_refresh_grades: "Admin recalculated everyone's Form",
+      admin_set_switch: `Admin switched ${d.on ? "on" : "off"} ${d.key === "teams_open" ? "starting new teams" : "adding new matches"} for everyone`,
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
   }

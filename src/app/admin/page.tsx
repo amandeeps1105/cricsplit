@@ -10,6 +10,8 @@ import { adminRefreshGrades } from "@/lib/actions/admin";
 import { getAdminAttention, getAdminOverview, type AdminAttention } from "@/lib/admin";
 import { StatCard, ago } from "./kit";
 import { TestErrorButtons } from "./TestErrorButtons";
+import { AppSwitches } from "./AppSwitches";
+import { getCreationAccess } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -32,7 +34,7 @@ function attentionHref(a: AdminAttention) {
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, attention] = await Promise.all([getAdminOverview(supabase), getAdminAttention(supabase)]);
+  const [o, attention, access] = await Promise.all([getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase)]);
   if (!o) return <EmptyState title="Couldn't load the numbers">Refresh the page to try again.</EmptyState>;
 
   const collectedShare = o.costs_paise > 0 ? Math.min(100, Math.round((o.collected_paise / o.costs_paise) * 100)) : 0;
@@ -95,13 +97,16 @@ export default async function AdminOverviewPage() {
         </ul>
       )}
 
+      <SectionTitle>App switches</SectionTitle>
+      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} />
+
       <SectionTitle>Tools</SectionTitle>
-      <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-wrap items-center gap-3 p-4`} success="Form recalculated for everyone.">
-        <p className="min-w-0 flex-1 text-sm text-muted">Everyone&apos;s Form updates by itself. Use this after fixing data by hand.</p>
+      <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-col items-start gap-3 p-4`} success="Form recalculated for everyone.">
+        <p className="text-sm text-muted">Everyone&apos;s Form updates by itself. Use this after fixing data by hand.</p>
         <SubmitButton className={ui.buttonSmall} pending="Working…">Recalculate everyone&apos;s Form</SubmitButton>
       </ActionForm>
-      <div className={`${ui.card} mt-2.5 flex flex-wrap items-center gap-3 p-4`}>
-        <p className="min-w-0 flex-1 text-sm text-muted">Error alerts: send a harmless test error and check it arrives in Sentry.</p>
+      <div className={`${ui.card} mt-2.5 flex flex-col items-start gap-3 p-4`}>
+        <p className="text-sm text-muted">Error alerts: send a harmless test error and check it arrives in Sentry.</p>
         <TestErrorButtons />
       </div>
     </>

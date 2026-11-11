@@ -205,3 +205,45 @@ test.describe("Admin dashboard", () => {
     for (const raw of ["captain_id", "upi_enc", "\"before\"", "auth_user_id"]) expect(body, `activity sends ${raw}`).not.toContain(raw);
   });
 });
+
+test.describe("App switches", () => {
+  test("while switched off, only the admin can start teams and add matches", async ({ as }) => {
+    const { team } = await makeTeam("kabir", "Switch Team " + uid());
+    try {
+      const admin = await as("admin");
+      await admin.goto("/admin");
+      for (const name of ["Anyone can start a team", "Captains can add matches"]) {
+        const sw = admin.getByRole("switch", { name });
+        await expect(sw).toHaveAttribute("aria-checked", "true");
+        await sw.click();
+        await expect(sw).toHaveAttribute("aria-checked", "false");
+      }
+      expect(sqlValue("select count(*) from app_settings where on_value")).toBe("0");
+
+      // A captain can't, and the screens say why.
+      const kabir = await as("kabir");
+      await kabir.goto("/teams");
+      await expect(kabir.getByRole("link", { name: /New team/ })).toHaveCount(0);
+      await kabir.goto("/teams/new");
+      await expect(kabir.getByText("New teams are paused for now")).toBeVisible();
+      await kabir.goto(`/teams/${team}`);
+      await expect(kabir.getByRole("link", { name: /New match/ })).toHaveCount(0);
+      await kabir.goto(`/teams/${team}/matches/new`);
+      await expect(kabir.getByText("New matches are paused for now")).toBeVisible();
+      await expect(rpc("kabir", "create_team", { p_name: "Sneaky" })).rejects.toThrow(/paused/);
+
+      // The admin still can.
+      await admin.goto("/teams/new");
+      await expect(admin.getByLabel("Team name")).toBeVisible();
+
+      // Switch back on from the admin page.
+      await admin.goto("/admin");
+      for (const name of ["Anyone can start a team", "Captains can add matches"]) await admin.getByRole("switch", { name }).click();
+      await expect(admin.getByRole("switch", { name: "Captains can add matches" })).toHaveAttribute("aria-checked", "true");
+      await kabir.goto("/teams/new");
+      await expect(kabir.getByLabel("Team name")).toBeVisible();
+    } finally {
+      sql("update app_settings set on_value = true");
+    }
+  });
+});

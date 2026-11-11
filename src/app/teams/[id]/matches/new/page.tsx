@@ -6,7 +6,8 @@ import { PlayerPicker } from "@/components/PlayerPicker";
 import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getRoster, getTeam } from "@/lib/data";
+import { getCreationAccess, getRoster, getTeam } from "@/lib/data";
+import { PausedNotice } from "@/components/PausedNotice";
 import { createMatch } from "@/lib/actions/matches";
 import { todayIST } from "@/lib/format";
 
@@ -16,8 +17,16 @@ export const metadata: Metadata = { title: "New match" };
 export default async function NewMatchPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const team = await getTeam(supabase, id);
+  const [team, access] = await Promise.all([getTeam(supabase, id), getCreationAccess(supabase)]);
   if (!team) notFound();
+  if (!access.canCreateMatch) {
+    return (
+      <>
+        <TopBar back={`/teams/${id}`} title="New match" />
+        <main className={ui.page}><PausedNotice what="match" back={`/teams/${id}`} /></main>
+      </>
+    );
+  }
   const players = (await getRoster(supabase, id))
     .filter((r) => r.member_status === "active")
     .map((r) => ({ id: r.player_id, name: r.full_name, avatar: r.avatar_url }));

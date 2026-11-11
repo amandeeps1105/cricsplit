@@ -4,14 +4,20 @@ import { SubmitButton } from "@/components/forms";
 import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createTeam } from "@/lib/actions/teams";
+import { PausedNotice } from "@/components/PausedNotice";
+import { createClient } from "@/lib/supabase/server";
+import { getCreationAccess } from "@/lib/data";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New team" };
 
-export default function NewTeamPage() {
+export default async function NewTeamPage() {
+  const { canCreateTeam } = await getCreationAccess(await createClient());
   return (
     <>
       <TopBar back="/dashboard" title="New team" />
       <main className={ui.page}>
+        {!canCreateTeam ? <PausedNotice what="team" back="/dashboard" /> : (<>
         <h1 className={`${ui.h1} mb-2`}>Start a team</h1>
         <p className={`${ui.hint} mb-6`}>You'll be the captain. Next, you'll add your squad by mobile number.</p>
         <ActionForm action={createTeam} className={`${ui.card} space-y-4 p-5`}>
@@ -21,6 +27,7 @@ export default function NewTeamPage() {
           </div>
           <SubmitButton pending="Creating…">Create team</SubmitButton>
         </ActionForm>
+        </>)}
       </main>
     </>
   );

@@ -4,7 +4,7 @@ import { Chip, EmptyState, HeroHeader, TeamBadge } from "@/components/kit";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMyTeams } from "@/lib/data";
+import { getCreationAccess, getMyTeams } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams" };
@@ -12,9 +12,10 @@ export const metadata: Metadata = { title: "Teams" };
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
   const supabase = await createClient();
-  const [{ teams }, { data: members }] = await Promise.all([
+  const [{ teams }, { data: members }, access] = await Promise.all([
     getMyTeams(supabase),
     supabase.from("team_members").select("team_id, status"),
+    getCreationAccess(supabase),
   ]);
   const counts = new Map<string, number>();
   for (const m of (members ?? []) as { team_id: string; status: string }[]) {
@@ -27,16 +28,16 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         title="Teams"
         eyebrow="Your squads"
         tall={false}
-        action={
+        action={access.canCreateTeam && (
           <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-2 text-sm font-bold capitalize text-pitch shadow-sm active:scale-95">
             <PlusIcon size={16} /> New team
           </Link>
-        }
+        )}
       />
       <main className={`${ui.pageHero} pt-5`}>
         {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
         {teams.length === 0 ? (
-          <EmptyState title="No teams yet">Create your team, or ask your captain to add your number.</EmptyState>
+          <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : "Your team shows up here once your captain adds your number."}</EmptyState>
         ) : (
           <>
             <TeamList teams={teams.filter((t) => !t.closed_at)} counts={counts} />

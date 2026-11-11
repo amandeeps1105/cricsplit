@@ -40,6 +40,9 @@ create function test.login(p_auth uuid) returns void language sql as $$
 $$;
 grant execute on function test.login(uuid) to authenticated;
 
+-- Creation starts switched off on a new install; tests switch it on (checked at the end).
+update public.app_settings set on_value = true;
+
 -- ---------------------------------------------------------------------------
 -- Sign-ups (as Supabase Auth would do them)
 -- ---------------------------------------------------------------------------
@@ -966,5 +969,31 @@ select test.eq((select count(*) from public.match_unpaid(test.id('match_p1'))), 
 select test.expect_error($q$select * from public.match_allocation(gen_random_uuid())$q$, 'permission denied');
 select test.login(test.id('auth_kabir'));
 select test.expect_error(format($q$select * from public.team_match_progress(%L)$q$, test.id('team_p')), 'not in this team');
+
+-- ---------------------------------------------------------------------------
+-- App switches: only the admin can start teams and matches while they're off
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.admin_set_switch('teams_open', false)$q$, 'admins only');
+select test.login(test.id('auth_aman'));
+select public.admin_set_switch('teams_open', false);
+select public.admin_set_switch('matches_open', false);
+select test.eq((select count(*) from public.app_settings where on_value), 0::bigint, 'both switched off');
+select test.eq((select count(*) from public.audit_log where action = 'admin_set_switch'), 2::bigint, 'switches are logged');
+-- The admin still can.
+select test.eq(public.create_team('Admin Only XI') is not null, true, 'admin can still start a team');
+select test.eq(public.create_match(test.id('team_p'), current_date, 'Admin Match', null, array[test.id('Amandeep')]) is not null, true, 'admin can still add a match');
+-- Nobody else, even a captain of their own team.
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.create_team('Sneaky XI')$q$, 'starting new teams is paused');
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'X', null, '{}')$q$, test.id('team_a')), 'adding new matches is paused');
+select test.expect_error($q$insert into public.app_settings values ('teams_open', true)$q$, 'permission denied');
+select test.expect_error($q$update public.app_settings set on_value = true$q$, 'permission denied');
+select test.login(test.id('auth_aman'));
+select public.admin_set_switch('teams_open', true);
+select public.admin_set_switch('matches_open', true);
+select test.login(test.id('auth_kabir'));
+select test.eq(public.create_team('Open Again XI') is not null, true, 'open again once switched on');
 
 \echo 'permissions_test.sql: all checks passed'

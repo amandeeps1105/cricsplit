@@ -5,7 +5,8 @@ import { EmptyState, TeamBadge, TopBar } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMyTeams } from "@/lib/data";
+import { getCreationAccess, getMyTeams } from "@/lib/data";
+import { PausedNotice } from "@/components/PausedNotice";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
@@ -13,7 +14,15 @@ export const metadata: Metadata = { title: "New match" };
 /** The centre "+" button: straight to a new match, or pick the team first. */
 export default async function NewMatchChooser() {
   const supabase = await createClient();
-  const { managed } = await getMyTeams(supabase);
+  const [{ managed }, access] = await Promise.all([getMyTeams(supabase), getCreationAccess(supabase)]);
+  if (!access.canCreateMatch) {
+    return (
+      <>
+        <TopBar back="/dashboard" title="New match" />
+        <main className={ui.page}><PausedNotice what="match" back="/dashboard" /></main>
+      </>
+    );
+  }
   if (managed.length === 1) redirect(`/teams/${managed[0].id}/matches/new`);
 
   return (
@@ -23,7 +32,7 @@ export default async function NewMatchChooser() {
         <h1 className={`${ui.h1} mb-5`}>Which team played?</h1>
         {managed.length === 0 ? (
           <EmptyState title="You don't run a team yet">
-            <Link href="/teams/new" className={ui.link}>Create a team</Link> to start adding matches.
+            {access.canCreateTeam ? <><Link href="/teams/new" className={ui.link}>Create a team</Link> to start adding matches.</> : "Only captains can add matches."}
           </EmptyState>
         ) : (
           <ul className="space-y-2.5">

@@ -66,3 +66,10 @@ export async function adminTestError(): Promise<void> {
   if (!isAdmin) return;
   throw new Error("CricSplit test error from the server (sent by the admin, safe to ignore)");
 }
+
+/** Admin switch: let everyone (not just the admin) start teams or add matches. */
+export async function adminSetSwitch(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const key = str(form, "key");
+  if (key !== "teams_open" && key !== "matches_open") return { error: "Unknown switch." };
+  return run("admin_set_switch", { p_key: key, p_on: str(form, "on") === "1" });
+}

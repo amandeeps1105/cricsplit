@@ -1,3 +1,6 @@
+-- Tests create teams and matches as ordinary players: switch creation on (the app starts with it off).
+update public.app_settings set on_value = true;
+
 -- Test data for the end-to-end tests. Made up people and numbers only.
 --
 -- Logins (auth user id -> person):

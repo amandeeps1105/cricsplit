@@ -6,7 +6,7 @@ import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, collectorOf, getMatchProgress, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getCreationAccess, getMatchProgress, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { reminderText, waLink } from "@/lib/share";
@@ -32,11 +32,12 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
   const manager = canManage(team, me);
   const ids = matches.map((m) => m.id);
-  const [dues, totals, mine, progress] = await Promise.all([
+  const [dues, totals, mine, progress, access] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
     getMatchProgress(supabase, id),
+    getCreationAccess(supabase),
   ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
@@ -142,7 +143,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         <SectionTitle
           action={
-            manager && !team.closed_at && (
+            manager && !team.closed_at && access.canCreateMatch && (
               <Link href={`/teams/${id}/matches/new`} className={ui.buttonSmall}>
                 <PlusIcon size={16} /> New match
               </Link>

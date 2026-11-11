@@ -359,3 +359,23 @@ export async function getTeamDeletionRequests(supabase: SupabaseClient, teamId: 
   const { data } = await supabase.rpc("team_deletion_requests", { p_team: teamId });
   return new Map(((data ?? []) as DeletionRequest[]).map((r) => [r.player_id, { ...r, owes_paise: Number(r.owes_paise), holds_paise: Number(r.holds_paise) }]));
 }
+
+/**
+ * Whether this person may start a team / add a match right now. The admin
+ * switches creation off for everyone else during testing; the database
+ * enforces it too, this is just to show the right screen.
+ */
+export async function getCreationAccess(supabase: SupabaseClient) {
+  const [{ data: rows }, { data: admin }] = await Promise.all([
+    supabase.from("app_settings").select("key, on_value"),
+    supabase.rpc("is_admin"),
+  ]);
+  const on = new Map(((rows ?? []) as { key: string; on_value: boolean }[]).map((r) => [r.key, r.on_value]));
+  return {
+    admin: Boolean(admin),
+    teamsOpen: on.get("teams_open") ?? true,
+    matchesOpen: on.get("matches_open") ?? true,
+    canCreateTeam: Boolean(admin) || (on.get("teams_open") ?? true),
+    canCreateMatch: Boolean(admin) || (on.get("matches_open") ?? true),
+  };
+}
