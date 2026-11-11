@@ -58,3 +58,11 @@ export async function adminDeletePlayer(_: ActionResult, form: FormData): Promis
     ? { ok: true }
     : { error: "Requested. It finishes by itself once they've paid what they owe or the captain writes it off." };
 }
+
+/** Admin tool: a deliberate server error, to check error alerts reach Sentry. */
+export async function adminTestError(): Promise<void> {
+  const supabase = await createClient();
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (!isAdmin) return;
+  throw new Error("CricSplit test error from the server (sent by the admin, safe to ignore)");
+}

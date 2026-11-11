@@ -9,6 +9,7 @@ import { formatRupees } from "@/lib/money/split";
 import { adminRefreshGrades } from "@/lib/actions/admin";
 import { getAdminAttention, getAdminOverview, type AdminAttention } from "@/lib/admin";
 import { StatCard, ago } from "./kit";
+import { TestErrorButtons } from "./TestErrorButtons";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -99,6 +100,10 @@ export default async function AdminOverviewPage() {
         <p className="min-w-0 flex-1 text-sm text-muted">Everyone&apos;s Form updates by itself. Use this after fixing data by hand.</p>
         <SubmitButton className={ui.buttonSmall} pending="Working…">Recalculate everyone&apos;s Form</SubmitButton>
       </ActionForm>
+      <div className={`${ui.card} mt-2.5 flex flex-wrap items-center gap-3 p-4`}>
+        <p className="min-w-0 flex-1 text-sm text-muted">Error alerts: send a harmless test error and check it arrives in Sentry.</p>
+        <TestErrorButtons />
+      </div>
     </>
   );
 }
