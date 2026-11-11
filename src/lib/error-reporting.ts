@@ -39,7 +39,7 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
 export const sentryOptions = {
   dsn: SENTRY_DSN,
   enabled: Boolean(SENTRY_DSN) && process.env.NODE_ENV === "production",
-  environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+  environment: process.env.NEXT_PUBLIC_APP_ENV === "beta" ? "beta" : "live",
   sendDefaultPii: false,
   tracesSampleRate: 0,
   beforeSend: scrubEvent,

@@ -10,3 +10,10 @@ export const APP = {
   whatsappNumber: "+91 92057 01105",
   tagline: "Split match costs. Settle up fast.",
 } as const;
+
+/**
+ * Which copy of the app this is. "beta" = beta.cricsplit.com with its own test
+ * database; anything else = the live app. Set NEXT_PUBLIC_APP_ENV=beta in Vercel's
+ * Preview settings.
+ */
+export const IS_BETA = process.env.NEXT_PUBLIC_APP_ENV === "beta";

@@ -1,0 +1,3981 @@
+-- CricSplit BETA: full database setup for a brand-new, empty Supabase project.
+-- Run once, in the Beta project's SQL Editor. Never run this on the live project.
+-- Generated from supabase/migrations by supabase/beta/build.sh.
+
+-- ===== 20261107000000_init.sql =====
+-- =============================================================================
+-- CricSplit: initial schema
+--
+-- Design:
+--  * Money is stored as integer paise (bigint). ₹1 = 100 paise.
+--  * Signed-in users can only READ tables (row level security decides which
+--    rows). Every change goes through a security-definer function below, which
+--    checks the caller's role and validates the data. This keeps the rules in
+--    one place and makes it impossible to bypass them from the browser.
+--  * Profiles exist independently of logins, so a captain can add a player
+--    who has never signed up ("unverified"). The player claims the profile
+--    by verifying the same phone number.
+-- =============================================================================
+
+-- ---------------------------------------------------------------------------
+-- Types
+-- ---------------------------------------------------------------------------
+create type public.member_status as enum ('active', 'removed');
+create type public.match_status as enum ('draft', 'finalized');
+create type public.split_type as enum ('all', 'selected', 'single');
+-- Per-player change to one expense:
+--   none:    normal share (or waived, if the player is waived for the match)
+--   fixed:   fee reduced to fixed_paise; the rest is split among the others
+--   waived:  pays nothing for this expense
+--   charged: pays a normal share of this expense even though waived for the match
+create type public.share_adjustment as enum ('none', 'fixed', 'waived', 'charged');
+create type public.expense_category as enum
+  ('ground', 'balls', 'umpire', 'food', 'drinks', 'travel', 'equipment', 'other');
+create type public.payment_direction as enum ('in', 'out'); -- in: player -> team, out: team -> player
+-- write_off: captain cancels dues the player will never pay. Clears the balance
+-- but never counts as a payment for the Pay Score.
+create type public.payment_method as enum ('upi', 'cash', 'write_off');
+create type public.payment_status as enum ('claimed', 'confirmed', 'rejected');
+
+-- ---------------------------------------------------------------------------
+-- Tables
+-- ---------------------------------------------------------------------------
+create table public.profiles (
+  id                 uuid primary key default gen_random_uuid(),
+  auth_user_id       uuid unique references auth.users (id) on delete set null,
+  full_name          text not null check (length(btrim(full_name)) between 1 and 80),
+  -- E.164 digits without '+', e.g. 919876543210 (same format Supabase Auth uses)
+  phone              text unique check (phone ~ '^[1-9][0-9]{7,14}$'),
+  upi_id             text check (upi_id is null or upi_id ~ '^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$'),
+  avatar_url         text,
+  is_admin           boolean not null default false,
+  verified_at        timestamptz,          -- null = added by a captain, not yet claimed
+  history_consent_at timestamptz,          -- accepted "captains can see my payment history"
+  created_by         uuid references public.profiles (id) on delete set null,
+  created_at         timestamptz not null default now(),
+  -- Pay Score cache, refreshed by the scoring job
+  player_type        text check (player_type in ('batsman', 'bowler', 'all_rounder', 'wicket_keeper')),
+  -- Pay Grade cache (A+ best, E worst), refreshed by the scoring job
+  pay_grade          text check (pay_grade in ('A+', 'A', 'B', 'C', 'D', 'E')),
+  pay_points         int check (pay_points between 0 and 100),  -- for sorting; not shown
+  dues_count         int not null default 0,
+  on_time_pct        int,
+  avg_days_to_pay    numeric(6, 1),
+  score_updated_at   timestamptz,
+  -- Account deletion (see docs/SECURITY.md section 7)
+  deletion_requested_at timestamptz,
+  deleted_at         timestamptz           -- personal details erased; row kept so totals add up
+);
+
+create table public.teams (
+  id           uuid primary key default gen_random_uuid(),
+  name         text not null check (length(btrim(name)) between 1 and 60),
+  captain_id   uuid not null references public.profiles (id),
+  treasurer_id uuid references public.profiles (id),
+  created_by   uuid references public.profiles (id) on delete set null,
+  created_at   timestamptz not null default now()
+);
+
+create table public.team_members (
+  team_id   uuid not null references public.teams (id) on delete cascade,
+  player_id uuid not null references public.profiles (id),
+  status    public.member_status not null default 'active',
+  joined_at timestamptz not null default now(),
+  left_at   timestamptz,
+  primary key (team_id, player_id),
+  check ((status = 'removed') = (left_at is not null))
+);
+create index on public.team_members (player_id);
+
+create table public.matches (
+  id           uuid primary key default gen_random_uuid(),
+  team_id      uuid not null references public.teams (id) on delete cascade,
+  match_date   date not null,
+  opponent     text check (length(opponent) <= 80),
+  venue        text check (length(venue) <= 120),
+  status       public.match_status not null default 'draft',
+  finalized_at timestamptz,
+  created_by   uuid references public.profiles (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now(),
+  check ((status = 'finalized') = (finalized_at is not null))
+);
+create index on public.matches (team_id, match_date desc);
+
+create table public.match_participants (
+  match_id     uuid not null references public.matches (id) on delete cascade,
+  player_id    uuid not null references public.profiles (id),
+  -- Waived for the whole match: pays nothing for shared expenses. The bill is
+  -- split among the others. Personal (single-player) extras still apply.
+  waived       boolean not null default false,
+  waive_reason text check (length(waive_reason) <= 100),
+  primary key (match_id, player_id)
+);
+create index on public.match_participants (player_id);
+
+create table public.expenses (
+  id           uuid primary key default gen_random_uuid(),
+  match_id     uuid not null references public.matches (id) on delete cascade,
+  team_id      uuid not null references public.teams (id) on delete cascade,
+  amount_paise bigint not null check (amount_paise > 0),
+  category     public.expense_category not null,
+  description  text check (length(description) <= 200),
+  paid_by      uuid not null references public.profiles (id),
+  split_type   public.split_type not null,
+  created_by   uuid references public.profiles (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index on public.expenses (match_id);
+create index on public.expenses (team_id);
+create index on public.expenses (paid_by);
+
+create table public.expense_shares (
+  expense_id        uuid not null references public.expenses (id) on delete cascade,
+  player_id         uuid not null references public.profiles (id),
+  -- Worked out by resplit_expense() from the adjustments below. Never set directly.
+  amount_paise      bigint not null default 0 check (amount_paise >= 0),
+  adjustment        public.share_adjustment not null default 'none',
+  fixed_paise       bigint check (fixed_paise >= 0),
+  adjustment_reason text check (length(adjustment_reason) <= 100),
+  primary key (expense_id, player_id),
+  check ((adjustment = 'fixed') = (fixed_paise is not null))
+);
+create index on public.expense_shares (player_id);
+
+create table public.payments (
+  id              uuid primary key default gen_random_uuid(),
+  team_id         uuid not null references public.teams (id) on delete cascade,
+  player_id       uuid not null references public.profiles (id),
+  amount_paise    bigint not null check (amount_paise > 0),
+  direction       public.payment_direction not null,
+  method          public.payment_method not null,
+  utr             text check (utr is null or utr ~ '^[A-Za-z0-9]{6,35}$'),
+  note            text check (length(note) <= 200),
+  status          public.payment_status not null,
+  paid_at         timestamptz not null,   -- when the money moved (claim time or cash date)
+  created_by      uuid references public.profiles (id) on delete set null,
+  created_at      timestamptz not null default now(),
+  confirmed_at    timestamptz,
+  confirmed_by    uuid references public.profiles (id) on delete set null,
+  rejected_reason text check (length(rejected_reason) <= 200)
+);
+create index on public.payments (team_id, status);
+create index on public.payments (player_id);
+
+create table public.audit_log (
+  id         bigint generated always as identity primary key,
+  team_id    uuid references public.teams (id) on delete cascade,
+  actor_id   uuid references public.profiles (id) on delete set null,
+  action     text not null,
+  entity     text not null,
+  entity_id  uuid,
+  details    jsonb,
+  created_at timestamptz not null default now()
+);
+create index on public.audit_log (team_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- Identity helpers
+-- ---------------------------------------------------------------------------
+create function public.me() returns uuid
+language sql stable security definer set search_path = public as $$
+  select id from public.profiles where auth_user_id = auth.uid()
+$$;
+
+create function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where auth_user_id = auth.uid()), false)
+$$;
+
+create function public.is_captain(p_team uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.teams where id = p_team and captain_id = public.me())
+$$;
+
+-- Captain or treasurer: the people who run a team's money.
+create function public.is_manager(p_team uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.teams
+    where id = p_team and public.me() in (captain_id, treasurer_id)
+  )
+$$;
+
+-- Current or former member.
+create function public.is_member(p_team uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.team_members where team_id = p_team and player_id = public.me())
+$$;
+
+-- Who may see a player's full payment history across all teams:
+-- the player, an admin, or a captain/treasurer of any team the player is
+-- (or was) in.
+create function public.can_view_player(p_player uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select p_player = public.me()
+      or public.is_admin()
+      or exists (
+        select 1
+        from public.team_members tm
+        join public.teams t on t.id = tm.team_id
+        where tm.player_id = p_player
+          and public.me() in (t.captain_id, t.treasurer_id)
+      )
+$$;
+
+-- Normalizes "98765 43210", "+91-9876543210" or "09876543210" to 919876543210.
+create function public.normalize_phone(p_phone text) returns text
+language plpgsql immutable as $$
+declare
+  v text := regexp_replace(coalesce(p_phone, ''), '[^0-9]', '', 'g');
+begin
+  if length(v) = 11 and left(v, 1) = '0' then v := substr(v, 2); end if;
+  if length(v) = 10 then v := '91' || v; end if;
+  if v !~ '^[1-9][0-9]{7,14}$' then
+    raise exception 'Enter a valid mobile number' using errcode = '22023';
+  end if;
+  return v;
+end;
+$$;
+
+create function public.require_me() returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare v uuid := public.me();
+begin
+  if v is null then raise exception 'Please sign in first' using errcode = '42501'; end if;
+  return v;
+end;
+$$;
+
+create function public.deny(p_message text) returns void
+language plpgsql as $$
+begin
+  raise exception '%', p_message using errcode = '42501';
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Login <-> profile linking
+-- Runs when Supabase Auth creates or updates a user. A profile is linked only
+-- once the phone (or email, for Google) is confirmed, so nobody can claim
+-- someone else's history just by requesting an OTP for their number.
+-- ---------------------------------------------------------------------------
+create function public.handle_auth_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_phone     text := nullif(new.phone, '');
+  v_confirmed boolean := new.phone_confirmed_at is not null or new.email_confirmed_at is not null;
+  v_current   uuid;
+  v_claimable uuid;
+  v_name      text := coalesce(
+    nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(btrim(new.raw_user_meta_data ->> 'name'), ''),
+    'Player');
+begin
+  if not v_confirmed then return new; end if;
+  if new.phone_confirmed_at is null then v_phone := null; end if;
+
+  select id into v_current from public.profiles where auth_user_id = new.id;
+  if v_phone is not null then
+    select id into v_claimable from public.profiles
+    where phone = v_phone and auth_user_id is null;
+  end if;
+
+  if v_current is null then
+    if v_claimable is not null then
+      -- Claim the profile a captain created for this number.
+      update public.profiles
+         set auth_user_id = new.id, verified_at = now()
+       where id = v_claimable;
+    else
+      insert into public.profiles (auth_user_id, full_name, phone, verified_at)
+      values (new.id, v_name, v_phone, now())
+      on conflict (phone) do nothing;
+    end if;
+    return new;
+  end if;
+
+  -- Existing login (e.g. a Google user) has just verified a phone number.
+  if v_phone is not null then
+    if v_claimable is not null then
+      -- Move the login onto the captain-created profile if the current one is
+      -- still empty (no teams, no money). Otherwise leave both alone; an admin
+      -- can merge them.
+      if not exists (select 1 from public.team_members where player_id = v_current)
+         and not exists (select 1 from public.payments where player_id = v_current)
+         and not exists (select 1 from public.expenses where paid_by = v_current) then
+        delete from public.profiles where id = v_current;
+        update public.profiles
+           set auth_user_id = new.id, verified_at = now()
+         where id = v_claimable;
+      end if;
+    else
+      update public.profiles set phone = v_phone
+       where id = v_current and (phone is null or phone <> v_phone)
+         and not exists (select 1 from public.profiles where phone = v_phone);
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_change
+after insert or update of phone, phone_confirmed_at, email_confirmed_at on auth.users
+for each row execute function public.handle_auth_user();
+
+-- ---------------------------------------------------------------------------
+-- Audit trail
+-- ---------------------------------------------------------------------------
+create function public.audit() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_row  jsonb := to_jsonb(coalesce(new, old));
+  v_team uuid;
+begin
+  v_team := case tg_table_name
+    when 'teams' then (v_row ->> 'id')::uuid
+    else (v_row ->> 'team_id')::uuid
+  end;
+  insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+  values (
+    v_team,
+    public.me(),
+    lower(tg_op),
+    tg_table_name,
+    coalesce((v_row ->> 'id')::uuid, (v_row ->> 'player_id')::uuid),
+    case tg_op
+      when 'UPDATE' then jsonb_build_object('before', to_jsonb(old), 'after', to_jsonb(new))
+      else v_row
+    end
+  );
+  return coalesce(new, old);
+end;
+$$;
+
+create trigger audit_teams after insert or update on public.teams
+  for each row execute function public.audit();
+create trigger audit_team_members after insert or update on public.team_members
+  for each row execute function public.audit();
+create trigger audit_matches after insert or update or delete on public.matches
+  for each row execute function public.audit();
+create trigger audit_expenses after insert or update or delete on public.expenses
+  for each row execute function public.audit();
+create trigger audit_payments after insert or update on public.payments
+  for each row execute function public.audit();
+
+-- ---------------------------------------------------------------------------
+-- Row level security (read access only; writes go through functions)
+-- ---------------------------------------------------------------------------
+alter table public.profiles           enable row level security;
+alter table public.teams              enable row level security;
+alter table public.team_members       enable row level security;
+alter table public.matches            enable row level security;
+alter table public.match_participants enable row level security;
+alter table public.expenses           enable row level security;
+alter table public.expense_shares     enable row level security;
+alter table public.payments           enable row level security;
+alter table public.audit_log          enable row level security;
+
+-- Full profile rows (phone, UPI ID): only yourself, admins, and captains or
+-- treasurers of a team the player is or was in. Teammates get names via
+-- team_roster(); everyone else only sees the public score card.
+create policy profiles_read on public.profiles for select to authenticated
+  using (public.can_view_player(id));
+
+create policy teams_read on public.teams for select to authenticated
+  using (public.is_member(id) or public.is_admin());
+
+create policy team_members_read on public.team_members for select to authenticated
+  using (public.is_member(team_id) or public.is_admin());
+
+create policy matches_read on public.matches for select to authenticated
+  using (public.is_member(team_id) or public.is_admin());
+
+create policy match_participants_read on public.match_participants for select to authenticated
+  using (exists (select 1 from public.matches m where m.id = match_id
+                 and (public.is_member(m.team_id) or public.is_admin())));
+
+create policy expenses_read on public.expenses for select to authenticated
+  using (public.is_member(team_id) or public.is_admin());
+
+-- Players see only their own shares; captains/treasurers see their team's,
+-- plus the full history of anyone who is or was in their team.
+create policy expense_shares_read on public.expense_shares for select to authenticated
+  using (
+    public.can_view_player(player_id)
+    or exists (select 1 from public.expenses e where e.id = expense_id and public.is_manager(e.team_id))
+  );
+
+create policy payments_read on public.payments for select to authenticated
+  using (public.can_view_player(player_id) or public.is_manager(team_id));
+
+create policy audit_read on public.audit_log for select to authenticated
+  using (
+    public.is_admin()
+    or public.is_manager(team_id)
+    or (public.is_member(team_id) and entity in ('matches', 'expenses'))
+  );
+
+-- Public score card for one player: score and stats only. Never phone, UPI,
+-- amounts or teams. Deliberately a single-player lookup, not a list, so
+-- nobody can download the whole player directory.
+create function public.public_profile(p_player uuid)
+returns table (
+  id uuid, full_name text, avatar_url text, verified boolean, player_type text, pay_grade text,
+  dues_count int, on_time_pct int, avg_days_to_pay numeric, score_updated_at timestamptz
+)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name, p.avatar_url, p.verified_at is not null, p.player_type, p.pay_grade,
+         p.dues_count, p.on_time_pct, p.avg_days_to_pay, p.score_updated_at
+  from public.profiles p
+  where p.id = p_player and auth.uid() is not null
+$$;
+
+-- Team list for any current or former member. Shows only what teammates
+-- need: names, roles and scores. The captain's and treasurer's UPI IDs are
+-- shown so people can pay them. Phone numbers and other players' UPI IDs
+-- are shown only to the captain and treasurer (for reminders and refunds).
+create function public.team_roster(p_team uuid)
+returns table (
+  player_id uuid, full_name text, avatar_url text, verified boolean,
+  member_status public.member_status, role text, upi_id text, phone text,
+  player_type text, pay_grade text, dues_count int
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_manager boolean := public.is_manager(p_team) or public.is_admin();
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then
+    perform public.deny('You are not in this team');
+  end if;
+  return query
+    select p.id, p.full_name, p.avatar_url, p.verified_at is not null, tm.status,
+           case when p.id = t.captain_id then 'captain'
+                when p.id = t.treasurer_id then 'treasurer'
+                else 'player' end,
+           case when v_manager or p.id in (t.captain_id, t.treasurer_id) or p.id = public.me()
+                then p.upi_id end,
+           case when v_manager or p.id = public.me() then p.phone end,
+           p.player_type, p.pay_grade, p.dues_count
+    from public.team_members tm
+    join public.profiles p on p.id = tm.player_id
+    join public.teams t on t.id = tm.team_id
+    where tm.team_id = p_team
+    order by tm.status, p.full_name;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Profile actions
+-- ---------------------------------------------------------------------------
+create function public.update_my_profile(
+  p_full_name text, p_upi_id text, p_avatar_url text default null, p_player_type text default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles
+     set full_name = btrim(p_full_name),
+         upi_id = nullif(btrim(p_upi_id), ''),
+         avatar_url = coalesce(p_avatar_url, avatar_url),
+         player_type = coalesce(nullif(p_player_type, ''), player_type)
+   where id = public.require_me();
+end;
+$$;
+
+create function public.accept_history_visibility() returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set history_consent_at = coalesce(history_consent_at, now())
+  where id = public.require_me();
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Team actions
+-- ---------------------------------------------------------------------------
+create function public.create_team(p_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me   uuid := public.require_me();
+  v_team uuid;
+begin
+  insert into public.teams (name, captain_id, created_by) values (btrim(p_name), v_me, v_me)
+  returning id into v_team;
+  insert into public.team_members (team_id, player_id) values (v_team, v_me);
+  return v_team;
+end;
+$$;
+
+create function public.rename_team(p_team uuid, p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can rename the team'); end if;
+  update public.teams set name = btrim(p_name) where id = p_team;
+end;
+$$;
+
+-- Adds a player by phone. Creates an unverified profile if the number is new.
+create function public.add_player(p_team uuid, p_full_name text, p_phone text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me     uuid := public.require_me();
+  v_phone  text := public.normalize_phone(p_phone);
+  v_player uuid;
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can add players'); end if;
+
+  select id into v_player from public.profiles where phone = v_phone;
+  if v_player is null then
+    insert into public.profiles (full_name, phone, created_by)
+    values (btrim(p_full_name), v_phone, v_me)
+    returning id into v_player;
+  end if;
+
+  insert into public.team_members (team_id, player_id) values (p_team, v_player)
+  on conflict (team_id, player_id) do update
+    set status = 'active', left_at = null
+    where public.team_members.status = 'removed';
+  return v_player;
+end;
+$$;
+
+-- Captains can correct the name or number of a player who hasn't signed up yet.
+create function public.fix_unverified_player(p_player uuid, p_full_name text, p_phone text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (
+    select 1 from public.team_members tm join public.teams t on t.id = tm.team_id
+    where tm.player_id = p_player and t.captain_id = public.me()
+  ) then
+    perform public.deny('Only a captain of this player''s team can edit them');
+  end if;
+  if exists (select 1 from public.profiles where id = p_player and verified_at is not null) then
+    perform public.deny('This player has verified their account; only they can change their details');
+  end if;
+  update public.profiles
+     set full_name = btrim(p_full_name), phone = public.normalize_phone(p_phone)
+   where id = p_player;
+end;
+$$;
+
+create function public.remove_player(p_team uuid, p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can remove players'); end if;
+  if exists (select 1 from public.teams where id = p_team and captain_id = p_player) then
+    perform public.deny('Hand over captaincy before leaving the team');
+  end if;
+  update public.teams set treasurer_id = null where id = p_team and treasurer_id = p_player;
+  update public.team_members set status = 'removed', left_at = now()
+   where team_id = p_team and player_id = p_player and status = 'active';
+  if not found then raise exception 'Player is not an active member of this team'; end if;
+end;
+$$;
+
+create function public.set_treasurer(p_team uuid, p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can appoint the treasurer'); end if;
+  if p_player is not null and not exists (
+    select 1 from public.team_members where team_id = p_team and player_id = p_player and status = 'active'
+  ) then
+    raise exception 'The treasurer must be an active member of the team';
+  end if;
+  update public.teams set treasurer_id = p_player where id = p_team;
+end;
+$$;
+
+create function public.transfer_captaincy(p_team uuid, p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can hand over captaincy'); end if;
+  if not exists (
+    select 1 from public.team_members tm join public.profiles p on p.id = tm.player_id
+    where tm.team_id = p_team and tm.player_id = p_player and tm.status = 'active' and p.verified_at is not null
+  ) then
+    raise exception 'The new captain must be an active member who has signed in at least once';
+  end if;
+  update public.teams
+     set captain_id = p_player,
+         treasurer_id = case when treasurer_id = p_player then null else treasurer_id end
+   where id = p_team;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Match & expense actions (captain or treasurer)
+-- ---------------------------------------------------------------------------
+create function public.assert_manager_of_match(p_match uuid) returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from public.matches where id = p_match;
+  if v_team is null then raise exception 'Match not found'; end if;
+  if not public.is_manager(v_team) then perform public.deny('Only the captain or treasurer can do this'); end if;
+  return v_team;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Splitting. compute_split must stay identical to allocate() in
+-- src/lib/money/split.ts (supabase/tests/split_parity.mjs checks this).
+--   p_sharers: [{"player_id": "...", "mode": "normal"|"fixed"|"waived", "fixed_paise": 30000}]
+--   p_absorbers: who takes the rounding difference, in order of preference.
+-- ---------------------------------------------------------------------------
+create function public.compute_split(p_amount bigint, p_sharers jsonb, p_absorbers uuid[])
+returns table (player_id uuid, amount_paise bigint)
+language plpgsql immutable set search_path = public as $$
+declare
+  v_fixed bigint;
+  v_n     bigint;
+  v_rem   bigint;
+  v_per   bigint := 0;
+  v_diff  bigint := 0;
+  v_abs   text;
+begin
+  if (select count(*) from jsonb_array_elements(p_sharers) x where x ->> 'mode' = 'fixed'
+        and coalesce((x ->> 'fixed_paise')::bigint, -1) < 0) > 0 then
+    raise exception 'A reduced fee must be zero or more';
+  end if;
+  select coalesce(sum((x ->> 'fixed_paise')::bigint) filter (where x ->> 'mode' = 'fixed'), 0),
+         count(*) filter (where x ->> 'mode' = 'normal')
+    into v_fixed, v_n
+  from jsonb_array_elements(p_sharers) x;
+
+  v_rem := p_amount - v_fixed;
+  if v_rem < 0 then raise exception 'The reduced fees add up to more than the bill'; end if;
+  if v_n = 0 and v_rem > 0 then raise exception 'At least one player has to pay the rest of this bill'; end if;
+
+  if v_n > 0 then
+    -- Nearest rupee per head, halves rounding up (integer maths only).
+    v_per := ((2 * v_rem + v_n * 100) / (2 * v_n * 100)) * 100;
+    if v_rem - v_per * (v_n - 1) < 0 then
+      v_per := (v_rem / (v_n * 100)) * 100;
+    end if;
+    v_diff := v_rem - v_per * v_n;
+
+    select a::text into v_abs
+    from unnest(p_absorbers) with ordinality as u(a, ord)
+    where a is not null and exists (
+      select 1 from jsonb_array_elements(p_sharers) x
+      where x ->> 'mode' = 'normal' and x ->> 'player_id' = a::text)
+    order by ord limit 1;
+    if v_abs is null then
+      select x ->> 'player_id' into v_abs from jsonb_array_elements(p_sharers) x
+      where x ->> 'mode' = 'normal' order by (x ->> 'player_id') collate "C" limit 1;
+    end if;
+  end if;
+
+  return query
+    select (x ->> 'player_id')::uuid,
+           case x ->> 'mode'
+             when 'fixed'  then (x ->> 'fixed_paise')::bigint
+             when 'waived' then 0::bigint
+             else v_per + case when x ->> 'player_id' = v_abs then v_diff else 0 end
+           end
+    from jsonb_array_elements(p_sharers) x;
+end;
+$$;
+
+-- Recalculates every share of one expense from its stored inputs: who plays,
+-- match waivers, and per-player reductions. Runs automatically whenever any
+-- of those change, so shares are always up to date.
+create function public.resplit_expense(p_expense uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  e           record;
+  v_treasurer uuid;
+  v_sharers   jsonb;
+begin
+  select ex.id, ex.match_id, ex.amount_paise, ex.paid_by, ex.split_type, t.treasurer_id
+    into e
+  from public.expenses ex join public.teams t on t.id = ex.team_id
+  where ex.id = p_expense;
+  if e.id is null then raise exception 'Expense not found'; end if;
+
+  if e.split_type = 'all' then
+    -- "Everyone" means everyone currently marked as playing.
+    delete from public.expense_shares s
+     where s.expense_id = p_expense
+       and not exists (select 1 from public.match_participants mp
+                       where mp.match_id = e.match_id and mp.player_id = s.player_id);
+    insert into public.expense_shares (expense_id, player_id)
+    select p_expense, mp.player_id from public.match_participants mp where mp.match_id = e.match_id
+    on conflict do nothing;
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+           'player_id', s.player_id,
+           'mode', case
+             when s.adjustment = 'fixed'  then 'fixed'
+             when s.adjustment = 'waived' then 'waived'
+             when s.adjustment = 'none' and mp.waived and e.split_type <> 'single' then 'waived'
+             else 'normal' end,
+           'fixed_paise', s.fixed_paise))
+    into v_sharers
+  from public.expense_shares s
+  join public.match_participants mp on mp.match_id = e.match_id and mp.player_id = s.player_id
+  where s.expense_id = p_expense;
+  if v_sharers is null then raise exception 'An expense needs at least one player'; end if;
+
+  update public.expense_shares s
+     set amount_paise = c.amount_paise
+    from public.compute_split(e.amount_paise, v_sharers, array[e.treasurer_id, e.paid_by]) c
+   where s.expense_id = p_expense and s.player_id = c.player_id;
+end;
+$$;
+
+create function public.resplit_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  for v_id in select id from public.expenses where match_id = p_match order by created_at loop
+    perform public.resplit_expense(v_id);
+  end loop;
+end;
+$$;
+
+create function public.set_participants(p_match uuid, p_players uuid[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_team uuid := public.assert_manager_of_match(p_match);
+  v_bad  int;
+begin
+  -- Newly added participants must be active members.
+  select count(*) into v_bad from unnest(p_players) as x(pid)
+  where not exists (select 1 from public.match_participants where match_id = p_match and player_id = x.pid)
+    and not exists (select 1 from public.team_members
+                    where team_id = v_team and player_id = x.pid and status = 'active');
+  if v_bad > 0 then raise exception 'Only active team members can be added to a match'; end if;
+
+  -- "Everyone" expenses re-split on their own; picked-player expenses need a
+  -- deliberate change.
+  if exists (
+    select 1 from public.expense_shares s join public.expenses e on e.id = s.expense_id
+    where e.match_id = p_match and e.split_type <> 'all' and s.player_id <> all (p_players)
+  ) then
+    raise exception 'Someone you unticked is in an expense split among selected players. Update that expense first.';
+  end if;
+
+  delete from public.match_participants where match_id = p_match and player_id <> all (p_players);
+  insert into public.match_participants (match_id, player_id)
+  select p_match, pid from unnest(p_players) as x(pid)
+  on conflict do nothing;
+  perform public.resplit_match(p_match);
+  update public.matches set updated_at = now() where id = p_match;
+end;
+$$;
+
+-- Waive (or un-waive) a player's fees for a whole match, e.g. man of the
+-- match. Captain or treasurer. Logged.
+create function public.set_participant_waiver(p_match uuid, p_player uuid, p_waived boolean, p_reason text)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid := public.assert_manager_of_match(p_match);
+begin
+  update public.match_participants
+     set waived = p_waived, waive_reason = case when p_waived then nullif(btrim(p_reason), '') end
+   where match_id = p_match and player_id = p_player;
+  if not found then raise exception 'That player is not marked as playing in this match'; end if;
+  perform public.resplit_match(p_match);
+  update public.matches set updated_at = now() where id = p_match;
+  insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+  values (v_team, public.me(), case when p_waived then 'waive' else 'unwaive' end, 'matches', p_match,
+          jsonb_build_object('player_id', p_player, 'reason', nullif(btrim(p_reason), '')));
+end;
+$$;
+
+create function public.create_match(
+  p_team uuid, p_match_date date, p_opponent text, p_venue text, p_players uuid[]
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_match uuid;
+begin
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can create matches'); end if;
+  insert into public.matches (team_id, match_date, opponent, venue, created_by)
+  values (p_team, p_match_date, nullif(btrim(p_opponent), ''), nullif(btrim(p_venue), ''), public.me())
+  returning id into v_match;
+  perform public.set_participants(v_match, coalesce(p_players, '{}'));
+  return v_match;
+end;
+$$;
+
+create function public.update_match(p_match uuid, p_match_date date, p_opponent text, p_venue text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_manager_of_match(p_match);
+  update public.matches
+     set match_date = p_match_date, opponent = nullif(btrim(p_opponent), ''),
+         venue = nullif(btrim(p_venue), ''), updated_at = now()
+   where id = p_match;
+end;
+$$;
+
+create function public.delete_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_manager_of_match(p_match);
+  delete from public.matches where id = p_match and status = 'draft';
+  if not found then raise exception 'Only draft matches can be deleted'; end if;
+end;
+$$;
+
+-- Creates or updates an expense. The database works out the shares.
+-- p_sharers:
+--   "all":      only players with a change need listing (others pay a normal share)
+--   "selected": every player sharing it
+--   "single":   exactly one player
+--   [{"player_id": "...", "adjustment": "none"|"fixed"|"waived"|"charged",
+--     "fixed_paise": 30000, "reason": "Short this week"}]
+create function public.save_expense(
+  p_expense uuid, p_match uuid, p_amount_paise bigint, p_category public.expense_category,
+  p_description text, p_paid_by uuid, p_split_type public.split_type, p_sharers jsonb
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_team  uuid := public.assert_manager_of_match(p_match);
+  v_id    uuid := p_expense;
+  v_count int;
+  v_parts int;
+begin
+  if p_amount_paise is null or p_amount_paise <= 0 then raise exception 'Amount must be more than zero'; end if;
+  if not exists (select 1 from public.team_members where team_id = v_team and player_id = p_paid_by) then
+    raise exception 'The person who paid must be in the team';
+  end if;
+
+  create temp table if not exists _sharers (
+    player_id uuid, adjustment public.share_adjustment, fixed_paise bigint, reason text
+  ) on commit drop;
+  delete from _sharers;
+  insert into _sharers
+    select (x ->> 'player_id')::uuid,
+           coalesce(nullif(x ->> 'adjustment', ''), 'none')::public.share_adjustment,
+           (x ->> 'fixed_paise')::bigint,
+           nullif(btrim(x ->> 'reason'), '')
+    from jsonb_array_elements(coalesce(p_sharers, '[]'::jsonb)) as x;
+
+  select count(*), count(distinct player_id) into v_count, v_parts from _sharers;
+  if v_count <> v_parts then raise exception 'A player appears twice in this expense'; end if;
+  if exists (select 1 from _sharers s where not exists (
+    select 1 from public.match_participants where match_id = p_match and player_id = s.player_id)) then
+    raise exception 'Only players marked as playing can share an expense';
+  end if;
+  if p_split_type <> 'all' and v_count = 0 then raise exception 'Pick at least one player for this expense'; end if;
+  if p_split_type = 'single' and v_count <> 1 then
+    raise exception 'A single-player expense needs exactly one player';
+  end if;
+  if exists (select 1 from _sharers where adjustment = 'fixed' and (fixed_paise is null or fixed_paise < 0)) then
+    raise exception 'A reduced fee must be zero or more';
+  end if;
+
+  if v_id is null then
+    insert into public.expenses (match_id, team_id, amount_paise, category, description, paid_by, split_type, created_by)
+    values (p_match, v_team, p_amount_paise, p_category, nullif(btrim(p_description), ''), p_paid_by, p_split_type, public.me())
+    returning id into v_id;
+  else
+    update public.expenses
+       set amount_paise = p_amount_paise, category = p_category, description = nullif(btrim(p_description), ''),
+           paid_by = p_paid_by, split_type = p_split_type, updated_at = now()
+     where id = v_id and match_id = p_match;
+    if not found then raise exception 'Expense not found in this match'; end if;
+    delete from public.expense_shares where expense_id = v_id;
+  end if;
+
+  insert into public.expense_shares (expense_id, player_id, adjustment, fixed_paise, adjustment_reason)
+  select v_id, player_id, adjustment,
+         case when adjustment = 'fixed' then fixed_paise end,
+         case when adjustment <> 'none' then reason end
+  from _sharers;
+  perform public.resplit_expense(v_id);
+  update public.matches set updated_at = now() where id = p_match;
+
+  -- Log reductions and waivers with the reason, so everyone can see who changed what.
+  if exists (select 1 from _sharers where adjustment <> 'none') then
+    insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+    select v_team, public.me(), 'adjust_shares', 'expenses', v_id,
+           jsonb_agg(jsonb_build_object('player_id', player_id, 'adjustment', adjustment,
+                                        'fixed_paise', fixed_paise, 'reason', reason))
+    from _sharers where adjustment <> 'none';
+  end if;
+  return v_id;
+end;
+$$;
+
+create function public.delete_expense(p_expense uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_match uuid;
+begin
+  select match_id into v_match from public.expenses where id = p_expense;
+  if v_match is null then raise exception 'Expense not found'; end if;
+  perform public.assert_manager_of_match(v_match);
+  delete from public.expenses where id = p_expense;
+  update public.matches set updated_at = now() where id = v_match;
+end;
+$$;
+
+-- Makes dues live and starts the Pay Score clock.
+create function public.finalize_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_manager_of_match(p_match);
+  if not exists (select 1 from public.expenses where match_id = p_match) then
+    raise exception 'Add at least one expense before finalizing';
+  end if;
+  update public.matches set status = 'finalized', finalized_at = now(), updated_at = now()
+   where id = p_match and status = 'draft';
+  if not found then raise exception 'This match is already finalized'; end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Payment actions
+-- ---------------------------------------------------------------------------
+
+-- Player: "I paid" via UPI. Current and former members can pay.
+create function public.claim_payment(p_team uuid, p_amount_paise bigint, p_utr text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := public.require_me();
+  v_id uuid;
+begin
+  if not public.is_member(p_team) then perform public.deny('You are not in this team'); end if;
+  insert into public.payments (team_id, player_id, amount_paise, direction, method, utr, status, paid_at, created_by)
+  values (p_team, v_me, p_amount_paise, 'in', 'upi', nullif(btrim(p_utr), ''), 'claimed', now(), v_me)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create function public.confirm_payment(p_payment uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid; v_player uuid;
+begin
+  select team_id, player_id into v_team, v_player from public.payments where id = p_payment;
+  if v_team is null or not public.is_manager(v_team) then
+    perform public.deny('Only the captain or treasurer can confirm payments');
+  end if;
+  update public.payments set status = 'confirmed', confirmed_at = now(), confirmed_by = public.me()
+   where id = p_payment and status = 'claimed';
+  if not found then raise exception 'Only pending payments can be confirmed'; end if;
+  perform public.try_complete_deletion(v_player);
+end;
+$$;
+
+-- Rejects a pending claim, or reverses a confirmed payment entered by mistake.
+create function public.reject_payment(p_payment uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from public.payments where id = p_payment;
+  if v_team is null or not public.is_manager(v_team) then
+    perform public.deny('Only the captain or treasurer can reject payments');
+  end if;
+  update public.payments set status = 'rejected', rejected_reason = nullif(btrim(p_reason), '')
+   where id = p_payment and status <> 'rejected';
+end;
+$$;
+
+create function public.record_payment(
+  p_team uuid, p_player uuid, p_amount_paise bigint, p_direction public.payment_direction,
+  p_method public.payment_method, p_paid_at timestamptz, p_note text default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := public.require_me();
+  v_id uuid;
+begin
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can record payments'); end if;
+  if not exists (select 1 from public.team_members where team_id = p_team and player_id = p_player) then
+    raise exception 'That player is not in this team';
+  end if;
+  if p_paid_at > now() + interval '5 minutes' then raise exception 'Payment date cannot be in the future'; end if;
+  if p_method = 'write_off' then raise exception 'Use write_off_dues to write off dues'; end if;
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by)
+  values
+    (p_team, p_player, p_amount_paise, p_direction, p_method, nullif(btrim(p_note), ''), 'confirmed',
+     coalesce(p_paid_at, now()), v_me, now(), v_me)
+  returning id into v_id;
+  perform public.try_complete_deletion(p_player);
+  return v_id;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Dues
+-- Must match src/lib/money/balance.ts:
+--   balance = shares (finalized matches) - paid upfront (finalized matches)
+--           - confirmed payments in - written off + confirmed reimbursements out
+-- Positive: player owes the team.
+--
+-- Money players pay is collected by the team's collector: the treasurer, or
+-- the captain if there's no treasurer. held_paise is the team money that
+-- person is holding (confirmed payments in, minus refunds paid out). Their
+-- real position is net_paise = balance_paise + held_paise: what they collect
+-- first pays them back for anything they fronted, so a collector never has
+-- to "pay himself". For everyone else held_paise is 0 and net = balance.
+-- Across a team, net positions always add up to zero.
+-- ---------------------------------------------------------------------------
+create function public.balances_for(p_team uuid default null, p_player uuid default null)
+returns table (
+  team_id uuid, player_id uuid, owed_paise bigint, paid_upfront_paise bigint,
+  paid_in_paise bigint, written_off_paise bigint, reimbursed_paise bigint,
+  pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
+)
+language sql stable security definer set search_path = public as $$
+  with people as (
+    select tm.team_id, tm.player_id from public.team_members tm
+    where (p_team is null or tm.team_id = p_team) and (p_player is null or tm.player_id = p_player)
+  ),
+  owed as (
+    select e.team_id, s.player_id, sum(s.amount_paise) as amt
+    from public.expense_shares s
+    join public.expenses e on e.id = s.expense_id
+    join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  upfront as (
+    select e.team_id, e.paid_by as player_id, sum(e.amount_paise) as amt
+    from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  pays as (
+    select team_id, player_id,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'in' and method <> 'write_off') as paid_in,
+      sum(amount_paise) filter (where status = 'confirmed' and method = 'write_off') as written_off,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'out') as paid_out,
+      sum(amount_paise) filter (where status = 'claimed'   and direction = 'in')  as pending
+    from public.payments group by 1, 2
+  ),
+  cash as (
+    select team_id,
+      sum(case direction when 'in' then amount_paise else -amount_paise end)
+        filter (where status = 'confirmed' and method <> 'write_off') as held
+    from public.payments group by 1
+  ),
+  bal as (
+    select p.team_id, p.player_id,
+           coalesce(o.amt, 0)::bigint as owed, coalesce(u.amt, 0)::bigint as upfront,
+           coalesce(x.paid_in, 0)::bigint as paid_in, coalesce(x.written_off, 0)::bigint as written_off,
+           coalesce(x.paid_out, 0)::bigint as paid_out, coalesce(x.pending, 0)::bigint as pending,
+           (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
+            + coalesce(x.paid_out, 0))::bigint as balance,
+           case when p.player_id = coalesce(t.treasurer_id, t.captain_id) then coalesce(c.held, 0) else 0 end::bigint as held
+    from people p
+    join public.teams t  on t.id = p.team_id
+    left join owed o     on o.team_id = p.team_id and o.player_id = p.player_id
+    left join upfront u  on u.team_id = p.team_id and u.player_id = p.player_id
+    left join pays x     on x.team_id = p.team_id and x.player_id = p.player_id
+    left join cash c     on c.team_id = p.team_id
+  )
+  select team_id, player_id, owed, upfront, paid_in, written_off, paid_out, pending, balance, held, balance + held
+  from bal
+$$;
+revoke execute on function public.balances_for(uuid, uuid) from public, anon, authenticated;
+
+-- Captain/treasurer: every member's dues in their team.
+create function public.team_dues(p_team uuid)
+returns table (
+  player_id uuid, full_name text, member_status public.member_status, verified boolean,
+  owed_paise bigint, paid_upfront_paise bigint, paid_in_paise bigint, written_off_paise bigint,
+  reimbursed_paise bigint, pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.is_manager(p_team) or public.is_admin()) then
+    perform public.deny('Only the captain or treasurer can see team dues');
+  end if;
+  return query
+    select b.player_id, pr.full_name, tm.status, pr.verified_at is not null,
+           b.owed_paise, b.paid_upfront_paise, b.paid_in_paise, b.written_off_paise, b.reimbursed_paise,
+           b.pending_claims_paise, b.balance_paise, b.held_paise, b.net_paise
+    from public.balances_for(p_team, null) b
+    join public.profiles pr on pr.id = b.player_id
+    join public.team_members tm on tm.team_id = b.team_id and tm.player_id = b.player_id
+    order by b.net_paise desc, pr.full_name;
+end;
+$$;
+
+-- A player's dues in every team they are or were in. Defaults to yourself;
+-- captains/treasurers of the player's teams and admins can look anyone up.
+create function public.player_dues(p_player uuid default null)
+returns table (
+  team_id uuid, team_name text, member_status public.member_status,
+  owed_paise bigint, paid_in_paise bigint, written_off_paise bigint, pending_claims_paise bigint,
+  balance_paise bigint, held_paise bigint, net_paise bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_player uuid := coalesce(p_player, public.require_me());
+begin
+  if not public.can_view_player(v_player) then perform public.deny('You cannot see this player''s dues'); end if;
+  return query
+    select b.team_id, t.name, tm.status, b.owed_paise, b.paid_in_paise, b.written_off_paise,
+           b.pending_claims_paise, b.balance_paise, b.held_paise, b.net_paise
+    from public.balances_for(null, v_player) b
+    join public.teams t on t.id = b.team_id
+    join public.team_members tm on tm.team_id = b.team_id and tm.player_id = b.player_id
+    order by t.name;
+end;
+$$;
+
+-- A player's match-by-match history across all their teams.
+create function public.player_history(p_player uuid default null)
+returns table (
+  team_id uuid, team_name text, match_id uuid, match_date date, opponent text,
+  finalized_at timestamptz, share_paise bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_player uuid := coalesce(p_player, public.require_me());
+begin
+  if not public.can_view_player(v_player) then perform public.deny('You cannot see this player''s history'); end if;
+  return query
+    select m.team_id, t.name, m.id, m.match_date, m.opponent, m.finalized_at, sum(s.amount_paise)::bigint
+    from public.expense_shares s
+    join public.expenses e on e.id = s.expense_id
+    join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    join public.teams t on t.id = m.team_id
+    where s.player_id = v_player
+    group by m.team_id, t.name, m.id, m.match_date, m.opponent, m.finalized_at
+    order by m.match_date desc;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Account deletion (docs/SECURITY.md section 7)
+--  * Owes nothing in any team: personal details are erased straight away.
+--  * Still owes money: the request waits, and completes automatically once
+--    the dues are paid or the captain writes them off.
+-- The row is kept as "Former player" so match totals still add up.
+-- The app's server also deletes the login from Supabase Auth afterwards.
+-- ---------------------------------------------------------------------------
+create function public.try_complete_deletion(p_player uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = p_player and deletion_requested_at is not null and deleted_at is null
+  ) then
+    return false;
+  end if;
+  if exists (select 1 from public.balances_for(null, p_player) where balance_paise > 0) then
+    return false;
+  end if;
+
+  update public.teams set treasurer_id = null where treasurer_id = p_player;
+  update public.team_members set status = 'removed', left_at = now()
+   where player_id = p_player and status = 'active';
+  update public.profiles
+     set full_name = 'Former player', phone = null, upi_id = null, avatar_url = null,
+         auth_user_id = null, history_consent_at = null, deleted_at = now()
+   where id = p_player;
+  return true;
+end;
+$$;
+
+-- Player asks to delete their account. Returns 'deleted' or 'pending'.
+create function public.request_account_deletion() returns text
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me();
+begin
+  if exists (select 1 from public.teams where captain_id = v_me) then
+    perform public.deny('Hand over captaincy of your teams before deleting your account');
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = v_me;
+  return case when public.try_complete_deletion(v_me) then 'deleted' else 'pending' end;
+end;
+$$;
+
+create function public.cancel_account_deletion() returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set deletion_requested_at = null
+  where id = public.require_me() and deleted_at is null;
+$$;
+
+-- Captain cancels what a player owes the team (e.g. he left and won't pay).
+-- Kept as a record, never counted as paid for the Pay Score.
+create function public.write_off_dues(p_team uuid, p_player uuid, p_reason text) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare v_balance bigint;
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can write off dues'); end if;
+  if coalesce(btrim(p_reason), '') = '' then raise exception 'Give a reason for the write-off'; end if;
+  select balance_paise into v_balance from public.balances_for(p_team, p_player);
+  if v_balance is null or v_balance <= 0 then raise exception 'This player owes nothing to the team'; end if;
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by)
+  values
+    (p_team, p_player, v_balance, 'in', 'write_off', btrim(p_reason), 'confirmed', now(), public.me(), now(), public.me());
+  perform public.try_complete_deletion(p_player);
+  return v_balance;
+end;
+$$;
+
+-- Admin: handle a deletion request received by email (e.g. from someone a
+-- captain added who never signed up). Same rules as above.
+create function public.admin_request_deletion(p_player uuid) returns text
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if exists (select 1 from public.teams where captain_id = p_player) then
+    raise exception 'This player is a captain; captaincy must be handed over first';
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = p_player;
+  return case when public.try_complete_deletion(p_player) then 'deleted' else 'pending' end;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Pay Score inputs (used by the scoring job with the service role)
+-- ---------------------------------------------------------------------------
+create view public.score_dues as
+  select s.player_id, m.team_id, m.id as match_id, m.finalized_at, sum(s.amount_paise)::bigint as amount_paise
+  from public.expense_shares s
+  join public.expenses e on e.id = s.expense_id
+  join public.matches m on m.id = e.match_id and m.status = 'finalized'
+  group by s.player_id, m.team_id, m.id, m.finalized_at
+  having sum(s.amount_paise) > 0;
+
+create view public.score_credits as
+  select e.paid_by as player_id, e.team_id, m.finalized_at as at, e.amount_paise
+  from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+  union all
+  select player_id, team_id, paid_at,
+         case direction when 'in' then amount_paise else -amount_paise end
+  from public.payments where status = 'confirmed' and method <> 'write_off';
+
+
+-- ---------------------------------------------------------------------------
+-- Table permissions: signed-in users read (rows filtered by the policies
+-- above); nobody writes directly. The scoring job uses the service role.
+-- ---------------------------------------------------------------------------
+revoke all on all tables in schema public from anon, authenticated;
+grant select on
+  public.teams, public.team_members, public.matches, public.match_participants,
+  public.expenses, public.expense_shares, public.payments, public.audit_log
+to authenticated;
+-- Internal columns (login id, admin flag, who created the row) stay hidden.
+grant select (id, full_name, phone, upi_id, avatar_url, verified_at, history_consent_at, created_at,
+              player_type, pay_grade, dues_count, on_time_pct, avg_days_to_pay, score_updated_at,
+              deletion_requested_at, deleted_at)
+  on public.profiles to authenticated;
+grant select on all tables in schema public to service_role;
+grant update (pay_grade, pay_points, dues_count, on_time_pct, avg_days_to_pay, score_updated_at)
+  on public.profiles to service_role;
+
+-- ---------------------------------------------------------------------------
+-- Function permissions: only signed-in users may call actions; helpers that
+-- bypass checks are not callable from the browser.
+-- ---------------------------------------------------------------------------
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated;
+revoke execute on function public.balances_for(uuid, uuid) from authenticated;
+revoke execute on function public.handle_auth_user() from authenticated;
+revoke execute on function public.audit() from authenticated;
+revoke execute on function public.try_complete_deletion(uuid) from authenticated;
+revoke execute on function public.resplit_expense(uuid) from authenticated;
+revoke execute on function public.resplit_match(uuid) from authenticated;
+
+-- ===== 20261108120000_team_logos.sql =====
+-- =============================================================================
+-- Team logos
+--  * teams.logo_url: public image shown as the team's profile picture.
+--  * Files live in a public Storage bucket "team-logos", one folder per team
+--    (<team id>/<file>). Only that team's captain can upload or delete.
+--  * set_team_logo only accepts a URL inside that team's own folder.
+-- =============================================================================
+
+alter table public.teams
+  add column logo_url text check (logo_url is null or length(logo_url) <= 500);
+
+create function public.set_team_logo(p_team uuid, p_logo_url text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can change the team logo'); end if;
+  if p_logo_url is not null
+     and position('/storage/v1/object/public/team-logos/' || p_team::text || '/' in p_logo_url) = 0 then
+    raise exception 'That image isn''t in this team''s logo folder';
+  end if;
+  update public.teams set logo_url = nullif(btrim(p_logo_url), '') where id = p_team;
+end;
+$$;
+
+-- Storage permissions check: is the first folder in the path a team I captain?
+create function public.can_manage_team_logo(p_object_name text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  begin
+    v_team := split_part(p_object_name, '/', 1)::uuid;
+  exception when others then
+    return false;
+  end;
+  return public.is_captain(v_team);
+end;
+$$;
+
+revoke execute on function public.set_team_logo(uuid, text) from public, anon;
+grant execute on function public.set_team_logo(uuid, text) to authenticated;
+revoke execute on function public.can_manage_team_logo(text) from public, anon;
+grant execute on function public.can_manage_team_logo(text) to authenticated;
+
+-- Public bucket: anyone with the link can view a logo; 500 KB max; images only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('team-logos', 'team-logos', true, 524288, array['image/webp', 'image/png', 'image/jpeg'])
+on conflict (id) do nothing;
+
+create policy "team logos: captain uploads" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'team-logos' and public.can_manage_team_logo(name));
+
+create policy "team logos: captain replaces" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'team-logos' and public.can_manage_team_logo(name))
+  with check (bucket_id = 'team-logos' and public.can_manage_team_logo(name));
+
+create policy "team logos: captain deletes" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'team-logos' and public.can_manage_team_logo(name));
+
+-- ===== 20261108150000_avatars_player_types.sql =====
+-- =============================================================================
+-- Profile photos and multiple player types
+--  * profiles.player_types: any of batsman, bowler, all_rounder, wicket_keeper
+--    (replaces the single player_type).
+--  * Profile photos live in a public Storage bucket "avatars", one folder per
+--    player (<profile id>/<file>). Only that player can upload or delete there.
+--  * set_my_avatar only accepts a URL inside the caller's own folder.
+--    update_my_profile no longer takes an avatar URL at all.
+-- =============================================================================
+
+alter table public.profiles
+  add column player_types text[] not null default '{}'
+    check (player_types <@ array['batsman', 'bowler', 'all_rounder', 'wicket_keeper']::text[]
+           and cardinality(player_types) <= 4),
+  add constraint profiles_avatar_url_length check (avatar_url is null or length(avatar_url) <= 500);
+
+update public.profiles set player_types = array[player_type] where player_type is not null;
+
+drop function public.public_profile(uuid);
+drop function public.team_roster(uuid);
+drop function public.update_my_profile(text, text, text, text);
+
+alter table public.profiles drop column player_type;
+
+-- Public score card for one player (see the first migration for the rules).
+create function public.public_profile(p_player uuid)
+returns table (
+  id uuid, full_name text, avatar_url text, verified boolean, player_types text[], pay_grade text,
+  dues_count int, on_time_pct int, avg_days_to_pay numeric, score_updated_at timestamptz
+)
+language sql stable security definer set search_path = public as $$
+  select p.id, p.full_name, p.avatar_url, p.verified_at is not null, p.player_types, p.pay_grade,
+         p.dues_count, p.on_time_pct, p.avg_days_to_pay, p.score_updated_at
+  from public.profiles p
+  where p.id = p_player and auth.uid() is not null
+$$;
+
+create function public.team_roster(p_team uuid)
+returns table (
+  player_id uuid, full_name text, avatar_url text, verified boolean,
+  member_status public.member_status, role text, upi_id text, phone text,
+  player_types text[], pay_grade text, dues_count int
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_manager boolean := public.is_manager(p_team) or public.is_admin();
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then
+    perform public.deny('You are not in this team');
+  end if;
+  return query
+    select p.id, p.full_name, p.avatar_url, p.verified_at is not null, tm.status,
+           case when p.id = t.captain_id then 'captain'
+                when p.id = t.treasurer_id then 'treasurer'
+                else 'player' end,
+           case when v_manager or p.id in (t.captain_id, t.treasurer_id) or p.id = public.me()
+                then p.upi_id end,
+           case when v_manager or p.id = public.me() then p.phone end,
+           p.player_types, p.pay_grade, p.dues_count
+    from public.team_members tm
+    join public.profiles p on p.id = tm.player_id
+    join public.teams t on t.id = tm.team_id
+    where tm.team_id = p_team
+    order by tm.status, p.full_name;
+end;
+$$;
+
+-- p_player_types: null leaves them unchanged; an empty array clears them.
+create function public.update_my_profile(
+  p_full_name text, p_upi_id text, p_player_types text[] default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  update public.profiles
+     set full_name = btrim(p_full_name),
+         upi_id = nullif(btrim(p_upi_id), ''),
+         player_types = case
+           when p_player_types is null then player_types
+           else (select coalesce(array_agg(distinct t order by t), '{}') from unnest(p_player_types) t)
+         end
+   where id = public.require_me();
+end;
+$$;
+
+create function public.set_my_avatar(p_avatar_url text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me();
+begin
+  if p_avatar_url is not null
+     and position('/storage/v1/object/public/avatars/' || v_me::text || '/' in p_avatar_url) = 0 then
+    raise exception 'That image isn''t in your photo folder';
+  end if;
+  update public.profiles set avatar_url = nullif(btrim(p_avatar_url), '') where id = v_me;
+end;
+$$;
+
+-- Storage permissions check: is the first folder in the path my own profile id?
+create function public.can_manage_avatar(p_object_name text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare v_owner uuid;
+begin
+  begin
+    v_owner := split_part(p_object_name, '/', 1)::uuid;
+  exception when others then
+    return false;
+  end;
+  return v_owner = public.me();
+end;
+$$;
+
+grant select (player_types) on public.profiles to authenticated;
+
+revoke execute on function public.public_profile(uuid) from public, anon;
+revoke execute on function public.team_roster(uuid) from public, anon;
+revoke execute on function public.update_my_profile(text, text, text[]) from public, anon;
+revoke execute on function public.set_my_avatar(text) from public, anon;
+revoke execute on function public.can_manage_avatar(text) from public, anon;
+grant execute on function public.public_profile(uuid) to authenticated;
+grant execute on function public.team_roster(uuid) to authenticated;
+grant execute on function public.update_my_profile(text, text, text[]) to authenticated;
+grant execute on function public.set_my_avatar(text) to authenticated;
+grant execute on function public.can_manage_avatar(text) to authenticated;
+
+-- Public bucket: photos are public (agreed: shown on the public card); 500 KB max; images only.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 524288, array['image/webp', 'image/png', 'image/jpeg'])
+on conflict (id) do nothing;
+
+create policy "avatars: owner uploads" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'avatars' and public.can_manage_avatar(name));
+
+create policy "avatars: owner replaces" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'avatars' and public.can_manage_avatar(name))
+  with check (bucket_id = 'avatars' and public.can_manage_avatar(name));
+
+create policy "avatars: owner deletes" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and public.can_manage_avatar(name));
+
+-- ===== 20261108170000_in_review_and_grades.sql =====
+-- =============================================================================
+-- "In Review" payments and Pay Grade calculation
+--  * A player says "I've paid": picks the app (or cash) and, for UPI, enters
+--    the 12-digit UTR. The time is locked and the payment is In Review until
+--    the captain or treasurer approves it or marks it "Not received".
+--  * The same UTR can't be used twice (unless the earlier one was rejected).
+--  * "Not received" on a player's own claim leaves a late mark on his grade.
+--  * Grades are calculated in the database (mirrors src/lib/money/payScore.ts),
+--    from the first match, whenever a payment or finalized match changes, and
+--    every night (unpaid dues get later as days pass).
+-- =============================================================================
+
+alter table public.payments
+  add column pay_app text check (pay_app in ('gpay', 'phonepe', 'paytm', 'cred', 'bhim', 'other_upi')),
+  add column claimed_by_player boolean not null default false,
+  add column not_received boolean not null default false,
+  add column rejected_at timestamptz;
+
+-- Old claims (before this migration) were all made by players.
+update public.payments set claimed_by_player = true where status = 'claimed' or (created_by = player_id and confirmed_by is distinct from player_id);
+
+create unique index payments_utr_once on public.payments (upper(utr)) where utr is not null and status <> 'rejected';
+create index payments_not_received on public.payments (player_id) where not_received;
+
+-- ---------------------------------------------------------------------------
+-- Player says "I've paid"
+-- ---------------------------------------------------------------------------
+drop function public.claim_payment(uuid, bigint, text);
+
+create function public.claim_payment(
+  p_team uuid, p_amount_paise bigint, p_method public.payment_method, p_app text, p_utr text
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := public.require_me();
+  v_utr text := nullif(regexp_replace(coalesce(p_utr, ''), '\s', '', 'g'), '');
+  v_id uuid;
+begin
+  if not public.is_member(p_team) then perform public.deny('You are not in this team'); end if;
+  if p_amount_paise is null or p_amount_paise <= 0 or p_amount_paise > 100000000 then
+    raise exception 'Enter the amount you paid';
+  end if;
+  if p_method = 'upi' then
+    if p_app is null or p_app not in ('gpay', 'phonepe', 'paytm', 'cred', 'bhim', 'other_upi') then
+      raise exception 'Pick the app you paid with';
+    end if;
+    if v_utr is null or v_utr !~ '^[0-9]{12}$' then
+      raise exception 'The UPI reference (UTR) is the 12-digit number in your payment app';
+    end if;
+    if exists (select 1 from public.payments where upper(utr) = upper(v_utr) and status <> 'rejected') then
+      raise exception 'This UPI reference has already been used';
+    end if;
+  elsif p_method = 'cash' then
+    v_utr := null;
+    p_app := null;
+  else
+    raise exception 'Pay by UPI or cash';
+  end if;
+
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, pay_app, utr, status, paid_at, created_by, claimed_by_player)
+  values (p_team, v_me, p_amount_paise, 'in', p_method, p_app, v_utr, 'claimed', now(), v_me, true)
+  returning id into v_id;
+  return v_id;
+exception
+  when unique_violation then raise exception 'This UPI reference has already been used';
+end;
+$$;
+
+-- Rejects a payment In Review ("Not received"), or reverses a confirmed
+-- payment entered by mistake. Only a player's own claim that was never
+-- received leaves a late mark.
+drop function public.reject_payment(uuid, text);
+
+create function public.reject_payment(p_payment uuid, p_reason text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from public.payments where id = p_payment;
+  if v_team is null or not public.is_manager(v_team) then
+    perform public.deny('Only the captain or treasurer can reject payments');
+  end if;
+  update public.payments
+     set not_received = (status = 'claimed' and claimed_by_player),
+         status = 'rejected',
+         rejected_at = now(),
+         rejected_reason = nullif(btrim(p_reason), '')
+   where id = p_payment and status <> 'rejected';
+  if not found then raise exception 'That payment was already rejected'; end if;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Pay Grade. pay_grade_calc is the pure calculation (tested against the
+-- app's TypeScript on thousands of random cases); refresh_pay_grade feeds it
+-- one player's data and saves the result.
+--   p_dues:    [{team, match, at, amount}]   finalized matches with a share > 0
+--   p_credits: [{team, at, amount, review}]  upfront spends, payments in (+),
+--                                            refunds (-); review = In Review
+--   p_marks:   [at, ...]                     "Not received" times
+-- ---------------------------------------------------------------------------
+create function public.pay_grade_calc(p_dues jsonb, p_credits jsonb, p_marks jsonb, p_now timestamptz)
+returns jsonb
+language plpgsql volatile set search_path = public as $$
+declare
+  r record;
+  v_i int := 0;
+  v_weighted float8 := 0;
+  v_weights float8 := 0;
+  v_w float8;
+  v_never_late boolean := true;
+  v_count int;
+  v_paid int;
+  v_decided int;
+  v_on_time int;
+  v_sum_days bigint;
+  v_avg float8;
+begin
+  create temp table if not exists pg_resolved (
+    at timestamptz, unpaid boolean, in_review boolean, days int, points float8
+  ) on commit drop;
+  delete from pg_resolved;
+
+  insert into pg_resolved
+  with d as (
+    select x->>'team' as team, x->>'match' as match, (x->>'at')::timestamptz as at, (x->>'amount')::bigint as amount
+    from jsonb_array_elements(coalesce(p_dues, '[]')) x
+    where (x->>'amount')::bigint > 0
+  ), dc as (
+    select d.*, sum(amount) over (partition by team order by at, match rows unbounded preceding) as cum
+    from d
+  ), c as (
+    select x->>'team' as team, (x->>'at')::timestamptz as at, (x->>'amount')::bigint as amount,
+           coalesce((x->>'review')::boolean, false) as review, ord
+    from jsonb_array_elements(coalesce(p_credits, '[]')) with ordinality as t(x, ord)
+  ), tl as (
+    select team, at, review,
+           sum(amount) over (partition by team order by at, ord rows unbounded preceding) as total_all,
+           sum(case when review then 0 else amount end) over (partition by team order by at, ord rows unbounded preceding) as total_ok
+    from c
+  ), res as (
+    select dc.at as due_at,
+           (select min(tl.at) from tl where tl.team = dc.team and not tl.review and tl.total_ok >= dc.cum) as covered,
+           exists (select 1 from tl where tl.team = dc.team and tl.total_all >= dc.cum) as any_cover
+    from dc
+  ), res2 as (
+    select due_at,
+           case when covered is null then null else greatest(covered, due_at) end as paid_at,
+           covered is null and any_cover as in_review
+    from res
+  )
+  select due_at, paid_at is null, in_review,
+         greatest(0, floor(extract(epoch from (coalesce(paid_at, p_now) - due_at)) / 86400))::int,
+         0
+  from res2;
+
+  update pg_resolved set points = case
+    when days <= 1 then 1 when days <= 3 then 0.85 when days <= 7 then 0.65
+    when days <= 14 then 0.35 when days <= 30 then 0.1 else 0 end;
+
+  select count(*), count(*) filter (where not unpaid),
+         count(*) filter (where not unpaid or days > 3),
+         count(*) filter (where not unpaid and days <= 3),
+         coalesce(sum(days) filter (where not unpaid), 0)
+    into v_count, v_paid, v_decided, v_on_time, v_sum_days
+  from pg_resolved where not in_review;
+
+  if v_count < 1 then
+    return jsonb_build_object('grade', null, 'points', null, 'dues_count', v_count,
+      'on_time_pct', case when v_decided > 0 then floor(100.0 * v_on_time / v_decided + 0.5)::int end,
+      'avg_days', case when v_paid > 0 then floor(10.0 * v_sum_days / v_paid + 0.5) / 10 end);
+  end if;
+
+  for r in
+    select * from (
+      select at, unpaid, days > 3 as late, points from pg_resolved where not in_review
+      union all
+      select m::text::timestamptz, false, true, 0::float8
+      from jsonb_array_elements_text(coalesce(p_marks, '[]')) m
+    ) items
+    order by at desc
+  loop
+    if v_i >= 20 and not r.unpaid then
+      v_i := v_i + 1;
+      continue;
+    end if;
+    if r.late then v_never_late := false; end if;
+    v_w := case when r.unpaid then 1 else power(0.9::float8, v_i) end;
+    v_weighted := v_weighted + v_w * r.points;
+    v_weights := v_weights + v_w;
+    v_i := v_i + 1;
+  end loop;
+
+  v_avg := v_weighted / v_weights;
+  return jsonb_build_object(
+    'grade', case when v_never_late then 'A+' when v_avg >= 0.8 then 'A' when v_avg >= 0.6 then 'B'
+                  when v_avg >= 0.4 then 'C' when v_avg >= 0.2 then 'D' else 'E' end,
+    'points', floor(100 * v_avg + 0.5)::int,
+    'dues_count', v_count,
+    'on_time_pct', case when v_decided > 0 then floor(100.0 * v_on_time / v_decided + 0.5)::int end,
+    'avg_days', case when v_paid > 0 then floor(10.0 * v_sum_days / v_paid + 0.5) / 10 end);
+end;
+$$;
+
+create function public.refresh_pay_grade(p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if p_player is null then return; end if;
+  v := public.pay_grade_calc(
+    (select coalesce(jsonb_agg(jsonb_build_object('team', team_id, 'match', match_id, 'at', finalized_at, 'amount', amount_paise)), '[]')
+       from public.score_dues where player_id = p_player),
+    (select coalesce(jsonb_agg(jsonb_build_object('team', team_id, 'at', at, 'amount', amount_paise, 'review', review) order by at), '[]')
+       from (
+         select e.team_id, m.finalized_at as at, e.amount_paise, false as review
+         from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+         where e.paid_by = p_player
+         union all
+         select team_id, paid_at, case direction when 'in' then amount_paise else -amount_paise end, status = 'claimed'
+         from public.payments
+         where player_id = p_player and status in ('confirmed', 'claimed') and method <> 'write_off'
+       ) c),
+    (select coalesce(jsonb_agg(rejected_at order by rejected_at), '[]')
+       from public.payments where player_id = p_player and not_received),
+    now());
+  update public.profiles
+     set pay_grade = v->>'grade',
+         pay_points = (v->>'points')::int,
+         dues_count = (v->>'dues_count')::int,
+         on_time_pct = (v->>'on_time_pct')::int,
+         avg_days_to_pay = (v->>'avg_days')::numeric,
+         score_updated_at = now()
+   where id = p_player;
+end;
+$$;
+
+create function public.refresh_all_pay_grades() returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  for r in select distinct player_id from public.score_dues
+           union select distinct player_id from public.payments where not_received
+  loop
+    perform public.refresh_pay_grade(r.player_id);
+    n := n + 1;
+  end loop;
+  return n;
+end;
+$$;
+
+-- Recalculate whenever something that feeds the grade changes.
+create function public.pay_grade_on_payment() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.refresh_pay_grade(coalesce(new.player_id, old.player_id));
+  return null;
+end;
+$$;
+
+create function public.pay_grade_on_match() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if tg_op = 'UPDATE' and new.status is not distinct from old.status and new.finalized_at is not distinct from old.finalized_at then
+    return null;
+  end if;
+  for r in
+    select s.player_id from public.expense_shares s join public.expenses e on e.id = s.expense_id
+    where e.match_id = coalesce(new.id, old.id)
+    union
+    select e.paid_by from public.expenses e where e.match_id = coalesce(new.id, old.id)
+  loop
+    perform public.refresh_pay_grade(r.player_id);
+  end loop;
+  return null;
+end;
+$$;
+
+-- Shares or upfront spends edited on an already finalized match.
+create function public.pay_grade_on_share() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_finalized boolean;
+begin
+  select m.status = 'finalized' into v_finalized
+  from public.expenses e join public.matches m on m.id = e.match_id
+  where e.id = coalesce(new.expense_id, old.expense_id);
+  if v_finalized then perform public.refresh_pay_grade(coalesce(new.player_id, old.player_id)); end if;
+  return null;
+end;
+$$;
+
+create function public.pay_grade_on_expense() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_finalized boolean;
+begin
+  select status = 'finalized' into v_finalized from public.matches where id = coalesce(new.match_id, old.match_id);
+  if v_finalized then
+    perform public.refresh_pay_grade(old.paid_by);
+    if tg_op <> 'DELETE' and new.paid_by is distinct from old.paid_by then perform public.refresh_pay_grade(new.paid_by); end if;
+    if tg_op = 'INSERT' then perform public.refresh_pay_grade(new.paid_by); end if;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger pay_grade_payments after insert or update or delete on public.payments
+  for each row execute function public.pay_grade_on_payment();
+create trigger pay_grade_matches after update or delete on public.matches
+  for each row execute function public.pay_grade_on_match();
+create trigger pay_grade_shares after insert or update or delete on public.expense_shares
+  for each row execute function public.pay_grade_on_share();
+create trigger pay_grade_expenses after insert or update or delete on public.expenses
+  for each row execute function public.pay_grade_on_expense();
+
+-- Permissions: players call claim/reject through the app; the grade helpers
+-- are internal only.
+revoke execute on function public.claim_payment(uuid, bigint, public.payment_method, text, text) from public, anon;
+revoke execute on function public.reject_payment(uuid, text) from public, anon;
+grant execute on function public.claim_payment(uuid, bigint, public.payment_method, text, text) to authenticated;
+grant execute on function public.reject_payment(uuid, text) to authenticated;
+revoke execute on function public.pay_grade_calc(jsonb, jsonb, jsonb, timestamptz) from public, anon, authenticated;
+revoke execute on function public.refresh_pay_grade(uuid) from public, anon, authenticated;
+revoke execute on function public.refresh_all_pay_grades() from public, anon, authenticated;
+revoke execute on function public.pay_grade_on_payment() from public, anon, authenticated;
+revoke execute on function public.pay_grade_on_match() from public, anon, authenticated;
+revoke execute on function public.pay_grade_on_share() from public, anon, authenticated;
+revoke execute on function public.pay_grade_on_expense() from public, anon, authenticated;
+grant select (pay_app, claimed_by_player, not_received, rejected_at) on public.payments to authenticated;
+
+-- Nightly refresh at 03:00 India time (21:30 UTC), using Supabase's pg_cron.
+-- If pg_cron isn't available the rest still works; grades then refresh only
+-- when payments or matches change.
+do $$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cricsplit-pay-grades';
+  perform cron.schedule('cricsplit-pay-grades', '30 21 * * *', 'select public.refresh_all_pay_grades()');
+exception when others then
+  raise notice 'Nightly grade refresh not scheduled (pg_cron unavailable): %', sqlerrm;
+end $$;
+
+-- Work out everyone's grade now.
+select public.refresh_all_pay_grades();
+
+-- ===== 20261108200000_admin_tools.sql =====
+-- =============================================================================
+-- Admin tools (only profiles with is_admin = true)
+--  * admin_teams: every team at a glance
+--  * admin_find_players / admin_possible_duplicates: look players up
+--  * admin_set_captain, admin_rename_team, admin_fix_player: fix mistakes
+--  * admin_merge_players: fold a duplicate account into the real one
+--  * admin_refresh_grades: recalculate every Pay Grade now
+-- Every change is written to the audit log.
+-- =============================================================================
+
+create function public.admin_log(p_team uuid, p_action text, p_entity text, p_entity_id uuid, p_details jsonb)
+returns void
+language sql security definer set search_path = public as $$
+  insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+  values (p_team, public.me(), p_action, p_entity, p_entity_id, p_details);
+$$;
+
+create function public.admin_teams()
+returns table (
+  team_id uuid, name text, logo_url text, created_at timestamptz,
+  captain_id uuid, captain_name text, treasurer_name text,
+  players int, unregistered int, matches int, finalized int,
+  outstanding_paise bigint, in_review int
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select t.id, t.name, t.logo_url, t.created_at,
+           t.captain_id, c.full_name, tr.full_name,
+           (select count(*)::int from public.team_members tm where tm.team_id = t.id and tm.status = 'active'),
+           (select count(*)::int from public.team_members tm join public.profiles p on p.id = tm.player_id
+             where tm.team_id = t.id and tm.status = 'active' and p.verified_at is null),
+           (select count(*)::int from public.matches m where m.team_id = t.id),
+           (select count(*)::int from public.matches m where m.team_id = t.id and m.status = 'finalized'),
+           coalesce((select sum(greatest(b.net_paise, 0))::bigint from public.balances_for(t.id, null) b
+                     where b.player_id <> coalesce(t.treasurer_id, t.captain_id)), 0),
+           (select count(*)::int from public.payments pm where pm.team_id = t.id and pm.status = 'claimed')
+    from public.teams t
+    join public.profiles c on c.id = t.captain_id
+    left join public.profiles tr on tr.id = t.treasurer_id
+    order by t.name;
+end;
+$$;
+
+create function public.admin_find_players(p_query text)
+returns table (
+  player_id uuid, full_name text, phone text, verified boolean, login text,
+  avatar_url text, pay_grade text, teams text, created_at timestamptz, deleted boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_q text := btrim(coalesce(p_query, ''));
+  v_digits text := regexp_replace(v_q, '[^0-9]', '', 'g');
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if length(v_q) < 2 then return; end if;
+  return query
+    select p.id, p.full_name, p.phone, p.verified_at is not null,
+           case when p.auth_user_id is null then 'none'
+                when u.phone is not null and u.phone <> '' then 'phone'
+                else 'google' end,
+           p.avatar_url, p.pay_grade,
+           (select string_agg(t.name || case when tm.status = 'removed' then ' (left)' else '' end, ', ' order by t.name)
+              from public.team_members tm join public.teams t on t.id = tm.team_id where tm.player_id = p.id),
+           p.created_at, p.deleted_at is not null
+    from public.profiles p
+    left join auth.users u on u.id = p.auth_user_id
+    where p.full_name ilike '%' || v_q || '%'
+       or (length(v_digits) >= 4 and p.phone like '%' || v_digits || '%')
+       or p.id::text = v_q
+    order by p.full_name
+    limit 25;
+end;
+$$;
+
+-- Players who share a name (ignoring case and spaces): likely duplicates.
+create function public.admin_possible_duplicates()
+returns table (group_name text, player_id uuid, full_name text, phone text, verified boolean, login text, teams text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    with live as (
+      select p.*, lower(regexp_replace(btrim(p.full_name), '\s+', ' ', 'g')) as key
+      from public.profiles p where p.deleted_at is null
+    ), dup as (select key from live group by key having count(*) > 1)
+    select l.key, l.id, l.full_name, l.phone, l.verified_at is not null,
+           case when l.auth_user_id is null then 'none'
+                when u.phone is not null and u.phone <> '' then 'phone' else 'google' end,
+           (select string_agg(t.name, ', ' order by t.name)
+              from public.team_members tm join public.teams t on t.id = tm.team_id where tm.player_id = l.id)
+    from live l join dup d on d.key = l.key
+    left join auth.users u on u.id = l.auth_user_id
+    order by l.key, l.created_at;
+end;
+$$;
+
+create function public.admin_set_captain(p_team uuid, p_player uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_old uuid;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if not exists (select 1 from public.team_members where team_id = p_team and player_id = p_player and status = 'active') then
+    raise exception 'The new captain must be an active member of the team';
+  end if;
+  select captain_id into v_old from public.teams where id = p_team;
+  update public.teams
+     set captain_id = p_player,
+         treasurer_id = case when treasurer_id = p_player then null else treasurer_id end
+   where id = p_team;
+  perform public.admin_log(p_team, 'admin_set_captain', 'team', p_team, jsonb_build_object('from', v_old, 'to', p_player));
+end;
+$$;
+
+create function public.admin_rename_team(p_team uuid, p_name text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if length(btrim(coalesce(p_name, ''))) not between 1 and 60 then raise exception 'Team names are 1 to 60 characters'; end if;
+  update public.teams set name = btrim(p_name) where id = p_team;
+  if not found then raise exception 'Team not found'; end if;
+  perform public.admin_log(p_team, 'admin_rename_team', 'team', p_team, jsonb_build_object('name', btrim(p_name)));
+end;
+$$;
+
+-- Fix a name, or the number of a player who hasn't registered yet (a
+-- registered player's number is tied to his login and can't be changed here).
+create function public.admin_fix_player(p_player uuid, p_full_name text, p_phone text) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v public.profiles;
+  v_phone text;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  select * into v from public.profiles where id = p_player;
+  if not found then raise exception 'Player not found'; end if;
+  if length(btrim(coalesce(p_full_name, ''))) not between 1 and 80 then raise exception 'Names are 1 to 80 characters'; end if;
+  v_phone := case when nullif(btrim(coalesce(p_phone, '')), '') is null then v.phone else public.normalize_phone(p_phone) end;
+  if v_phone is distinct from v.phone then
+    if v.auth_user_id is not null then
+      raise exception 'This player has registered; only he can change his number';
+    end if;
+    if exists (select 1 from public.profiles where phone = v_phone and id <> p_player) then
+      raise exception 'Another player already has this number. Merge the two instead';
+    end if;
+  end if;
+  update public.profiles set full_name = btrim(p_full_name), phone = v_phone where id = p_player;
+  perform public.admin_log(null, 'admin_fix_player', 'profile', p_player,
+    jsonb_build_object('name', btrim(p_full_name), 'phone_changed', v_phone is distinct from v.phone));
+end;
+$$;
+
+-- Fold p_remove into p_keep: teams, matches, shares, spends, payments and
+-- history all move to p_keep, then p_remove is deleted. Refuses when it
+-- can't be done cleanly.
+create function public.admin_merge_players(p_keep uuid, p_remove uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  k public.profiles;
+  r public.profiles;
+  m record;
+  v_clash text;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_keep is null or p_remove is null or p_keep = p_remove then raise exception 'Pick two different players'; end if;
+  select * into k from public.profiles where id = p_keep for update;
+  if not found then raise exception 'Player to keep not found'; end if;
+  select * into r from public.profiles where id = p_remove for update;
+  if not found then raise exception 'Player to merge not found'; end if;
+  if k.auth_user_id is not null and r.auth_user_id is not null then
+    raise exception 'Both accounts have their own login. Delete the unused login in Supabase (Authentication, Users) first, then merge';
+  end if;
+  if r.is_admin and not k.is_admin then raise exception 'Keep the admin account, not the other one'; end if;
+
+  select coalesce(mt.opponent, 'a match') || ' on ' || to_char(mt.match_date, 'DD Mon YYYY') into v_clash
+  from public.match_participants a
+  join public.match_participants b on b.match_id = a.match_id and b.player_id = p_remove
+  join public.matches mt on mt.id = a.match_id
+  where a.player_id = p_keep limit 1;
+  if v_clash is null then
+    select 'an expense in ' || coalesce(mt.opponent, 'a match') into v_clash
+    from public.expense_shares a
+    join public.expense_shares b on b.expense_id = a.expense_id and b.player_id = p_remove
+    join public.expenses e on e.id = a.expense_id join public.matches mt on mt.id = e.match_id
+    where a.player_id = p_keep limit 1;
+  end if;
+  if v_clash is not null then
+    raise exception 'Both accounts are in %. Remove one of them from it first', v_clash;
+  end if;
+
+  -- Team memberships: keep the better status where both are members.
+  for m in select * from public.team_members where player_id = p_remove loop
+    if exists (select 1 from public.team_members where team_id = m.team_id and player_id = p_keep) then
+      if m.status = 'active' then
+        update public.team_members set status = 'active', left_at = null
+         where team_id = m.team_id and player_id = p_keep;
+      end if;
+      delete from public.team_members where team_id = m.team_id and player_id = p_remove;
+    else
+      update public.team_members set player_id = p_keep where team_id = m.team_id and player_id = p_remove;
+    end if;
+  end loop;
+
+  update public.match_participants set player_id = p_keep where player_id = p_remove;
+  update public.expense_shares set player_id = p_keep where player_id = p_remove;
+  update public.expenses set paid_by = p_keep where paid_by = p_remove;
+  update public.expenses set created_by = p_keep where created_by = p_remove;
+  update public.payments set player_id = p_keep where player_id = p_remove;
+  update public.payments set created_by = p_keep where created_by = p_remove;
+  update public.payments set confirmed_by = p_keep where confirmed_by = p_remove;
+  update public.teams set captain_id = p_keep where captain_id = p_remove;
+  update public.teams set treasurer_id = p_keep where treasurer_id = p_remove;
+  update public.teams set treasurer_id = null where captain_id = p_keep and treasurer_id = p_keep;
+  update public.teams set created_by = p_keep where created_by = p_remove;
+  update public.matches set created_by = p_keep where created_by = p_remove;
+  update public.profiles set created_by = p_keep where created_by = p_remove;
+  update public.audit_log set actor_id = p_keep where actor_id = p_remove;
+
+  -- Login, number and details: the kept account keeps its own, and takes the
+  -- other's where it has none.
+  update public.profiles set auth_user_id = null, phone = null where id = p_remove;
+  update public.profiles
+     set auth_user_id = coalesce(k.auth_user_id, r.auth_user_id),
+         phone = coalesce(k.phone, r.phone),
+         verified_at = coalesce(k.verified_at, r.verified_at),
+         history_consent_at = coalesce(k.history_consent_at, r.history_consent_at),
+         upi_id = coalesce(k.upi_id, r.upi_id),
+         avatar_url = coalesce(k.avatar_url, r.avatar_url),
+         player_types = case when cardinality(k.player_types) = 0 then r.player_types else k.player_types end
+   where id = p_keep;
+
+  perform public.admin_log(null, 'admin_merge_players', 'profile', p_keep,
+    jsonb_build_object('merged', p_remove, 'merged_name', r.full_name, 'merged_phone', r.phone is not null));
+  delete from public.profiles where id = p_remove;
+  perform public.refresh_pay_grade(p_keep);
+end;
+$$;
+
+create function public.admin_refresh_grades() returns int
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return public.refresh_all_pay_grades();
+end;
+$$;
+
+revoke execute on function public.admin_log(uuid, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.admin_teams() from public, anon;
+revoke execute on function public.admin_find_players(text) from public, anon;
+revoke execute on function public.admin_possible_duplicates() from public, anon;
+revoke execute on function public.admin_set_captain(uuid, uuid) from public, anon;
+revoke execute on function public.admin_rename_team(uuid, text) from public, anon;
+revoke execute on function public.admin_fix_player(uuid, text, text) from public, anon;
+revoke execute on function public.admin_merge_players(uuid, uuid) from public, anon;
+revoke execute on function public.admin_refresh_grades() from public, anon;
+grant execute on function public.admin_teams() to authenticated;
+grant execute on function public.admin_find_players(text) to authenticated;
+grant execute on function public.admin_possible_duplicates() to authenticated;
+grant execute on function public.admin_set_captain(uuid, uuid) to authenticated;
+grant execute on function public.admin_rename_team(uuid, text) to authenticated;
+grant execute on function public.admin_fix_player(uuid, text, text) to authenticated;
+grant execute on function public.admin_merge_players(uuid, uuid) to authenticated;
+grant execute on function public.admin_refresh_grades() to authenticated;
+
+-- ===== 20261108220000_privacy_and_undo.sql =====
+-- =============================================================================
+-- Privacy: encrypted UPI IDs, masked UPI IDs and phone numbers
+--  * UPI IDs are encrypted in the database (pgcrypto) with a key kept in
+--    Supabase Vault. profiles.upi_id now holds only a masked version,
+--    e.g. "am••••@okhdfc", which is what everyone sees, admin included.
+--  * The real UPI ID is handed out only when it's needed to pay:
+--    upi_for_payment() gives the collector's ID to his team's players, and
+--    a player's ID to his team's collector (to pay him back). A player can
+--    read his own via my_private_details().
+--  * Phone numbers can no longer be read straight from the profiles table.
+--    Captains/treasurers still get their own players' numbers through
+--    team_roster() (the app shows them masked and uses them only inside
+--    WhatsApp links). The admin sees masked numbers only.
+--
+-- Payments:
+--  * reject_payment() takes a reason: reversing an approved payment can be
+--    "money never arrived" (late mark) or "my mistake" (no mark).
+--  * restore_payment() undoes a "Not received" or a reversal within 7 days,
+--    back to Paid at the player's original locked time.
+--  * The admin can do both for any team.
+--
+-- Admin duplicates: same name only counts when at least one of the accounts
+-- is "loose" (never registered, or no mobile number).
+-- =============================================================================
+
+create extension if not exists pgcrypto with schema extensions;
+
+do $$
+begin
+  if not exists (select 1 from vault.decrypted_secrets where name = 'cricsplit_upi_key') then
+    perform vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'cricsplit_upi_key',
+      'Encrypts CricSplit players'' UPI IDs. Never share or delete.');
+  end if;
+end $$;
+
+create function public.upi_key() returns text
+language sql stable security definer set search_path = public as $$
+  select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_upi_key'
+$$;
+
+-- "amandeep@okhdfc" -> "am••••@okhdfc"
+create function public.mask_upi(p text) returns text
+language sql immutable as $$
+  select case when p is null then null
+    else left(split_part(p, '@', 1), case when length(split_part(p, '@', 1)) > 3 then 2 else 1 end)
+         || '••••@' || split_part(p, '@', 2) end
+$$;
+
+-- "919876543210" -> "+91 ••••• •3210"
+create function public.mask_phone(p text) returns text
+language sql immutable as $$
+  select case when p is null then null
+    else '+' || left(p, length(p) - 10) || ' ••••• •' || right(p, 4) end
+$$;
+
+alter table public.profiles add column upi_enc bytea;
+alter table public.profiles drop constraint profiles_upi_id_check;
+update public.profiles
+   set upi_enc = extensions.pgp_sym_encrypt(upi_id, public.upi_key()),
+       upi_id = public.mask_upi(upi_id)
+ where upi_id is not null and upi_enc is null;
+alter table public.profiles add constraint profiles_upi_masked
+  check ((upi_id is null) = (upi_enc is null) and (upi_id is null or upi_id like '%••••@%'));
+
+-- Clearing the masked ID (e.g. when an account is erased) clears the real one.
+create function public.profiles_upi_follow() returns trigger
+language plpgsql as $$
+begin
+  if new.upi_id is null then new.upi_enc := null; end if;
+  return new;
+end;
+$$;
+create trigger profiles_upi_follow before insert or update on public.profiles
+  for each row execute function public.profiles_upi_follow();
+
+create function public.decrypt_upi(p bytea) returns text
+language sql stable security definer set search_path = public as $$
+  select case when p is null then null else extensions.pgp_sym_decrypt(p, public.upi_key()) end
+$$;
+
+create or replace function public.update_my_profile(
+  p_full_name text, p_upi_id text, p_player_types text[] default null
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_upi text := nullif(btrim(coalesce(p_upi_id, '')), '');
+begin
+  if v_upi is not null and v_upi !~ '^[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,63}$' then
+    raise exception 'That UPI ID doesn''t look right. It should look like name@okaxis';
+  end if;
+  update public.profiles
+     set full_name = btrim(p_full_name),
+         upi_id = public.mask_upi(v_upi),
+         upi_enc = case when v_upi is null then null else extensions.pgp_sym_encrypt(v_upi, public.upi_key()) end,
+         player_types = case
+           when p_player_types is null then player_types
+           else (select coalesce(array_agg(distinct t order by t), '{}') from unnest(p_player_types) t)
+         end
+   where id = public.require_me();
+end;
+$$;
+
+-- The signed-in player's own number and real UPI ID (for his Profile page).
+create function public.my_private_details() returns table (phone text, upi_id text)
+language sql stable security definer set search_path = public as $$
+  select p.phone, public.decrypt_upi(p.upi_enc) from public.profiles p where p.id = public.me()
+$$;
+
+-- The real UPI ID, only when it's needed to pay:
+--   * the team's collector's ID, for anyone who is or was in that team
+--   * any team member's ID, for that team's collector (to pay them back)
+--   * your own
+create function public.upi_for_payment(p_team uuid, p_player uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare v_me uuid := public.me(); v_collector uuid;
+begin
+  if v_me is null then return null; end if;
+  select coalesce(treasurer_id, captain_id) into v_collector from public.teams where id = p_team;
+  if v_collector is null then return null; end if;
+  if p_player = v_me
+     or (p_player = v_collector and exists (select 1 from public.team_members where team_id = p_team and player_id = v_me))
+     or (v_me = v_collector and exists (select 1 from public.team_members where team_id = p_team and player_id = p_player)) then
+    return (select public.decrypt_upi(upi_enc) from public.profiles where id = p_player);
+  end if;
+  return null;
+end;
+$$;
+
+-- Same as before, except the admin (unless he runs the team) gets masked
+-- numbers. upi_id is the masked version for everyone.
+create or replace function public.team_roster(p_team uuid)
+returns table (
+  player_id uuid, full_name text, avatar_url text, verified boolean,
+  member_status public.member_status, role text, upi_id text, phone text,
+  player_types text[], pay_grade text, dues_count int
+)
+language plpgsql stable security definer set search_path = public as $$
+declare v_manager boolean := public.is_manager(p_team);
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then
+    perform public.deny('You are not in this team');
+  end if;
+  return query
+    select p.id, p.full_name, p.avatar_url, p.verified_at is not null, tm.status,
+           case when p.id = t.captain_id then 'captain'
+                when p.id = t.treasurer_id then 'treasurer'
+                else 'player' end,
+           case when v_manager or public.is_admin() or p.id in (t.captain_id, t.treasurer_id) or p.id = public.me()
+                then p.upi_id end,
+           case when v_manager or p.id = public.me() then p.phone
+                when public.is_admin() then public.mask_phone(p.phone) end,
+           p.player_types, p.pay_grade, p.dues_count
+    from public.team_members tm
+    join public.profiles p on p.id = tm.player_id
+    join public.teams t on t.id = tm.team_id
+    where tm.team_id = p_team
+    order by tm.status, p.full_name;
+end;
+$$;
+
+-- Phone numbers aren't readable straight from the table any more.
+revoke select (phone) on public.profiles from authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Admin: masked numbers, smarter duplicates, merge keeps UPI encrypted
+-- ---------------------------------------------------------------------------
+create or replace function public.admin_find_players(p_query text)
+returns table (
+  player_id uuid, full_name text, phone text, verified boolean, login text,
+  avatar_url text, pay_grade text, teams text, created_at timestamptz, deleted boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_q text := btrim(coalesce(p_query, ''));
+  v_digits text := regexp_replace(v_q, '[^0-9]', '', 'g');
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if length(v_q) < 2 then return; end if;
+  return query
+    select p.id, p.full_name, public.mask_phone(p.phone), p.verified_at is not null,
+           case when p.auth_user_id is null then 'none'
+                when u.phone is not null and u.phone <> '' then 'phone'
+                else 'google' end,
+           p.avatar_url, p.pay_grade,
+           (select string_agg(t.name || case when tm.status = 'removed' then ' (left)' else '' end, ', ' order by t.name)
+              from public.team_members tm join public.teams t on t.id = tm.team_id where tm.player_id = p.id),
+           p.created_at, p.deleted_at is not null
+    from public.profiles p
+    left join auth.users u on u.id = p.auth_user_id
+    where p.full_name ilike '%' || v_q || '%'
+       or (length(v_digits) >= 4 and p.phone like '%' || v_digits || '%')
+       or p.id::text = v_q
+    order by p.full_name
+    limit 25;
+end;
+$$;
+
+-- Same name AND at least one "loose" account (never registered, or no
+-- number). Two registered players with their own numbers are never flagged.
+create or replace function public.admin_possible_duplicates()
+returns table (group_name text, player_id uuid, full_name text, phone text, verified boolean, login text, teams text)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    with live as (
+      select p.*, lower(regexp_replace(btrim(p.full_name), '\s+', ' ', 'g')) as key,
+             (p.auth_user_id is null or p.phone is null) as loose
+      from public.profiles p where p.deleted_at is null
+    ), dup as (
+      select key from live group by key having count(*) > 1 and bool_or(loose)
+    )
+    select l.key, l.id, l.full_name, public.mask_phone(l.phone), l.verified_at is not null,
+           case when l.auth_user_id is null then 'none'
+                when u.phone is not null and u.phone <> '' then 'phone' else 'google' end,
+           (select string_agg(t.name, ', ' order by t.name)
+              from public.team_members tm join public.teams t on t.id = tm.team_id where tm.player_id = l.id)
+    from live l join dup d on d.key = l.key
+    left join auth.users u on u.id = l.auth_user_id
+    order by l.key, l.created_at;
+end;
+$$;
+
+create or replace function public.admin_merge_players(p_keep uuid, p_remove uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  k public.profiles;
+  r public.profiles;
+  m record;
+  v_clash text;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_keep is null or p_remove is null or p_keep = p_remove then raise exception 'Pick two different players'; end if;
+  select * into k from public.profiles where id = p_keep for update;
+  if not found then raise exception 'Player to keep not found'; end if;
+  select * into r from public.profiles where id = p_remove for update;
+  if not found then raise exception 'Player to merge not found'; end if;
+  if k.auth_user_id is not null and r.auth_user_id is not null then
+    raise exception 'Both accounts have their own login. Delete the unused login in Supabase (Authentication, Users) first, then merge';
+  end if;
+  if r.is_admin and not k.is_admin then raise exception 'Keep the admin account, not the other one'; end if;
+
+  select coalesce(mt.opponent, 'a match') || ' on ' || to_char(mt.match_date, 'DD Mon YYYY') into v_clash
+  from public.match_participants a
+  join public.match_participants b on b.match_id = a.match_id and b.player_id = p_remove
+  join public.matches mt on mt.id = a.match_id
+  where a.player_id = p_keep limit 1;
+  if v_clash is null then
+    select 'an expense in ' || coalesce(mt.opponent, 'a match') into v_clash
+    from public.expense_shares a
+    join public.expense_shares b on b.expense_id = a.expense_id and b.player_id = p_remove
+    join public.expenses e on e.id = a.expense_id join public.matches mt on mt.id = e.match_id
+    where a.player_id = p_keep limit 1;
+  end if;
+  if v_clash is not null then
+    raise exception 'Both accounts are in %. Remove one of them from it first', v_clash;
+  end if;
+
+  -- Team memberships: keep the better status where both are members.
+  for m in select * from public.team_members where player_id = p_remove loop
+    if exists (select 1 from public.team_members where team_id = m.team_id and player_id = p_keep) then
+      if m.status = 'active' then
+        update public.team_members set status = 'active', left_at = null
+         where team_id = m.team_id and player_id = p_keep;
+      end if;
+      delete from public.team_members where team_id = m.team_id and player_id = p_remove;
+    else
+      update public.team_members set player_id = p_keep where team_id = m.team_id and player_id = p_remove;
+    end if;
+  end loop;
+
+  update public.match_participants set player_id = p_keep where player_id = p_remove;
+  update public.expense_shares set player_id = p_keep where player_id = p_remove;
+  update public.expenses set paid_by = p_keep where paid_by = p_remove;
+  update public.expenses set created_by = p_keep where created_by = p_remove;
+  update public.payments set player_id = p_keep where player_id = p_remove;
+  update public.payments set created_by = p_keep where created_by = p_remove;
+  update public.payments set confirmed_by = p_keep where confirmed_by = p_remove;
+  update public.teams set captain_id = p_keep where captain_id = p_remove;
+  update public.teams set treasurer_id = p_keep where treasurer_id = p_remove;
+  update public.teams set treasurer_id = null where captain_id = p_keep and treasurer_id = p_keep;
+  update public.teams set created_by = p_keep where created_by = p_remove;
+  update public.matches set created_by = p_keep where created_by = p_remove;
+  update public.profiles set created_by = p_keep where created_by = p_remove;
+  update public.audit_log set actor_id = p_keep where actor_id = p_remove;
+
+  -- Login, number and details: the kept account keeps its own, and takes the
+  -- other's where it has none.
+  update public.profiles set auth_user_id = null, phone = null where id = p_remove;
+  update public.profiles
+     set auth_user_id = coalesce(k.auth_user_id, r.auth_user_id),
+         phone = coalesce(k.phone, r.phone),
+         verified_at = coalesce(k.verified_at, r.verified_at),
+         history_consent_at = coalesce(k.history_consent_at, r.history_consent_at),
+         upi_id = case when k.upi_id is null then r.upi_id else k.upi_id end,
+         upi_enc = case when k.upi_id is null then r.upi_enc else k.upi_enc end,
+         avatar_url = coalesce(k.avatar_url, r.avatar_url),
+         player_types = case when cardinality(k.player_types) = 0 then r.player_types else k.player_types end
+   where id = p_keep;
+
+  perform public.admin_log(null, 'admin_merge_players', 'profile', p_keep,
+    jsonb_build_object('merged', p_remove, 'merged_name', r.full_name, 'merged_phone', r.phone is not null));
+  delete from public.profiles where id = p_remove;
+  perform public.refresh_pay_grade(p_keep);
+end;
+$$;
+
+
+-- ---------------------------------------------------------------------------
+-- Payments: reverse with a reason, and undo within 7 days
+-- ---------------------------------------------------------------------------
+drop function public.reject_payment(uuid, text);
+
+-- "Not received" on a payment In Review always leaves a late mark.
+-- Reversing an approved payment leaves one only if the money never arrived
+-- and it was the player's own submission.
+create function public.reject_payment(p_payment uuid, p_reason text, p_never_arrived boolean default false) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from public.payments where id = p_payment;
+  if v_team is null or not (public.is_manager(v_team) or public.is_admin()) then
+    perform public.deny('Only the captain or treasurer can reject payments');
+  end if;
+  update public.payments
+     set not_received = claimed_by_player and (status = 'claimed' or coalesce(p_never_arrived, false)),
+         status = 'rejected',
+         rejected_at = now(),
+         rejected_reason = nullif(btrim(p_reason), '')
+   where id = p_payment and status <> 'rejected';
+  if not found then raise exception 'That payment was already rejected'; end if;
+end;
+$$;
+
+-- Undo a "Not received" or a reversal made by mistake, within 7 days: the
+-- payment counts as Paid again at the time the player originally locked in,
+-- and any late mark from it is removed.
+create function public.restore_payment(p_payment uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v public.payments;
+begin
+  select * into v from public.payments where id = p_payment;
+  if v.id is null or not (public.is_manager(v.team_id) or public.is_admin()) then
+    perform public.deny('Only the captain or treasurer can undo this');
+  end if;
+  if v.status <> 'rejected' then raise exception 'Only a rejected or reversed payment can be undone'; end if;
+  if v.rejected_at is null or v.rejected_at < now() - interval '7 days' then
+    raise exception 'This can only be undone within 7 days';
+  end if;
+  begin
+    update public.payments
+       set status = 'confirmed', confirmed_at = now(), confirmed_by = public.me(),
+           not_received = false, rejected_at = null,
+           rejected_reason = null
+     where id = p_payment;
+  exception when unique_violation then
+    raise exception 'The player has already submitted this UPI reference again. Approve that one instead';
+  end;
+end;
+$$;
+
+revoke execute on function public.upi_key() from public, anon, authenticated;
+revoke execute on function public.decrypt_upi(bytea) from public, anon, authenticated;
+revoke execute on function public.profiles_upi_follow() from public, anon, authenticated;
+revoke execute on function public.my_private_details() from public, anon;
+revoke execute on function public.upi_for_payment(uuid, uuid) from public, anon;
+revoke execute on function public.reject_payment(uuid, text, boolean) from public, anon;
+revoke execute on function public.restore_payment(uuid) from public, anon;
+grant execute on function public.my_private_details() to authenticated;
+grant execute on function public.upi_for_payment(uuid, uuid) to authenticated;
+grant execute on function public.reject_payment(uuid, text, boolean) to authenticated;
+grant execute on function public.restore_payment(uuid) to authenticated;
+grant execute on function public.mask_upi(text) to authenticated;
+grant execute on function public.mask_phone(text) to authenticated;
+
+-- ===== 20261109090000_safe_update_fix.sql =====
+-- =============================================================================
+-- Supabase refuses DELETE or UPDATE without a WHERE clause in requests from
+-- the app ("DELETE requires a WHERE clause"), even inside functions. Three
+-- statements did that: clearing the temporary list in save_expense (Add a
+-- cost) and two in pay_grade_calc (the Form calculation). Same functions,
+-- with an explicit "where true".
+--
+-- Also: when a bill doesn't divide exactly, the leftover rupee or two now goes
+-- to the captain (was the treasurer), else whoever paid the bill. Draft
+-- matches are re-split now; finalized ones keep their amounts.
+-- =============================================================================
+
+create or replace function public.save_expense(
+  p_expense uuid, p_match uuid, p_amount_paise bigint, p_category public.expense_category,
+  p_description text, p_paid_by uuid, p_split_type public.split_type, p_sharers jsonb
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_team  uuid := public.assert_manager_of_match(p_match);
+  v_id    uuid := p_expense;
+  v_count int;
+  v_parts int;
+begin
+  if p_amount_paise is null or p_amount_paise <= 0 then raise exception 'Amount must be more than zero'; end if;
+  if not exists (select 1 from public.team_members where team_id = v_team and player_id = p_paid_by) then
+    raise exception 'The person who paid must be in the team';
+  end if;
+
+  create temp table if not exists _sharers (
+    player_id uuid, adjustment public.share_adjustment, fixed_paise bigint, reason text
+  ) on commit drop;
+  delete from _sharers where true;
+  insert into _sharers
+    select (x ->> 'player_id')::uuid,
+           coalesce(nullif(x ->> 'adjustment', ''), 'none')::public.share_adjustment,
+           (x ->> 'fixed_paise')::bigint,
+           nullif(btrim(x ->> 'reason'), '')
+    from jsonb_array_elements(coalesce(p_sharers, '[]'::jsonb)) as x;
+
+  select count(*), count(distinct player_id) into v_count, v_parts from _sharers;
+  if v_count <> v_parts then raise exception 'A player appears twice in this expense'; end if;
+  if exists (select 1 from _sharers s where not exists (
+    select 1 from public.match_participants where match_id = p_match and player_id = s.player_id)) then
+    raise exception 'Only players marked as playing can share an expense';
+  end if;
+  if p_split_type <> 'all' and v_count = 0 then raise exception 'Pick at least one player for this expense'; end if;
+  if p_split_type = 'single' and v_count <> 1 then
+    raise exception 'A single-player expense needs exactly one player';
+  end if;
+  if exists (select 1 from _sharers where adjustment = 'fixed' and (fixed_paise is null or fixed_paise < 0)) then
+    raise exception 'A reduced fee must be zero or more';
+  end if;
+
+  if v_id is null then
+    insert into public.expenses (match_id, team_id, amount_paise, category, description, paid_by, split_type, created_by)
+    values (p_match, v_team, p_amount_paise, p_category, nullif(btrim(p_description), ''), p_paid_by, p_split_type, public.me())
+    returning id into v_id;
+  else
+    update public.expenses
+       set amount_paise = p_amount_paise, category = p_category, description = nullif(btrim(p_description), ''),
+           paid_by = p_paid_by, split_type = p_split_type, updated_at = now()
+     where id = v_id and match_id = p_match;
+    if not found then raise exception 'Expense not found in this match'; end if;
+    delete from public.expense_shares where expense_id = v_id;
+  end if;
+
+  insert into public.expense_shares (expense_id, player_id, adjustment, fixed_paise, adjustment_reason)
+  select v_id, player_id, adjustment,
+         case when adjustment = 'fixed' then fixed_paise end,
+         case when adjustment <> 'none' then reason end
+  from _sharers;
+  perform public.resplit_expense(v_id);
+  update public.matches set updated_at = now() where id = p_match;
+
+  -- Log reductions and waivers with the reason, so everyone can see who changed what.
+  if exists (select 1 from _sharers where adjustment <> 'none') then
+    insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+    select v_team, public.me(), 'adjust_shares', 'expenses', v_id,
+           jsonb_agg(jsonb_build_object('player_id', player_id, 'adjustment', adjustment,
+                                        'fixed_paise', fixed_paise, 'reason', reason))
+    from _sharers where adjustment <> 'none';
+  end if;
+  return v_id;
+end;
+$$;
+
+create or replace function public.pay_grade_calc(p_dues jsonb, p_credits jsonb, p_marks jsonb, p_now timestamptz)
+returns jsonb
+language plpgsql volatile set search_path = public as $$
+declare
+  r record;
+  v_i int := 0;
+  v_weighted float8 := 0;
+  v_weights float8 := 0;
+  v_w float8;
+  v_never_late boolean := true;
+  v_count int;
+  v_paid int;
+  v_decided int;
+  v_on_time int;
+  v_sum_days bigint;
+  v_avg float8;
+begin
+  create temp table if not exists pg_resolved (
+    at timestamptz, unpaid boolean, in_review boolean, days int, points float8
+  ) on commit drop;
+  delete from pg_resolved where true;
+
+  insert into pg_resolved
+  with d as (
+    select x->>'team' as team, x->>'match' as match, (x->>'at')::timestamptz as at, (x->>'amount')::bigint as amount
+    from jsonb_array_elements(coalesce(p_dues, '[]')) x
+    where (x->>'amount')::bigint > 0
+  ), dc as (
+    select d.*, sum(amount) over (partition by team order by at, match rows unbounded preceding) as cum
+    from d
+  ), c as (
+    select x->>'team' as team, (x->>'at')::timestamptz as at, (x->>'amount')::bigint as amount,
+           coalesce((x->>'review')::boolean, false) as review, ord
+    from jsonb_array_elements(coalesce(p_credits, '[]')) with ordinality as t(x, ord)
+  ), tl as (
+    select team, at, review,
+           sum(amount) over (partition by team order by at, ord rows unbounded preceding) as total_all,
+           sum(case when review then 0 else amount end) over (partition by team order by at, ord rows unbounded preceding) as total_ok
+    from c
+  ), res as (
+    select dc.at as due_at,
+           (select min(tl.at) from tl where tl.team = dc.team and not tl.review and tl.total_ok >= dc.cum) as covered,
+           exists (select 1 from tl where tl.team = dc.team and tl.total_all >= dc.cum) as any_cover
+    from dc
+  ), res2 as (
+    select due_at,
+           case when covered is null then null else greatest(covered, due_at) end as paid_at,
+           covered is null and any_cover as in_review
+    from res
+  )
+  select due_at, paid_at is null, in_review,
+         greatest(0, floor(extract(epoch from (coalesce(paid_at, p_now) - due_at)) / 86400))::int,
+         0
+  from res2;
+
+  update pg_resolved set points = case
+    when days <= 1 then 1 when days <= 3 then 0.85 when days <= 7 then 0.65
+    when days <= 14 then 0.35 when days <= 30 then 0.1 else 0 end
+  where true;
+
+  select count(*), count(*) filter (where not unpaid),
+         count(*) filter (where not unpaid or days > 3),
+         count(*) filter (where not unpaid and days <= 3),
+         coalesce(sum(days) filter (where not unpaid), 0)
+    into v_count, v_paid, v_decided, v_on_time, v_sum_days
+  from pg_resolved where not in_review;
+
+  if v_count < 1 then
+    return jsonb_build_object('grade', null, 'points', null, 'dues_count', v_count,
+      'on_time_pct', case when v_decided > 0 then floor(100.0 * v_on_time / v_decided + 0.5)::int end,
+      'avg_days', case when v_paid > 0 then floor(10.0 * v_sum_days / v_paid + 0.5) / 10 end);
+  end if;
+
+  for r in
+    select * from (
+      select at, unpaid, days > 3 as late, points from pg_resolved where not in_review
+      union all
+      select m::text::timestamptz, false, true, 0::float8
+      from jsonb_array_elements_text(coalesce(p_marks, '[]')) m
+    ) items
+    order by at desc
+  loop
+    if v_i >= 20 and not r.unpaid then
+      v_i := v_i + 1;
+      continue;
+    end if;
+    if r.late then v_never_late := false; end if;
+    v_w := case when r.unpaid then 1 else power(0.9::float8, v_i) end;
+    v_weighted := v_weighted + v_w * r.points;
+    v_weights := v_weights + v_w;
+    v_i := v_i + 1;
+  end loop;
+
+  v_avg := v_weighted / v_weights;
+  return jsonb_build_object(
+    'grade', case when v_never_late then 'A+' when v_avg >= 0.8 then 'A' when v_avg >= 0.6 then 'B'
+                  when v_avg >= 0.4 then 'C' when v_avg >= 0.2 then 'D' else 'E' end,
+    'points', floor(100 * v_avg + 0.5)::int,
+    'dues_count', v_count,
+    'on_time_pct', case when v_decided > 0 then floor(100.0 * v_on_time / v_decided + 0.5)::int end,
+    'avg_days', case when v_paid > 0 then floor(10.0 * v_sum_days / v_paid + 0.5) / 10 end);
+end;
+$$;
+
+create or replace function public.resplit_expense(p_expense uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  e           record;
+  v_sharers   jsonb;
+begin
+  select ex.id, ex.match_id, ex.amount_paise, ex.paid_by, ex.split_type, t.captain_id
+    into e
+  from public.expenses ex join public.teams t on t.id = ex.team_id
+  where ex.id = p_expense;
+  if e.id is null then raise exception 'Expense not found'; end if;
+
+  if e.split_type = 'all' then
+    -- "Everyone" means everyone currently marked as playing.
+    delete from public.expense_shares s
+     where s.expense_id = p_expense
+       and not exists (select 1 from public.match_participants mp
+                       where mp.match_id = e.match_id and mp.player_id = s.player_id);
+    insert into public.expense_shares (expense_id, player_id)
+    select p_expense, mp.player_id from public.match_participants mp where mp.match_id = e.match_id
+    on conflict do nothing;
+  end if;
+
+  select jsonb_agg(jsonb_build_object(
+           'player_id', s.player_id,
+           'mode', case
+             when s.adjustment = 'fixed'  then 'fixed'
+             when s.adjustment = 'waived' then 'waived'
+             when s.adjustment = 'none' and mp.waived and e.split_type <> 'single' then 'waived'
+             else 'normal' end,
+           'fixed_paise', s.fixed_paise))
+    into v_sharers
+  from public.expense_shares s
+  join public.match_participants mp on mp.match_id = e.match_id and mp.player_id = s.player_id
+  where s.expense_id = p_expense;
+  if v_sharers is null then raise exception 'An expense needs at least one player'; end if;
+
+  update public.expense_shares s
+     set amount_paise = c.amount_paise
+    from public.compute_split(e.amount_paise, v_sharers, array[e.captain_id, e.paid_by]) c
+   where s.expense_id = p_expense and s.player_id = c.player_id;
+end;
+$$;
+
+-- Re-split draft matches so they follow the new rule.
+do $$
+declare v uuid;
+begin
+  for v in select id from public.matches where status = 'draft' loop
+    perform public.resplit_match(v);
+  end loop;
+end $$;
+
+-- ===== 20261109120000_money_holders_and_team_lifecycle.sql =====
+-- =============================================================================
+-- Who holds the team money, hand-overs, and closing or deleting a team
+--
+-- Money custody: every payment now records who actually received it (or paid
+-- it out): payments.handled_by. "Holding" is worked out per person, so if the
+-- treasurer changes, the old treasurer still shows what he holds until he
+-- hands it over or pays players back with it. money_transfers records a
+-- hand-over of team money between two people (recorded by the receiver).
+--
+-- Teams: the captain can delete a team that has no finalized matches and no
+-- payments, or close a team once everything is settled (history kept, hidden
+-- under "Closed teams", no new matches). The admin can delete any team.
+-- =============================================================================
+
+alter table public.payments
+  add column handled_by uuid references public.profiles (id) on delete set null;
+
+-- Until now the collector (treasurer, else captain) held everything.
+update public.payments p
+   set handled_by = coalesce(t.treasurer_id, t.captain_id)
+  from public.teams t
+ where t.id = p.team_id and p.method <> 'write_off' and p.handled_by is null;
+
+create table public.money_transfers (
+  id           uuid primary key default gen_random_uuid(),
+  team_id      uuid not null references public.teams (id) on delete cascade,
+  from_player  uuid not null references public.profiles (id),
+  to_player    uuid not null references public.profiles (id),
+  amount_paise bigint not null check (amount_paise > 0),
+  method       public.payment_method not null check (method in ('upi', 'cash')),
+  note         text check (length(note) <= 200),
+  created_by   uuid references public.profiles (id) on delete set null,
+  created_at   timestamptz not null default now(),
+  check (from_player <> to_player)
+);
+create index on public.money_transfers (team_id);
+alter table public.money_transfers enable row level security;
+create policy money_transfers_read on public.money_transfers for select to authenticated
+  using (public.is_manager(team_id) or public.is_admin() or public.me() in (from_player, to_player));
+grant select on public.money_transfers to authenticated;
+grant select (handled_by) on public.payments to authenticated;
+create trigger audit_money_transfers after insert on public.money_transfers
+  for each row execute function public.audit();
+
+alter table public.teams add column closed_at timestamptz;
+
+-- How much team money one person is holding right now.
+create function public.money_held(p_team uuid, p_player uuid) returns bigint
+language sql stable security definer set search_path = public as $$
+  select case when not (public.is_member(p_team) or public.is_admin()) then 0::bigint else
+  coalesce((
+    select sum(case direction when 'in' then amount_paise else -amount_paise end)
+    from public.payments
+    where team_id = p_team and handled_by = p_player and status = 'confirmed' and method <> 'write_off'
+  ), 0)
+  + coalesce((select sum(amount_paise) from public.money_transfers where team_id = p_team and to_player = p_player), 0)
+  - coalesce((select sum(amount_paise) from public.money_transfers where team_id = p_team and from_player = p_player), 0)
+  end
+$$;
+
+create or replace function public.balances_for(p_team uuid default null, p_player uuid default null)
+returns table (
+  team_id uuid, player_id uuid, owed_paise bigint, paid_upfront_paise bigint,
+  paid_in_paise bigint, written_off_paise bigint, reimbursed_paise bigint,
+  pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
+)
+language sql stable security definer set search_path = public as $$
+  with people as (
+    select tm.team_id, tm.player_id from public.team_members tm
+    where (p_team is null or tm.team_id = p_team) and (p_player is null or tm.player_id = p_player)
+  ),
+  owed as (
+    select e.team_id, s.player_id, sum(s.amount_paise) as amt
+    from public.expense_shares s
+    join public.expenses e on e.id = s.expense_id
+    join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  upfront as (
+    select e.team_id, e.paid_by as player_id, sum(e.amount_paise) as amt
+    from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  pays as (
+    select team_id, player_id,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'in' and method <> 'write_off') as paid_in,
+      sum(amount_paise) filter (where status = 'confirmed' and method = 'write_off') as written_off,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'out') as paid_out,
+      sum(amount_paise) filter (where status = 'claimed'   and direction = 'in')  as pending
+    from public.payments group by 1, 2
+  ),
+  -- Team money each person is holding: what they received from players,
+  -- minus what they paid back to players, plus/minus hand-overs.
+  cash as (
+    select team_id, holder, sum(amt) as held from (
+      select team_id, handled_by as holder,
+             case direction when 'in' then amount_paise else -amount_paise end as amt
+      from public.payments
+      where status = 'confirmed' and method <> 'write_off' and handled_by is not null
+      union all
+      select team_id, to_player, amount_paise from public.money_transfers
+      union all
+      select team_id, from_player, -amount_paise from public.money_transfers
+    ) x group by 1, 2
+  ),
+  bal as (
+    select p.team_id, p.player_id,
+           coalesce(o.amt, 0)::bigint as owed, coalesce(u.amt, 0)::bigint as upfront,
+           coalesce(x.paid_in, 0)::bigint as paid_in, coalesce(x.written_off, 0)::bigint as written_off,
+           coalesce(x.paid_out, 0)::bigint as paid_out, coalesce(x.pending, 0)::bigint as pending,
+           (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
+            + coalesce(x.paid_out, 0))::bigint as balance,
+           coalesce(c.held, 0)::bigint as held
+    from people p
+    join public.teams t  on t.id = p.team_id
+    left join owed o     on o.team_id = p.team_id and o.player_id = p.player_id
+    left join upfront u  on u.team_id = p.team_id and u.player_id = p.player_id
+    left join pays x     on x.team_id = p.team_id and x.player_id = p.player_id
+    left join cash c     on c.team_id = p.team_id and c.holder = p.player_id
+  )
+  select team_id, player_id, owed, upfront, paid_in, written_off, paid_out, pending, balance, held, balance + held
+  from bal
+$$;
+
+create or replace function public.claim_payment(
+  p_team uuid, p_amount_paise bigint, p_method public.payment_method, p_app text, p_utr text
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := public.require_me();
+  v_utr text := nullif(regexp_replace(coalesce(p_utr, ''), '\s', '', 'g'), '');
+  v_id uuid;
+begin
+  if not public.is_member(p_team) then perform public.deny('You are not in this team'); end if;
+  if v_me = (select coalesce(treasurer_id, captain_id) from public.teams where id = p_team) then
+    raise exception 'You collect this team''s money, so there''s nobody to pay';
+  end if;
+  if p_amount_paise is null or p_amount_paise <= 0 or p_amount_paise > 100000000 then
+    raise exception 'Enter the amount you paid';
+  end if;
+  if p_method = 'upi' then
+    if p_app is null or p_app not in ('gpay', 'phonepe', 'paytm', 'cred', 'bhim', 'other_upi') then
+      raise exception 'Pick the app you paid with';
+    end if;
+    if v_utr is null or v_utr !~ '^[0-9]{12}$' then
+      raise exception 'The UPI reference (UTR) is the 12-digit number in your payment app';
+    end if;
+    if exists (select 1 from public.payments where upper(utr) = upper(v_utr) and status <> 'rejected') then
+      raise exception 'This UPI reference has already been used';
+    end if;
+  elsif p_method = 'cash' then
+    v_utr := null;
+    p_app := null;
+  else
+    raise exception 'Pay by UPI or cash';
+  end if;
+
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, pay_app, utr, status, paid_at, created_by, claimed_by_player, handled_by)
+  values (p_team, v_me, p_amount_paise, 'in', p_method, p_app, v_utr, 'claimed', now(), v_me, true,
+          (select coalesce(treasurer_id, captain_id) from public.teams where id = p_team))
+  returning id into v_id;
+  return v_id;
+exception
+  when unique_violation then raise exception 'This UPI reference has already been used';
+end;
+$$;
+
+create or replace function public.record_payment(
+  p_team uuid, p_player uuid, p_amount_paise bigint, p_direction public.payment_direction,
+  p_method public.payment_method, p_paid_at timestamptz, p_note text default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me uuid := public.require_me();
+  v_id uuid;
+begin
+  -- Captain/treasurer record anything. Someone still holding team money (say a
+  -- former treasurer) may record paying players back out of it.
+  if not public.is_manager(p_team) then
+    if p_direction = 'out' and p_amount_paise <= public.money_held(p_team, v_me) then
+      null;
+    else
+      perform public.deny('Only the captain or treasurer can record payments');
+    end if;
+  end if;
+  if not exists (select 1 from public.team_members where team_id = p_team and player_id = p_player) then
+    raise exception 'That player is not in this team';
+  end if;
+  if p_paid_at > now() + interval '5 minutes' then raise exception 'Payment date cannot be in the future'; end if;
+  if p_method = 'write_off' then raise exception 'Use write_off_dues to write off dues'; end if;
+  insert into public.payments
+    (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by, handled_by)
+  values
+    (p_team, p_player, p_amount_paise, p_direction, p_method, nullif(btrim(p_note), ''), 'confirmed',
+     coalesce(p_paid_at, now()), v_me, now(), v_me, v_me)
+  returning id into v_id;
+  perform public.try_complete_deletion(p_player);
+  return v_id;
+end;
+$$;
+
+create or replace function public.upi_for_payment(p_team uuid, p_player uuid) returns text
+language plpgsql stable security definer set search_path = public as $$
+declare v_me uuid := public.me(); v_collector uuid;
+begin
+  if v_me is null then return null; end if;
+  select coalesce(treasurer_id, captain_id) into v_collector from public.teams where id = p_team;
+  if v_collector is null then return null; end if;
+  if p_player = v_me
+     or (p_player = v_collector and exists (select 1 from public.team_members where team_id = p_team and player_id = v_me))
+     or ((v_me = v_collector or public.money_held(p_team, v_me) > 0)
+         and exists (select 1 from public.team_members where team_id = p_team and player_id = p_player)) then
+    return (select public.decrypt_upi(upi_enc) from public.profiles where id = p_player);
+  end if;
+  return null;
+end;
+$$;
+
+create or replace function public.create_match(
+  p_team uuid, p_match_date date, p_opponent text, p_venue text, p_players uuid[]
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_match uuid;
+begin
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can create matches'); end if;
+  if exists (select 1 from public.teams where id = p_team and closed_at is not null) then
+    raise exception 'This team is closed. Reopen it to add matches';
+  end if;
+  insert into public.matches (team_id, match_date, opponent, venue, created_by)
+  values (p_team, p_match_date, nullif(btrim(p_opponent), ''), nullif(btrim(p_venue), ''), public.me())
+  returning id into v_match;
+  perform public.set_participants(v_match, coalesce(p_players, '{}'));
+  return v_match;
+end;
+$$;
+
+create or replace function public.add_player(p_team uuid, p_full_name text, p_phone text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  v_me     uuid := public.require_me();
+  v_phone  text := public.normalize_phone(p_phone);
+  v_player uuid;
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can add players'); end if;
+  if exists (select 1 from public.teams where id = p_team and closed_at is not null) then
+    raise exception 'This team is closed. Reopen it to add players';
+  end if;
+
+  select id into v_player from public.profiles where phone = v_phone;
+  if v_player is null then
+    insert into public.profiles (full_name, phone, created_by)
+    values (btrim(p_full_name), v_phone, v_me)
+    returning id into v_player;
+  end if;
+
+  insert into public.team_members (team_id, player_id) values (p_team, v_player)
+  on conflict (team_id, player_id) do update
+    set status = 'active', left_at = null
+    where public.team_members.status = 'removed';
+  return v_player;
+end;
+$$;
+
+create or replace function public.admin_merge_players(p_keep uuid, p_remove uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  k public.profiles;
+  r public.profiles;
+  m record;
+  v_clash text;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_keep is null or p_remove is null or p_keep = p_remove then raise exception 'Pick two different players'; end if;
+  select * into k from public.profiles where id = p_keep for update;
+  if not found then raise exception 'Player to keep not found'; end if;
+  select * into r from public.profiles where id = p_remove for update;
+  if not found then raise exception 'Player to merge not found'; end if;
+  if k.auth_user_id is not null and r.auth_user_id is not null then
+    raise exception 'Both accounts have their own login. Delete the unused login in Supabase (Authentication, Users) first, then merge';
+  end if;
+  if r.is_admin and not k.is_admin then raise exception 'Keep the admin account, not the other one'; end if;
+
+  select coalesce(mt.opponent, 'a match') || ' on ' || to_char(mt.match_date, 'DD Mon YYYY') into v_clash
+  from public.match_participants a
+  join public.match_participants b on b.match_id = a.match_id and b.player_id = p_remove
+  join public.matches mt on mt.id = a.match_id
+  where a.player_id = p_keep limit 1;
+  if v_clash is null then
+    select 'an expense in ' || coalesce(mt.opponent, 'a match') into v_clash
+    from public.expense_shares a
+    join public.expense_shares b on b.expense_id = a.expense_id and b.player_id = p_remove
+    join public.expenses e on e.id = a.expense_id join public.matches mt on mt.id = e.match_id
+    where a.player_id = p_keep limit 1;
+  end if;
+  if v_clash is not null then
+    raise exception 'Both accounts are in %. Remove one of them from it first', v_clash;
+  end if;
+
+  -- Team memberships: keep the better status where both are members.
+  for m in select * from public.team_members where player_id = p_remove loop
+    if exists (select 1 from public.team_members where team_id = m.team_id and player_id = p_keep) then
+      if m.status = 'active' then
+        update public.team_members set status = 'active', left_at = null
+         where team_id = m.team_id and player_id = p_keep;
+      end if;
+      delete from public.team_members where team_id = m.team_id and player_id = p_remove;
+    else
+      update public.team_members set player_id = p_keep where team_id = m.team_id and player_id = p_remove;
+    end if;
+  end loop;
+
+  update public.match_participants set player_id = p_keep where player_id = p_remove;
+  update public.expense_shares set player_id = p_keep where player_id = p_remove;
+  update public.expenses set paid_by = p_keep where paid_by = p_remove;
+  update public.expenses set created_by = p_keep where created_by = p_remove;
+  update public.payments set player_id = p_keep where player_id = p_remove;
+  update public.payments set created_by = p_keep where created_by = p_remove;
+  update public.payments set confirmed_by = p_keep where confirmed_by = p_remove;
+  update public.teams set captain_id = p_keep where captain_id = p_remove;
+  update public.teams set treasurer_id = p_keep where treasurer_id = p_remove;
+  update public.teams set treasurer_id = null where captain_id = p_keep and treasurer_id = p_keep;
+  update public.teams set created_by = p_keep where created_by = p_remove;
+  update public.matches set created_by = p_keep where created_by = p_remove;
+  update public.profiles set created_by = p_keep where created_by = p_remove;
+  update public.audit_log set actor_id = p_keep where actor_id = p_remove;
+  update public.payments set handled_by = p_keep where handled_by = p_remove;
+  -- A hand-over between the two accounts is one person handing money to himself: drop it.
+  delete from public.money_transfers
+   where (from_player = p_remove and to_player = p_keep) or (from_player = p_keep and to_player = p_remove);
+  update public.money_transfers set from_player = p_keep where from_player = p_remove;
+  update public.money_transfers set to_player = p_keep where to_player = p_remove;
+  update public.money_transfers set created_by = p_keep where created_by = p_remove;
+
+  -- Login, number and details: the kept account keeps its own, and takes the
+  -- other's where it has none.
+  update public.profiles set auth_user_id = null, phone = null where id = p_remove;
+  update public.profiles
+     set auth_user_id = coalesce(k.auth_user_id, r.auth_user_id),
+         phone = coalesce(k.phone, r.phone),
+         verified_at = coalesce(k.verified_at, r.verified_at),
+         history_consent_at = coalesce(k.history_consent_at, r.history_consent_at),
+         upi_id = case when k.upi_id is null then r.upi_id else k.upi_id end,
+         upi_enc = case when k.upi_id is null then r.upi_enc else k.upi_enc end,
+         avatar_url = coalesce(k.avatar_url, r.avatar_url),
+         player_types = case when cardinality(k.player_types) = 0 then r.player_types else k.player_types end
+   where id = p_keep;
+
+  perform public.admin_log(null, 'admin_merge_players', 'profile', p_keep,
+    jsonb_build_object('merged', p_remove, 'merged_name', r.full_name, 'merged_phone', r.phone is not null));
+  delete from public.profiles where id = p_remove;
+  perform public.refresh_pay_grade(p_keep);
+end;
+$$;
+
+-- The receiver confirms he got team money from someone holding it
+-- (e.g. the old treasurer hands it to the new one). Only the captain or
+-- treasurer can receive; no more than the person actually holds.
+create function public.record_handover(p_team uuid, p_from uuid, p_amount_paise bigint, p_method public.payment_method, p_note text default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me(); v_held bigint; v_id uuid;
+begin
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can receive team money'); end if;
+  if p_from = v_me then raise exception 'Pick who handed the money to you'; end if;
+  if p_method not in ('upi', 'cash') then raise exception 'Hand-overs are by UPI or cash'; end if;
+  v_held := public.money_held(p_team, p_from);
+  if p_amount_paise is null or p_amount_paise <= 0 then raise exception 'Enter the amount you received'; end if;
+  if p_amount_paise > v_held then
+    raise exception 'They only hold %', '₹' || to_char(v_held / 100.0, 'FM999,99,99,990.00');
+  end if;
+  insert into public.money_transfers (team_id, from_player, to_player, amount_paise, method, note, created_by)
+  values (p_team, p_from, v_me, p_amount_paise, p_method, nullif(btrim(p_note), ''), v_me)
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- For someone holding team money (e.g. a former treasurer): who the team
+-- owes, so he can pay them back out of it. Captain/treasurer see this anyway.
+create function public.players_owed(p_team uuid)
+returns table (player_id uuid, full_name text, avatar_url text, owed_paise bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.is_manager(p_team) or public.money_held(p_team, public.me()) > 0) then
+    perform public.deny('Only the captain, treasurer or someone holding team money can see this');
+  end if;
+  return query
+    select b.player_id, p.full_name, p.avatar_url, (-b.net_paise)::bigint
+    from public.balances_for(p_team, null) b join public.profiles p on p.id = b.player_id
+    where b.net_paise < 0
+    order by p.full_name;
+end;
+$$;
+
+-- What a team needs before it can be deleted or closed (captain/admin).
+create function public.team_lifecycle(p_team uuid)
+returns table (finalized int, drafts int, payments int, transfers int, unsettled int, in_review int, holding int, closed_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.is_captain(p_team) or public.is_admin()) then perform public.deny('Only the captain can do this'); end if;
+  return query select
+    (select count(*)::int from public.matches where team_id = p_team and status = 'finalized'),
+    (select count(*)::int from public.matches where team_id = p_team and status = 'draft'),
+    (select count(*)::int from public.payments where team_id = p_team),
+    (select count(*)::int from public.money_transfers where team_id = p_team),
+    (select count(*)::int from public.balances_for(p_team, null) b where b.net_paise <> 0),
+    (select count(*)::int from public.payments where team_id = p_team and status = 'claimed'),
+    (select count(*)::int from public.balances_for(p_team, null) b where b.held_paise <> 0),
+    (select t.closed_at from public.teams t where t.id = p_team);
+end;
+$$;
+
+-- Delete a team completely. The captain may only while nothing has really
+-- happened in it (no finalized matches, no payments); the admin always.
+create function public.delete_team(p_team uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_players uuid[]; v_name text; p uuid;
+begin
+  select name into v_name from public.teams where id = p_team;
+  if v_name is null then raise exception 'Team not found'; end if;
+  if not public.is_admin() then
+    if not public.is_captain(p_team) then perform public.deny('Only the captain can delete the team'); end if;
+    if exists (select 1 from public.matches where team_id = p_team and status = 'finalized')
+       or exists (select 1 from public.payments where team_id = p_team)
+       or exists (select 1 from public.money_transfers where team_id = p_team) then
+      raise exception 'This team has finalized matches or payments, so it can''t be deleted. Settle up and close it instead';
+    end if;
+  end if;
+  select array_agg(player_id) into v_players from public.team_members where team_id = p_team;
+  -- Children first (their audit entries reference the team), then the log, then the team.
+  delete from public.expenses where team_id = p_team;
+  delete from public.matches where team_id = p_team;
+  delete from public.payments where team_id = p_team;
+  delete from public.money_transfers where team_id = p_team;
+  delete from public.team_members where team_id = p_team;
+  delete from public.audit_log where team_id = p_team;
+  delete from public.teams where id = p_team;
+  insert into public.audit_log (team_id, actor_id, action, entity, entity_id, details)
+  values (null, public.me(), 'delete_team', 'teams', p_team, jsonb_build_object('name', v_name));
+  foreach p in array coalesce(v_players, '{}') loop
+    perform public.refresh_pay_grade(p);
+  end loop;
+end;
+$$;
+
+-- Close a settled team: history stays (and everyone's Form with it), no new
+-- matches or players. reopen_team undoes it.
+create function public.close_team(p_team uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v record;
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can close the team'); end if;
+  select * into v from public.team_lifecycle(p_team);
+  if v.drafts > 0 then raise exception 'Finalize or delete the draft matches first'; end if;
+  if v.in_review > 0 then raise exception 'Approve or reject the payments In Review first'; end if;
+  -- Everyone square (net 0): nobody owes, nobody is owed, and anyone holding
+  -- team money is owed exactly that much (it's theirs to keep).
+  if v.unsettled > 0 then raise exception 'Everyone has to be settled first: someone still owes, is owed, or holds team money to pass on'; end if;
+  update public.teams set closed_at = now() where id = p_team and closed_at is null;
+end;
+$$;
+
+create function public.reopen_team(p_team uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_captain(p_team) then perform public.deny('Only the captain can reopen the team'); end if;
+  update public.teams set closed_at = null where id = p_team;
+end;
+$$;
+
+grant select (closed_at) on public.teams to authenticated;
+revoke execute on function public.money_held(uuid, uuid) from public, anon;
+revoke execute on function public.record_handover(uuid, uuid, bigint, public.payment_method, text) from public, anon;
+revoke execute on function public.team_lifecycle(uuid) from public, anon;
+revoke execute on function public.players_owed(uuid) from public, anon;
+grant execute on function public.players_owed(uuid) to authenticated;
+revoke execute on function public.delete_team(uuid) from public, anon;
+revoke execute on function public.close_team(uuid) from public, anon;
+revoke execute on function public.reopen_team(uuid) from public, anon;
+grant execute on function public.money_held(uuid, uuid) to authenticated;
+grant execute on function public.record_handover(uuid, uuid, bigint, public.payment_method, text) to authenticated;
+grant execute on function public.team_lifecycle(uuid) to authenticated;
+grant execute on function public.delete_team(uuid) to authenticated;
+grant execute on function public.close_team(uuid) to authenticated;
+grant execute on function public.reopen_team(uuid) to authenticated;
+revoke execute on function public.balances_for(uuid, uuid) from public, anon, authenticated;
+
+-- ===== 20261109150000_player_of_the_match.sql =====
+-- Wording: "Man of the match" is now "Player of the match". Update reasons
+-- already saved on waivers and fee changes.
+update public.match_participants
+   set waive_reason = regexp_replace(waive_reason, 'man of the match', 'Player of the match', 'i')
+ where waive_reason ~* 'man of the match';
+update public.expense_shares
+   set adjustment_reason = regexp_replace(adjustment_reason, 'man of the match', 'Player of the match', 'i')
+ where adjustment_reason ~* 'man of the match';
+
+-- ===== 20261109170000_lock_finalized_matches.sql =====
+-- =============================================================================
+-- Finalized matches are locked
+--  * No adding, editing or deleting costs, players or waivers, and no editing
+--    the match, once it's finalized (until now the database still allowed it,
+--    silently changing dues players may already have paid).
+--  * reopen_match(): the captain or treasurer can reopen a finalized match to
+--    fix a mistake. Its dues disappear until it's finalized again.
+--  * Finalizing again keeps the ORIGINAL finalize time, so reopening never
+--    gives anyone extra days on their Form.
+-- =============================================================================
+
+alter table public.matches add column first_finalized_at timestamptz;
+update public.matches set first_finalized_at = finalized_at where finalized_at is not null and first_finalized_at is null;
+
+-- Used by every change to a match (players, waivers, costs, details, delete, finalize).
+create or replace function public.assert_manager_of_match(p_match uuid) returns uuid
+language plpgsql stable security definer set search_path = public as $$
+declare v_team uuid; v_status public.match_status;
+begin
+  select team_id, status into v_team, v_status from public.matches where id = p_match;
+  if v_team is null then raise exception 'Match not found'; end if;
+  if not public.is_manager(v_team) then perform public.deny('Only the captain or treasurer can do this'); end if;
+  if v_status = 'finalized' then
+    raise exception 'This match is finalized and locked. Reopen it to make changes';
+  end if;
+  return v_team;
+end;
+$$;
+
+create or replace function public.finalize_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.assert_manager_of_match(p_match);
+  if not exists (select 1 from public.expenses where match_id = p_match) then
+    raise exception 'Add at least one expense before finalizing';
+  end if;
+  -- A reopened match keeps its first finalize time (the Form clock).
+  update public.matches
+     set status = 'finalized',
+         finalized_at = coalesce(first_finalized_at, now()),
+         first_finalized_at = coalesce(first_finalized_at, now()),
+         updated_at = now()
+   where id = p_match and status = 'draft';
+  if not found then raise exception 'This match is already finalized'; end if;
+end;
+$$;
+
+create function public.reopen_match(p_match uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from public.matches where id = p_match;
+  if v_team is null then raise exception 'Match not found'; end if;
+  if not public.is_manager(v_team) then perform public.deny('Only the captain or treasurer can reopen a match'); end if;
+  if exists (select 1 from public.teams where id = v_team and closed_at is not null) then
+    raise exception 'This team is closed. Reopen the team first';
+  end if;
+  update public.matches set status = 'draft', finalized_at = null, updated_at = now()
+   where id = p_match and status = 'finalized';
+  if not found then raise exception 'This match isn''t finalized'; end if;
+end;
+$$;
+
+grant select (first_finalized_at) on public.matches to authenticated;
+revoke execute on function public.reopen_match(uuid) from public, anon;
+grant execute on function public.reopen_match(uuid) to authenticated;
+
+-- ===== 20261109190000_account_deletion.sql =====
+-- =============================================================================
+-- Account deletion, end to end (SECURITY.md section 7)
+--  * my_deletion_check(): what stands in the way, for the Delete my account screen.
+--  * try_complete_deletion (updated): waits while the player owes a team or holds
+--    team money (net > 0). A refund the team still owes him is given up and
+--    recorded ("Refund given up"), so team dues stay clean. Erases name, phone,
+--    UPI ID (and its encrypted copy), photo link, player types; removes his
+--    login from Supabase Auth.
+--  * complete_pending_deletions(): nightly sweep for requests that became
+--    possible later (dues paid, written off, money handed over).
+--  * team_deletion_requests(): captains/treasurers see who asked to leave and
+--    what they still owe, so the captain can write it off.
+--  * The admin can delete any player's photo (for deletion requests by email).
+--  * balances_for: a "refund given up" (an outgoing write-off) settles what the
+--    team owed; only incoming write-offs reduce what a player owes.
+-- =============================================================================
+
+create or replace function public.balances_for(p_team uuid default null, p_player uuid default null)
+returns table (
+  team_id uuid, player_id uuid, owed_paise bigint, paid_upfront_paise bigint,
+  paid_in_paise bigint, written_off_paise bigint, reimbursed_paise bigint,
+  pending_claims_paise bigint, balance_paise bigint, held_paise bigint, net_paise bigint
+)
+language sql stable security definer set search_path = public as $$
+  with people as (
+    select tm.team_id, tm.player_id from public.team_members tm
+    where (p_team is null or tm.team_id = p_team) and (p_player is null or tm.player_id = p_player)
+  ),
+  owed as (
+    select e.team_id, s.player_id, sum(s.amount_paise) as amt
+    from public.expense_shares s
+    join public.expenses e on e.id = s.expense_id
+    join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  upfront as (
+    select e.team_id, e.paid_by as player_id, sum(e.amount_paise) as amt
+    from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+    group by 1, 2
+  ),
+  pays as (
+    select team_id, player_id,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'in' and method <> 'write_off') as paid_in,
+      sum(amount_paise) filter (where status = 'confirmed' and method = 'write_off' and direction = 'in') as written_off,
+      sum(amount_paise) filter (where status = 'confirmed' and direction = 'out') as paid_out,
+      sum(amount_paise) filter (where status = 'claimed'   and direction = 'in')  as pending
+    from public.payments group by 1, 2
+  ),
+  -- Team money each person is holding: what they received from players,
+  -- minus what they paid back to players, plus/minus hand-overs.
+  cash as (
+    select team_id, holder, sum(amt) as held from (
+      select team_id, handled_by as holder,
+             case direction when 'in' then amount_paise else -amount_paise end as amt
+      from public.payments
+      where status = 'confirmed' and method <> 'write_off' and handled_by is not null
+      union all
+      select team_id, to_player, amount_paise from public.money_transfers
+      union all
+      select team_id, from_player, -amount_paise from public.money_transfers
+    ) x group by 1, 2
+  ),
+  bal as (
+    select p.team_id, p.player_id,
+           coalesce(o.amt, 0)::bigint as owed, coalesce(u.amt, 0)::bigint as upfront,
+           coalesce(x.paid_in, 0)::bigint as paid_in, coalesce(x.written_off, 0)::bigint as written_off,
+           coalesce(x.paid_out, 0)::bigint as paid_out, coalesce(x.pending, 0)::bigint as pending,
+           (coalesce(o.amt, 0) - coalesce(u.amt, 0) - coalesce(x.paid_in, 0) - coalesce(x.written_off, 0)
+            + coalesce(x.paid_out, 0))::bigint as balance,
+           coalesce(c.held, 0)::bigint as held
+    from people p
+    join public.teams t  on t.id = p.team_id
+    left join owed o     on o.team_id = p.team_id and o.player_id = p.player_id
+    left join upfront u  on u.team_id = p.team_id and u.player_id = p.player_id
+    left join pays x     on x.team_id = p.team_id and x.player_id = p.player_id
+    left join cash c     on c.team_id = p.team_id and c.holder = p.player_id
+  )
+  select team_id, player_id, owed, upfront, paid_in, written_off, paid_out, pending, balance, held, balance + held
+  from bal
+$$;
+
+create or replace function public.try_complete_deletion(p_player uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_auth uuid; r record;
+begin
+  select auth_user_id into v_auth from public.profiles
+   where id = p_player and deletion_requested_at is not null and deleted_at is null;
+  if not found then return false; end if;
+  -- Still owes a team, or holds team money that has to be handed over first.
+  if exists (select 1 from public.balances_for(null, p_player) where net_paise > 0) then
+    return false;
+  end if;
+
+  -- Anything a team still owes him is given up, and recorded as such.
+  for r in select team_id, net_paise from public.balances_for(null, p_player) where net_paise < 0 loop
+    insert into public.payments
+      (team_id, player_id, amount_paise, direction, method, note, status, paid_at, created_by, confirmed_at, confirmed_by)
+    values
+      (r.team_id, p_player, -r.net_paise, 'out', 'write_off', 'Refund given up: account deleted', 'confirmed', now(),
+       coalesce(public.me(), p_player), now(), coalesce(public.me(), p_player));
+  end loop;
+
+  update public.teams set treasurer_id = null where treasurer_id = p_player;
+  update public.team_members set status = 'removed', left_at = now()
+   where player_id = p_player and status = 'active';
+  update public.profiles
+     set full_name = 'Former player', phone = null, upi_id = null, upi_enc = null, avatar_url = null,
+         player_types = '{}', auth_user_id = null, history_consent_at = null, deleted_at = now()
+   where id = p_player;
+
+  -- Remove the login itself. If Auth refuses, the erasure still stands and the
+  -- orphaned login (no profile) can be deleted in Supabase -> Authentication.
+  if v_auth is not null then
+    begin
+      delete from auth.users where id = v_auth;
+    exception when others then
+      raise warning 'Could not delete login %: %', v_auth, sqlerrm;
+    end;
+  end if;
+  return true;
+end;
+$$;
+
+-- What stands in the way of deleting my account.
+create function public.my_deletion_check() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'requested_at', p.deletion_requested_at,
+    'captain_of', coalesce((select jsonb_agg(jsonb_build_object('team_id', t.id, 'name', t.name) order by t.name)
+                              from public.teams t where t.captain_id = p.id), '[]'::jsonb),
+    'teams', coalesce((select jsonb_agg(jsonb_build_object('team_id', b.team_id, 'name', t.name,
+                                                          'balance', b.balance_paise, 'held', b.held_paise, 'net', b.net_paise)
+                                        order by t.name)
+                         from public.balances_for(null, p.id) b join public.teams t on t.id = b.team_id
+                         where b.net_paise <> 0 or b.held_paise <> 0), '[]'::jsonb)
+  )
+  from public.profiles p where p.id = public.require_me()
+$$;
+
+create function public.complete_pending_deletions() returns int
+language plpgsql security definer set search_path = public as $$
+declare v int := 0; r record;
+begin
+  for r in select id from public.profiles where deletion_requested_at is not null and deleted_at is null loop
+    if public.try_complete_deletion(r.id) then v := v + 1; end if;
+  end loop;
+  return v;
+end;
+$$;
+
+create function public.team_deletion_requests(p_team uuid)
+returns table (player_id uuid, requested_at timestamptz, owes_paise bigint, holds_paise bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not (public.is_manager(p_team) or public.is_admin()) then perform public.deny('Only the captain or treasurer can see this'); end if;
+  return query
+    select p.id, p.deletion_requested_at, greatest(b.balance_paise, 0), greatest(b.held_paise, 0)
+    from public.profiles p
+    join public.team_members tm on tm.player_id = p.id and tm.team_id = p_team
+    left join public.balances_for(p_team, null) b on b.player_id = p.id
+    where p.deletion_requested_at is not null and p.deleted_at is null;
+end;
+$$;
+
+-- Admin version now logs, and says why it's waiting.
+create or replace function public.admin_request_deletion(p_player uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_result text;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if exists (select 1 from public.teams where captain_id = p_player) then
+    raise exception 'This player is a captain. Change the captain of their teams first';
+  end if;
+  if exists (select 1 from public.profiles where id = p_player and deleted_at is not null) then
+    raise exception 'This player is already deleted';
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = p_player;
+  v_result := case when public.try_complete_deletion(p_player) then 'deleted' else 'pending' end;
+  perform public.admin_log(null, 'admin_request_deletion', 'profile', p_player, jsonb_build_object('result', v_result));
+  return v_result;
+end;
+$$;
+
+-- Admin can remove anyone's photo (needed when deleting an account for them).
+create policy "avatars: admin deletes" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'avatars' and public.is_admin());
+
+revoke execute on function public.try_complete_deletion(uuid) from public, anon, authenticated;
+revoke execute on function public.complete_pending_deletions() from public, anon, authenticated;
+revoke execute on function public.my_deletion_check() from public, anon;
+revoke execute on function public.team_deletion_requests(uuid) from public, anon;
+grant execute on function public.my_deletion_check() to authenticated;
+grant execute on function public.team_deletion_requests(uuid) to authenticated;
+
+-- Nightly at 03:15 India time (21:45 UTC).
+do $do$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cricsplit-deletions';
+  perform cron.schedule('cricsplit-deletions', '45 21 * * *', 'select public.complete_pending_deletions()');
+exception when others then
+  raise notice 'Nightly deletion sweep not scheduled (pg_cron unavailable): %', sqlerrm;
+end
+$do$;
+
+-- ===== 20261110120000_delete_needs_fresh_login.sql =====
+-- =============================================================================
+-- Deleting your account needs a fresh check that it's really you:
+-- a WhatsApp code sent to your registered number (or, if you only use Google,
+-- signing in with Google again) within the last 10 minutes.
+-- Enforced here, so it can't be skipped by calling the database directly.
+-- =============================================================================
+
+create or replace function public.recently_signed_in() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from auth.users
+    where id = auth.uid() and last_sign_in_at > now() - interval '10 minutes'
+  )
+$$;
+
+create or replace function public.request_account_deletion() returns text
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me();
+begin
+  if exists (select 1 from public.teams where captain_id = v_me) then
+    perform public.deny('Hand over captaincy of your teams before deleting your account');
+  end if;
+  if not public.recently_signed_in() then
+    raise exception 'Confirm it''s you first: enter the code we send on WhatsApp';
+  end if;
+  update public.profiles set deletion_requested_at = coalesce(deletion_requested_at, now()) where id = v_me;
+  return case when public.try_complete_deletion(v_me) then 'deleted' else 'pending' end;
+end;
+$$;
+
+-- The delete screen also needs: how to confirm (WhatsApp number or Google), and
+-- until when the last confirmation counts.
+create or replace function public.my_deletion_check() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'requested_at', p.deletion_requested_at,
+    'captain_of', coalesce((select jsonb_agg(jsonb_build_object('team_id', t.id, 'name', t.name) order by t.name)
+                              from public.teams t where t.captain_id = p.id), '[]'::jsonb),
+    'teams', coalesce((select jsonb_agg(jsonb_build_object('team_id', b.team_id, 'name', t.name,
+                                                          'balance', b.balance_paise, 'held', b.held_paise, 'net', b.net_paise)
+                                        order by t.name)
+                         from public.balances_for(null, p.id) b join public.teams t on t.id = b.team_id
+                         where b.net_paise <> 0 or b.held_paise <> 0), '[]'::jsonb),
+    'login_phone', (select nullif(u.phone, '') from auth.users u where u.id = auth.uid()),
+    'confirmed_until', (select u.last_sign_in_at + interval '10 minutes' from auth.users u
+                        where u.id = auth.uid() and u.last_sign_in_at > now() - interval '10 minutes')
+  )
+  from public.profiles p where p.id = public.require_me()
+$$;
+
+revoke execute on function public.recently_signed_in() from public, anon;
+grant execute on function public.recently_signed_in() to authenticated;
+
+-- ===== 20261111090000_admin_dashboard.sql =====
+-- =============================================================================
+-- Admin dashboard, phase 1 (read-only)
+--  * admin_overview():   headline numbers.
+--  * admin_players():    every player with login status, masked email,
+--                        teams, Form, last active; filters and paging.
+--  * admin_team_list():  every team with captain, treasurer, counts, money.
+--  * admin_matches():    every match; draft / finalized filter; old drafts.
+--  * admin_attention():  things that need a look.
+--  * admin_activity():   the audit log, newest first.
+-- All check is_admin() themselves. Phone numbers and emails only ever leave
+-- the database masked, admin included.
+-- =============================================================================
+
+-- "amandeep@gmail.com" -> "am••••@gmail.com"
+create or replace function public.mask_email(p text) returns text
+language sql immutable set search_path = public as $$
+  select case when p is null or position('@' in p) = 0 then null
+              else left(split_part(p, '@', 1), 2) || '••••@' || split_part(p, '@', 2) end
+$$;
+
+create function public.admin_overview() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare v jsonb;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  select jsonb_build_object(
+    'players_registered', (select count(*) from public.profiles where auth_user_id is not null and deleted_at is null),
+    'players_not_registered', (select count(*) from public.profiles where auth_user_id is null and deleted_at is null),
+    'players_deleted', (select count(*) from public.profiles where deleted_at is not null),
+    'new_players_7d', (select count(*) from public.profiles where auth_user_id is not null and deleted_at is null and created_at > now() - interval '7 days'),
+    'active_players_7d', (select count(*) from auth.users where last_sign_in_at > now() - interval '7 days'),
+    'teams_active', (select count(*) from public.teams where closed_at is null),
+    'teams_closed', (select count(*) from public.teams where closed_at is not null),
+    'matches_draft', (select count(*) from public.matches where status = 'draft'),
+    'matches_finalized', (select count(*) from public.matches where status = 'finalized'),
+    'matches_7d', (select count(*) from public.matches where created_at > now() - interval '7 days'),
+    'costs_paise', (select coalesce(sum(e.amount_paise), 0) from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'),
+    'collected_paise', (select coalesce(sum(amount_paise), 0) from public.payments where status = 'confirmed' and direction = 'in' and method <> 'write_off'),
+    'outstanding_paise', (select coalesce(sum(greatest(b.net_paise, 0)), 0) from public.teams t
+                            cross join lateral public.balances_for(t.id, null) b
+                            where b.player_id <> coalesce(t.treasurer_id, t.captain_id)),
+    'in_review', (select count(*) from public.payments where status = 'claimed'),
+    'in_review_paise', (select coalesce(sum(amount_paise), 0) from public.payments where status = 'claimed'),
+    'deletion_pending', (select count(*) from public.profiles where deletion_requested_at is not null and deleted_at is null)
+  ) into v;
+  return v;
+end;
+$$;
+
+create function public.admin_players(
+  p_query text default null, p_filter text default 'all', p_grade text default null,
+  p_limit int default 30, p_offset int default 0
+)
+returns table (
+  player_id uuid, full_name text, avatar_url text, status text,
+  phone text, phone_verified boolean, email text, email_verified boolean,
+  teams text, team_count int, pay_grade text, dues_count int, owes_paise bigint,
+  joined_at timestamptz, last_active timestamptz, total bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_q text := nullif(btrim(coalesce(p_query, '')), '');
+  v_digits text := regexp_replace(coalesce(p_query, ''), '[^0-9]', '', 'g');
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+  with base as (
+    select p.*, u.phone as u_phone, u.phone_confirmed_at, u.email as u_email, u.email_confirmed_at, u.last_sign_in_at,
+           case when p.deleted_at is not null then 'deleted'
+                when p.deletion_requested_at is not null then 'deletion_pending'
+                when p.auth_user_id is not null then 'registered'
+                else 'not_registered' end as st
+    from public.profiles p
+    left join auth.users u on u.id = p.auth_user_id
+  ),
+  filtered as (
+    select * from base b
+    where (p_filter is null or p_filter = 'all' and b.st <> 'deleted' or b.st = p_filter)
+      and (p_grade is null or (p_grade = 'unrated' and b.pay_grade is null) or b.pay_grade = p_grade)
+      and (v_q is null or b.full_name ilike '%' || v_q || '%'
+           or (length(v_digits) >= 4 and coalesce(b.phone, b.u_phone, '') like '%' || v_digits || '%')
+           or b.id::text = v_q)
+  )
+  select f.id, f.full_name, f.avatar_url, f.st,
+         public.mask_phone(coalesce(nullif(f.u_phone, ''), f.phone)),
+         f.phone_confirmed_at is not null and coalesce(f.u_phone, '') <> '',
+         public.mask_email(f.u_email),
+         f.email_confirmed_at is not null and f.u_email is not null,
+         (select string_agg(t.name || case when tm.status = 'removed' then ' (left)' else '' end, ', ' order by t.name)
+            from public.team_members tm join public.teams t on t.id = tm.team_id where tm.player_id = f.id),
+         (select count(*)::int from public.team_members tm where tm.player_id = f.id and tm.status = 'active'),
+         f.pay_grade, f.dues_count,
+         coalesce((select sum(greatest(b.balance_paise, 0))::bigint from public.balances_for(null, f.id) b), 0),
+         f.created_at, f.last_sign_in_at,
+         count(*) over ()
+  from filtered f
+  order by f.last_sign_in_at desc nulls last, f.full_name
+  limit greatest(1, least(p_limit, 100)) offset greatest(0, p_offset);
+end;
+$$;
+
+create function public.admin_team_list(p_filter text default 'active', p_query text default null)
+returns table (
+  team_id uuid, name text, logo_url text, created_at timestamptz, closed_at timestamptz,
+  captain_id uuid, captain_name text, captain_can_login boolean, treasurer_name text,
+  players int, unregistered int, matches int, finalized int, drafts int,
+  costs_paise bigint, outstanding_paise bigint, in_review int, last_activity timestamptz
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select t.id, t.name, t.logo_url, t.created_at, t.closed_at,
+           t.captain_id, c.full_name, c.auth_user_id is not null and c.deleted_at is null, tr.full_name,
+           (select count(*)::int from public.team_members tm where tm.team_id = t.id and tm.status = 'active'),
+           (select count(*)::int from public.team_members tm join public.profiles p on p.id = tm.player_id
+             where tm.team_id = t.id and tm.status = 'active' and p.verified_at is null),
+           (select count(*)::int from public.matches m where m.team_id = t.id),
+           (select count(*)::int from public.matches m where m.team_id = t.id and m.status = 'finalized'),
+           (select count(*)::int from public.matches m where m.team_id = t.id and m.status = 'draft'),
+           coalesce((select sum(e.amount_paise)::bigint from public.expenses e join public.matches m on m.id = e.match_id and m.status = 'finalized'
+                     where e.team_id = t.id), 0),
+           coalesce((select sum(greatest(b.net_paise, 0))::bigint from public.balances_for(t.id, null) b
+                     where b.player_id <> coalesce(t.treasurer_id, t.captain_id)), 0),
+           (select count(*)::int from public.payments pm where pm.team_id = t.id and pm.status = 'claimed'),
+           greatest(t.created_at, (select max(a.created_at) from public.audit_log a where a.team_id = t.id))
+    from public.teams t
+    join public.profiles c on c.id = t.captain_id
+    left join public.profiles tr on tr.id = t.treasurer_id
+    where (p_filter = 'all' or (p_filter = 'closed') = (t.closed_at is not null))
+      and (nullif(btrim(coalesce(p_query, '')), '') is null or t.name ilike '%' || btrim(p_query) || '%')
+    order by 18 desc nulls last, t.name;
+end;
+$$;
+
+create function public.admin_matches(
+  p_status text default 'all', p_team uuid default null, p_query text default null,
+  p_limit int default 30, p_offset int default 0
+)
+returns table (
+  match_id uuid, team_id uuid, team_name text, opponent text, venue text, match_date date,
+  status text, created_at timestamptz, finalized_at timestamptz,
+  total_paise bigint, players int, waived int, costs int, old_draft boolean, total bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select m.id, m.team_id, t.name, m.opponent, m.venue, m.match_date, m.status::text, m.created_at, m.finalized_at,
+           coalesce((select sum(e.amount_paise)::bigint from public.expenses e where e.match_id = m.id), 0),
+           (select count(*)::int from public.match_participants mp where mp.match_id = m.id),
+           (select count(*)::int from public.match_participants mp where mp.match_id = m.id and mp.waived),
+           (select count(*)::int from public.expenses e where e.match_id = m.id),
+           m.status = 'draft' and m.created_at < now() - interval '7 days',
+           count(*) over ()
+    from public.matches m
+    join public.teams t on t.id = m.team_id
+    where (p_status = 'all' or (p_status = 'old_drafts' and m.status = 'draft' and m.created_at < now() - interval '7 days')
+           or m.status::text = p_status)
+      and (p_team is null or m.team_id = p_team)
+      and (nullif(btrim(coalesce(p_query, '')), '') is null
+           or coalesce(m.opponent, '') ilike '%' || btrim(p_query) || '%' or t.name ilike '%' || btrim(p_query) || '%')
+    order by m.match_date desc, m.created_at desc
+    limit greatest(1, least(p_limit, 100)) offset greatest(0, p_offset);
+end;
+$$;
+
+-- Things worth a look, most urgent first.
+create function public.admin_attention()
+returns table (kind text, title text, detail text, team_id uuid, ref_id uuid, since timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select 'review'::text, 'Payment In Review for over 3 days', t.name || ': ' || p.full_name || ', ₹' || (pm.amount_paise / 100)::text,
+           pm.team_id, pm.id, pm.created_at
+    from public.payments pm join public.teams t on t.id = pm.team_id join public.profiles p on p.id = pm.player_id
+    where pm.status = 'claimed' and pm.created_at < now() - interval '3 days'
+    union all
+    select 'captain', 'Captain can''t log in', t.name || ': ' || c.full_name || case when c.deleted_at is not null then ' (deleted)' else ' (not registered)' end,
+           t.id, t.id, t.created_at
+    from public.teams t join public.profiles c on c.id = t.captain_id
+    where t.closed_at is null and (c.auth_user_id is null or c.deleted_at is not null)
+    union all
+    select 'draft', 'Draft match not finalized for over 7 days', t.name || ' vs ' || coalesce(m.opponent, 'TBD') || ', ' || to_char(m.match_date, 'DD Mon'),
+           m.team_id, m.id, m.created_at
+    from public.matches m join public.teams t on t.id = m.team_id
+    where m.status = 'draft' and m.created_at < now() - interval '7 days'
+    union all
+    select 'deletion', 'Waiting to be deleted (still owes)', p.full_name, null::uuid, p.id, p.deletion_requested_at
+    from public.profiles p
+    where p.deletion_requested_at is not null and p.deleted_at is null
+    order by 6;
+end;
+$$;
+
+create function public.admin_activity(p_team uuid default null, p_limit int default 50, p_offset int default 0)
+returns table (
+  id bigint, created_at timestamptz, actor_name text, team_id uuid, team_name text,
+  action text, entity text, entity_id uuid, details jsonb, total bigint
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select a.id, a.created_at, coalesce(p.full_name, 'System'), a.team_id, t.name, a.action, a.entity, a.entity_id, a.details,
+           count(*) over ()
+    from public.audit_log a
+    left join public.profiles p on p.id = a.actor_id
+    left join public.teams t on t.id = a.team_id
+    where p_team is null or a.team_id = p_team
+    order by a.created_at desc, a.id desc
+    limit greatest(1, least(p_limit, 200)) offset greatest(0, p_offset);
+end;
+$$;
+
+revoke execute on function public.admin_overview() from public, anon;
+revoke execute on function public.admin_players(text, text, text, int, int) from public, anon;
+revoke execute on function public.admin_team_list(text, text) from public, anon;
+revoke execute on function public.admin_matches(text, uuid, text, int, int) from public, anon;
+revoke execute on function public.admin_attention() from public, anon;
+revoke execute on function public.admin_activity(uuid, int, int) from public, anon;
+grant execute on function public.admin_overview() to authenticated;
+grant execute on function public.admin_players(text, text, text, int, int) to authenticated;
+grant execute on function public.admin_team_list(text, text) to authenticated;
+grant execute on function public.admin_matches(text, uuid, text, int, int) to authenticated;
+grant execute on function public.admin_attention() to authenticated;
+grant execute on function public.admin_activity(uuid, int, int) to authenticated;
+
+-- ===== 20261111120000_match_progress.sql =====
+-- How far each match's money has come in, for the match list on the team page.
+--
+-- A player's payments go to the team, not to one match, so they clear that
+-- player's matches oldest first (by match date). This only decides which match
+-- shows as paid; what anyone owes in total is unchanged.
+--
+-- Per match: what the players (not the person collecting) owe for it, how much
+-- of that is paid, and how many have paid in full. Plus, for the person asking:
+-- their own share, what's left of it, and whether a payment In Review covers it.
+
+create function public.team_match_progress(p_team uuid)
+returns table (
+  match_id uuid, due_paise bigint, paid_paise bigint, players_due int, players_paid int,
+  my_share_paise bigint, my_left_paise bigint, my_in_review boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_me uuid := public.me();
+  v_collector uuid;
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then perform public.deny('Not in this team'); end if;
+  select coalesce(t.treasurer_id, t.captain_id) into v_collector from public.teams t where t.id = p_team;
+
+  return query
+  with shares as (
+    select m.id as mid, m.match_date, m.created_at, s.player_id as pid, sum(s.amount_paise)::bigint as amt
+    from public.matches m
+    join public.expenses e on e.match_id = m.id
+    join public.expense_shares s on s.expense_id = e.id
+    where m.team_id = p_team and m.status = 'finalized'
+    group by 1, 2, 3, 4
+    having sum(s.amount_paise) > 0
+  ),
+  bal as (
+    -- How much of each player's dues their money covers: approved, and approved + In Review.
+    select b.player_id as pid,
+           greatest(0, b.owed_paise - greatest(0, b.balance_paise)) as covered,
+           greatest(0, b.owed_paise - greatest(0, b.balance_paise - b.pending_claims_paise)) as covered_review
+    from public.balances_for(p_team, null) b
+  ),
+  run as (
+    select sh.*, coalesce(b.covered, 0) as covered, coalesce(b.covered_review, 0) as covered_review,
+           sum(sh.amt) over (partition by sh.pid order by sh.match_date, sh.created_at, sh.mid
+                             rows between unbounded preceding and current row) as upto
+    from shares sh left join bal b on b.pid = sh.pid
+  ),
+  per as (
+    select r.mid, r.pid, r.amt,
+           least(r.amt, greatest(0, r.covered - (r.upto - r.amt))) as paid,
+           least(r.amt, greatest(0, r.covered_review - (r.upto - r.amt))) as paid_review
+    from run r
+  )
+  select m.id,
+         coalesce(sum(p.amt) filter (where p.pid <> v_collector), 0)::bigint,
+         coalesce(sum(p.paid) filter (where p.pid <> v_collector), 0)::bigint,
+         (count(p.pid) filter (where p.pid <> v_collector))::int,
+         (count(p.pid) filter (where p.pid <> v_collector and p.paid = p.amt))::int,
+         (max(p.amt) filter (where p.pid = v_me))::bigint,
+         (max(p.amt - p.paid) filter (where p.pid = v_me))::bigint,
+         coalesce(bool_or(p.paid < p.amt and p.paid_review = p.amt) filter (where p.pid = v_me), false)
+  from public.matches m
+  left join per p on p.mid = m.id
+  where m.team_id = p_team
+  group by m.id;
+end;
+$$;
+
+revoke execute on function public.team_match_progress(uuid) from public, anon;
+grant execute on function public.team_match_progress(uuid) to authenticated;
+
+-- ===== 20261111150000_match_reminders.sql =====
+-- Who still owes for a match, for the captain's "Remind who hasn't paid" WhatsApp message.
+--
+-- The oldest-match-first rule now lives in one internal function, used by both
+-- the team page's match progress and the per-match reminder, so they always agree.
+
+create or replace function public.match_allocation(p_team uuid)
+returns table (match_id uuid, player_id uuid, amt bigint, paid bigint, paid_review bigint)
+language sql stable security definer set search_path = public as $$
+  with shares as (
+    select m.id as mid, m.match_date, m.created_at, s.player_id as pid, sum(s.amount_paise)::bigint as amt
+    from public.matches m
+    join public.expenses e on e.match_id = m.id
+    join public.expense_shares s on s.expense_id = e.id
+    where m.team_id = p_team and m.status = 'finalized'
+    group by 1, 2, 3, 4
+    having sum(s.amount_paise) > 0
+  ),
+  bal as (
+    select b.player_id as pid,
+           greatest(0, b.owed_paise - greatest(0, b.balance_paise)) as covered,
+           greatest(0, b.owed_paise - greatest(0, b.balance_paise - b.pending_claims_paise)) as covered_review
+    from public.balances_for(p_team, null) b
+  ),
+  run as (
+    select sh.*, coalesce(b.covered, 0) as covered, coalesce(b.covered_review, 0) as covered_review,
+           sum(sh.amt) over (partition by sh.pid order by sh.match_date, sh.created_at, sh.mid
+                             rows between unbounded preceding and current row) as upto
+    from shares sh left join bal b on b.pid = sh.pid
+  )
+  select r.mid, r.pid, r.amt,
+         least(r.amt, greatest(0, r.covered - (r.upto - r.amt)))::bigint,
+         least(r.amt, greatest(0, r.covered_review - (r.upto - r.amt)))::bigint
+  from run r
+$$;
+-- Internal: callers check who may see what.
+revoke execute on function public.match_allocation(uuid) from public, anon, authenticated;
+
+create or replace function public.team_match_progress(p_team uuid)
+returns table (
+  match_id uuid, due_paise bigint, paid_paise bigint, players_due int, players_paid int,
+  my_share_paise bigint, my_left_paise bigint, my_in_review boolean
+)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_me uuid := public.me();
+  v_collector uuid;
+begin
+  if not (public.is_member(p_team) or public.is_admin()) then perform public.deny('Not in this team'); end if;
+  select coalesce(t.treasurer_id, t.captain_id) into v_collector from public.teams t where t.id = p_team;
+  return query
+  select m.id,
+         coalesce(sum(p.amt) filter (where p.player_id <> v_collector), 0)::bigint,
+         coalesce(sum(p.paid) filter (where p.player_id <> v_collector), 0)::bigint,
+         (count(p.player_id) filter (where p.player_id <> v_collector))::int,
+         (count(p.player_id) filter (where p.player_id <> v_collector and p.paid = p.amt))::int,
+         (max(p.amt) filter (where p.player_id = v_me))::bigint,
+         (max(p.amt - p.paid) filter (where p.player_id = v_me))::bigint,
+         coalesce(bool_or(p.paid < p.amt and p.paid_review = p.amt) filter (where p.player_id = v_me), false)
+  from public.matches m
+  left join public.match_allocation(p_team) p on p.match_id = m.id
+  where m.team_id = p_team
+  group by m.id;
+end;
+$$;
+
+-- Captain / treasurer only: each player still owing for this match, and what's left.
+create function public.match_unpaid(p_match uuid)
+returns table (player_id uuid, full_name text, left_paise bigint, in_review boolean)
+language plpgsql stable security definer set search_path = public as $$
+declare
+  v_team uuid;
+  v_collector uuid;
+begin
+  select m.team_id, coalesce(t.treasurer_id, t.captain_id) into v_team, v_collector
+  from public.matches m join public.teams t on t.id = m.team_id where m.id = p_match;
+  if v_team is null or not public.is_manager(v_team) then perform public.deny('Only the captain or treasurer can do this'); end if;
+  return query
+  select a.player_id, pr.full_name, (a.amt - a.paid)::bigint, a.paid_review = a.amt
+  from public.match_allocation(v_team) a
+  join public.profiles pr on pr.id = a.player_id
+  where a.match_id = p_match and a.paid < a.amt and a.player_id <> v_collector
+  order by a.amt - a.paid desc, pr.full_name;
+end;
+$$;
+
+revoke execute on function public.match_unpaid(uuid) from public, anon;
+grant execute on function public.match_unpaid(uuid) to authenticated;
+
+-- ===== 20261111170000_app_switches.sql =====
+-- App-wide switches, set by the admin: whether anyone besides the admin may
+-- start a new team or add a new match. Both start OFF (testing period): only the
+-- admin can create teams and matches until they're switched on.
+-- Checked by the database itself, so nothing gets round it.
+
+create table public.app_settings (
+  key        text primary key check (key in ('teams_open', 'matches_open')),
+  on_value   boolean not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid references public.profiles (id) on delete set null
+);
+insert into public.app_settings (key, on_value) values ('teams_open', false), ('matches_open', false);
+
+alter table public.app_settings enable row level security;
+create policy app_settings_read on public.app_settings for select to authenticated using (true);
+revoke all on public.app_settings from anon;
+grant select on public.app_settings to authenticated;
+
+create function public.app_open(p_key text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select on_value from public.app_settings where key = p_key), true)
+$$;
+
+create function public.admin_set_switch(p_key text, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  update public.app_settings set on_value = p_on, updated_at = now(), updated_by = public.me() where key = p_key;
+  if not found then raise exception 'Unknown setting'; end if;
+  perform public.admin_log(null, 'admin_set_switch', 'app_settings', null, jsonb_build_object('key', p_key, 'on', p_on));
+end;
+$$;
+revoke execute on function public.admin_set_switch(text, boolean) from public, anon;
+grant execute on function public.admin_set_switch(text, boolean) to authenticated;
+
+-- The guard: runs before any new team or match is saved.
+create function public.guard_creation() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.is_admin() then return new; end if;
+  if tg_table_name = 'teams' and not public.app_open('teams_open') then
+    perform public.deny('Starting new teams is paused while CricSplit is being tested. It opens soon');
+  end if;
+  if tg_table_name = 'matches' and not public.app_open('matches_open') then
+    perform public.deny('Adding new matches is paused while CricSplit is being tested. It opens soon');
+  end if;
+  return new;
+end;
+$$;
+
+create trigger guard_new_team before insert on public.teams
+  for each row execute function public.guard_creation();
+create trigger guard_new_match before insert on public.matches
+  for each row execute function public.guard_creation();
+

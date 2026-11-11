@@ -3,19 +3,21 @@ import { NavProgress } from "@/components/NavProgress";
 import { Toaster } from "@/components/Toaster";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
-import { APP } from "@/config/app";
+import { APP, IS_BETA } from "@/config/app";
 import { RotateNotice } from "@/components/RotateNotice";
 import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: APP.name, template: `%s | ${APP.name}` },
+  title: IS_BETA ? { default: `[Beta] ${APP.name}`, template: `[Beta] %s | ${APP.name}` } : { default: APP.name, template: `%s | ${APP.name}` },
   description: APP.tagline,
   metadataBase: new URL(APP.url),
   applicationName: APP.name,
   appleWebApp: { capable: true, title: APP.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
+  // The beta copy is for testing only: keep it out of search engines.
+  ...(IS_BETA ? { robots: { index: false, follow: false } } : {}),
 };
 
 export const viewport: Viewport = {
@@ -38,6 +40,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className="antialiased">
+        {IS_BETA && (
+          <div role="note" className="relative z-30 bg-[#e7b43c] px-3 py-1 text-center text-xs font-bold text-[#3d2a03]">
+            Beta: test data only. Real matches go on cricsplit.com
+          </div>
+        )}
         <div className="app-root">{children}</div>
         <TabBar />
         <Toaster />
