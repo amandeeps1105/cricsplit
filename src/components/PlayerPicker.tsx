@@ -8,9 +8,12 @@ import { CheckIcon } from "./icons";
 export function PlayerPicker({
   players,
   initial,
+  last,
 }: {
-  players: { id: string; name: string }[];
+  players: { id: string; name: string; avatar?: string | null }[];
   initial: string[];
+  /** The team's latest match, to tick the same players in one tap. */
+  last?: { ids: string[]; label: string };
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(initial));
   const toggle = (id: string) =>
@@ -21,6 +24,7 @@ export function PlayerPicker({
       return next;
     });
   const all = picked.size === players.length;
+  const sameAsLast = !!last && picked.size === last.ids.length && last.ids.every((id) => picked.has(id));
 
   return (
     <div>
@@ -33,6 +37,18 @@ export function PlayerPicker({
           {all ? "Clear all" : "Select all"}
         </button>
       </div>
+      {last && (
+        <button type="button" onClick={() => setPicked(new Set(last.ids))} aria-pressed={sameAsLast}
+          className={`mb-2.5 flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+            sameAsLast ? "border-outfield/40 bg-turf text-pitch" : "border-line bg-card hover:bg-turf/40"
+          }`}>
+          <span>
+            <span className="font-semibold capitalize">Same as last match</span>
+            <span className="block text-xs normal-case text-muted">{last.ids.length} players, {last.label}</span>
+          </span>
+          {sameAsLast ? <CheckIcon size={16} strokeWidth={3} /> : <span className="text-xs font-semibold text-pitch">Use</span>}
+        </button>
+      )}
       <ul className={`divide-y divide-line overflow-hidden rounded-2xl border border-line bg-card`}>
         {players.map((p) => {
           const on = picked.has(p.id);
@@ -43,7 +59,7 @@ export function PlayerPicker({
                 on ? "bg-turf" : "hover:bg-turf/40"
               }`}>
               <input type="checkbox" name="players" value={p.id} checked={on} onChange={() => toggle(p.id)} className="sr-only" />
-              <Avatar name={p.name} size={36} />
+              <Avatar name={p.name} src={p.avatar} size={36} />
               <span className="min-w-0 flex-1 font-medium">{p.name}</span>
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-outfield text-white" : "border-2 border-line"}`}>
                 {on && <CheckIcon size={14} strokeWidth={3} />}

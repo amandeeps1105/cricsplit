@@ -11,7 +11,7 @@ import { canManage, getMatch, getMatchDetail, getMe, getRoster, getTeam } from "
 import { deleteMatch, finalizeMatch, reopenMatch } from "@/lib/actions/matches";
 import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
-import { matchShareText, waLink } from "@/lib/share";
+import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
 
 export const dynamic = "force-dynamic";
@@ -67,6 +67,16 @@ export default async function MatchPage({
     treasurerName: treasurer?.full_name,
     teamId: match.team_id,
   });
+
+  // Who still owes for this match (payments clear each player's oldest match first).
+  const unpaid = manager && !draft
+    ? (((await supabase.rpc("match_unpaid", { p_match: id })).data ?? []) as { full_name: string; left_paise: number; in_review: boolean }[])
+        .filter((u) => !u.in_review)
+    : [];
+  const reminderText = unpaid.length
+    ? matchReminderText({ teamName: team.name, match, collectorName: treasurer?.full_name, teamId: match.team_id,
+        unpaid: unpaid.map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })) })
+    : null;
 
   function splitLabel(e: (typeof expenses)[number]) {
     const ss = sharersOf(e.id);
@@ -249,9 +259,21 @@ export default async function MatchPage({
               />
             </ActionForm>
           ) : (
-            <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.button} bg-[#1f8f4e] hover:bg-[#187a42]`}>
-              <WhatsAppIcon size={20} /> Share dues on WhatsApp
-            </a>
+            reminderText ? (
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={`${ui.button} bg-[#1f8f4e] hover:bg-[#187a42]`}>
+                  <WhatsAppIcon size={20} /> Remind unpaid ({unpaid.length})
+                </a>
+                <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.buttonGhost} w-auto px-4`}
+                  aria-label="Share all dues on WhatsApp">
+                  Share all
+                </a>
+              </div>
+            ) : (
+              <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.button} bg-[#1f8f4e] hover:bg-[#187a42]`}>
+                <WhatsAppIcon size={20} /> Share dues on WhatsApp
+              </a>
+            )
           )}
         </BottomAction>
       )}

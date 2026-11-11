@@ -958,6 +958,12 @@ select test.eq((select my_share_paise || '/' || my_left_paise from public.team_m
 select public.claim_payment(test.id('team_p'), 15000, 'upi', 'phonepe', '612345678901');
 select test.eq((select my_in_review from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p2')), true, 'Vikram: rest In Review');
 select test.eq((select my_left_paise from public.team_match_progress(test.id('team_p')) where match_id = test.id('match_p2')), 15000::bigint, 'still owing until approved');
+select test.expect_error(format($q$select * from public.match_unpaid(%L)$q$, test.id('match_p2')), 'captain or treasurer');
+select test.login(test.id('auth_aman'));
+select test.eq((select string_agg(full_name || ' ' || left_paise || case when in_review then ' review' else '' end, ', ')
+                from public.match_unpaid(test.id('match_p2'))), 'Zed Newbie 20000, Vikram Rao 15000 review', 'who still owes for a match');
+select test.eq((select count(*) from public.match_unpaid(test.id('match_p1'))), 1::bigint, 'old match: only Zed left');
+select test.expect_error($q$select * from public.match_allocation(gen_random_uuid())$q$, 'permission denied');
 select test.login(test.id('auth_kabir'));
 select test.expect_error(format($q$select * from public.team_match_progress(%L)$q$, test.id('team_p')), 'not in this team');
 

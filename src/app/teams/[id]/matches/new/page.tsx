@@ -20,7 +20,12 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
   if (!team) notFound();
   const players = (await getRoster(supabase, id))
     .filter((r) => r.member_status === "active")
-    .map((r) => ({ id: r.player_id, name: r.full_name }));
+    .map((r) => ({ id: r.player_id, name: r.full_name, avatar: r.avatar_url }));
+  // Who played the team's latest match, for "Same as last match".
+  const { data: last } = await supabase.from("matches").select("id, opponent, match_date, match_participants(player_id)")
+    .eq("team_id", id).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const active = new Set(players.map((p) => p.id));
+  const lastPlayers = ((last?.match_participants ?? []) as { player_id: string }[]).map((p) => p.player_id).filter((p) => active.has(p));
 
   return (
     <>
@@ -44,7 +49,8 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
           <div className={`${ui.card} p-4`}>
-            <PlayerPicker players={players} initial={players.map((p) => p.id)} />
+            <PlayerPicker players={players} initial={lastPlayers.length ? lastPlayers : players.map((p) => p.id)}
+              last={lastPlayers.length ? { ids: lastPlayers, label: last?.opponent ? `vs ${last.opponent}` : "last match" } : undefined} />
           </div>
           <SubmitButton pending="Creating…">Create match</SubmitButton>
           <p className={`${ui.hint} text-center`}>Next you'll add the ground fee, balls, food and any other costs.</p>

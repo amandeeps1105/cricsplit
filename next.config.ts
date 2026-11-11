@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+// Error alerts (Sentry), only when its key is set.
+let sentry = "";
+try {
+  sentry = process.env.NEXT_PUBLIC_SENTRY_DSN ? new URL(process.env.NEXT_PUBLIC_SENTRY_DSN).origin : "";
+} catch {}
 
 // Strict browser security rules: only our own site and Supabase may be
 // contacted, the app can't be framed by other sites, and HTTPS is enforced.
@@ -10,7 +15,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseUrl}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}`,
+  `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}${sentry ? ` ${sentry}` : ""}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

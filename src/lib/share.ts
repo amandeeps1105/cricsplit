@@ -28,6 +28,23 @@ export function matchShareText(opts: {
   ].join("\n");
 }
 
+/** Group reminder for one match: only the players who still owe for it (not those already In Review). */
+export function matchReminderText(opts: {
+  teamName: string;
+  match: { opponent: string | null; match_date: string };
+  unpaid: { name: string; leftPaise: number }[];
+  collectorName?: string;
+  teamId: string;
+}) {
+  return [
+    `🏏 Reminder: ${opts.teamName} ${matchTitle(opts.match)}, ${longDate(opts.match.match_date)}`,
+    "Still to pay:",
+    ...opts.unpaid.map((u) => `${u.name}: ${formatRupees(u.leftPaise)}`),
+    "",
+    `Pay ${opts.collectorName ?? "the treasurer"} in one tap: ${APP.url}/teams/${opts.teamId}/pay`,
+  ].join("\n");
+}
+
 export function reminderText(opts: { name: string; teamName: string; amountPaise: number }) {
   return [
     `Hi ${opts.name.split(" ")[0]}, a reminder from ${opts.teamName}: you have ${formatRupees(opts.amountPaise)} pending for cricket.`,

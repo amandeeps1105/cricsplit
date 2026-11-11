@@ -97,7 +97,22 @@ test.describe("Matches and costs", () => {
     await expect(page.getByRole("link", { name: /Add cost/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Waive" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Share dues on WhatsApp/ })).toBeVisible();
+    // One WhatsApp message for the group: only those who still owe for this match.
+    const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
+    await expect(remind).toBeVisible();
+    const text = decodeURIComponent((await remind.getAttribute("href"))!.split("text=")[1]);
+    expect(text).toContain("Still to pay:");
+    expect(text).toContain("Pawan Rao: ₹");
+    expect(text).not.toContain("Amandeep Singh: ₹"); // the collector never owes himself
+    await expect(page.getByRole("link", { name: "Share all dues on WhatsApp" })).toBeVisible();
+    // Next match: the same players are ticked in one tap.
+    await page.goto(`/teams/${team}/matches/new`);
+    await expect(page.getByRole("button", { name: /Same as last match/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('input[name="players"]:checked')).toHaveCount(3);
+    await page.getByRole("button", { name: "Select all" }).click();
+    await page.getByRole("button", { name: /Same as last match/ }).click();
+    await expect(page.locator('input[name="players"]:checked')).toHaveCount(3);
+    await page.goto(matchUrl);
     const firstFinal = sqlValue(`select finalized_at from matches where id = '${match}'`);
     // Typing an editor link directly doesn't get round the lock.
     await page.goto(`${matchUrl}/expenses/new`);

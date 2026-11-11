@@ -1,0 +1,79 @@
+# Nightly backup of the live database, kept for 30 days.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_URL     Supabase -> Connect -> Session pooler connection string (with the DB password)
+#   BACKUP_PASSPHRASE   a long random passphrase (40+ characters) kept in your password manager
+#
+# The backup is encrypted (AES-256) before it leaves the runner. This repository is
+# public, so anyone can see that a backup exists, but without the passphrase it is
+# unreadable. How to restore: docs/BACKUP.md
+name: Nightly backup
+
+on:
+  schedule:
+    - cron: "30 20 * * *" # 02:00 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add SUPABASE_DB_URL and BACKUP_PASSPHRASE as repository secrets (see the top of this file)."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 32 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 32 characters."
+            exit 1
+          fi
+
+      - name: Dump the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/backup"
+          mkdir -p "$out"
+          # App data (tables, functions, policies) and the logins it links to.
+          docker run --rm --network host -e SUPABASE_DB_URL -v "$out:/out" postgres:17 \
+            sh -c 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges --schema=public --file=/out/public.dump'
+          docker run --rm --network host -e SUPABASE_DB_URL -v "$out:/out" postgres:17 \
+            sh -c 'pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges --data-only --table=auth.users --table=auth.identities --file=/out/auth.dump'
+          sudo chown -R "$(id -u)" "$out"
+          ls -l "$out"
+          test "$(stat -c %s "$out/public.dump")" -gt 10000
+
+      - name: Encrypt
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          name="cricsplit-$(date -u +%Y-%m-%d)"
+          tar -cf "$name.tar" -C backup public.dump auth.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "$name.tar.gpg" "$name.tar" 3<<<"$BACKUP_PASSPHRASE"
+          shred -u "$name.tar" backup/public.dump backup/auth.dump
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}/${{ env.NAME }}.tar.gpg
+          retention-days: 30
+          if-no-files-found: error
