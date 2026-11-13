@@ -1,0 +1,6 @@
+# Generated copies of the migrations (the originals in supabase/migrations are mapped).
+supabase/beta/beta_setup.sql
+supabase/dev/reset_and_apply.sql
+# Test run leftovers.
+test-results/
+e2e/.run/

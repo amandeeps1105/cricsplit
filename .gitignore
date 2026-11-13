@@ -43,3 +43,6 @@ next-env.d.ts
 /e2e/.run/
 /test-results/
 /playwright-report/
+
+# Code map (Graphify), rebuilt locally with `graphify update .`
+graphify-out/

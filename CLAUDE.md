@@ -1,0 +1,42 @@
+# CricSplit: notes for AI coding sessions
+
+App for splitting and collecting cricket team expenses. Owner: Amandeep (captain/admin). Plain-English answers;
+when he asks for an explanation first, don't touch code until he says GO.
+
+## Code map (Graphify)
+
+A knowledge graph of the code, rebuilt locally in about 15 s (no AI calls, nothing leaves the machine):
+
+```sh
+uv tool install "graphifyy[sql]==0.9.97"   # once per workspace (pinned; upgrade only to releases 2+ weeks old)
+graphify update .                          # build or refresh graphify-out/ (git-ignored)
+```
+
+Use it to orient before reading files:
+- `graphify query "who can create a new match"`: the pieces involved, with file and line.
+- `graphify explain "path::symbol"`, e.g. `graphify explain "supabase/migrations/20261111150000_match_reminders.sql::public.team_match_progress()"`.
+- `graphify path "MatchList()" "public.team_match_progress()"`: how two things connect.
+- `graphify-out/GRAPH_REPORT.md`: overview (communities, hubs).
+
+Refresh with `graphify update .` after changing code. `.graphifyignore` leaves out generated SQL copies.
+
+## Where things live
+
+- Next.js 15 App Router + server actions (`src/app`, `src/lib/actions`), Tailwind v4 tokens in `src/app/globals.css`.
+- Supabase: every rule is in `supabase/migrations` (RLS for reads, security-definer functions for writes, audit triggers).
+  The owner runs each new migration in the Supabase SQL Editor; send him the file. Beta first, then Live.
+- Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;
+  merge to `main` only when he says "ship it". See `docs/ENVIRONMENTS.md`.
+- Privacy: phone numbers and UPI IDs always masked (admin too); emails visible only to the player; never ask him to paste secrets.
+
+## Checks (all must pass before pushing)
+
+```sh
+export PGHOST=localhost PGPORT=54329 PGUSER=postgres POSTGREST_BIN=/var/tmp/e2e/bin/postgrest
+npx tsc --noEmit -p . && npm run lint && npx vitest run
+npm run db:test                  # database rules and permissions
+npm run e2e:up && npx playwright test   # browser tests on a phone-sized screen; E2E_SLOW=1 for slow network
+```
+
+After adding a migration: add new function names to the drop list in `supabase/dev/_reset_head.sql`, then run
+`supabase/dev/build_reset.sh` and `supabase/beta/build.sh`.
