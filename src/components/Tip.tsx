@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { TIPS, type TipKey } from "@/lib/tips";
+import { TIPS, type TipContent, type TipKey } from "@/lib/tips";
 
 /** A small ⓘ that opens a two-line answer right where the word appears. Tap again, tap elsewhere or press Esc to close. */
 export function Tip({ id, label }: { id: TipKey; label: string }) {
@@ -28,8 +28,23 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
       </button>
       <span id={box} role="note" hidden={!open}
         className="absolute left-0 top-7 z-40 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(15_61_40/0.45)]">
-        {TIPS[id]}
+        <TipBody content={TIPS[id]} />
       </span>
     </span>
+  );
+}
+
+/** A paragraph, or one "**Term:** meaning" per line with the closing note set apart. */
+function TipBody({ content }: { content: TipContent }) {
+  if (typeof content === "string") return <>{content}</>;
+  return (
+    <>
+      {content.terms.map((t, i) => (
+        <span key={t.term} className={i ? "mt-1.5 block" : "block"}>
+          <strong className="font-semibold">{t.term}:</strong> {t.text}
+        </span>
+      ))}
+      {content.note && <span className="mt-2.5 block border-t border-line pt-2 text-muted">{content.note}</span>}
+    </>
   );
 }
