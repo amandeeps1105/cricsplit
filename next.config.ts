@@ -33,6 +33,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The match PDF reads the app's font files at run time.
+  outputFileTracingIncludes: {
+    "/api/statements/[match]": ["./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin*-{400,700,800}-normal.woff"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

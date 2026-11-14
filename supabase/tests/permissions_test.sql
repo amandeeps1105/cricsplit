@@ -1054,7 +1054,7 @@ select test.eq((select position('9123499001' in fingerprint) = 0 and length(fing
                 where profile_id = test.id('Leaver')), true, 'stored as a fingerprint, not the number');
 select test.eq((select expires_at between now() + interval '364 days' and now() + interval '366 days' from public.former_numbers
                 where profile_id = test.id('Leaver')), true, 'forgotten after 12 months');
-select test.eq((select count(*) from auth.users where phone = '919123499001'), 0::bigint, 'login removed');
+select test.eq((select count(*) from auth.users where phone = '919123499771'), 0::bigint, 'login removed');
 set role authenticated;
 select test.expect_error($q$select * from public.former_numbers$q$, 'permission denied');
 select test.expect_error($q$select public.phone_fingerprint('919123499001')$q$, 'permission denied');
@@ -1290,6 +1290,96 @@ select public.admin_set_switch('signups_open', true);
 reset role;
 insert into auth.users (id, phone) values ('a0000000-0000-0000-0000-0000000000d2', '919123488098');
 delete from auth.users where id = 'a0000000-0000-0000-0000-0000000000d2';
+set role authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Match PDF (statement)
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_kabir'));
+select public.create_team('Statement XI');
+reset role;
+insert into test.ids select 'team_s', id from public.teams where name = 'Statement XI';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.add_player(test.id('team_s'), 'Stmt Player', '9123499771');
+reset role;
+insert into test.ids select 'stmt_p', id from public.profiles where phone = '919123499771';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.create_match(test.id('team_s'), current_date - 3, 'Stmt Rivals', null, array[test.id('Kabir'), test.id('stmt_p')]);
+reset role;
+insert into test.ids select 'stmt_m', id from public.matches where opponent = 'Stmt Rivals';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.save_expense(null, test.id('stmt_m'), 100000, 'ground', '', test.id('Kabir'), 'all', '[]');
+select test.expect_error(format($q$select public.admin_match_statement(%L)$q$, test.id('stmt_m')), 'admins only');
+select test.login(test.id('auth_aman'));
+select test.expect_error(format($q$select public.admin_match_statement(%L)$q$, test.id('stmt_m')), 'finalize the match first');
+select test.login(test.id('auth_kabir'));
+select public.finalize_match(test.id('stmt_m'));
+select public.record_payment(test.id('team_s'), test.id('stmt_p'), 20000, 'in', 'cash', now() - interval '2 days', null);
+select public.record_payment(test.id('team_s'), test.id('stmt_p'), 10000, 'in', 'cash', now(), null);
+reset role;
+update public.payments set confirmed_at = now() - interval '2 days' where player_id = test.id('stmt_p') and amount_paise = 20000;
+set role authenticated;
+select test.login(test.id('auth_aman'));
+create temp table stmt as select public.admin_match_statement(test.id('stmt_m')) as j;
+select test.eq((select j ->> 'ref' from stmt) ~ '^CS-\d{4}-\d{5}$', true, 'reference number format');
+select test.eq((select (j ->> 'total_paise')::bigint from stmt), 100000::bigint, 'statement total');
+select test.eq((select (p ->> 'share_paise') || '/' || (p ->> 'paid_paise') || '/' || (p ->> 'left_paise')
+                from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' = 'Stmt Player'), '50000/30000/20000', 'player share, paid, left');
+select test.eq((select jsonb_array_length(p -> 'paid_on') from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' = 'Stmt Player'), 2, 'both payment dates');
+select test.eq((select (p ->> 'collector')::boolean from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' like 'Kabir%'), true, 'collector marked');
+select test.eq((select j::text from stmt) ~ '9123499771|upi|utr', false, 'no numbers in the statement');
+select test.eq((select count(*) from public.audit_log where action = 'admin_match_statement'), 1::bigint, 'logged');
+-- Anyone can check it with the code: summary only.
+set role anon;
+reset role;
+create temp table chk as select public.check_statement((select j ->> 'token' from stmt)) as c;
+select test.eq((select c ->> 'state' from chk), 'same', 'genuine and unchanged');
+select test.eq((select c::text from chk) ~ 'Stmt Player', false, 'check page shows no names');
+select test.eq((select public.check_statement('not-a-real-code-at-all-123') ->> 'found'), 'false', 'unknown code');
+select test.eq((select public.check_statement((select j ->> 'ref' from stmt)) ->> 'found'), 'false', 'reference number alone opens nothing');
+select test.eq(has_function_privilege('anon', 'public.check_statement(text)', 'execute'), true, 'anyone can check');
+select test.eq(has_function_privilege('anon', 'public.admin_match_statement(uuid)', 'execute'), false, 'only logged in can make one');
+-- The match changes afterwards: the check says so.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.reopen_match(test.id('stmt_m'));
+reset role;
+select test.eq((select public.check_statement((select j ->> 'token' from stmt)) ->> 'state'), 'changed', 'changed since');
+set role authenticated;
+
+-- Payment dates follow oldest-match-first: ₹600 on day A, ₹400 on day B against two ₹500 matches.
+select test.login(test.id('auth_kabir'));
+select public.create_team('Dates XI');
+reset role;
+insert into test.ids select 'team_d', id from public.teams where name = 'Dates XI';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.add_player(test.id('team_d'), 'Dates Player', '9123499772');
+reset role;
+insert into test.ids select 'dates_p', id from public.profiles where phone = '919123499772';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.create_match(test.id('team_d'), current_date - 20, 'Dates One', null, array[test.id('Kabir'), test.id('dates_p')]);
+select public.create_match(test.id('team_d'), current_date - 10, 'Dates Two', null, array[test.id('Kabir'), test.id('dates_p')]);
+reset role;
+insert into test.ids select 'dates_m1', id from public.matches where opponent = 'Dates One';
+insert into test.ids select 'dates_m2', id from public.matches where opponent = 'Dates Two';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.save_expense(null, test.id('dates_m1'), 100000, 'ground', '', test.id('Kabir'), 'all', '[]');
+select public.save_expense(null, test.id('dates_m2'), 100000, 'ground', '', test.id('Kabir'), 'all', '[]');
+select public.finalize_match(test.id('dates_m1'));
+select public.finalize_match(test.id('dates_m2'));
+select public.record_payment(test.id('team_d'), test.id('dates_p'), 60000, 'in', 'cash', now(), null);
+select public.record_payment(test.id('team_d'), test.id('dates_p'), 40000, 'in', 'cash', now(), null);
+reset role;
+update public.payments set confirmed_at = '2026-11-01 12:00+05:30' where player_id = test.id('dates_p') and amount_paise = 60000;
+update public.payments set confirmed_at = '2026-11-05 12:00+05:30' where player_id = test.id('dates_p') and amount_paise = 40000;
+select test.eq(public.match_payment_dates(test.id('team_d'), test.id('dates_p'), test.id('dates_m1')), array['2026-11-01']::date[], 'first match: day A only');
+select test.eq(public.match_payment_dates(test.id('team_d'), test.id('dates_p'), test.id('dates_m2')), array['2026-11-01', '2026-11-05']::date[], 'second match: rest of A, then B');
 set role authenticated;
 
 \echo 'permissions_test.sql: all checks passed'

@@ -23,15 +23,17 @@ export default async function MatchPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ finalized?: string }>;
+  searchParams: Promise<{ finalized?: string; pdf?: string }>;
 }) {
   const { id } = await params;
-  const { finalized: justFinalized } = await searchParams;
+  const { finalized: justFinalized, pdf: pdfError } = await searchParams;
   const supabase = await createClient();
-  const [match, me, { participants, expenses, shares }] = await Promise.all([
+  const [match, me, { participants, expenses, shares }, { data: adminAccount }, { data: adminUnlocked }] = await Promise.all([
     getMatch(supabase, id),
     getMe(supabase),
     getMatchDetail(supabase, id),
+    supabase.rpc("is_admin_account"),
+    supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
   const [team, roster] = await Promise.all([getTeam(supabase, match.team_id), getRoster(supabase, match.team_id)]);
@@ -232,6 +234,24 @@ export default async function MatchPage({
                 question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
                 className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
             </ActionForm>
+          </div>
+        )}
+
+        {adminAccount && !draft && (
+          <div className={`${ui.card} mt-4 p-4`}>
+            <p className="font-bold">Match PDF</p>
+            <p className="mt-1 text-sm text-muted">
+              Costs, each player&apos;s share, what they&apos;ve paid and when, and what&apos;s left. With a reference number and a QR code
+              anyone can scan to check it. Only you can download it for now.
+            </p>
+            {pdfError && <p className={`${ui.error} mt-3`} role="alert">{pdfError}</p>}
+            {adminUnlocked ? (
+              <form method="post" action={`/api/statements/${id}`} className="mt-3">
+                <button className={ui.buttonSmall}>Download match PDF</button>
+              </form>
+            ) : (
+              <Link href="/admin" className={`${ui.buttonSmall} mt-3`}>Confirm it&apos;s you in Admin first</Link>
+            )}
           </div>
         )}
 

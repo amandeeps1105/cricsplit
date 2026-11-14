@@ -50,7 +50,8 @@ export async function middleware(request: NextRequest) {
   };
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.includes(path);
+  // The match PDF's QR code opens /check/<code> for anyone (a summary only).
+  const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
 
   if (!user && !isPublic) {
     const login = request.nextUrl.clone();
@@ -68,7 +69,7 @@ export async function middleware(request: NextRequest) {
   }
   // Signed in with Google but no verified mobile number yet: verify it first,
   // so the same person can't end up with two accounts.
-  if (user && PHONE_OTP_LIVE && !user.phone && !BEFORE_PHONE.includes(path)) {
+  if (user && PHONE_OTP_LIVE && !user.phone && !BEFORE_PHONE.includes(path) && !path.startsWith("/check/")) {
     const verify = request.nextUrl.clone();
     verify.pathname = "/verify-phone";
     verify.search = "";
