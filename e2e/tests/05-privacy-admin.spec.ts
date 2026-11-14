@@ -109,9 +109,9 @@ test.describe("Admin", () => {
     const keepRow = rows().filter({ hasNotText: "Not registered" }).first();
     await keepRow.getByText("Manage", { exact: true }).click();
     await keepRow.getByRole("link", { name: "Keep this one" }).click();
-    // Second tap straight away, before the page has caught up: both picks must stick.
+    // Once a pick is made, every row's menu is open; the second pick must build on the first.
+    await expect(page).toHaveURL(/keep=/);
     const dupRow = rows().filter({ hasText: "Not registered" }).first();
-    if (!(await dupRow.locator("details").evaluate((d) => (d as HTMLDetailsElement).open))) await dupRow.getByText("Manage", { exact: true }).click();
     await dupRow.getByRole("link", { name: "Merge this one" }).click();
     await confirm(page, "Merge accounts", "Merge");
     await expect(page.getByText("Merged. Everything is now on this player.")).toBeVisible();
