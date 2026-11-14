@@ -70,7 +70,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
-    await expect(page.getByText("Reduced fee")).toBeVisible();
+    await expect(page.getByText("Reduced fee", { exact: true })).toBeVisible();
 
     // Waive Rahul (Player of the match): he keeps only his own drink.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });
@@ -96,7 +96,7 @@ test.describe("Matches and costs", () => {
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Add cost/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Waive" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Waive", exact: true })).toHaveCount(0);
     // One WhatsApp message for the group: only those who still owe for this match.
     const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
     await expect(remind).toBeVisible();

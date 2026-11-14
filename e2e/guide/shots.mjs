@@ -1,0 +1,71 @@
+// Takes the pictures for the "How CricSplit works" guide (public/guide/*.webp) from the
+// local test copy with made-up players. Never uses real data.
+//   npm run e2e:up && npm run guide:shots
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, devices } from "playwright";
+import sharp from "sharp";
+import { sign } from "../stack/keys.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const OUT = path.join(here, "..", "..", "public", "guide");
+const APP = "http://localhost:3100";
+const sql = (q) => execFileSync("psql", ["-d", process.env.E2E_DB ?? "cricsplit_e2e", "-Atq", "-c", q]).toString().trim();
+const people = {
+  captain: { sub: "a0000000-0000-0000-0000-000000000001", phone: "919000000001" },
+  player: { sub: "a0000000-0000-0000-0000-000000000003", phone: "919000000003" },
+};
+
+const team = sql("select id from teams where name = 'Office XI'");
+const finalized = sql(`select id from matches where team_id = '${team}' and status = 'finalized' order by match_date desc limit 1`);
+let draft = sql(`select id from matches where team_id = '${team}' and status = 'draft' order by match_date desc limit 1`);
+if (!draft) throw new Error("Office XI needs a draft match: restart the stack with npm run e2e:up");
+// Something In Review for the captain's Payments screen.
+if (sql(`select count(*) from payments where team_id = '${team}' and status = 'claimed'`) === "0") {
+  const rahul = sql(`select id from profiles where auth_user_id = '${people.player.sub}'`);
+  sql(`insert into payments (team_id, player_id, amount_paise, direction, method, pay_app, utr, status, paid_at, created_by, claimed_by_player)
+       values ('${team}', '${rahul}', 30000, 'in', 'upi', 'phonepe', '${String(Date.now()).slice(-12)}', 'claimed', now(), '${rahul}', true)`);
+}
+
+const shots = [
+  { id: "player-owe", who: "player", url: `/teams/${team}`, clip: { top: 0, height: 640 } },
+  { id: "player-pay", who: "player", url: `/teams/${team}/pay`, el: (p) => p.locator("section").first() },
+  { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => p.getByRole("radio", { name: "PhonePe" }).click(),
+    el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
+  { id: "player-form", who: "player", url: "/profile", el: (p) => p.getByRole("heading", { name: /What Form means/ }).locator("xpath=ancestor::div[1]/following-sibling::ul[1]") },
+  { id: "captain-match", who: "captain", url: `/teams/${team}/matches/new`, clip: { top: 0, height: 700 } },
+  { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, clip: { top: 0, height: 700 } },
+  { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
+  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
+  { id: "captain-team", who: "captain", url: `/teams/${team}/players`, clip: { top: 0, height: 700 } },
+];
+
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+for (const s of shots) {
+  const who = people[s.who];
+  const token = sign({ sub: who.sub, role: "authenticated", phone: who.phone });
+  const session = { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800,
+    user: { id: who.sub, aud: "authenticated", role: "authenticated" } };
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 2, colorScheme: "light", reducedMotion: "reduce" });
+  await ctx.addInitScript(() => { try { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-tour-done", "1"); } catch {} });
+  await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), domain: "localhost", path: "/" }]);
+  const page = await ctx.newPage();
+  await page.goto(APP + s.url);
+  await page.waitForLoadState("networkidle");
+  if (s.before) await s.before(page);
+  // Hide the bottom tab bar and anything pinned to the bottom so it doesn't cover the content.
+  await page.addStyleTag({ content: "nav[aria-label='Main'], [data-bottom-bar] { display: none !important; }" });
+  let png;
+  if (s.el) {
+    png = await s.el(page).screenshot();
+  } else {
+    png = await page.screenshot({ clip: { x: 0, y: s.clip.top, width: 412, height: s.clip.height } });
+  }
+  await sharp(png).resize({ width: 760 }).webp({ quality: 78 }).toFile(path.join(OUT, `${s.id}.webp`));
+  console.log("saved", s.id);
+  await ctx.close();
+}
+await browser.close();

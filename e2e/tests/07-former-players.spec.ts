@@ -19,7 +19,7 @@ test.describe("Former players", () => {
     // The captain gives up on the ₹300.
     const cap = await as("kabir");
     await cap.goto(`/teams/${team}/players`);
-    await cap.getByLabel(/Give up/).check();
+    await cap.getByRole("radio", { name: /^Give up/ }).check();
     // Who covers it: only Kabir also played, so he's the one option besides sharing with the team.
     await expect(cap.getByLabel(/Who covers the ₹300/).locator("option")).toHaveText(["Share with the team", "Kabir Mehta (me)"]);
     await cap.getByLabel(/Who covers the ₹300/).selectOption({ label: "Kabir Mehta (me)" });

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Tip } from "@/components/Tip";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
@@ -84,6 +85,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
         <SectionTitle>
           In Review {pending.length > 0 && <span className="numerals ml-1 text-owe">{pending.length}</span>}
+          <Tip id="inReview" label="In Review" />
         </SectionTitle>
         {pending.length === 0 ? (
           <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>

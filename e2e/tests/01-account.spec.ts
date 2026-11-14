@@ -79,7 +79,7 @@ test.describe("Signing in and the first visit", () => {
     await expect(page.getByRole("link", { name: /Support/ })).toHaveAttribute("href", /^mailto:hello@cricsplit\.com/);
     await expect(page.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy");
     await expect(page.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/profile/delete");
-    await page.getByRole("link", { name: "FAQs" }).click();
+    await page.getByRole("link", { name: "Help & FAQs" }).click();
     await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
     await page.getByText("Where do I find the UTR?").click();
     await expect(page.getByText(/12-digit number called UPI reference/)).toBeVisible();

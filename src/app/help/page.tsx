@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
+import { CAPTAIN_GUIDE, PLAYER_GUIDE, type GuideTopic } from "@/lib/guide";
 
-export const metadata: Metadata = { title: "FAQs" };
+export const metadata: Metadata = { title: "Help" };
 
 const FAQS: { q: string; a: React.ReactNode }[] = [
   {
@@ -52,12 +53,53 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
 ];
 
+function Topics({ topics }: { topics: GuideTopic[] }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {topics.map((t) => (
+        <article key={t.id} id={t.id} className={`${ui.card} overflow-hidden`}>
+          <div className="border-b border-line bg-wash px-4 pt-4">
+            {/* Taken automatically from the test copy with made-up players. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/guide/${t.id}.webp`} alt="" loading="lazy" width={380} height={300}
+              className="mx-auto h-auto w-full max-w-[19rem] rounded-t-xl border border-b-0 border-line shadow-sm" />
+          </div>
+          <div className="p-4">
+            <h3 className="font-display text-lg font-extrabold">{t.title}</h3>
+            <ol className="mt-2 space-y-1.5 text-sm">
+              {t.steps.map((step, i) => (
+                <li key={i} className="flex gap-2.5">
+                  <span className="numerals grid h-5 w-5 shrink-0 place-items-center rounded-full bg-turf text-xs font-bold text-pitch">{i + 1}</span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default function HelpPage() {
   return (
     <>
-      <TopBar back="/profile" title="FAQs" />
-      <main className={ui.page}>
-        <h1 className={`${ui.h1} mb-5`}>Questions and answers</h1>
+      <TopBar back="/profile" title="Help" />
+      <main className={`${ui.page} sm:max-w-3xl`}>
+        <h1 className={ui.h1}>How CricSplit works</h1>
+        <nav aria-label="Help sections" className="mt-4 flex flex-wrap gap-2">
+          <a href="#players" className={ui.buttonSmall}>For players</a>
+          <a href="#captains" className={ui.buttonSmall}>For captains &amp; treasurers</a>
+          <a href="#faqs" className={ui.buttonSmall}>FAQs</a>
+        </nav>
+
+        <h2 id="players" className={`${ui.h2} mb-3 mt-7 scroll-mt-20`}>For players</h2>
+        <Topics topics={PLAYER_GUIDE} />
+
+        <h2 id="captains" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>For captains &amp; treasurers</h2>
+        <Topics topics={CAPTAIN_GUIDE} />
+
+        <h2 id="faqs" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>Questions and answers</h2>
         <div className={`${ui.card} divide-y divide-line`}>
           {FAQS.map((f) => (
             <details key={f.q} className="group">

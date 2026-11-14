@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tip } from "@/components/Tip";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
@@ -90,7 +91,8 @@ export function PayPanel({
           </div>
           {how !== "" && !cash && (
             <div>
-              <label htmlFor="utr" className={ui.label}>UPI reference (UTR)</label>
+              <div className="flex items-center"><label htmlFor="utr" className={`${ui.label} mb-0`}>UPI reference (UTR)</label><Tip id="utr" label="the UTR" /></div>
+              <div className="mb-1.5" />
               <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
                 autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`} required
                 aria-describedby="utr-hint" />

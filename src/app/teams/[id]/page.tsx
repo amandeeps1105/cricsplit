@@ -11,6 +11,8 @@ import {
 import { formatRupees } from "@/lib/money/split";
 import { reminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
+import { SetupChecklist } from "./SetupChecklist";
+import { Tip } from "@/components/Tip";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team" };
@@ -141,6 +143,12 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </HeroCard>
 
+        {myRole === "captain" && !team.closed_at && (
+          <SetupChecklist teamId={id} players={active.length} matches={matches.length}
+            hasCosts={[...totals.values()].some((t) => t > 0)} finalized={matches.some((m) => m.status === "finalized")}
+            draftId={matches.find((m) => m.status === "draft")?.id ?? null} />
+        )}
+
         <SectionTitle
           action={
             manager && !team.closed_at && access.canCreateMatch && (
@@ -150,7 +158,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             )
           }
         >
-          Matches
+          <span className="inline-flex items-center">Matches<Tip id="stages" label="Draft, Collecting and Settled" /></span>
         </SectionTitle>
         {matches.length === 0 ? (
           <EmptyState title="No matches yet">

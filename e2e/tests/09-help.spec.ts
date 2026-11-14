@@ -1,0 +1,73 @@
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+
+const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
+
+test.describe("Help", () => {
+  test("ⓘ tips open in place and close with Escape", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto(`/teams/${officeXI()}/pay`);
+    await page.getByRole("radio", { name: "PhonePe" }).click();
+    const tip = page.getByRole("button", { name: "What is the UTR?" });
+    await tip.click();
+    await expect(tip).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("note").filter({ hasText: /12-digit number your UPI app shows/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("note").filter({ hasText: /12-digit number/ })).toBeHidden();
+    await page.goto(`/teams/${officeXI()}`);
+    await page.getByRole("button", { name: "What is Draft, Collecting and Settled?" }).click();
+    await expect(page.getByRole("note").filter({ hasText: /Payments clear your oldest match first/ })).toBeVisible();
+  });
+
+  test("the guide has a section for players and for captains, with pictures, open to everyone", async ({ as }) => {
+    const page = await as(null);
+    await page.goto("/help");
+    await expect(page.getByRole("heading", { name: "How CricSplit works" })).toBeVisible();
+    for (const h of ["For players", "For captains & treasurers", "Questions and answers"]) {
+      await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    }
+    await expect(page.getByRole("heading", { name: "Pay with your UPI app" })).toBeVisible();
+    const imgs = page.locator("article img");
+    await expect(imgs).toHaveCount(9);
+    for (let i = 0; i < 9; i++) {
+      await imgs.nth(i).scrollIntoViewIfNeeded();
+      await expect.poll(() => imgs.nth(i).evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    }
+  });
+
+  test("a new player gets three quick slides once", async ({ as }) => {
+    const me = newPerson("Fresh " + uid());
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/dashboard");
+    await page.evaluate(() => { sessionStorage.setItem("cs-tour-test", "1"); localStorage.removeItem("cs-tour-done"); });
+    await page.reload();
+    const dialog = page.getByRole("dialog", { name: "This is what you owe" });
+    await expect(dialog).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByRole("dialog", { name: "Tap Pay, pick your UPI app" })).toBeVisible();
+    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Got it" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /my teams/i }).first()).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("a new captain's checklist ticks itself off and disappears", async ({ as }) => {
+    const { team } = await makeTeam("kabir", "Fresh XI " + uid());
+    const cap = await as("kabir");
+    await cap.goto(`/teams/${team}`);
+    const list = cap.getByRole("region", { name: "Get your team going" });
+    await expect(list).toContainText("0 of 4");
+    const p = await rpc<string>("kabir", "add_player", { p_team: team, p_full_name: "Neha Kapoor", p_phone: PEOPLE.neha.phone.replace(/^91/, "") });
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
+    const m = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Firsts", p_venue: null, p_players: [me, p] });
+    await cap.reload();
+    await expect(list).toContainText("2 of 4");
+    await expect(list.getByRole("link", { name: /Add the costs/ })).toHaveAttribute("href", `/matches/${m}`);
+    await rpc("kabir", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 40000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("kabir", "finalize_match", { p_match: m });
+    await cap.reload();
+    await expect(cap.getByRole("region", { name: "Get your team going" })).toHaveCount(0);
+  });
+});

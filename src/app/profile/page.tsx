@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Tip } from "@/components/Tip";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -110,7 +111,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <ThemeSwitch />
         </div>
 
-        <SectionTitle>What Form means</SectionTitle>
+        <SectionTitle>What Form means<Tip id="form" label="Form" /></SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {GRADES.map((g) => (
             <li key={g} className={`flex items-center gap-3 px-4 py-2.5 ${g === profile.pay_grade ? "bg-turf" : ""}`}>
@@ -134,7 +135,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <li>
             <Link href="/help" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
               <HelpIcon size={20} className="text-pitch" />
-              <span className="flex-1 font-semibold">FAQs</span>
+              <span className="flex-1 font-semibold">Help &amp; FAQs</span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>
           </li>

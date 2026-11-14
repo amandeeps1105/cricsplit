@@ -15,6 +15,7 @@ import { inviteText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
+import { Tip } from "@/components/Tip";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team profile" };
@@ -226,7 +227,7 @@ function PlayerRow({
             Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}, and choose who covers it.
           </p>
           <fieldset className="grid gap-2 sm:grid-cols-2">
-            <legend className="sr-only">Kind of write-off</legend>
+            <legend className="mb-1 flex items-center text-xs font-semibold normal-case sm:col-span-2">Forgive or give up?<Tip id="writeOff" label="Forgive and Give up" /></legend>
             <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
               <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
               <span>

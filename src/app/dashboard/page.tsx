@@ -7,6 +7,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
 import { getCreationAccess, getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
+import { WelcomeTour } from "@/components/WelcomeTour";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
@@ -47,6 +48,8 @@ export default async function HomePage() {
   const { data: hold } = await supabase.rpc("my_hold");
   if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
   if (!profile.history_consent_at) redirect("/welcome");
+  // New players (finished the welcome step in the last 2 weeks) get 3 quick slides once.
+  const isNew = Date.now() - new Date(profile.history_consent_at).getTime() < 14 * 24 * 3600 * 1000;
   const inReview = await getInReviewCounts(supabase, managed.map((t) => t.id));
   const inReviewTotal = [...inReview.values()].reduce((a, b) => a + b, 0);
   const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
@@ -87,6 +90,7 @@ export default async function HomePage() {
 
   return (
     <>
+      {isNew && <WelcomeTour />}
       <HeroHeader
         eyebrow={greeting()}
         title={`${profile.full_name.split(" ")[0]} 🏏`}

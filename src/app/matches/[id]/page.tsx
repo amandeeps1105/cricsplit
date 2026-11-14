@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Tip } from "@/components/Tip";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -126,7 +127,7 @@ export default async function MatchPage({
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</span>
-              {draft ? <Chip tone="gold">Draft, not shared yet</Chip> : <Chip tone="green">Finalized</Chip>}
+              {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span> : <Chip tone="green">Finalized</Chip>}
             </div>
           </div>
         </HeroCard>
@@ -189,7 +190,7 @@ export default async function MatchPage({
           </ul>
         )}
 
-        <SectionTitle>{manager ? "Who owes what" : "Who played"}</SectionTitle>
+        <SectionTitle>{manager ? "Who owes what" : "Who played"}<Tip id="shares" label="waived and reduced fees" /></SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {participants
             .slice()

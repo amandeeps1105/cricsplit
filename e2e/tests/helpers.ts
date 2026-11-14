@@ -81,7 +81,11 @@ type Guarded = { page: Page; problems: string[] };
 async function openAs(browser: Browser, who: Who | null): Promise<{ context: BrowserContext; guarded: Guarded }> {
   const context = await browser.newContext({ ...(test.info().project.use as object) });
   await context.addInitScript(() => {
-    try { sessionStorage.setItem("cs-splash-seen", "1"); } catch {}
+    try {
+      sessionStorage.setItem("cs-splash-seen", "1");
+      // The first-time slides stay out of the way, except in the test about them.
+      if (!sessionStorage.getItem("cs-tour-test")) localStorage.setItem("cs-tour-done", "1");
+    } catch {}
   });
   if (who) {
     const access = tokenFor(who);
