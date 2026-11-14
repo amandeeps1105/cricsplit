@@ -109,7 +109,11 @@ Adjustments after a match is locked (talked through 14 Nov):
 - Decided (owner, 14 Nov): a credit comes off the player's next dues automatically (captain "pay it back" is for the next
   release); **only the captain** can add adjustments; a reason is always required and players see it; an extra cost bigger
   than the match's original total waits for admin approval; players get a WhatsApp message when their amount changes
-  (template `cricsplit_amount_changed`, submitted to Meta by the owner).
+  (template `cricsplit_amount_changed`, Utility, English, submitted 14 Nov; Meta allowed only 5 values). Body:
+  "Hi {{1}}, your captain updated a match. / Match: {{2}} / Change: {{3}} / Your share changed by {{4}}. You now owe ₹{{5}}
+  in total to your team. / Open CricSplit to see the details." Values: first name; "Team: 9 Nov vs Opponent"; the reason;
+  "+₹50" or "−₹50"; total owed to the team (e.g. "450", "0"). Button "See Details" → https://cricsplit.com/{{1}} with
+  `matches/<id>`.
 - Later, not now (owner, 14 Nov): extra charges on matches older than ~3 months also need admin approval.
 
 ## F. After the match: Phase 3 (about 1.5–2 days)
