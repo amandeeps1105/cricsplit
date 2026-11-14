@@ -100,15 +100,16 @@ Adjustments after a match is locked (talked through 14 Nov):
 - Extra cost: owed now, shown as its own line (e.g. "9 Nov: Balls ₹50"); cleared first by the next payment (oldest first);
   waived players don't share it; only selected players if the captain picks them; whoever paid gets it back; removed
   players still owe; deleted accounts → write-off. Form's 3-day clock and reminders start from when it was added.
-- Refund: lowers what's owed; if already paid → a credit that comes off the next dues automatically, or the captain pays
-  it back ("Paid back"); written-off dues are reduced first; the captain/treasurer is shown holding the refunded money.
+- Refund: lowers what's owed; if already paid → a credit that comes off the next dues automatically; written-off dues are reduced first; the captain/treasurer is shown holding the refunded money.
 - Mistakes: adjustments are never deleted. "This was a mistake" adds a linked opposite correction with a reason (both lines
   visible, wrong one crossed out); corrections that only reduce go through at once; late marks caused only by the wrong
   amount are removed from Form.
 - Safety limit (suggested): an extra cost bigger than the match's original total waits for admin approval (Needs
   attention); players see nothing until approved.
-- Still to confirm before building: credit automatic by default; captain and treasurer can add; reason always required;
-  the limit above; a WhatsApp message when a player's amount changes (new Meta template, ~24 h approval).
+- Decided (owner, 14 Nov): a credit comes off the player's next dues automatically (captain "pay it back" is for the next
+  release); **only the captain** can add adjustments; a reason is always required and players see it; an extra cost bigger
+  than the match's original total waits for admin approval; players get a WhatsApp message when their amount changes
+  (template `cricsplit_amount_changed`, submitted to Meta by the owner).
 - Later, not now (owner, 14 Nov): extra charges on matches older than ~3 months also need admin approval.
 
 ## F. After the match: Phase 3 (about 1.5–2 days)
