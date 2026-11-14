@@ -1,0 +1,110 @@
+# CricSplit: next builds (briefs for fresh sessions)
+
+Agreed 14 Nov 2026. The first live match moved to Saturday 21 Nov 2026.
+One feature group per session. Each session: read `CLAUDE.md` first, rebuild the code map (`graphify update .`),
+build on the `beta` branch only, run every check, push to `beta`, send the owner any new SQL file (run on **Beta** first),
+then stop and report. Merge to `main` only when the owner says "ship it". Explain in plain English.
+
+Order: **A → B → C → D before 21 Nov**, then E and F after the match.
+
+---
+
+## A. Stop "delete and come back" (about 4–5 h)
+
+Problem: a captain writes off a player's dues, the player deletes his account (name, number, Form erased),
+then signs up again with the same number as a brand-new player with a clean record.
+
+Build:
+1. **Two kinds of write-off.** Today `public.write_off_dues` (called from `src/lib/actions/teams.ts`) makes one kind.
+   Add a choice: **Forgive** (team lets him off: does not count against Form, blocks nothing) and **Give up**
+   (he won't pay: counts as unpaid forever for Form; remembered after deletion). **Forgive needs a reason** (decided).
+   Keep existing write-offs as "Give up" (they already count as unpaid in `refresh_pay_grade`).
+2. **Remember a deleted number for 12 months** (decided). On deletion (`try_complete_deletion`,
+   `complete_pending_deletions`), store only: a keyed HMAC fingerprint of the phone number (secret in Supabase Vault,
+   created by the migration like `cricsplit_upi_key`), the player's Form inputs needed to restore it, any
+   "Give up" amounts and dates, and an expiry date. No name, teams or matches. A nightly cron job deletes expired rows.
+3. **Same number signs up again within 12 months:** when the profile is linked at sign-up (trigger on `auth.users`
+   in `20261107000000_init.sql` around line 319), bring back the old Form, and keep "Give up" amounts counting against it.
+4. **Waiting period for "Give up" debts only: 6 months** (decided), or until settled. A number with a "Give up" debt
+   from the last 6 months can't join CricSplit; the login/welcome screen says until when, and that settling it with the
+   team lifts the block (the captain can then mark it settled). Honest deletions (no dues, or only forgiven ones) sign up
+   again straight away.
+5. **"New, no history yet"** label instead of the neutral "–" for players with no Form (GradeBadge and the places it shows).
+6. **Privacy notice** (`src/app/privacy/page.tsx`): say what is kept after deletion, why (stop resetting a payment record),
+   and for how long (12 months), in plain words. Same in the Delete account screen.
+7. Tests: database tests for every rule above (including that the fingerprint can't be reversed without the key, and expiry),
+   browser tests for Forgive vs Give up, the blocked sign-up message, and the restored Form.
+
+## B. WhatsApp messages from CricSplit (about 1 day)
+
+Meta approved all three Utility templates (English):
+- `cricsplit_payment_approved`: body variables {{1}} player first name, {{2}} approver name, {{3}} amount in rupees,
+  {{4}} team name, {{5}} balance left in rupees. Static button to `https://cricsplit.com/dashboard`.
+- `cricsplit_dues_reminder`: {{1}} first name, {{2}} team name, {{3}} amount pending. Dynamic URL button
+  `https://cricsplit.com/{{1}}`, suffix `teams/<team id>/pay`.
+- `cricsplit_team_invite`: {{1}} player first name, {{2}} captain first name, {{3}} team name. Static button to
+  `https://cricsplit.com/login`.
+
+Sending code: reuse `src/lib/whatsapp.ts` (it already sends the login-code template with the same env vars).
+
+Build:
+1. **Payment approved:** after a captain/treasurer approves a payment, send it to the player. Never block or fail the approval
+   if the message fails; log it.
+2. **Team invite:** when the captain adds a player who isn't registered, send it automatically (the "Invite on WhatsApp"
+   button stays as a fallback). Not again for the same player and team.
+3. **Automatic reminders:** players who still owe 2 days and again 5 days after a match is finalized get a reminder
+   (once per stage, never at night: send between 10:00 and 20:00 India time). Captain can switch automatic reminders off
+   per team. Run daily (Vercel Cron on Hobby allows one run per day; or Supabase pg_cron calling a protected endpoint).
+4. A record of every message sent (who, which template, when, result), visible to the admin; no message text with
+   amounts beyond what the template shows.
+5. Beta must send real messages only to numbers that exist in Beta (test players have made-up numbers: skip numbers
+   starting 9190000000 in Beta).
+6. Tests with a fake WhatsApp sender (never call Meta from tests).
+
+Ask the owner before building: the reminder days (2 and 5 suggested), the send time window, and whether reminders
+continue after day 5 (suggest: weekly, up to 3 more).
+
+## C. Help people understand the app (about 1–1.5 days)
+
+Build in this order:
+1. **ⓘ tips** next to: Form, In Review, UTR, Collecting, oldest match first, write-off (Forgive / Give up), waived and
+   reduced shares, Draft. Tap to open a two-line answer in place; keyboard and screen-reader friendly.
+2. **"How CricSplit works" guide** growing out of `/help` (keep the FAQs): Players (what you owe and why, how to pay,
+   UTR, Form) and Captains & Treasurers (create a match, add costs and split, finalize, approve payments, reminders,
+   hand over money, write-offs). Each topic: one picture and 3 short steps.
+3. **Pictures that update themselves:** a Playwright script on the e2e stack with made-up players takes the guide
+   screenshots (phone size, light mode) and saves them to `public/guide/`; run it whenever screens change. Never real data.
+4. **First-time welcome:** 3 short slides for a new player after the welcome step (what you owe, tap Pay and pick your
+   UPI app, submit the UTR), skippable, shown once. A setup checklist on a captain's first team (add players, create a
+   match, add costs, finalize) that ticks itself off.
+
+## D. Admin panel Phase 2 (about 3–5 h)
+
+1. Add or remove players in any team (admin), logged in Activity; removal keeps dues (as for captains).
+2. Per-player switch "can't create teams" (enforced in the database like the app switches in `20261111170000_app_switches.sql`).
+3. Sign-ups on/off switch: when off, new numbers can't create an account; existing players and captain-added players
+   who log in for the first time still can. Enforced in the database.
+4. Two-step check for the admin: opening `/admin` asks for a fresh WhatsApp code if the last one was more than 30 minutes ago
+   (reuse `recently_signed_in` style checks).
+
+## E. After the match: archives and match PDFs (Phase 2b, about 1–1.5 days)
+
+Decided: matches archive automatically **14 days** after finalizing; **captains can archive early** once everyone has paid.
+Archived matches can't be reopened; corrections become adjustments with a reason. Match PDF with a reference number and a
+"check this statement" QR code, admin-only first, then a per-team switch (future Pro).
+
+## F. After the match: Phase 3 (about 1.5–2 days)
+
+Reports (a player flags a problem with a payment or match), money disputes (raised, reviewed by the admin, resolved with a
+note), suspensions and appeals (a suspension never wipes dues), and a privacy notice update.
+
+---
+
+## Start each session with
+
+Open a new session in the CricSplit project and paste one line:
+
+- A: `Build section A of docs/NEXT-BUILDS.md on beta.`
+- B: `Build section B of docs/NEXT-BUILDS.md on beta. Ask me the open questions first.`
+- C: `Build section C of docs/NEXT-BUILDS.md on beta.`
+- D: `Build section D of docs/NEXT-BUILDS.md on beta.`

@@ -3,6 +3,10 @@
 App for splitting and collecting cricket team expenses. Owner: Amandeep (captain/admin). Plain-English answers;
 when he asks for an explanation first, don't touch code until he says GO.
 
+## Planned work
+
+`docs/NEXT-BUILDS.md`: one brief per feature group, with the owner's decisions. Build one section per session, on `beta`.
+
 ## Code map (Graphify)
 
 A knowledge graph of the code, rebuilt locally in about 15 s (no AI calls, nothing leaves the machine):
