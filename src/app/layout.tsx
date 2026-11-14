@@ -32,10 +32,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en-IN" suppressHydrationWarning>
       <head>
         {/* Before first paint: skip the splash if already shown this session, and apply the
-            Light/Dark choice saved on this device (Auto follows the phone). */}
+            Light/Dark choice saved on this device (Auto follows the phone). Also set up "Add to Home Screen". */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}`,
+            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}` +
+              // Keep Chrome's "Install app" offer for our own button (it can fire before the page is ready),
+              // and register the background helper that makes CricSplit installable.
+              `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__csInstall=e;window.dispatchEvent(new Event("cs-installable"))});` +
+              `if("serviceWorker"in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});`,
           }}
         />
       </head>

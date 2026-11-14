@@ -38,7 +38,11 @@ const nextConfig: NextConfig = {
     "/api/statements/[match]": ["./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin*-{400,700,800}-normal.woff"],
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // The background helper must always be checked for updates.
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
+    ];
   },
 };
 

@@ -19,6 +19,8 @@ export default defineConfig({
     actionTimeout: 20_000,
     navigationTimeout: 30_000,
     trace: "retain-on-failure",
+    // The offline helper would sit between the tests and the app; tests talk to the app directly.
+    serviceWorkers: "block",
     screenshot: "only-on-failure",
   },
 });

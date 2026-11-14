@@ -70,4 +70,25 @@ test.describe("Help", () => {
     await cap.reload();
     await expect(cap.getByRole("region", { name: "Get your team going" })).toHaveCount(0);
   });
+
+  test("the checklist hides while matches are locked, and the captain can hide it", async ({ as }) => {
+    const { team } = await makeTeam("kabir", "Locked XI " + uid());
+    const cap = await as("kabir");
+    try {
+      sql("update app_settings set on_value = false where key = 'matches_open'");
+      await cap.goto(`/teams/${team}`);
+      await expect(cap.getByRole("heading", { name: /Matches/ })).toBeVisible();
+      await expect(cap.getByRole("region", { name: "Get your team going" })).toHaveCount(0);
+    } finally {
+      sql("update app_settings set on_value = true where key = 'matches_open'");
+    }
+    await cap.reload();
+    const list = cap.getByRole("region", { name: "Get your team going" });
+    await expect(list).toBeVisible();
+    await list.getByRole("button", { name: "Hide" }).click();
+    await expect(list).toHaveCount(0);
+    await cap.reload();
+    await expect(cap.getByRole("heading", { name: /Matches/ })).toBeVisible();
+    await expect(cap.getByRole("region", { name: "Get your team going" })).toHaveCount(0);
+  });
 });

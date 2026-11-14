@@ -143,7 +143,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </HeroCard>
 
-        {myRole === "captain" && !team.closed_at && (
+        {/* Only when he can follow every step: while matches are locked to the admin, other captains can't. */}
+        {myRole === "captain" && !team.closed_at && access.canCreateMatch && (
           <SetupChecklist teamId={id} players={active.length} matches={matches.length}
             hasCosts={[...totals.values()].some((t) => t > 0)} finalized={matches.some((m) => m.status === "finalized")}
             draftId={matches.find((m) => m.status === "draft")?.id ?? null} />

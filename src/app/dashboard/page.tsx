@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
 import { getCreationAccess, getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
+import { InstallCard } from "@/components/InstallCard";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
@@ -153,6 +154,8 @@ export default async function HomePage() {
             <ChevronIcon size={18} />
           </Link>
         )}
+
+        <InstallCard />
 
         {next && nextTeam && (
           <>

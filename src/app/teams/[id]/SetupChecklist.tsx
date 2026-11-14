@@ -1,8 +1,14 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 
-/** A new captain's first steps; ticks itself off and disappears once the first match is finalized. */
+/**
+ * A new captain's first steps; ticks itself off and disappears once the first
+ * match is finalized. The captain can hide it on this phone ("Hide").
+ */
 export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, draftId }: {
   teamId: string; players: number; matches: number; hasCosts: boolean; finalized: boolean; draftId: string | null;
 }) {
@@ -12,13 +18,25 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
     { done: hasCosts, label: "Add the costs", hint: "Ground, balls, food: who paid and who shares.", href: draftId ? `/matches/${draftId}` : null },
     { done: finalized, label: "Finalize the match", hint: "Players see what they owe and can pay.", href: draftId ? `/matches/${draftId}` : null },
   ];
-  if (steps.every((s) => s.done)) return null;
+  const key = `cs-setup-hidden-${teamId}`;
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    try { setShow(!localStorage.getItem(key)); } catch { setShow(true); }
+  }, [key]);
+  if (!show || steps.every((s) => s.done)) return null;
+  const hide = () => {
+    try { localStorage.setItem(key, "1"); } catch {}
+    setShow(false);
+  };
   const next = steps.findIndex((s) => !s.done);
   return (
     <section aria-labelledby="setup-title" className={`${ui.card} mt-4 p-4`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="setup-title" className="font-display text-lg font-extrabold">Get your team going</h2>
-        <span className="numerals text-sm text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span>
+        <span className="flex items-baseline gap-3">
+          <span className="numerals text-sm text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span>
+          <button type="button" onClick={hide} className="text-sm font-semibold text-muted hover:text-ink">Hide</button>
+        </span>
       </div>
       <ol className="mt-3 space-y-1">
         {steps.map((s, i) => {
