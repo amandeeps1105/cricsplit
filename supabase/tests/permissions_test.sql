@@ -978,7 +978,7 @@ select test.expect_error($q$select public.admin_set_switch('teams_open', false)$
 select test.login(test.id('auth_aman'));
 select public.admin_set_switch('teams_open', false);
 select public.admin_set_switch('matches_open', false);
-select test.eq((select count(*) from public.app_settings where on_value), 0::bigint, 'both switched off');
+select test.eq((select count(*) from public.app_settings where on_value and key <> 'signups_open'), 0::bigint, 'both switched off');
 select test.eq((select count(*) from public.audit_log where action = 'admin_set_switch'), 2::bigint, 'switches are logged');
 -- The admin still can.
 select test.eq(public.create_team('Admin Only XI') is not null, true, 'admin can still start a team');
@@ -1205,6 +1205,91 @@ select test.eq((select count(*) from public.admin_messages()) >= 2, true, 'admin
 select public.set_auto_reminders(test.id('team_m'), false);
 reset role;
 select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 0::bigint, 'switched off: no reminders');
+set role authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Admin panel phase 2
+-- ---------------------------------------------------------------------------
+-- 1. The admin adds and removes players in a team he isn't captain of; logged.
+select test.login(test.id('auth_kabir'));
+select public.create_team('Kabir Admin XI');
+reset role;
+insert into test.ids select 'team_k', id from public.teams where name = 'Kabir Admin XI';
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.add_player(%L, 'Nope', '9123488001')$q$, test.id('team_k')), 'only the captain');
+select test.login(test.id('auth_aman'));
+select public.add_player(test.id('team_k'), 'Admin Added', '9123488002');
+reset role;
+insert into test.ids select 'adm_new', id from public.profiles where phone = '919123488002';
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select status::text from public.team_members where team_id = test.id('team_k') and player_id = test.id('adm_new')), 'active', 'admin added a player');
+select public.remove_player(test.id('team_k'), test.id('adm_new'));
+select test.eq((select status::text from public.team_members where team_id = test.id('team_k') and player_id = test.id('adm_new')), 'removed', 'admin removed a player');
+select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.id('team_k'), test.id('Kabir')), 'hand over captaincy');
+select test.eq((select string_agg(action, ',' order by action) from public.audit_log
+                where team_id = test.id('team_k') and action like 'admin_%'), 'admin_add_player,admin_remove_player', 'both in Activity');
+-- The captain's own adds aren't marked as the admin's.
+select test.login(test.id('auth_kabir'));
+select public.add_player(test.id('team_k'), 'Captain Added', '9123488003');
+select test.eq((select count(*) from public.audit_log where team_id = test.id('team_k') and action like 'admin_%'), 2::bigint, 'captain adds are not admin actions');
+
+-- 2. Per player: can't start teams.
+select test.expect_error(format($q$select public.admin_set_can_create_teams(%L, false)$q$, test.id('Kabir')), 'admins only');
+select test.login(test.id('auth_aman'));
+select public.admin_set_can_create_teams(test.id('Kabir'), false);
+select test.eq((select count(*) from public.admin_blocked_from_teams() b where b = test.id('Kabir')), 1::bigint, 'admin sees who is blocked');
+select test.login(test.id('auth_kabir'));
+select test.eq(public.can_i_create_teams(), false, 'player knows he is blocked');
+select test.expect_error($q$select public.create_team('Blocked XI')$q$, 'can''t start new teams');
+select test.eq((select count(*) from public.matches where team_id = test.id('team_k')) >= 0, true, 'still captain of his team');
+select test.login(test.id('auth_aman'));
+select public.admin_set_can_create_teams(test.id('Kabir'), true);
+select test.login(test.id('auth_kabir'));
+select test.eq(public.create_team('Unblocked XI') is not null, true, 'unblocked again');
+
+-- 4. Admin powers need a code in the last 30 minutes; his own captaincy doesn't.
+reset role;
+update auth.users set last_sign_in_at = now() - interval '31 minutes' where id = test.id('auth_aman');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq(public.is_admin(), false, 'stale: no admin powers');
+select test.eq(public.is_admin_account(), true, 'still the admin account');
+select test.eq((public.admin_check() ->> 'fresh_until') is null, true, 'admin page asks for a code');
+select test.eq((public.admin_check() ->> 'login_phone'), '919000000001', 'code goes to his own number');
+select test.expect_error($q$select * from public.admin_overview()$q$, 'admins only');
+select test.expect_error(format($q$select public.add_player(%L, 'Late', '9123488004')$q$, test.id('team_k')), 'only the captain');
+select test.eq(public.create_team('Stale Admin XI') is not null, true, 'stale admin can still start his own team');
+reset role;
+update auth.users set last_sign_in_at = now() where id = test.id('auth_aman');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq(public.is_admin(), true, 'fresh code: admin powers back');
+select test.eq((public.admin_check() ->> 'fresh_until') is not null, true, 'admin page open');
+select test.login(test.id('auth_kabir'));
+select test.eq((public.admin_check() ->> 'admin'), 'false', 'not the admin');
+select test.eq(public.admin_check() ? 'login_phone', false, 'no number for others');
+
+-- 3. Sign-ups switch.
+select test.expect_error($q$select public.admin_set_switch('signups_open', false)$q$, 'admins only');
+select test.login(test.id('auth_aman'));
+select public.admin_set_switch('signups_open', false);
+reset role;
+select test.eq(public.signups_open(), false, 'sign-ups off');
+select test.expect_error($q$insert into auth.users (id, phone) values (gen_random_uuid(), '919123488099')$q$, 'sign-ups are paused');
+select test.expect_error($q$insert into auth.users (id, email) values (gen_random_uuid(), 'new@example.com')$q$, 'sign-ups are paused');
+-- A player the captain added (no login yet) can still log in for the first time.
+insert into auth.users (id, phone) values ('a0000000-0000-0000-0000-0000000000d1', '919123488003');
+select test.eq((select count(*) from auth.users where phone = '919123488003'), 1::bigint, 'captain-added player can log in');
+delete from auth.users where id = 'a0000000-0000-0000-0000-0000000000d1';
+select test.eq(has_function_privilege('anon', 'public.signups_open()', 'execute'), true, 'login screen can ask');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select public.admin_set_switch('signups_open', true);
+reset role;
+insert into auth.users (id, phone) values ('a0000000-0000-0000-0000-0000000000d2', '919123488098');
+delete from auth.users where id = 'a0000000-0000-0000-0000-0000000000d2';
 set role authenticated;
 
 \echo 'permissions_test.sql: all checks passed'

@@ -366,20 +366,28 @@ export async function getTeamDeletionRequests(supabase: SupabaseClient, teamId: 
 
 /**
  * Whether this person may start a team / add a match right now. The admin
- * switches creation off for everyone else during testing; the database
- * enforces it too, this is just to show the right screen.
+ * switches creation off for everyone else during testing, and can stop one
+ * player starting teams; the database enforces both, this is just to show the
+ * right screen.
  */
 export async function getCreationAccess(supabase: SupabaseClient) {
-  const [{ data: rows }, { data: admin }] = await Promise.all([
+  const [{ data: rows }, { data: admin }, { data: mayStart }] = await Promise.all([
     supabase.from("app_settings").select("key, on_value"),
-    supabase.rpc("is_admin"),
+    supabase.rpc("is_admin_account"),
+    supabase.rpc("can_i_create_teams"),
   ]);
   const on = new Map(((rows ?? []) as { key: string; on_value: boolean }[]).map((r) => [r.key, r.on_value]));
+  const teamsOpen = on.get("teams_open") ?? true;
+  const matchesOpen = on.get("matches_open") ?? true;
+  /** The admin has stopped this player starting teams. */
+  const teamsBlocked = !admin && mayStart === false;
   return {
     admin: Boolean(admin),
-    teamsOpen: on.get("teams_open") ?? true,
-    matchesOpen: on.get("matches_open") ?? true,
-    canCreateTeam: Boolean(admin) || (on.get("teams_open") ?? true),
-    canCreateMatch: Boolean(admin) || (on.get("matches_open") ?? true),
+    teamsOpen,
+    matchesOpen,
+    signupsOpen: on.get("signups_open") ?? true,
+    teamsBlocked,
+    canCreateTeam: Boolean(admin) || (teamsOpen && !teamsBlocked),
+    canCreateMatch: Boolean(admin) || matchesOpen,
   };
 }

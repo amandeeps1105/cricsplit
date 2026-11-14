@@ -11,7 +11,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { APP } from "@/config/app";
 import { cancelDeletion, deleteMyAccount } from "./actions";
-import { ConfirmItsYou } from "./ConfirmItsYou";
+import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Delete account" };
@@ -102,7 +102,8 @@ export default async function DeleteAccountPage() {
         ) : (
           !blocked && !check.confirmed_until ? (
             <div className="mt-6">
-              <ConfirmItsYou phone={check.login_phone} />
+              <ConfirmItsYou phone={check.login_phone} title="1. Confirm it's you" next="/profile/delete"
+                codeLabel="Enter the code we just sent to confirm deleting your account" />
               <p className={`${ui.card} mt-3 p-4 text-sm text-muted`}>
                 <span className="font-bold text-ink">2. Delete</span>
                 <br />

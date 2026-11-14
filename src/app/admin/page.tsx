@@ -98,7 +98,7 @@ export default async function AdminOverviewPage() {
       )}
 
       <SectionTitle>App switches</SectionTitle>
-      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} />
+      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} />
 
       <SectionTitle>Tools</SectionTitle>
       <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-col items-start gap-3 p-4`} success="Form recalculated for everyone.">

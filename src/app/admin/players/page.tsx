@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, GradeBadge, SectionTitle } from "@/components
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
-import { adminDeletePlayer, adminFixPlayer, adminMergePlayers } from "@/lib/actions/admin";
+import { adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams } from "@/lib/actions/admin";
 import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, PER_PAGE, Pager, SearchBox, ago, pageOf, withParams } from "../kit";
@@ -51,13 +51,15 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const one = async (id?: string) =>
     id ? (((await supabase.rpc("admin_find_players", { p_query: id })).data ?? []) as FoundPlayer[]).find((p) => p.player_id === id) ?? null : null;
   const dupMode = filter === "duplicates";
-  const [list, dupRes, edit, keep, remove] = await Promise.all([
+  const [list, dupRes, edit, keep, remove, blockedRes] = await Promise.all([
     dupMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE }),
     dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
     one(params.edit),
     one(params.keep),
     one(params.remove),
+    supabase.rpc("admin_blocked_from_teams"),
   ]);
+  const blocked = new Set(((blockedRes.data ?? []) as string[]).map(String));
   const dups = (dupRes.data ?? []) as DupRow[];
   const dupGroups = [...new Set(dups.map((d) => d.group_name))].map((g) => dups.filter((d) => d.group_name === g));
 
@@ -134,7 +136,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
               {dupGroups.map((g) => (
                 <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line`}>
                   {g.map((d) => (
-                    <PlayerRow key={d.player_id} params={params} link={link} p={{
+                    <PlayerRow key={d.player_id} params={params} link={link} blocked={blocked.has(d.player_id)} p={{
                       player_id: d.player_id, full_name: d.full_name, avatar_url: null, phone: d.phone, phone_verified: d.login === "phone",
                       email: null, email_verified: false, status: d.login === "none" ? "not_registered" : "registered", teams: d.teams,
                       pay_grade: null, owes_paise: 0, last_active: null, rated: false,
@@ -152,7 +154,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
       ) : (
         <>
           <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="Players">
-            {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} />)}
+            {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} blocked={blocked.has(p.player_id)} />)}
           </ul>
           <Pager total={list.total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
@@ -164,7 +166,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
 type RowPlayer = Pick<AdminPlayer, "player_id" | "full_name" | "avatar_url" | "phone" | "phone_verified" | "email" | "email_verified"
   | "status" | "teams" | "pay_grade" | "owes_paise" | "last_active"> & { rated: boolean };
 
-function PlayerRow({ p, params, link }: { p: RowPlayer; params: Params; link: (c: Partial<Params>) => string }) {
+function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params; link: (c: Partial<Params>) => string; blocked: boolean }) {
   const isKeep = params.keep === p.player_id;
   const isRemove = params.remove === p.player_id;
   const chip = STATUS_CHIP[p.status];
@@ -177,6 +179,7 @@ function PlayerRow({ p, params, link }: { p: RowPlayer; params: Params; link: (c
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="truncate font-semibold">{p.full_name}</p>
             <Chip tone={chip.tone}>{chip.text}</Chip>
+            {blocked && !gone && <Chip tone="red">Can&apos;t start teams</Chip>}
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
             <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
@@ -207,6 +210,12 @@ function PlayerRow({ p, params, link }: { p: RowPlayer; params: Params; link: (c
           {!isKeep && (
             <AdminLink href={link({ remove: p.player_id })} change={{ remove: p.player_id }} className={ui.buttonSmall}>{isRemove ? "Merging" : "Merge this one"}</AdminLink>
           )}
+          <ActionForm action={adminSetCanCreateTeams} className="contents" floating
+            success={blocked ? "They can start teams again." : "They can't start new teams now."}>
+            <input type="hidden" name="player" value={p.player_id} />
+            <input type="hidden" name="on" value={blocked ? "1" : "0"} />
+            <SubmitButton className={ui.buttonSmall} pending="Saving…">{blocked ? "Allow starting teams" : "Stop starting teams"}</SubmitButton>
+          </ActionForm>
           {p.status !== "deletion_pending" && (
             <ActionForm action={adminDeletePlayer} className="contents" success="Deleted.">
               <input type="hidden" name="player" value={p.player_id} />

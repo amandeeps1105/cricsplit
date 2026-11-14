@@ -12,12 +12,12 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New team" };
 
 export default async function NewTeamPage() {
-  const { canCreateTeam } = await getCreationAccess(await createClient());
+  const { canCreateTeam, teamsOpen, teamsBlocked } = await getCreationAccess(await createClient());
   return (
     <>
       <TopBar back="/dashboard" title="New team" />
       <main className={ui.page}>
-        {!canCreateTeam ? <PausedNotice what="team" back="/dashboard" /> : (<>
+        {!canCreateTeam ? <PausedNotice what="team" back="/dashboard" blocked={teamsOpen && teamsBlocked} /> : (<>
         <h1 className={`${ui.h1} mb-2`}>Start a team</h1>
         <p className={`${ui.hint} mb-6`}>You'll be the captain. Next, you'll add your squad by mobile number.</p>
         <ActionForm action={createTeam} className={`${ui.card} space-y-4 p-5`}>

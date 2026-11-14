@@ -10,12 +10,20 @@ import { APP } from "@/config/app";
 const RESEND_SECONDS = 30;
 
 /**
- * Step 1 of deleting an account: prove it's really you. We send a WhatsApp code
- * to your registered number (the same kind of code as logging in); people who
- * only use Google sign in with Google again. The database only accepts a
- * deletion within 10 minutes of this.
+ * Prove it's really you before something sensitive: we send a WhatsApp code to
+ * your registered number (the same kind of code as logging in); people who only
+ * use Google sign in with Google again. Used before deleting an account and
+ * before the admin pages. The database checks how recent the code was.
  */
-export function ConfirmItsYou({ phone }: { phone: string | null }) {
+export function ConfirmItsYou({ phone, title, codeLabel, next }: {
+  phone: string | null;
+  /** e.g. "1. Confirm it's you" */
+  title: string;
+  /** The label above the code box. */
+  codeLabel: string;
+  /** Where Google sends you back to. */
+  next: string;
+}) {
   const router = useRouter();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
@@ -60,7 +68,7 @@ export function ConfirmItsYou({ phone }: { phone: string | null }) {
 
   async function google() {
     setBusy(true);
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent("/profile/delete")}`;
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
     const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) {
       setBusy(false);
@@ -71,7 +79,7 @@ export function ConfirmItsYou({ phone }: { phone: string | null }) {
   if (!phone) {
     return (
       <div className={`${ui.card} space-y-3 p-4`}>
-        <p className="font-bold">1. Confirm it&apos;s you</p>
+        <p className="font-bold">{title}</p>
         <p className="text-sm text-muted">Sign in with Google again to confirm. You&apos;ll come straight back here.</p>
         {error && <p className={ui.error} role="alert">{error}</p>}
         <button type="button" onClick={google} disabled={busy} className={ui.buttonGhost}>
@@ -83,7 +91,7 @@ export function ConfirmItsYou({ phone }: { phone: string | null }) {
 
   return (
     <div className={`${ui.card} space-y-3 p-4`}>
-      <p className="font-bold">1. Confirm it&apos;s you</p>
+      <p className="font-bold">{title}</p>
       {!sent ? (
         <>
           <p className="text-sm text-muted">
@@ -97,10 +105,8 @@ export function ConfirmItsYou({ phone }: { phone: string | null }) {
         </>
       ) : (
         <form onSubmit={check} className="space-y-3">
-          <label htmlFor="delete-code" className={ui.label}>
-            Enter the code we just sent to confirm deleting your account
-          </label>
-          <input id="delete-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
+          <label htmlFor="confirm-code" className={ui.label}>{codeLabel}</label>
+          <input id="confirm-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
             value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}

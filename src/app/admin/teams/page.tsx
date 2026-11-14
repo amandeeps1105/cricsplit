@@ -9,7 +9,7 @@ import { getRoster } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
-import { deleteTeam } from "@/lib/actions/teams";
+import { addPlayer, deleteTeam, removePlayer } from "@/lib/actions/teams";
 import { getAdminTeams } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, SearchBox, ago, withParams } from "../kit";
@@ -119,6 +119,28 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                         <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Change</SubmitButton>
                       </div>
                       <p className="text-xs text-muted">For when the captain has left or lost access. The old captain stays in the team.</p>
+                    </ActionForm>
+                    {!t.closed_at && (
+                      <ActionForm action={addPlayer} className="space-y-2 border-t border-line pt-4 md:border-t-0 md:pt-0" success="Player added.">
+                        <input type="hidden" name="team" value={t.team_id} />
+                        <p className={ui.label}>Add a player</p>
+                        <input name="name" aria-label="Player's name" placeholder="Name" maxLength={80} className={ui.input} required />
+                        <input name="phone" aria-label="Player's mobile number" placeholder="Mobile number" type="tel" inputMode="tel" className={ui.input} required />
+                        <SubmitButton className={ui.buttonSmall} pending="Adding…">Add to {t.name}</SubmitButton>
+                        <p className="text-xs text-muted">Shows in the team&apos;s Activity as added by the admin. New players get the WhatsApp invite.</p>
+                      </ActionForm>
+                    )}
+                    <ActionForm action={removePlayer} className="space-y-2 border-t border-line pt-4 md:border-t-0 md:pt-0" success="Player removed." floating>
+                      <input type="hidden" name="team" value={t.team_id} />
+                      <label htmlFor={`rm-${t.team_id}`} className={ui.label}>Remove a player</label>
+                      <select id={`rm-${t.team_id}`} name="player" className={ui.input} required defaultValue="">
+                        <option value="" disabled>Pick a player</option>
+                        {roster.filter((r) => r.player_id !== t.captain_id).map((r) => (
+                          <option key={r.player_id} value={r.player_id}>{r.full_name}</option>
+                        ))}
+                      </select>
+                      <ConfirmSubmit label="Remove from team" confirmLabel="Remove" question="Remove them from this team?" />
+                      <p className="text-xs text-muted">Anything they owe stays with the team, the same as when the captain removes someone.</p>
                     </ActionForm>
                     <ActionForm action={deleteTeam} className="space-y-2 border-t border-line pt-4 md:col-span-2">
                       <input type="hidden" name="team" value={t.team_id} />

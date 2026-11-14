@@ -139,9 +139,9 @@ test.describe("Profile", () => {
   test("delete account: someone in no team is erased at once and can sign up again", async ({ as }) => {
     const me = newPerson("Short Stay");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
     // Logged in a while ago: deleting needs a fresh WhatsApp code first.
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
-    const page = await as(me);
     await page.goto("/profile");
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);

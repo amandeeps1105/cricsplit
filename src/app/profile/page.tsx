@@ -27,7 +27,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { email: emailNotice } = await searchParams;
   const supabase = await createClient();
   const [profile, { data: isAdmin }, { data: { user } }] = await Promise.all([
-    getMyProfile(supabase), supabase.rpc("is_admin"), supabase.auth.getUser(),
+    getMyProfile(supabase), supabase.rpc("is_admin_account"), supabase.auth.getUser(),
   ]);
   if (!profile) redirect("/login");
   // The number you log in with (and whether it's verified) comes from your login itself.

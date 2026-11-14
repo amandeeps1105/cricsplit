@@ -81,9 +81,18 @@ http
     if (req.url.startsWith("/auth/v1/logout")) return send(res, 204);
 
     // Phone login: any number gets "sent" a code; the code is always 123456.
-    // Verifying finds or creates the login (and records the sign-in), like Supabase Auth.
+    // Like Supabase Auth, asking for a code creates the (unconfirmed) login for a
+    // new number, so the database can refuse it (sign-ups paused) before any code.
     if (req.url.startsWith("/auth/v1/otp") && req.method === "POST") {
-      await readBody(req);
+      const body = JSON.parse((await readBody(req)).toString() || "{}");
+      const phone = String(body.phone || "").replace(/\D/g, "");
+      if (/^\d{10,15}$/.test(phone) && body.create_user !== false) {
+        try {
+          await db.query("insert into auth.users (phone) select $1 where not exists (select 1 from auth.users where phone = $1)", [phone]);
+        } catch {
+          return send(res, 500, { code: "unexpected_failure", error_code: "unexpected_failure", msg: "Database error saving new user" });
+        }
+      }
       return send(res, 200, {});
     }
     if (req.url.startsWith("/auth/v1/verify") && req.method === "POST") {
@@ -102,7 +111,7 @@ http
         return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
       }
       let id = (await db.query("select id from auth.users where phone = $1", [phone])).rows[0]?.id;
-      if (id) await db.query("update auth.users set last_sign_in_at = now() where id = $1", [id]);
+      if (id) await db.query("update auth.users set last_sign_in_at = now(), phone_confirmed_at = coalesce(phone_confirmed_at, now()) where id = $1", [id]);
       else id = (await db.query("insert into auth.users (phone, phone_confirmed_at) values ($1, now()) returning id", [phone])).rows[0].id;
       return send(res, 200, await sessionFor(id));
     }

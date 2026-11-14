@@ -68,10 +68,10 @@ export async function adminTestError(): Promise<void> {
   throw new Error("CricSplit test error from the server (sent by the admin, safe to ignore)");
 }
 
-/** Admin switch: let everyone (not just the admin) start teams or add matches. */
+/** Admin switch: let everyone (not just the admin) start teams or add matches, or let new numbers sign up. */
 export async function adminSetSwitch(_: ActionResult, form: FormData): Promise<ActionResult> {
   const key = str(form, "key");
-  if (key !== "teams_open" && key !== "matches_open") return { error: "Unknown switch." };
+  if (key !== "teams_open" && key !== "matches_open" && key !== "signups_open") return { error: "Unknown switch." };
   return run("admin_set_switch", { p_key: key, p_on: str(form, "on") === "1" });
 }
 
@@ -87,4 +87,9 @@ export async function adminRunReminders(): Promise<ActionResult> {
   } catch (e) {
     return { error: friendly({ message: e instanceof Error ? e.message : "" }) };
   }
+}
+
+/** Per player: whether they may start new teams. */
+export async function adminSetCanCreateTeams(_: ActionResult, form: FormData): Promise<ActionResult> {
+  return run("admin_set_can_create_teams", { p_player: str(form, "player"), p_on: str(form, "on") === "1" });
 }

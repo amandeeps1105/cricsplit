@@ -12,5 +12,6 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, url.origin));
   }
-  return NextResponse.redirect(new URL("/login", url.origin));
+  // Refused or cancelled (for example while new sign-ups are paused): say so on the login screen.
+  return NextResponse.redirect(new URL("/login?failed=google", url.origin));
 }

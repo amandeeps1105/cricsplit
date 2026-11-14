@@ -6,8 +6,15 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
 import { toE164 } from "@/lib/phone";
+import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
 
 const RESEND_SECONDS = 30;
+
+/** Whether new sign-ups are open (asks nothing about any number). */
+async function signupsOpen() {
+  const { data, error } = await createClient().rpc("signups_open");
+  return error ? true : data !== false;
+}
 
 export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled: boolean }) {
   const router = useRouter();
@@ -29,15 +36,20 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
     setBusy(true);
     setError(null);
     const { error } = await createClient().auth.signInWithOtp({ phone: target });
-    setBusy(false);
     if (error) {
+      // A new number is refused while sign-ups are paused.
+      const paused = error.status !== 429 && !(await signupsOpen());
+      setBusy(false);
       setError(
         error.status === 429
           ? "Too many attempts. Please wait a few minutes and try again."
-          : error.message || "We couldn't send your code. Please try again.",
+          : paused
+            ? SIGNUPS_PAUSED
+            : error.message || "We couldn't send your code. Please try again.",
       );
       return false;
     }
+    setBusy(false);
     setResendIn(RESEND_SECONDS);
     return true;
   }
