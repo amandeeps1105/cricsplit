@@ -7,6 +7,9 @@ when he asks for an explanation first, don't touch code until he says GO.
 
 `docs/NEXT-BUILDS.md`: one brief per feature group, with the owner's decisions. Build one section per session, on `beta`.
 
+After shipping a feature, update the owner's **CricSplit Feature Guide** doc (Claude Docs, https://claude.ai/artifact/Vph8NPxmWzzZ9EFe2sma87):
+the feature's row (what, who, where, rules), "The rules in numbers", "Player questions" and "Coming next". Plain English.
+
 ## Code map (Graphify)
 
 A knowledge graph of the code, rebuilt locally in about 15 s (no AI calls, nothing leaves the machine):
