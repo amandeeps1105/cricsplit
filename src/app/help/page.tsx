@@ -40,7 +40,7 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What does writing off mean?",
-    a: "If a player can't or won't pay, the captain can write off what they owe. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
+    a: "If a player can't or won't pay, the captain can write off what they owe and choose who covers it: one player who played that match, or the whole team, shared equally. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
   },
   {
     q: "Who can see my number and UPI ID?",

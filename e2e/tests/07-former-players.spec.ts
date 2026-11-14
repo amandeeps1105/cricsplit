@@ -20,10 +20,14 @@ test.describe("Former players", () => {
     const cap = await as("kabir");
     await cap.goto(`/teams/${team}/players`);
     await cap.getByLabel(/Give up/).check();
+    // Who covers it: only Kabir also played, so he's the one option besides sharing with the team.
+    await expect(cap.getByLabel(/Who covers the ₹300/).locator("option")).toHaveText(["Share with the team", "Kabir Mehta (me)"]);
+    await cap.getByLabel(/Who covers the ₹300/).selectOption({ label: "Kabir Mehta (me)" });
     await cap.getByLabel("Reason for writing off").fill("Left without paying");
     await confirm(cap, "Write off", "Write off");
     await expect.poll(() => sqlValue(`select count(*) from auth.users where id = '${runner.auth}'`)).toBe("0");
-    expect(sqlValue(`select write_off_kind from payments where team_id = '${team}' and method = 'write_off'`)).toBe("give_up");
+    expect(sqlValue(`select write_off_kind || '/' || covered_by from payments where team_id = '${team}' and method = 'write_off'`)).toBe("give_up/player");
+    expect(sqlValue(`select description from expenses where team_id = '${team}' and cover_for is not null`)).toBe(`Covers Runner ${tag}'s written-off share`);
     await cap.goto(`/teams/${team}/payments`);
     await expect(cap.getByText("Given up", { exact: true }).first()).toBeVisible();
 

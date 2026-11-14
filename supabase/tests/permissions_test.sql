@@ -1105,4 +1105,52 @@ select test.eq((select on_hold_until is null and history_consent_at is null from
                 where auth_user_id = 'a0000000-0000-0000-0000-0000000000a4'), true, 'fresh start after 12 months');
 set role authenticated;
 
+-- ---------------------------------------------------------------------------
+-- Who covers a write-off: one player who played, or the team
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_aman'));
+do $$
+declare
+  v_team uuid := public.create_team('Cover XI');
+  a uuid := test.id('Amandeep');
+  p1 uuid := public.add_player(v_team, 'Cover One', '9123488001');
+  p2 uuid := public.add_player(v_team, 'Cover Two', '9123488002');
+  p3 uuid := public.add_player(v_team, 'Cover Three', '9123488003');
+  bench uuid := public.add_player(v_team, 'Cover Bench', '9123488004');
+  m uuid;
+  bal bigint;
+begin
+  m := public.create_match(v_team, current_date - 3, 'Cover Rivals', null, array[a, p1, p2, p3]);
+  perform public.save_expense(null, m, 40000, 'ground', '', a, 'all', '[]');   -- ₹100 each
+  perform public.finalize_match(m);
+
+  -- Only players who played can cover it.
+  perform test.eq((select count(*) from public.write_off_cover_options(v_team, p1) where player_id = bench), 0::bigint, 'bench player not offered');
+  perform test.eq((select count(*) from public.write_off_cover_options(v_team, p1)), 3::bigint, 'the others who played are offered');
+  perform test.expect_error(format($q$select public.write_off_dues(%L, %L, 'x', 'forgive', 'player', %L)$q$, v_team, p1, bench), 'didn''t play');
+  perform test.expect_error(format($q$select public.write_off_dues(%L, %L, 'x', 'forgive', 'player', null)$q$, v_team, p1), 'choose the player');
+
+  -- Share with the team: the others who played split ₹100 in whole rupees (₹33, ₹33, ₹34 to the captain).
+  perform public.write_off_dues(v_team, p1, 'Hard month', 'forgive', 'team', null);
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p1), 0::bigint, 'written-off player square');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p2), 13300::bigint, 'teammate covers a third (whole rupees)');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p3), 13300::bigint, 'teammate covers a third (whole rupees)');
+  perform test.eq((select sum(net_paise) from public.team_dues(v_team)), 0::numeric, 'team books still balance');
+  perform test.eq((select count(*) from public.expenses where match_id = m and cover_for is not null), 1::bigint, 'covering cost on the match');
+  perform test.eq((select description from public.expenses where match_id = m and cover_for is not null), 'Covers Cover One''s written-off share', 'labelled');
+
+  -- One player covers it.
+  perform public.write_off_dues(v_team, p2, 'Left', 'give_up', 'player', p3);
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p2), 0::bigint, 'second write-off square');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p3), 26600::bigint, 'chosen player covers all of it (including his earlier share)');
+  perform test.eq((select sum(net_paise) from public.team_dues(v_team)), 0::numeric, 'books still balance');
+  perform test.eq((select dues_count from public.profiles where id = p3), 1, 'covering does not add to Form');
+
+  -- Paid after all: the covering cost is cancelled.
+  perform public.settle_write_off((select id from public.payments where player_id = p2 and method = 'write_off'), 'cash');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p3), 13300::bigint, 'cover cancelled once paid');
+  perform test.eq((select balance_paise from public.team_dues(v_team) where player_id = p2), 0::bigint, 'and the player is square');
+  perform test.eq((select sum(net_paise) from public.team_dues(v_team)), 0::numeric, 'books balance after settling');
+end $$;
+
 \echo 'permissions_test.sql: all checks passed'

@@ -91,8 +91,13 @@ export async function writeOffDues(_: ActionResult, form: FormData): Promise<Act
   const kind = str(form, "kind");
   if (kind !== "forgive" && kind !== "give_up") return { error: "Choose Forgive or Give up." };
   if (!reason) return { error: kind === "forgive" ? "Give a reason, e.g. “Birthday” or “Hard month”." : "Give a reason, e.g. “Left the company”." };
+  const cover = str(form, "cover");
+  if (cover !== "team" && !cover.startsWith("player:")) return { error: "Choose who covers it." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("write_off_dues", { p_team: str(form, "team"), p_player: str(form, "player"), p_reason: reason, p_kind: kind });
+  const { error } = await supabase.rpc("write_off_dues", {
+    p_team: str(form, "team"), p_player: str(form, "player"), p_reason: reason, p_kind: kind,
+    p_cover: cover === "team" ? "team" : "player", p_bearer: cover === "team" ? null : cover.slice("player:".length),
+  });
   if (error) return { error: friendly(error) };
   return { ok: true };
 }

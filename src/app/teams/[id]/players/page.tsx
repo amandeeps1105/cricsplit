@@ -39,6 +39,14 @@ export default async function PlayersPage({
     captain ? getTeamLifecycle(supabase, id) : Promise.resolve(null),
     canManage(team, me) ? getTeamDeletionRequests(supabase, id) : Promise.resolve(new Map<string, DeletionRequest>()),
   ]);
+  // Who can cover each write-off: players who played the match(es) still unpaid.
+  const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
+  if (captain) {
+    await Promise.all([...leaving.values()].filter((l) => l.owes_paise > 0).map(async (l) => {
+      const { data } = await supabase.rpc("write_off_cover_options", { p_team: id, p_player: l.player_id });
+      coverOptions.set(l.player_id, (data ?? []) as { player_id: string; full_name: string }[]);
+    }));
+  }
   const held = new Map(dues.map((d) => [d.player_id, d.held_paise]));
   // Team money someone holds beyond what the team owes them: theirs to pass on.
   const toPassOn = new Map(dues.map((d) => [d.player_id, Math.min(d.held_paise, Math.max(0, d.net_paise))]));
@@ -107,7 +115,7 @@ export default async function PlayersPage({
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={notReceived.get(r.player_id) ?? 0}
-              leaving={leaving.get(r.player_id) ?? null}
+              leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
@@ -152,11 +160,12 @@ export default async function PlayersPage({
 }
 
 function PlayerRow({
-  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving,
+  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions,
 }: {
   r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null;
+  coverOptions: { player_id: string; full_name: string }[];
 }) {
   const isMe = r.player_id === me;
   return (
@@ -192,7 +201,7 @@ function PlayerRow({
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="player" value={r.player_id} />
           <p className="text-xs text-muted">
-            Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}. It becomes a team loss.
+            Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}, and choose who covers it.
           </p>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="sr-only">Kind of write-off</legend>
@@ -200,19 +209,34 @@ function PlayerRow({
               <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
               <span>
                 <span className="block text-sm font-bold">Forgive</span>
-                <span className="block text-xs text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
+                <span className="block text-xs normal-case text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
               </span>
             </label>
             <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
               <input type="radio" name="kind" value="give_up" required className="mt-1 accent-[var(--color-outfield)]" />
               <span>
                 <span className="block text-sm font-bold">Give up</span>
-                <span className="block text-xs text-muted">
+                <span className="block text-xs normal-case text-muted">
                   They won&apos;t pay. Counts as unpaid on their Form, and their number can&apos;t rejoin CricSplit for 6 months unless they settle it.
                 </span>
               </span>
             </label>
           </fieldset>
+          <div>
+            <label htmlFor={`cover-${r.player_id}`} className="mb-1 block text-xs font-semibold normal-case">Who covers the {formatRupees(leaving.owes_paise)}?</label>
+            <select id={`cover-${r.player_id}`} name="cover" required defaultValue="team" className={ui.input}>
+              <option value="team">Share with the team</option>
+              {coverOptions.map((o) => (
+                <option key={o.player_id} value={`player:${o.player_id}`}>
+                  {o.player_id === me ? `${o.full_name} (me)` : o.full_name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-muted">
+              &quot;Share with the team&quot; splits it equally among everyone else who played. It&apos;s added to their dues as a separate
+              cost on the match, and doesn&apos;t affect anyone&apos;s Form.
+            </p>
+          </div>
           <div className="flex gap-2">
             <input name="reason" placeholder="Reason, e.g. left the company" maxLength={200} className={ui.input} aria-label="Reason for writing off" required />
             <ConfirmSubmit label="Write off" confirmLabel="Write off" question="Can't be undone." className={`${ui.buttonSmall} shrink-0 whitespace-nowrap`} />
