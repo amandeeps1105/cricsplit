@@ -93,6 +93,24 @@ Decided: matches archive automatically **14 days** after finalizing; **captains 
 Archived matches can't be reopened; corrections become adjustments with a reason. Match PDF with a reference number and a
 "check this statement" QR code, admin-only first, then a per-team switch (future Pro).
 
+Adjustments after a match is locked (talked through 14 Nov):
+- A locked match can't be edited, but an adjustment can be added **any time** (not while the team is closed): an extra cost
+  (forgotten balls/kit) or a refund (ground refund). Its own line on the match with a reason, who added it and when.
+  Never a backdated "new match".
+- Extra cost: owed now, shown as its own line (e.g. "9 Nov: Balls ₹50"); cleared first by the next payment (oldest first);
+  waived players don't share it; only selected players if the captain picks them; whoever paid gets it back; removed
+  players still owe; deleted accounts → write-off. Form's 3-day clock and reminders start from when it was added.
+- Refund: lowers what's owed; if already paid → a credit that comes off the next dues automatically, or the captain pays
+  it back ("Paid back"); written-off dues are reduced first; the captain/treasurer is shown holding the refunded money.
+- Mistakes: adjustments are never deleted. "This was a mistake" adds a linked opposite correction with a reason (both lines
+  visible, wrong one crossed out); corrections that only reduce go through at once; late marks caused only by the wrong
+  amount are removed from Form.
+- Safety limit (suggested): an extra cost bigger than the match's original total waits for admin approval (Needs
+  attention); players see nothing until approved.
+- Still to confirm before building: credit automatic by default; captain and treasurer can add; reason always required;
+  the limit above; a WhatsApp message when a player's amount changes (new Meta template, ~24 h approval).
+- Later, not now (owner, 14 Nov): extra charges on matches older than ~3 months also need admin approval.
+
 ## F. After the match: Phase 3 (about 1.5–2 days)
 
 Reports (a player flags a problem with a payment or match), money disputes (raised, reviewed by the admin, resolved with a
