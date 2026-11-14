@@ -84,9 +84,11 @@ export const PAY_OPTIONS: { value: PayApp | "cash"; label: string }[] = [
 
 export const PAY_APP_LABEL: Record<string, string> = Object.fromEntries(PAY_OPTIONS.map((o) => [o.value, o.label]));
 
-/** "GPay", "Cash", "UPI", "Write-off" for a payment row. */
-export function paymentMethodLabel(p: { method: string; pay_app?: string | null }) {
+/** "Google Pay", "Cash", "UPI", "Forgiven", "Given up" for a payment row. */
+export function paymentMethodLabel(p: { method: string; pay_app?: string | null; write_off_kind?: string | null }) {
   if (p.method === "upi") return p.pay_app ? PAY_APP_LABEL[p.pay_app] ?? "UPI" : "UPI";
   if (p.method === "cash") return "Cash";
+  if (p.write_off_kind === "forgive") return "Forgiven";
+  if (p.write_off_kind === "give_up") return "Given up";
   return "Write-off";
 }

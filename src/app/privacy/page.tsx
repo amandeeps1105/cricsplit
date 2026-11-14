@@ -84,6 +84,13 @@ const sections: { title: string; body: React.ReactNode }[] = [
           without your name, so team totals still add up.
         </li>
         <li>
+          After you delete your account, we keep a scrambled fingerprint of your mobile number for 12 months, so a
+          payment record can't be wiped by deleting and signing up again. It can't be turned back into your number,
+          and nothing else about you is kept with it. If you sign up again with the same number within those 12
+          months, your past matches and Form come back. If a team gave up on money you owed, that number can't
+          rejoin for 6 months, unless you settle it with the team. After 12 months the fingerprint is deleted.
+        </li>
+        <li>
           Questions or complaints:{" "}
           <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>
             {APP.supportEmail}

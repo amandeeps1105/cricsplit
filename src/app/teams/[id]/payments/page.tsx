@@ -7,7 +7,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
-import { confirmPayment, recordHandover, recordPayment, restorePayment } from "@/lib/actions/payments";
+import { confirmPayment, recordHandover, recordPayment, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
@@ -266,7 +266,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.direction === "out" ? "−" : ""}
                       {formatRupees(p.amount_paise)}
                     </p>
-                    {p.status === "rejected" ? <Chip tone="red">{p.not_received ? "Not received" : "Reversed"}</Chip> : <Chip tone="green">Paid</Chip>}
+                    {p.status === "rejected"
+                      ? <Chip tone={p.method === "write_off" ? "green" : "red"}>{p.method === "write_off" ? "Paid later" : p.not_received ? "Not received" : "Reversed"}</Chip>
+                      : p.method === "write_off"
+                        ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
+                        : <Chip tone="green">Paid</Chip>}
                   </div>
                 </div>
                 {p.status === "confirmed" && p.method !== "write_off" && (
@@ -274,7 +278,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
                   </div>
                 )}
-                {undoable(p) && (
+                {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
+                  <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2" success="Marked as paid. Any hold on the player is lifted.">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="payment" value={p.id} />
+                    <span className="text-xs text-muted">Paid after all?</span>
+                    <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">Mark paid by UPI</SubmitButton>
+                    <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">Mark paid in cash</SubmitButton>
+                  </ActionForm>
+                )}
+                {undoable(p) && p.method !== "write_off" && (
                   <ActionForm action={restorePayment} className="mt-2" success="Done. It's back to Paid.">
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="payment" value={p.id} />

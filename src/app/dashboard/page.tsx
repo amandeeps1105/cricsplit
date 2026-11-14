@@ -43,6 +43,9 @@ export default async function HomePage() {
     getCreationAccess(supabase),
   ]);
   if (!profile) redirect("/login");
+  // A number that left a "give up" debt is on hold for a while.
+  const { data: hold } = await supabase.rpc("my_hold");
+  if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
   if (!profile.history_consent_at) redirect("/welcome");
   const inReview = await getInReviewCounts(supabase, managed.map((t) => t.id));
   const inReviewTotal = [...inReview.values()].reduce((a, b) => a + b, 0);
@@ -92,7 +95,7 @@ export default async function HomePage() {
             <GradeBadge
               pill
               grade={profile.pay_grade}
-              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
+              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}
             />
           </Link>
         }

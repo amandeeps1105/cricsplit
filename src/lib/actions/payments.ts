@@ -105,3 +105,14 @@ export async function recordHandover(_: ActionResult, form: FormData): Promise<A
   if (error) return { error: friendly(error) };
   return { ok: true };
 }
+
+/** A given-up debt was paid after all: the write-off is cancelled and the payment recorded; any hold on the player lifts. */
+export async function settleWriteOff(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const method = str(form, "method");
+  if (method !== "upi" && method !== "cash") return { error: "Choose UPI or cash." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("settle_write_off", { p_payment: str(form, "payment"), p_method: method });
+  if (error) return { error: friendly(error) };
+  refresh(str(form, "team"));
+  return { ok: true };
+}

@@ -41,6 +41,12 @@ export default async function DeleteAccountPage() {
             Past match amounts and payments stay, without your name (shown as &quot;Former player&quot;), so your teams&apos;
             totals still add up.
           </p>
+          <p className="font-bold capitalize">What we remember for 12 months</p>
+          <p className="text-muted">
+            A scrambled fingerprint of your number, which can&apos;t be turned back into it. If you sign up again with this number
+            within 12 months, your past matches and Form come back. If a team gave up on money you owed, the number can&apos;t
+            rejoin for 6 months unless you settle it.
+          </p>
         </div>
 
         {blocked && (

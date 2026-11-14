@@ -194,8 +194,9 @@ export function GradeBadge({
 }) {
   const disc = (
     <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${grade ? GRADE_STYLE[grade] : "bg-wash text-muted"}`}
-      style={{ width: size, height: size, fontSize: size * (grade === "A+" ? 0.4 : 0.48) }}>
-      {grade ?? "–"}
+      style={{ width: size, height: size, fontSize: size * (!grade ? 0.3 : grade === "A+" ? 0.4 : 0.48) }}
+      title={grade ? undefined : "New, no history yet"} aria-label={grade ? `Form ${grade}` : "New, no history yet"}>
+      {grade ?? "New"}
     </span>
   );
   if (!pill) return disc;

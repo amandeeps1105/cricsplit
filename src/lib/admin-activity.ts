@@ -18,7 +18,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
   const after = (d.after ?? null) as Row | null;
   const row = (after ?? d) as Row;
 
-  if (a.action.startsWith("admin_")) {
+  if (a.action.startsWith("admin_") || a.action === "restore_former_player") {
     const what: Record<string, string> = {
       admin_set_captain: "Admin changed the captain",
       admin_rename_team: `Admin renamed the team to “${String(d.name ?? "")}”`,
@@ -26,6 +26,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_merge_players: "Admin merged two accounts",
       admin_request_deletion: d.result === "deleted" ? "Admin deleted a player's account" : "Admin asked to delete a player's account",
       admin_refresh_grades: "Admin recalculated everyone's Form",
+      restore_former_player: "A returning player's history was brought back",
       admin_set_switch: `Admin switched ${d.on ? "on" : "off"} ${d.key === "teams_open" ? "starting new teams" : "adding new matches"} for everyone`,
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
@@ -72,11 +73,17 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       const amt = rupees(row.amount_paise);
       const how = label[String(row.method)] ?? String(row.method ?? "");
       if (a.action === "insert") {
-        if (row.method === "write_off") return { text: row.direction === "out" ? `Refund of ${amt} given up` : `Wrote off ${amt}`, tone: "gold" };
+        if (row.method === "write_off") {
+          if (row.direction === "out") return { text: `Refund of ${amt} given up`, tone: "gold" };
+          return row.write_off_kind === "forgive"
+            ? { text: `Forgave ${amt}`, tone: "neutral" }
+            : { text: `Gave up on ${amt} (counts as unpaid)`, tone: "red" };
+        }
         if (row.status === "claimed") return { text: `Submitted ${amt} (${how}) for review`, tone: "neutral" };
         return { text: row.direction === "out" ? `Paid back ${amt} (${how})` : `Recorded ${amt} received (${how})`, tone: "green" };
       }
       if (before?.status === "claimed" && after?.status === "confirmed") return { text: `Approved ${amt} (${how})`, tone: "green" };
+      if (after?.method === "write_off" && after?.status === "rejected") return { text: `Marked ${amt} as paid after the write-off`, tone: "green" };
       if (after?.status === "rejected" && before?.status !== "rejected")
         return { text: after.not_received ? `Marked ${amt} not received` : `Reversed ${amt}`, tone: "red" };
       if (before?.status === "rejected" && after?.status === "confirmed") return { text: `Undid the reversal of ${amt}`, tone: "gold" };

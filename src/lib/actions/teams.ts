@@ -88,9 +88,11 @@ export async function deleteTeam(_: ActionResult, form: FormData): Promise<Actio
 /** Captain cancels what a player owes (e.g. he asked to delete his account and won't pay). */
 export async function writeOffDues(_: ActionResult, form: FormData): Promise<ActionResult> {
   const reason = str(form, "reason");
-  if (!reason) return { error: "Give a reason, e.g. “Left the company”." };
+  const kind = str(form, "kind");
+  if (kind !== "forgive" && kind !== "give_up") return { error: "Choose Forgive or Give up." };
+  if (!reason) return { error: kind === "forgive" ? "Give a reason, e.g. “Birthday” or “Hard month”." : "Give a reason, e.g. “Left the company”." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("write_off_dues", { p_team: str(form, "team"), p_player: str(form, "player"), p_reason: reason });
+  const { error } = await supabase.rpc("write_off_dues", { p_team: str(form, "team"), p_player: str(form, "player"), p_reason: reason, p_kind: kind });
   if (error) return { error: friendly(error) };
   return { ok: true };
 }

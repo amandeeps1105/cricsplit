@@ -14,6 +14,8 @@ export default async function WelcomePage() {
   const supabase = await createClient();
   const profile = await getMyProfile(supabase);
   if (!profile) redirect("/login");
+  const { data: hold } = await supabase.rpc("my_hold");
+  if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
 
   // Added by a captain before signing up: the profile existed before it was verified.
   const { data: teams } = await supabase.rpc("player_dues");

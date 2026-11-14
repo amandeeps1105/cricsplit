@@ -39,12 +39,16 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: "Tell your captain. They can reopen the match, fix it and finalize it again. Your Form keeps the original date, so you aren't marked late for the fix.",
   },
   {
+    q: "What does writing off mean?",
+    a: "If a player can't or won't pay, the captain can write off what they owe. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
+  },
+  {
     q: "Who can see my number and UPI ID?",
     a: "Your captain and treasurer can see your number, to send you reminders. Teammates can't. UPI IDs are always shown masked, even to the captain and the admin; the full ID only goes into the payment link. Your email is visible only to you.",
   },
   {
     q: "How do I change my number or delete my account?",
-    a: "Both are on your Profile. Changing your number needs a WhatsApp code sent to the new number. Deleting your account needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled.",
+    a: "Both are on your Profile. Changing your number needs a WhatsApp code sent to the new number. Deleting your account needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. If you sign up again with the same number within 12 months, your past matches and Form come back.",
   },
 ];
 

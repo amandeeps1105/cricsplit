@@ -235,6 +235,8 @@ export interface Payment {
   amount_paise: number;
   direction: "in" | "out";
   method: "upi" | "cash" | "write_off";
+  /** For write-offs: "forgive" (let off) or "give_up" (won't pay; counts as unpaid). */
+  write_off_kind?: "forgive" | "give_up" | null;
   pay_app: string | null;
   utr: string | null;
   note: string | null;
@@ -252,7 +254,7 @@ export interface Payment {
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
+    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);

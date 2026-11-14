@@ -996,4 +996,113 @@ select public.admin_set_switch('matches_open', true);
 select test.login(test.id('auth_kabir'));
 select test.eq(public.create_team('Open Again XI') is not null, true, 'open again once switched on');
 
+-- ---------------------------------------------------------------------------
+-- Former players: Forgive vs Give up, remembered numbers, holds
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_aman'));
+do $$
+declare
+  v_team uuid := public.create_team('Return XI');
+  a uuid := test.id('Amandeep');
+  l uuid := public.add_player(v_team, 'Leaver Lal', '9123499001');
+  k uuid := public.add_player(v_team, 'Kind Kumar', '9123499002');
+  g uuid := public.add_player(v_team, 'Gone Gupta', '9123499003');
+  m uuid;
+begin
+  m := public.create_match(v_team, current_date - 20, 'Old Rivals', null, array[a, l, k, g]);
+  perform public.save_expense(null, m, 40000, 'ground', '', a, 'all', '[]');   -- ₹100 each
+  perform public.finalize_match(m);
+  perform test.expect_error(format($q$select public.write_off_dues(%L, %L, 'x', 'other')$q$, v_team, k), 'forgive or give up');
+  perform test.expect_error(format($q$select public.write_off_dues(%L, %L, '', 'forgive')$q$, v_team, k), 'give a reason');
+end $$;
+reset role;
+insert into test.ids select 'team_r', id from public.teams where name = 'Return XI';
+insert into test.ids select 'Leaver', id from public.profiles where full_name = 'Leaver Lal';
+insert into test.ids select 'Kind', id from public.profiles where full_name = 'Kind Kumar';
+insert into test.ids select 'Gone', id from public.profiles where full_name = 'Gone Gupta';
+-- Make the match 20 days old for Form, and give Leaver a login.
+update public.matches set finalized_at = now() - interval '20 days', first_finalized_at = now() - interval '20 days'
+ where opponent = 'Old Rivals';
+insert into auth.users (id, phone, phone_confirmed_at) values ('a0000000-0000-0000-0000-0000000000a1', '919123499001', now());
+insert into test.ids values ('auth_leaver', 'a0000000-0000-0000-0000-0000000000a1');
+select public.refresh_pay_grade(test.id('Kind'));
+select public.refresh_pay_grade(test.id('Gone'));
+set role authenticated;
+
+-- Forgive: no longer counts against Form. Give up: still counts as unpaid.
+select test.login(test.id('auth_aman'));
+select test.eq((select dues_count from public.profiles where id = test.id('Kind')), 1, 'late due counts before');
+select public.write_off_dues(test.id('team_r'), test.id('Kind'), 'Birthday', 'forgive');
+select public.write_off_dues(test.id('team_r'), test.id('Gone'), 'Left without paying', 'give_up');
+select test.eq((select coalesce(dues_count, 0) from public.profiles where id = test.id('Kind')), 0, 'forgiven due no longer counts');
+select test.eq((select dues_count from public.profiles where id = test.id('Gone')), 1, 'given-up due still counts');
+select test.eq((select pay_grade from public.profiles where id = test.id('Gone')) in ('D', 'E'), true, 'given-up due drags Form');
+reset role;
+select test.eq((select on_hold_until > now() + interval '5 months' from public.profiles where id = test.id('Gone')), true, 'give up puts him on hold');
+select test.eq((select on_hold_until from public.profiles where id = test.id('Kind')) is null, true, 'forgive does not');
+set role authenticated;
+
+-- Leaver asks to delete, owes, the captain gives up: the account goes, the number is remembered.
+select test.login(test.id('auth_leaver'));
+select test.eq(public.request_account_deletion(), 'pending', 'owes, so deletion waits');
+select test.login(test.id('auth_aman'));
+select public.write_off_dues(test.id('team_r'), test.id('Leaver'), 'Won''t pay', 'give_up');
+reset role;
+select test.eq((select full_name from public.profiles where id = test.id('Leaver')), 'Former player', 'account deleted after give up');
+select test.eq((select count(*) from public.former_numbers where profile_id = test.id('Leaver')), 1::bigint, 'number remembered');
+select test.eq((select position('9123499001' in fingerprint) = 0 and length(fingerprint) = 64 from public.former_numbers
+                where profile_id = test.id('Leaver')), true, 'stored as a fingerprint, not the number');
+select test.eq((select expires_at between now() + interval '364 days' and now() + interval '366 days' from public.former_numbers
+                where profile_id = test.id('Leaver')), true, 'forgotten after 12 months');
+select test.eq((select count(*) from auth.users where phone = '919123499001'), 0::bigint, 'login removed');
+set role authenticated;
+select test.expect_error($q$select * from public.former_numbers$q$, 'permission denied');
+select test.expect_error($q$select public.phone_fingerprint('919123499001')$q$, 'permission denied');
+
+-- He signs up again with the same number: history and Form come back, and he's on hold.
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data)
+values ('a0000000-0000-0000-0000-0000000000a2', '919123499001', now(), '{"full_name":"Leaver Again"}');
+insert into test.ids values ('auth_back', 'a0000000-0000-0000-0000-0000000000a2');
+select test.eq((select count(*) from public.profiles where id = test.id('Leaver')), 0::bigint, 'old record merged in');
+select test.eq((select count(*) from public.team_members tm join public.profiles p on p.id = tm.player_id
+                where p.auth_user_id = test.id('auth_back') and tm.team_id = test.id('team_r')), 1::bigint, 'team history back');
+select test.eq((select dues_count from public.profiles where auth_user_id = test.id('auth_back')), 1, 'Form back');
+select test.eq((select on_hold_until > now() from public.profiles where auth_user_id = test.id('auth_back')), true, 'on hold');
+select test.eq((select count(*) from public.former_numbers where fingerprint = public.phone_fingerprint('919123499001')), 0::bigint, 'nothing left to remember');
+set role authenticated;
+select test.login(test.id('auth_back'));
+select test.expect_error($q$select public.create_team('Fresh Start XI')$q$, 'on hold');
+select test.eq((select amount_paise from public.my_hold()), 10000::bigint, 'hold shows what he left unpaid');
+select test.expect_error(format($q$select * from public.team_given_up(%L)$q$, test.id('team_r')), 'captain or treasurer');
+
+-- The captain marks it paid after all: the hold lifts.
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.team_given_up(test.id('team_r'))), 2::bigint, 'given-up debts listed');
+select public.settle_write_off((select payment_id from public.team_given_up(test.id('team_r'))
+                                where full_name = 'Leaver Again'), 'cash');
+reset role;
+select test.eq((select on_hold_until from public.profiles where auth_user_id = test.id('auth_back')) is null, true, 'hold lifted');
+select test.eq((select balance_paise from public.balances_for(test.id('team_r'), (select id from public.profiles where auth_user_id = test.id('auth_back')))),
+               0::bigint, 'still square');
+set role authenticated;
+select test.login(test.id('auth_back'));
+select test.eq(public.create_team('Fresh Start XI') is not null, true, 'free to use the app again');
+
+-- Honest deletion, then 12 months pass: a later sign-up starts fresh.
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at) values ('a0000000-0000-0000-0000-0000000000a3', '919123499077', now());
+update public.profiles set history_consent_at = now() where auth_user_id = 'a0000000-0000-0000-0000-0000000000a3';
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000a3');
+select test.eq(public.request_account_deletion(), 'deleted', 'no dues: deleted at once');
+reset role;
+update public.former_numbers set expires_at = now() - interval '1 day';
+select test.eq(public.forget_expired_numbers() >= 1, true, 'expired numbers forgotten');
+select test.eq((select count(*) from public.former_numbers), 0::bigint, 'none left after expiry');
+insert into auth.users (id, phone, phone_confirmed_at) values ('a0000000-0000-0000-0000-0000000000a4', '919123499077', now());
+select test.eq((select on_hold_until is null and history_consent_at is null from public.profiles
+                where auth_user_id = 'a0000000-0000-0000-0000-0000000000a4'), true, 'fresh start after 12 months');
+set role authenticated;
+
 \echo 'permissions_test.sql: all checks passed'

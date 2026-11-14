@@ -42,7 +42,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold capitalize text-muted">Form</p>
             <p className="font-display text-xl font-extrabold capitalize">
-              {profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "Not rated yet"}
+              {profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}
             </p>
             <p className="text-xs text-muted">
               {profile.pay_grade

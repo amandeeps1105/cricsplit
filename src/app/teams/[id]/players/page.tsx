@@ -173,7 +173,7 @@ function PlayerRow({
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
             {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
-            {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>Not rated yet</Chip>}
+            {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>New, no history yet</Chip>}
             {passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer) && (
               <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>
             )}
@@ -188,15 +188,33 @@ function PlayerRow({
         </div>
       </div>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
-        <ActionForm action={writeOffDues} className="mt-3 space-y-2 pl-[52px]" success="Written off. Their account is now deleted.">
+        <ActionForm action={writeOffDues} className="mt-3 space-y-2.5 pl-[52px]" success="Written off. Their account is now deleted.">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="player" value={r.player_id} />
           <p className="text-xs text-muted">
-            Their account is deleted once they pay. If they won&apos;t, write it off: the {formatRupees(leaving.owes_paise)} becomes a team
-            loss and doesn&apos;t count as paid for their Form.
+            Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}. It becomes a team loss.
           </p>
+          <fieldset className="grid gap-2 sm:grid-cols-2">
+            <legend className="sr-only">Kind of write-off</legend>
+            <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+              <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
+              <span>
+                <span className="block text-sm font-bold">Forgive</span>
+                <span className="block text-xs text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
+              </span>
+            </label>
+            <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+              <input type="radio" name="kind" value="give_up" required className="mt-1 accent-[var(--color-outfield)]" />
+              <span>
+                <span className="block text-sm font-bold">Give up</span>
+                <span className="block text-xs text-muted">
+                  They won&apos;t pay. Counts as unpaid on their Form, and their number can&apos;t rejoin CricSplit for 6 months unless they settle it.
+                </span>
+              </span>
+            </label>
+          </fieldset>
           <div className="flex gap-2">
-            <input name="reason" placeholder="Reason, e.g. left the company" maxLength={200} className={ui.input} aria-label="Reason for writing off" />
+            <input name="reason" placeholder="Reason, e.g. left the company" maxLength={200} className={ui.input} aria-label="Reason for writing off" required />
             <ConfirmSubmit label="Write off" confirmLabel="Write off" question="Can't be undone." className={`${ui.buttonSmall} shrink-0 whitespace-nowrap`} />
           </div>
         </ActionForm>

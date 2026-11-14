@@ -69,7 +69,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         <FilterPills label="Status" options={STATUS} active={filter} hrefFor={(v) => link({ filter: v === "all" ? undefined : v, page: undefined })} />
         {!dupMode && (
           <FilterPills label="Form" active={grade ?? "any"}
-            options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "Not rated" : g }))}
+            options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))}
             hrefFor={(v) => link({ grade: v === "any" ? undefined : v, page: undefined })} />
         )}
       </div>

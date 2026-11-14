@@ -184,7 +184,7 @@ test.describe("Admin dashboard", () => {
     await expect(rows.first()).toBeVisible();
     expect(await rows.filter({ hasNotText: "Not registered" }).count()).toBe(0);
 
-    await page.getByRole("group", { name: "Form" }).getByRole("link", { name: "Not rated" }).click();
+    await page.getByRole("group", { name: "Form" }).getByRole("link", { name: "New, no history" }).click();
     await expect(page).toHaveURL(/filter=not_registered/);
     await expect(page).toHaveURL(/grade=unrated/);
 
