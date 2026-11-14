@@ -1382,4 +1382,13 @@ select test.eq(public.match_payment_dates(test.id('team_d'), test.id('dates_p'),
 select test.eq(public.match_payment_dates(test.id('team_d'), test.id('dates_p'), test.id('dates_m2')), array['2026-11-01', '2026-11-05']::date[], 'second match: rest of A, then B');
 set role authenticated;
 
+-- Former players: only people who left with history in the team.
+select test.login(test.id('auth_kabir'));
+select test.eq((select count(*) from public.team_former_players(test.id('team_k')) f where f.player_id = test.id('adm_new')), 0::bigint, 'left with no history: not listed');
+select public.remove_player(test.id('team_d'), test.id('dates_p'));
+select test.eq((select f.matches || '/' || f.owes_paise || '/' || f.deleted from public.team_former_players(test.id('team_d')) f
+                where f.player_id = test.id('dates_p')), '2/0/false', 'left with history: listed with matches and dues');
+select test.login(test.id('auth_olivia'));
+select test.expect_error(format($q$select * from public.team_former_players(%L)$q$, test.id('team_d')), 'not in this team');
+
 \echo 'permissions_test.sql: all checks passed'

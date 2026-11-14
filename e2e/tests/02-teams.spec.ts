@@ -74,14 +74,33 @@ test.describe("Teams", () => {
     expect(sqlValue(`select p.full_name from teams t join profiles p on p.id = t.captain_id where t.id = '${team}'`)).toBe("Olivia Dsouza");
   });
 
-  test("removed players move to Former players and keep their history", async ({ as }) => {
-    const { team } = await makeTeam("amandeep", "Remove Test " + uid(), [{ name: "Temp Player", phone: "9822200" + uid().replace(/\D/g, "1").slice(0, 3).padEnd(3, "1") }]);
+  test("Former players lists only people who left with history, folded, with what they owe", async ({ as }) => {
+    const { team, ids } = await makeTeam("amandeep", "Remove Test " + uid(), [
+      { name: "Temp Player", phone: "9822200" + uid().replace(/\D/g, "1").slice(0, 3).padEnd(3, "1") },
+      { name: "Played Once", phone: "9822300" + uid().replace(/\D/g, "2").slice(0, 3).padEnd(3, "2") },
+    ]);
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
+    // Never played or paid: gone without a trace.
     await playerRow(page, "Temp Player").getByRole("button", { name: "Remove from team" }).click();
     await press(page, "Remove");
-    await expect(page.getByRole("heading", { name: "Former players" })).toBeVisible();
-    await expect(page.getByText("Left the team")).toBeVisible();
+    await expect(playerRow(page, "Temp Player")).toHaveCount(0);
+    await expect(page.getByText(/Former players/)).toHaveCount(0);
+
+    // Played a match and still owes: listed, folded, with the amount.
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Once FC", p_venue: null, p_players: [me, ids["Played Once"]] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+    await rpc("amandeep", "remove_player", { p_team: team, p_player: ids["Played Once"] });
+    await page.reload();
+    const list = page.getByRole("list", { name: "Former players" });
+    await expect(list).toBeHidden();
+    await page.getByText("Former players").click();
+    await expect(list).toContainText("Played Once");
+    await expect(list).toContainText("Played 1 match.");
+    await expect(list).toContainText("Owes ₹300");
+    await expect(list).not.toContainText("Temp Player");
   });
 
   test("an empty team can be deleted by its captain", async ({ as }) => {

@@ -9,7 +9,7 @@ import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDele
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
-import { maskPhone } from "@/lib/format";
+import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
@@ -18,6 +18,10 @@ import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
 
 export const dynamic = "force-dynamic";
+
+type FormerPlayer = {
+  player_id: string; full_name: string; deleted: boolean; left_at: string | null; matches: number; owes_paise: number; owed_paise: number;
+};
 export const metadata: Metadata = { title: "Team profile" };
 
 export default async function PlayersPage({
@@ -33,12 +37,13 @@ export default async function PlayersPage({
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const captain = roleOf(team, me) === "captain";
-  const [roster, notReceived, dues, life, leaving] = await Promise.all([
+  const [roster, notReceived, dues, life, leaving, formerRes] = await Promise.all([
     getRoster(supabase, id),
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
     canManage(team, me) ? getTeamDues(supabase, id) : Promise.resolve([]),
     captain ? getTeamLifecycle(supabase, id) : Promise.resolve(null),
     canManage(team, me) ? getTeamDeletionRequests(supabase, id) : Promise.resolve(new Map<string, DeletionRequest>()),
+    supabase.rpc("team_former_players", { p_team: id }),
   ]);
   // Who can cover each write-off: players who played the match(es) still unpaid.
   const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
@@ -55,7 +60,8 @@ export default async function PlayersPage({
   const treasurerHolds = team.treasurer_id ? (held.get(team.treasurer_id) ?? 0) : 0;
   const active = roster
     .filter((r) => r.member_status === "active")
-  const former = roster.filter((r) => r.member_status === "removed");
+  // Only people who left with history here (played, paid or owe); the database leaves out the rest.
+  const former = (formerRes.data ?? []) as FormerPlayer[];
   const unregistered = active.filter((r) => !r.verified).length;
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;
 
@@ -122,18 +128,29 @@ export default async function PlayersPage({
         </ul>
 
         {former.length > 0 && (
-          <>
-            <SectionTitle>Former players</SectionTitle>
-            <ul className={`${ui.card} divide-y divide-line`}>
-              {former.map((r) => (
-                <li key={r.player_id} className="flex items-center gap-3 px-4 py-3 text-muted">
-                  <Avatar name={r.full_name} src={r.avatar_url} size={34} />
-                  <span className="flex-1 truncate">{r.full_name}</span>
-                  <Chip>Left the team</Chip>
+          <details className="group mt-8">
+            <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-card px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+              <span className="font-display text-lg font-extrabold">Former players <span className="numerals font-semibold text-muted">({former.length})</span></span>
+              <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="text-muted transition group-open:rotate-180"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </summary>
+            <ul className={`${ui.card} mt-2 divide-y divide-line`} aria-label="Former players">
+              {former.map((f) => (
+                <li key={f.player_id} className="flex items-center gap-3 px-4 py-3">
+                  <Avatar name={f.full_name} src={null} size={34} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold text-muted">{f.deleted ? "Former player (account deleted)" : f.full_name}</p>
+                    <p className="truncate text-xs text-muted">
+                      {f.left_at ? `Left ${shortDate(f.left_at.slice(0, 10))}. ` : ""}
+                      Played {f.matches} match{f.matches === 1 ? "" : "es"}.
+                    </p>
+                  </div>
+                  {f.owes_paise > 0 ? <Chip tone="red">Owes {formatRupees(f.owes_paise)}</Chip>
+                    : f.owed_paise > 0 ? <Chip tone="gold">Team owes {formatRupees(f.owed_paise)}</Chip>
+                    : <Chip>Settled</Chip>}
                 </li>
               ))}
             </ul>
-          </>
+          </details>
         )}
 
         {canManage(team, me) && (
