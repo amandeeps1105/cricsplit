@@ -81,6 +81,6 @@ export async function middleware(request: NextRequest) {
 export const config = {
   // Everything except static files, images and the Supabase auth hook endpoint.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|monitoring|robots.txt|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|monitoring|robots.txt|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

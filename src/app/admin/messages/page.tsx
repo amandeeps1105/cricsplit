@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import { ActionForm } from "@/components/ActionForm";
+import { SubmitButton } from "@/components/forms";
+import { Chip, EmptyState } from "@/components/kit";
+import { ui } from "@/components/ui";
+import { createClient } from "@/lib/supabase/server";
+import { formatRupees } from "@/lib/money/split";
+import { shortDateTime } from "@/lib/format";
+import { adminRunReminders } from "@/lib/actions/admin";
+import { PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Messages · Admin" };
+
+interface Row {
+  id: number; created_at: string; template: "payment_approved" | "dues_reminder" | "team_invite";
+  player_name: string; team_name: string | null; stage: number | null; amount_paise: number | null;
+  status: "sent" | "failed" | "skipped"; detail: string | null; total: number;
+}
+
+const WHAT = { payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite" } as const;
+const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];
+const TONE = { sent: "green", failed: "red", skipped: "neutral" } as const;
+
+export default async function AdminMessagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
+  const { page: p } = await searchParams;
+  const page = pageOf(p);
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE });
+  const rows = (data ?? []) as Row[];
+  const total = Number(rows[0]?.total ?? 0);
+
+  return (
+    <>
+      <h2 className="sr-only">WhatsApp messages</h2>
+      <ActionForm action={adminRunReminders} className={`${ui.card} flex flex-col items-start gap-3 p-4`} success="Done. Any reminders that were due are listed below.">
+        <p className="text-sm text-muted">
+          Reminders go out by themselves at about 11 am on cricsplit.com: 2 and 5 days after a match is finalized, then weekly up to
+          3 more. Send any that are due right now:
+        </p>
+        <SubmitButton className={ui.buttonSmall} pending="Sending…">Send due reminders now</SubmitButton>
+      </ActionForm>
+
+      {rows.length === 0 ? (
+        <div className="mt-4"><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></div>
+      ) : (
+        <>
+          <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="WhatsApp messages">
+            {rows.map((r) => (
+              <li key={r.id} className="flex items-start gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {WHAT[r.template]}
+                    {r.template === "dues_reminder" && r.stage ? `, ${STAGE[r.stage] ?? ""}` : ""}
+                    <span className="font-normal text-muted"> to {r.player_name}</span>
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {r.team_name ?? "Team deleted"}
+                    {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}
+                    {r.detail ? `. ${r.detail}` : ""}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <Chip tone={TONE[r.status]}>{r.status === "sent" ? "Sent" : r.status === "failed" ? "Failed" : "Skipped"}</Chip>
+                  <time dateTime={r.created_at} title={shortDateTime(r.created_at)} className="text-xs text-muted">{ago(r.created_at)}</time>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => withParams("/admin/messages", {}, { page: n > 1 ? String(n) : undefined })} />
+        </>
+      )}
+    </>
+  );
+}

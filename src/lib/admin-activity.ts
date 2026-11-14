@@ -46,6 +46,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
         if (!before.closed_at && after.closed_at) return { text: "Closed the team", tone: "neutral" };
         if (before.closed_at && !after.closed_at) return { text: "Reopened the team", tone: "neutral" };
         if (before.logo_url !== after.logo_url) return { text: "Changed the team logo", tone: "neutral" };
+        if (before.auto_reminders !== after.auto_reminders)
+          return { text: `Switched automatic WhatsApp reminders ${after.auto_reminders ? "on" : "off"}`, tone: "neutral" };
       }
       return { text: "Updated the team", tone: "neutral" };
     }

@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: "/admin/teams", label: "Teams" },
   { href: "/admin/matches", label: "Matches" },
   { href: "/admin/activity", label: "Activity" },
+  { href: "/admin/messages", label: "Messages" },
 ];
 
 /** Section tabs under the admin header; scrolls sideways on small phones. */

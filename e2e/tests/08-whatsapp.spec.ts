@@ -1,0 +1,59 @@
+import { expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
+
+const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+const lastLog = (template: string, team: string) =>
+  sqlValue(`select status || '|' || coalesce(detail, '') from message_log where template = '${template}' and team_id = '${team}' order by id desc limit 1`);
+
+// WhatsApp isn't set up in tests, so every message is logged as "skipped" and nothing is sent.
+test.describe("WhatsApp messages", () => {
+  test("approving a payment and adding a new player each queue a message", async ({ as }) => {
+    const { team, ids } = await makeTeam("amandeep", "WA Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = pid(PEOPLE.amandeep.auth);
+    const m = await rpc<string>("amandeep", "create_match", {
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Msg XI", p_venue: null, p_players: [me, ids["Rahul Sharma"]],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+    await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "upi", p_app: "phonepe", p_utr: String(Date.now()).slice(-9) + "321" });
+
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await press(cap, "Approve");
+    await expect.poll(() => lastLog("payment_approved", team)).toBe("skipped|WhatsApp isn't set up here");
+
+    await cap.goto(`/teams/${team}/players`);
+    await cap.getByLabel("Player name").fill("New Face");
+    await cap.getByLabel("Mobile number").fill("98123" + String(Date.now()).slice(-5));
+    await press(cap, "Add to team");
+    await expect.poll(() => lastLog("team_invite", team)).toBe("skipped|WhatsApp isn't set up here");
+  });
+
+  test("the captain switches automatic reminders off and on", async ({ as }) => {
+    const { team } = await makeTeam("kabir", "Quiet XI " + uid());
+    const cap = await as("kabir");
+    await cap.goto(`/teams/${team}/players`);
+    const sw = cap.getByRole("switch", { name: "Remind players who owe" });
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+    expect(sqlValue(`select auto_reminders from teams where id = '${team}'`)).toBe("f");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    // Players can't see the switch.
+    const rahul = await as("rahul");
+    await rahul.goto(`/teams/${sqlValue("select id from teams where name = 'Office XI'")}/players`);
+    await expect(rahul.getByRole("switch", { name: "Remind players who owe" })).toHaveCount(0);
+  });
+
+  test("the admin sees every message and can send due reminders now", async ({ as }) => {
+    const admin = await as("admin");
+    await admin.goto("/admin/messages");
+    await press(admin, "Send due reminders now");
+    await expect(admin.getByText("Done. Any reminders that were due are listed below.")).toBeVisible();
+    await expect(admin.getByRole("list", { name: "WhatsApp messages" }).getByRole("listitem").first()).toBeVisible();
+    expect((await (await as("rahul")).goto("/admin/messages"))?.status()).toBe(404);
+    // The daily run's address refuses anyone without the secret.
+    expect((await fetch("http://localhost:3100/api/cron/reminders")).status).toBe(401);
+    expect((await fetch("http://localhost:3100/api/cron/reminders", { headers: { authorization: "Bearer guess" } })).status).toBe(401);
+  });
+});

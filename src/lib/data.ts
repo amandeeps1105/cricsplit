@@ -16,6 +16,8 @@ export interface Team {
   logo_url: string | null;
   /** Set when the captain closed the team (settled, history kept, no new matches). */
   closed_at: string | null;
+  /** Automatic WhatsApp dues reminders (on unless the captain or treasurer switched them off). */
+  auto_reminders?: boolean;
 }
 
 export interface RosterRow {
@@ -97,7 +99,7 @@ export async function getMe(supabase: SupabaseClient): Promise<string | null> {
 }
 
 export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at").eq("id", teamId).maybeSingle();
+  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at, auto_reminders").eq("id", teamId).maybeSingle();
   return (data as Team | null) ?? null;
 }
 

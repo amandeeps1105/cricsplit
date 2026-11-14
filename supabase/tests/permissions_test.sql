@@ -1153,4 +1153,58 @@ begin
   perform test.eq((select sum(net_paise) from public.team_dues(v_team)), 0::numeric, 'books balance after settling');
 end $$;
 
+-- ---------------------------------------------------------------------------
+-- WhatsApp messages: who gets reminded, when, and who can see the log
+-- ---------------------------------------------------------------------------
+select test.login(test.id('auth_aman'));
+do $$
+declare
+  v_team uuid := public.create_team('Remind XI');
+  a uuid := test.id('Amandeep');
+  r1 uuid := public.add_player(v_team, 'Remind One', '9123477001');
+  r2 uuid := public.add_player(v_team, 'Remind Two', '9123477002');
+  m uuid;
+begin
+  m := public.create_match(v_team, current_date - 3, 'Remind Rivals', null, array[a, r1, r2]);
+  perform public.save_expense(null, m, 30000, 'ground', '', a, 'all', '[]');
+  perform public.finalize_match(m);
+  perform public.record_payment(v_team, r2, 10000, 'in', 'cash', now(), null);   -- r2 paid
+  -- Invite data: unregistered, not invited yet.
+  perform test.eq((select first_name || '/' || team_name from public.invite_message_data(v_team, r1)), 'Remind/Remind XI', 'invite data');
+  perform public.log_message('team_invite', r1, v_team, 'sent');
+  perform test.eq((select count(*) from public.invite_message_data(v_team, r1)), 0::bigint, 'not invited twice');
+end $$;
+reset role;
+insert into test.ids select 'team_m', id from public.teams where name = 'Remind XI';
+insert into test.ids select 'r1', id from public.profiles where full_name = 'Remind One';
+update public.matches set finalized_at = now() - interval '3 days' where opponent = 'Remind Rivals';
+select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 1::bigint, 'only the one who owes');
+select test.eq((select stage || '/' || amount_paise || '/' || phone from public.due_reminders() where team_id = test.id('team_m')),
+               '1/10000/919123477001', 'day 2 reminder with the amount');
+select test.eq(public.cron_key_ok('wrong'), false, 'wrong key refused');
+select public.log_message('dues_reminder', test.id('r1'), test.id('team_m'), 'sent', null,
+  (select match_id from public.due_reminders() where team_id = test.id('team_m')), 1, 10000,
+  (select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'));
+select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 0::bigint, 'not twice for the same stage');
+update public.matches set finalized_at = now() - interval '6 days' where opponent = 'Remind Rivals';
+select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 0::bigint, 'not twice on the same day');
+update public.message_log set created_at = now() - interval '2 days' where team_id = test.id('team_m') and template = 'dues_reminder';
+select test.eq((select stage from public.due_reminders() where team_id = test.id('team_m')), 2, 'day 5 reminder');
+update public.matches set finalized_at = now() - interval '40 days' where opponent = 'Remind Rivals';
+select test.eq((select stage from public.due_reminders() where team_id = test.id('team_m')), 5, 'last weekly reminder is stage 5');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select * from public.cron_due_reminders('wrong')$q$, 'not allowed');
+select test.expect_error($q$select * from public.admin_due_reminders()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_messages()$q$, 'admins only');
+select test.expect_error(format($q$select public.log_message('dues_reminder', null, %L, 'sent')$q$, test.id('team_m')), 'not allowed');
+select test.expect_error(format($q$select public.set_auto_reminders(%L, false)$q$, test.id('team_m')), 'captain or treasurer');
+select test.expect_error($q$select * from public.message_log$q$, 'permission denied');
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_messages()) >= 2, true, 'admin sees the log');
+select public.set_auto_reminders(test.id('team_m'), false);
+reset role;
+select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 0::bigint, 'switched off: no reminders');
+set role authenticated;
+
 \echo 'permissions_test.sql: all checks passed'

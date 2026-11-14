@@ -1,0 +1,26 @@
+import { createClient } from "@supabase/supabase-js";
+import { runReminders } from "@/lib/notify";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Daily WhatsApp dues reminders (Vercel Cron, about 11 am India time on Live).
+ * Vercel sends "Authorization: Bearer <CRON_SECRET>"; the same secret proves the
+ * run to the database (it's stored in Supabase Vault as cricsplit_cron_key).
+ */
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+    return new Response("Not allowed", { status: 401 });
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anon) return new Response("Not configured", { status: 500 });
+  const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  try {
+    const counts = await runReminders(supabase, secret);
+    return Response.json(counts);
+  } catch {
+    return new Response("Reminder run failed", { status: 500 });
+  }
+}

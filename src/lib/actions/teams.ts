@@ -1,5 +1,8 @@
 "use server";
 
+import { after } from "next/server";
+import { notifyInvite } from "@/lib/notify";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
@@ -33,7 +36,17 @@ export async function addPlayer(_: ActionResult, form: FormData): Promise<Action
   if (!name) return { error: "Enter the player's name." };
   if (!phone) return { error: "Enter the player's mobile number." };
   const supabase = await createClient();
-  const { error } = await supabase.rpc("add_player", { p_team: team, p_full_name: name, p_phone: phone });
+  const { data: player, error } = await supabase.rpc("add_player", { p_team: team, p_full_name: name, p_phone: phone });
+  if (error) return { error: friendly(error) };
+  // Invite them on WhatsApp if they aren't registered yet (once per team).
+  if (player) after(() => notifyInvite(supabase, team, String(player)));
+  return { ok: true };
+}
+
+/** Captain or treasurer: automatic WhatsApp reminders on or off for the team. */
+export async function setAutoReminders(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_auto_reminders", { p_team: str(form, "team"), p_on: str(form, "on") === "1" });
   if (error) return { error: friendly(error) };
   return { ok: true };
 }

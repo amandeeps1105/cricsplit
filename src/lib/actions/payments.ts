@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { notifyPaymentApproved } from "@/lib/notify";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
@@ -40,8 +42,11 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
 
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("confirm_payment", { p_payment: str(form, "payment") });
+  const payment = str(form, "payment");
+  const { error } = await supabase.rpc("confirm_payment", { p_payment: payment });
   if (error) return { error: friendly(error) };
+  // Tell the player on WhatsApp, after the screen has updated.
+  after(() => notifyPaymentApproved(supabase, payment));
   return { ok: true };
 }
 

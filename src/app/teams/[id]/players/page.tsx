@@ -6,7 +6,7 @@ import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type DeletionRequest, type RosterRow } from "@/lib/data";
-import { addPlayer, removePlayer, renameTeam, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
+import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone } from "@/lib/format";
@@ -132,6 +132,28 @@ export default async function PlayersPage({
                 </li>
               ))}
             </ul>
+          </>
+        )}
+
+        {canManage(team, me) && (
+          <>
+            <SectionTitle>WhatsApp reminders</SectionTitle>
+            <ActionForm action={setAutoReminders} className={`${ui.card} flex items-center gap-3 p-4`}>
+              <input type="hidden" name="team" value={id} />
+              <input type="hidden" name="on" value={team.auto_reminders === false ? "1" : "0"} />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">Remind players who owe</p>
+                <p className="text-xs text-muted">
+                  {team.auto_reminders === false
+                    ? "Off. Use Remind unpaid on a match to remind them yourself."
+                    : "On. CricSplit sends a WhatsApp reminder 2 and 5 days after a match, then weekly up to 3 more, around 11 am."}
+                </p>
+              </div>
+              <SubmitButton role="switch" aria-checked={team.auto_reminders !== false} aria-label="Remind players who owe" pending="Saving…"
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${team.auto_reminders !== false ? "bg-outfield" : "bg-line"}`}>
+                <span className={`absolute h-5 w-5 rounded-full bg-white shadow transition-all ${team.auto_reminders !== false ? "left-6" : "left-1"}`} />
+              </SubmitButton>
+            </ActionForm>
           </>
         )}
 

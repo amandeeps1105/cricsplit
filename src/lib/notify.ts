@@ -1,0 +1,100 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { IS_BETA } from "@/config/app";
+import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, type TemplateKind } from "@/lib/whatsapp";
+
+/**
+ * WhatsApp messages from CricSplit: payment approved, team invite, dues reminders.
+ * Every attempt is logged (sent, failed or skipped) and never stops the action it
+ * belongs to. The message text and full number are never logged.
+ */
+
+type Result = "sent" | "failed" | "skipped";
+type LogArgs = {
+  p_template: TemplateKind; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
+  p_amount_paise?: number | null; p_key?: string | null;
+};
+
+/** Beta's made-up test players (90000 000xx) never get real messages. */
+export function isBetaTestNumber(phone: string) {
+  return IS_BETA && /^(91)?90000000\d\d$/.test(phone.replace(/\D/g, ""));
+}
+
+async function deliver(
+  supabase: SupabaseClient, phone: string, kind: TemplateKind, body: string[], log: LogArgs, urlSuffix?: string,
+): Promise<Result> {
+  const config = messagingConfigFromEnv();
+  let status: Result = "sent";
+  let detail: string | null = null;
+  if (!config) {
+    status = "skipped";
+    detail = "WhatsApp isn't set up here";
+  } else if (isBetaTestNumber(phone)) {
+    status = "skipped";
+    detail = "Beta test number";
+  } else {
+    try {
+      await sendTemplate(phone, kind, body, config, urlSuffix);
+    } catch (e) {
+      status = "failed";
+      detail = e instanceof WhatsAppSendError ? e.message.slice(0, 300) : "Could not reach WhatsApp";
+    }
+  }
+  await supabase.rpc("log_message", { ...log, p_status: status, p_detail: detail });
+  return status;
+}
+
+/** After the captain/treasurer approves a payment. */
+export async function notifyPaymentApproved(supabase: SupabaseClient, paymentId: string) {
+  try {
+    const { data } = await supabase.rpc("payment_message_data", { p_payment: paymentId });
+    const d = (data ?? [])[0] as
+      | { player_id: string; team_id: string; phone: string | null; first_name: string; approver_name: string; amount_paise: number; team_name: string; left_paise: number }
+      | undefined;
+    if (!d?.phone) return;
+    await deliver(supabase, d.phone, "payment_approved",
+      [d.first_name || "there", d.approver_name || "Your captain", rupeesText(Number(d.amount_paise)), d.team_name, rupeesText(Number(d.left_paise))],
+      { p_template: "payment_approved", p_player: d.player_id, p_team: d.team_id, p_amount_paise: Number(d.amount_paise) });
+  } catch {
+    /* never block the approval */
+  }
+}
+
+/** After the captain adds a player who isn't registered yet (once per player and team). */
+export async function notifyInvite(supabase: SupabaseClient, teamId: string, playerId: string) {
+  try {
+    const { data } = await supabase.rpc("invite_message_data", { p_team: teamId, p_player: playerId });
+    const d = (data ?? [])[0] as { phone: string; first_name: string; captain_name: string; team_name: string } | undefined;
+    if (!d?.phone) return;
+    await deliver(supabase, d.phone, "team_invite", [d.first_name || "there", d.captain_name || "Your captain", d.team_name],
+      { p_template: "team_invite", p_player: playerId, p_team: teamId });
+  } catch {
+    /* never block adding the player */
+  }
+}
+
+interface DueReminder {
+  player_id: string; team_id: string; match_id: string; stage: number; amount_paise: number;
+  phone: string; first_name: string; team_name: string;
+}
+
+/**
+ * Sends every reminder that's due. `key` is the daily run's secret; without it the
+ * caller must be the admin (the "Send due reminders now" button).
+ */
+export async function runReminders(supabase: SupabaseClient, key?: string) {
+  const { data, error } = key
+    ? await supabase.rpc("cron_due_reminders", { p_key: key })
+    : await supabase.rpc("admin_due_reminders");
+  if (error) throw new Error(error.message);
+  const counts = { sent: 0, failed: 0, skipped: 0 };
+  for (const r of (data ?? []) as DueReminder[]) {
+    const status = await deliver(supabase, r.phone, "dues_reminder",
+      [r.first_name || "there", r.team_name, rupeesText(Number(r.amount_paise))],
+      { p_template: "dues_reminder", p_player: r.player_id, p_team: r.team_id, p_match: r.match_id, p_stage: r.stage,
+        p_amount_paise: Number(r.amount_paise), p_key: key ?? null },
+      `teams/${r.team_id}/pay`);
+    counts[status] += 1;
+  }
+  return counts;
+}

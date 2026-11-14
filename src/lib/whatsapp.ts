@@ -88,13 +88,65 @@ export async function sendOtpViaWhatsApp(
   const to = phone.replace(/[^0-9]/g, "");
   if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
   if (!/^[0-9]{4,10}$/.test(otp)) throw new WhatsAppSendError("Invalid code", 400);
+  await postMessage(otpTemplateMessage(to, otp, config.template, config.language), config, fetchImpl);
+}
 
+/* ---------------------------------------------------------------------------
+ * Utility templates (approved by Meta, English): payment approved, dues
+ * reminder, team invite.
+ * ------------------------------------------------------------------------- */
+
+export const TEMPLATES = {
+  payment_approved: "cricsplit_payment_approved",
+  dues_reminder: "cricsplit_dues_reminder",
+  team_invite: "cricsplit_team_invite",
+} as const;
+export type TemplateKind = keyof typeof TEMPLATES;
+
+/** A template with plain-text body values and, optionally, the end of a dynamic link button. */
+export function templateMessage(to: string, name: string, language: string, body: string[], urlSuffix?: string) {
+  const components: object[] = [{ type: "body", parameters: body.map((text) => ({ type: "text", text })) }];
+  if (urlSuffix) components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: urlSuffix }] });
+  return { messaging_product: "whatsapp", to, type: "template", template: { name, language: { code: language }, components } };
+}
+
+/** "1,105" or "409.50": the amount as it appears after ₹ in a template. */
+export function rupeesText(paise: number) {
+  const r = paise / 100;
+  return r.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 });
+}
+
+/** Template sending is on only when WhatsApp is set up (never in tests). */
+export function messagingConfigFromEnv(): WhatsAppConfig | null {
+  try {
+    const c = whatsappConfigFromEnv();
+    return { ...c, language: process.env.WHATSAPP_TEMPLATE_LANGUAGE ?? "en" };
+  } catch {
+    return null;
+  }
+}
+
+export async function sendTemplate(
+  phone: string,
+  kind: TemplateKind,
+  body: string[],
+  config: WhatsAppConfig,
+  urlSuffix?: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const to = phone.replace(/[^0-9]/g, "");
+  if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
+  if (body.some((t) => !t.trim())) throw new WhatsAppSendError("Empty template value", 400);
+  await postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix), config, fetchImpl);
+}
+
+async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: typeof fetch): Promise<void> {
   const res = await fetchImpl(
     `https://graph.facebook.com/${config.apiVersion}/${config.phoneNumberId}/messages`,
     {
       method: "POST",
       headers: { Authorization: `Bearer ${config.accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify(otpTemplateMessage(to, otp, config.template, config.language)),
+      body: JSON.stringify(message),
     },
   );
   if (!res.ok) {
