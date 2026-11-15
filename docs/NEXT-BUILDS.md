@@ -99,7 +99,9 @@ Adjustments after a match is locked (talked through 14 Nov):
   Never a backdated "new match".
 - Extra cost: owed now, shown as its own line (e.g. "9 Nov: Balls ₹50"); cleared first by the next payment (oldest first);
   waived players don't share it; only selected players if the captain picks them; whoever paid gets it back; removed
-  players still owe; deleted accounts → write-off. Form's 3-day clock and reminders start from when it was added.
+  players still owe; deleted accounts → write-off. Reminders start from when it counts. **Form: adjustments never affect
+  it** (owner, 15 Nov): extra costs are owed and reminded but not scored; refunds and corrections change no Form either
+  (a late mark caused only by a wrong amount is still removed).
 - Refund: lowers what's owed; if already paid → a credit that comes off the next dues automatically; written-off dues are reduced first; the captain/treasurer is shown holding the refunded money.
 - Mistakes: adjustments are never deleted. "This was a mistake" adds a linked opposite correction with a reason (both lines
   visible, wrong one crossed out); corrections that only reduce go through at once; late marks caused only by the wrong
@@ -111,7 +113,7 @@ Adjustments after a match is locked (talked through 14 Nov):
   2. 48-hour question window: players see it at once as "Pending, counts from <date>" with the reason (and get the
      WhatsApp message, its Change line saying it counts from that date unless questioned). Any player who shares it can
      tap "Question this" with a reason: it pauses and the captain is told; he corrects it or explains, and the player can
-     withdraw the question. Unquestioned after 48 hours → normal dues; Form's 3-day clock and reminders start then.
+     withdraw the question. Unquestioned after 48 hours → normal dues; reminders start then (adjustments don't affect Form).
      Still disputed → it goes to the admin as a dispute (section F), with both sides written down.
   Small extra costs (up to the original total) count at once, as before. Later options: an optional bill photo; the
   treasurer's approval where captain and treasurer are different people.
