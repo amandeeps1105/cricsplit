@@ -73,6 +73,28 @@ export async function notifyInvite(supabase: SupabaseClient, teamId: string, pla
   }
 }
 
+/**
+ * After the captain adds, cancels or corrects an adjustment (or the admin settles
+ * one): tell each player who shares it, except whoever made the change.
+ */
+export async function notifyAmountChanged(supabase: SupabaseClient, adjustmentId: string) {
+  try {
+    const { data } = await supabase.rpc("adjustment_message_data", { p_adj: adjustmentId });
+    for (const d of (data ?? []) as {
+      player_id: string; team_id: string; match_id: string; phone: string; first_name: string; match_text: string;
+      change_text: string; delta_paise: number; owed_paise: number;
+    }[]) {
+      const delta = Number(d.delta_paise);
+      await deliver(supabase, d.phone, "amount_changed",
+        [d.first_name || "there", d.match_text, d.change_text, `${delta < 0 ? "−" : "+"}₹${rupeesText(Math.abs(delta))}`, rupeesText(Number(d.owed_paise))],
+        { p_template: "amount_changed", p_player: d.player_id, p_team: d.team_id, p_match: d.match_id, p_amount_paise: delta },
+        `matches/${d.match_id}`);
+    }
+  } catch {
+    /* never block the change */
+  }
+}
+
 interface DueReminder {
   player_id: string; team_id: string; match_id: string; stage: number; amount_paise: number;
   phone: string; first_name: string; team_name: string;

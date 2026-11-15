@@ -100,6 +100,7 @@ export const TEMPLATES = {
   payment_approved: "cricsplit_payment_approved",
   dues_reminder: "cricsplit_dues_reminder",
   team_invite: "cricsplit_team_invite",
+  amount_changed: "cricsplit_amount_changed",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

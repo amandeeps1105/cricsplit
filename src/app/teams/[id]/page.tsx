@@ -159,7 +159,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             )
           }
         >
-          <span className="inline-flex items-center">Matches<Tip id="stages" label="Draft, Collecting and Settled" /></span>
+          <span className="inline-flex items-center">Matches<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></span>
         </SectionTitle>
         {matches.length === 0 ? (
           <EmptyState title="No matches yet">

@@ -44,6 +44,8 @@ export interface Match {
   venue: string | null;
   status: "draft" | "finalized";
   finalized_at: string | null;
+  first_finalized_at?: string | null;
+  archived_at?: string | null;
 }
 
 export interface Participant {
@@ -61,6 +63,8 @@ export interface Expense {
   paid_by: string;
   split_type: SplitType;
   created_at: string;
+  /** Set on the cost line an adjustment puts on an archived match. */
+  adjustment_id: string | null;
 }
 
 export interface Share {
@@ -114,7 +118,7 @@ export async function getRoster(supabase: SupabaseClient, teamId: string): Promi
 export async function getTeamMatches(supabase: SupabaseClient, teamId: string): Promise<Match[]> {
   const { data } = await supabase
     .from("matches")
-    .select("id, team_id, match_date, opponent, venue, status, finalized_at")
+    .select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at")
     .eq("team_id", teamId)
     .order("match_date", { ascending: false })
     .order("created_at", { ascending: false });
@@ -124,7 +128,7 @@ export async function getTeamMatches(supabase: SupabaseClient, teamId: string): 
 export async function getMatch(supabase: SupabaseClient, matchId: string): Promise<Match | null> {
   const { data } = await supabase
     .from("matches")
-    .select("id, team_id, match_date, opponent, venue, status, finalized_at")
+    .select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at")
     .eq("id", matchId)
     .maybeSingle();
   return (data as Match | null) ?? null;
@@ -135,7 +139,7 @@ export async function getMatchDetail(supabase: SupabaseClient, matchId: string) 
     supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
     supabase
       .from("expenses")
-      .select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at")
+      .select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
       .eq("match_id", matchId)
       .order("created_at"),
   ]);
@@ -381,4 +385,34 @@ export async function getCreationAccess(supabase: SupabaseClient) {
     canCreateTeam: Boolean(admin) || (teamsOpen && !teamsBlocked),
     canCreateMatch: Boolean(admin) || matchesOpen,
   };
+}
+
+/** Archived: locked for good (14 days after first finalizing, or early by the captain). */
+export function isArchived(m: Pick<Match, "status" | "archived_at" | "first_finalized_at" | "finalized_at">) {
+  if (m.archived_at) return true;
+  const first = m.first_finalized_at ?? m.finalized_at;
+  return m.status === "finalized" && !!first && Date.now() - new Date(first).getTime() >= 14 * 24 * 3600 * 1000;
+}
+
+export interface AdjustmentQuestion {
+  id: string; mine: boolean; asker: string; reason: string; answer: string | null; withdrawn: boolean; created_at: string;
+}
+export interface Adjustment {
+  id: string; kind: "extra" | "refund"; amount_paise: number; category: Category; reason: string; paid_by_name: string;
+  status: "pending" | "questioned" | "counted" | "cancelled" | "corrected"; counts_from: string; counted_at: string | null;
+  corrects: string | null; closed_note: string | null; created_at: string; players: number;
+  /** The signed-in player's part, if he shares it. */
+  my_part: number | null;
+  /** Everyone's part: captain, treasurer and admin only. */
+  shares: { name: string; amount_paise: number }[] | null;
+  questions: AdjustmentQuestion[];
+}
+
+/** A match's extra costs and refunds (players see only their own part and questions). */
+export async function getAdjustments(supabase: SupabaseClient, matchId: string): Promise<Adjustment[]> {
+  const { data } = await supabase.rpc("match_adjustment_list", { p_match: matchId });
+  return ((data ?? []) as Adjustment[]).map((a) => ({
+    ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part === null ? null : Number(a.my_part),
+    shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null,
+  }));
 }

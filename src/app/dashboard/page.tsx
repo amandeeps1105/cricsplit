@@ -37,7 +37,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -48,7 +48,10 @@ export default async function HomePage() {
     supabase.rpc("my_hold"),
     // Payments waiting for approval (kept below for the teams he manages).
     supabase.from("payments").select("team_id").eq("status", "claimed"),
+    // Captains: extra costs players have questioned.
+    supabase.rpc("my_questioned_adjustments"),
   ]);
+  const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
   if (!profile) redirect("/login");
   if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
   if (!profile.history_consent_at) redirect("/welcome");
@@ -163,6 +166,18 @@ export default async function HomePage() {
         )}
 
         <InstallCard />
+
+        {questioned.length > 0 && (
+          <Link href={`/matches/${questioned[0].match_id}`}
+            className="mt-4 flex items-center gap-3 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 transition active:scale-[0.99]">
+            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-extrabold text-white">{questioned.length}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-gold-ink">Extra cost questioned</span>
+              <span className="block truncate text-sm text-gold-ink">{questioned[0].team_name}: {questioned[0].reason}. Answer, correct or cancel it.</span>
+            </span>
+            <ChevronIcon size={18} />
+          </Link>
+        )}
 
         {next && nextTeam && (
           <>

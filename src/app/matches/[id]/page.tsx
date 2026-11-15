@@ -8,7 +8,10 @@ import { Avatar, BottomAction, Chip, EmptyState, HeroCard, HeroHeader, SectionTi
 import { CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data";
+import { canManage, getAdjustments, getMatch, getMatchDetail, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
+import { archiveMatch } from "@/lib/actions/adjustments";
+import { AdjustmentForm } from "./AdjustmentForm";
+import { AdjustmentList } from "./Adjustments";
 import { deleteMatch, finalizeMatch, reopenMatch } from "@/lib/actions/matches";
 import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
@@ -36,17 +39,25 @@ export default async function MatchPage({
     supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
-  const [team, roster] = await Promise.all([getTeam(supabase, match.team_id), getRoster(supabase, match.team_id)]);
+  const [team, roster, adjustments] = await Promise.all([
+    getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
+    match.status === "finalized" ? getAdjustments(supabase, id) : Promise.resolve([]),
+  ]);
   if (!team) notFound();
 
   const manager = canManage(team, me);
+  const captain = roleOf(team, me) === "captain";
   const draft = match.status === "draft";
+  // Archived: locked for good; fixes are added as adjustments.
+  const archived = isArchived(match);
   // Finalized matches are locked; a manager reopens them to fix mistakes.
   const editable = manager && draft;
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
   const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
-  const total = expenses.reduce((s, e) => s + e.amount_paise, 0);
+  // The match's own costs (adjustments are listed on their own, below).
+  const costs = expenses.filter((e) => !e.adjustment_id);
+  const total = costs.reduce((s, e) => s + e.amount_paise, 0);
 
   const perPlayer = new Map<string, number>();
   for (const s of shares) perPlayer.set(s.player_id, (perPlayer.get(s.player_id) ?? 0) + s.amount_paise);
@@ -129,7 +140,9 @@ export default async function MatchPage({
             </div>
             <div className="mt-2 flex items-center justify-between text-sm">
               <span className="text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</span>
-              {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span> : <Chip tone="green">Finalized</Chip>}
+              {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
+                : archived ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
+                : <Chip tone="green">Finalized</Chip>}
             </div>
           </div>
         </HeroCard>
@@ -155,11 +168,11 @@ export default async function MatchPage({
         >
           Costs
         </SectionTitle>
-        {expenses.length === 0 ? (
+        {costs.length === 0 ? (
           <EmptyState title="No costs added yet">{manager ? "Start with the ground fee." : "The treasurer hasn't added costs yet."}</EmptyState>
         ) : (
           <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
-            {expenses.map((e) => {
+            {costs.map((e) => {
               const meta = CATEGORY_META[e.category];
               const Icon = meta.icon;
               const row = (
@@ -221,19 +234,49 @@ export default async function MatchPage({
             })}
         </ul>
 
-        {manager && !draft && (
+        {(archived || adjustments.length > 0) && (
+          <>
+            <SectionTitle action={captain && archived && !team.closed_at && (
+              <AdjustmentForm matchId={id} originalTotal={total} collectorId={team.treasurer_id ?? team.captain_id}
+                players={participants.map((p) => ({ player_id: p.player_id, name: name(p.player_id), waived: p.waived }))
+                  .sort((a, b) => a.name.localeCompare(b.name))}
+                people={roster.filter((r) => r.member_status === "active").map((r) => ({ player_id: r.player_id, name: r.full_name }))} />
+            )}>
+              Adjustments<Tip id="adjustment" label="adjustments" />
+            </SectionTitle>
+            {adjustments.length === 0 ? (
+              <p className={`${ui.card} p-4 text-sm text-muted`}>
+                {captain ? "Forgot a cost, or got money back? Add it here with a reason. Players are told on WhatsApp." : "None. Extra costs or refunds the captain adds show here."}
+              </p>
+            ) : (
+              <AdjustmentList items={adjustments} matchId={id} captain={captain} admin={Boolean(adminUnlocked)} />
+            )}
+          </>
+        )}
+
+        {manager && !draft && !archived && (
           <div className={`${ui.card} mt-8 p-4`}>
             <p className="text-sm text-muted">
-              This match is finalized and locked, so the dues players see can't change. Spotted a mistake? Reopen it,
-              fix it, and finalize again.
+              This match is finalized and locked, so the dues players see can&apos;t change. Spotted a mistake? Reopen it,
+              fix it, and finalize again. It archives by itself 14 days after finalizing; after that, fixes are added as adjustments.
             </p>
-            <ActionForm action={reopenMatch} className="mt-3">
-              <input type="hidden" name="match" value={id} />
-              <input type="hidden" name="team" value={team.id} />
-              <ConfirmSubmit label="Reopen to make changes" confirmLabel="Reopen"
-                question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
-                className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
-            </ActionForm>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <ActionForm action={reopenMatch} className="contents">
+                <input type="hidden" name="match" value={id} />
+                <input type="hidden" name="team" value={team.id} />
+                <ConfirmSubmit label="Reopen to make changes" confirmLabel="Reopen"
+                  question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
+                  className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
+              </ActionForm>
+              {captain && unpaid.length === 0 && (
+                <ActionForm action={archiveMatch} className="contents" floating success="Match archived.">
+                  <input type="hidden" name="match" value={id} />
+                  <ConfirmSubmit label="Archive now" confirmLabel="Archive"
+                    question="Everyone has paid. It can't be reopened after this; fixes become adjustments."
+                    className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
+                </ActionForm>
+              )}
+            </div>
           </div>
         )}
 

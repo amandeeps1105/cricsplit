@@ -33,6 +33,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_add_player: d.name ? `Admin added ${String(d.name)} to the team` : "Admin added a player to the team",
       admin_remove_player: d.name ? `Admin removed ${String(d.name)} from the team` : "Admin removed a player from the team",
       admin_match_statement: `Admin made a match PDF${d.ref ? ` (${String(d.ref)})` : ""}`,
+      admin_settle_adjustment: d.counted ? `Admin settled a questioned extra cost of ${rupees(d.amount_paise)}: it counts` : `Admin cancelled a questioned extra cost of ${rupees(d.amount_paise)}`,
       admin_set_team_block: d.on ? "Admin let a player start teams again" : "Admin stopped a player starting teams",
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
@@ -72,6 +73,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       return { text: `Edited the match${vs}`, tone: "neutral" };
     }
     case "expenses": {
+      // An adjustment's own cost line: the adjustment entry above says what happened.
+      if (row.adjustment_id) return { text: `Adjustment on the books: ${rupees(row.amount_paise)}`, tone: "neutral" };
       const what = `${rupees(row.amount_paise)} ${String(row.category ?? "cost")}`;
       if (a.action === "insert") return { text: `Added a cost: ${what}`, tone: "neutral" };
       if (a.action === "delete") return { text: `Deleted a cost: ${what}`, tone: "red" };
@@ -96,6 +99,31 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
         return { text: after.not_received ? `Marked ${amt} not received` : `Reversed ${amt}`, tone: "red" };
       if (before?.status === "rejected" && after?.status === "confirmed") return { text: `Undid the reversal of ${amt}`, tone: "gold" };
       return { text: `Updated a payment of ${amt}`, tone: "neutral" };
+    }
+    case "match_adjustments": {
+      const amt = rupees(row.amount_paise);
+      const what = row.kind === "refund" ? `a refund of ${amt}` : `an extra cost of ${amt}`;
+      const why = row.reason ? `: ${String(row.reason)}` : "";
+      if (a.action === "insert") {
+        if (row.corrects) return { text: `Took back ${row.kind === "refund" ? `an extra cost of ${amt}` : `a refund of ${amt}`} (mistake)`, tone: "gold" };
+        return row.status === "pending"
+          ? { text: `Added ${what}${why}, waiting 48 hours`, tone: "gold" }
+          : { text: `Added ${what}${why}`, tone: "neutral" };
+      }
+      if (before?.status !== after?.status) {
+        if (after?.status === "counted") return { text: `${row.kind === "refund" ? "A refund" : "An extra cost"} of ${amt} now counts`, tone: "neutral" };
+        if (after?.status === "cancelled") return { text: `Cancelled ${what}`, tone: "neutral" };
+        if (after?.status === "corrected") return { text: `Marked ${what} as a mistake`, tone: "gold" };
+        if (after?.status === "questioned") return { text: `A player questioned ${what}`, tone: "red" };
+        if (after?.status === "pending") return { text: `Question withdrawn on ${what}`, tone: "neutral" };
+      }
+      return { text: `Updated ${what}`, tone: "neutral" };
+    }
+    case "adjustment_questions": {
+      if (a.action === "insert") return { text: "A player questioned an extra cost", tone: "red" };
+      if (!before?.answer && after?.answer) return { text: "Captain answered a question about an extra cost", tone: "neutral" };
+      if (!before?.withdrawn_at && after?.withdrawn_at) return { text: "A question about an extra cost was withdrawn", tone: "neutral" };
+      return { text: "Updated a question about an extra cost", tone: "neutral" };
     }
     case "money_transfers":
       return { text: `Handed over ${rupees(row.amount_paise)} of team money`, tone: "neutral" };

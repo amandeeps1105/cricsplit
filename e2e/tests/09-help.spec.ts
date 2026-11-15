@@ -14,7 +14,7 @@ test.describe("Help", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("note").filter({ hasText: /12-digit number/ })).toBeHidden();
     await page.goto(`/teams/${officeXI()}`);
-    await page.getByRole("button", { name: "What is Draft, Collecting and Settled?" }).click();
+    await page.getByRole("button", { name: "What is Draft, Collecting, Settled and Archived?" }).click();
     await expect(page.getByRole("note").filter({ hasText: /Payments clear your oldest match first/ })).toBeVisible();
   });
 

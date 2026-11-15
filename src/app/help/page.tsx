@@ -37,7 +37,7 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "The amount is wrong, or I didn't play.",
-    a: "Tell your captain. They can reopen the match, fix it and finalize it again. Your Form keeps the original date, so you aren't marked late for the fix.",
+    a: "Tell your captain. In the first 14 days they can reopen the match, fix it and finalize it again; your Form keeps the original date. After that the match is archived, and the captain adds an extra cost or a refund with a reason instead. Adjustments never affect Form, and a big extra cost waits 48 hours so you can question it.",
   },
   {
     q: "What does writing off mean?",

@@ -1403,4 +1403,130 @@ select public.log_nav_timing('/teams/[id]', 500);
 select test.eq((select taps || '/' || typical_ms from public.admin_nav_timings() where route = '/teams'), '2/600', 'only the admin''s taps, typical time');
 select test.expect_error($q$select public.log_nav_timing('/teams/0b7c1d2e-aaaa?x=1', 100)$q$, 'check constraint');
 
+-- ---------------------------------------------------------------------------
+-- Archiving and adjustments
+-- ---------------------------------------------------------------------------
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) values
+  ('a0000000-0000-0000-0000-0000000000e1', '919123400777', now(), '{"full_name":"Esha"}'),
+  ('a0000000-0000-0000-0000-0000000000e2', '919123400778', now(), '{"full_name":"Farid"}');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.create_team('Adj XI');
+reset role;
+insert into test.ids select 'team_x', id from public.teams where name = 'Adj XI';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.add_player(test.id('team_x'), 'Vikram', '9000000002');
+select public.add_player(test.id('team_x'), 'Esha', '9123400777');
+reset role;
+insert into test.ids select 'oli', id from public.profiles where phone = '919123400777';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.create_match(test.id('team_x'), current_date - 20, 'Adj Rivals', null, array[test.id('Kabir'), test.id('Vikram'), test.id('oli')]);
+reset role;
+insert into test.ids select 'adj_m', id from public.matches where opponent = 'Adj Rivals';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.save_expense(null, test.id('adj_m'), 120000, 'ground', '', test.id('Kabir'), 'all', '[]');
+select public.finalize_match(test.id('adj_m'));
+-- Not archived yet: adjustments wait; early archive needs everyone paid.
+select test.expect_error(format($q$select public.add_adjustment(%L, 'extra', 30000, 'balls', 'Forgot balls', %L)$q$, test.id('adj_m'), test.id('Kabir')), 'archived matches');
+select test.expect_error(format($q$select public.archive_match(%L)$q$, test.id('adj_m')), 'everyone has to pay');
+select public.record_payment(test.id('team_x'), test.id('Vikram'), 40000, 'in', 'cash', now(), null);
+select public.record_payment(test.id('team_x'), test.id('oli'), 40000, 'in', 'cash', now(), null);
+select public.archive_match(test.id('adj_m'));
+select test.eq(public.match_archived(test.id('adj_m')), true, 'archived early once everyone paid');
+select test.expect_error(format($q$select public.reopen_match(%L)$q$, test.id('adj_m')), 'archived and can''t be reopened');
+-- Only the captain adds; a reason is required.
+select test.login(test.id('auth_vikram'));
+select test.expect_error(format($q$select public.add_adjustment(%L, 'extra', 30000, 'balls', 'Forgot balls', %L)$q$, test.id('adj_m'), test.id('Kabir')), 'only the captain');
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select public.add_adjustment(%L, 'extra', 30000, 'balls', ' ', %L)$q$, test.id('adj_m'), test.id('Kabir')), 'write a reason');
+-- A small extra cost counts at once, ₹100 each.
+select public.add_adjustment(test.id('adj_m'), 'extra', 30000, 'balls', 'Forgot balls', test.id('Kabir'));
+reset role;
+select test.eq((select balance_paise from public.balances_for(test.id('team_x'), test.id('Vikram'))), 10000::bigint, 'extra cost owed now');
+select test.eq((select sum(amount_paise)::bigint from public.score_dues where match_id = test.id('adj_m') and player_id = test.id('Vikram')), 40000::bigint, 'Form leaves the extra cost out');
+-- A refund lowers it (and becomes a credit for anyone already square).
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+create temp table adj_r as select public.add_adjustment(test.id('adj_m'), 'refund', 60000, 'ground', 'Ground refund', test.id('Kabir')) as id;
+reset role;
+select test.eq((select balance_paise from public.balances_for(test.id('team_x'), test.id('Vikram'))), -10000::bigint, 'refund: a credit of ₹100');
+-- "This was a mistake": the exact opposite, linked; the refund is crossed out.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.correct_adjustment((select id from adj_r), 'Refund was for another match');
+reset role;
+select test.eq((select balance_paise from public.balances_for(test.id('team_x'), test.id('Vikram'))), 10000::bigint, 'correction undoes the refund');
+select test.eq((select status from public.match_adjustments where id = (select id from adj_r)), 'corrected', 'original marked corrected');
+select test.eq((select count(*) from public.match_adjustments where corrects = (select id from adj_r) and status = 'counted'), 1::bigint, 'linked correction counts');
+-- A big extra cost: confirm first, then 48 hours; players can question it.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select public.add_adjustment(%L, 'extra', 150000, 'other', 'New kit', %L)$q$, test.id('adj_m'), test.id('Kabir')), 'more than the whole match cost');
+create temp table adj_b as select public.add_adjustment(test.id('adj_m'), 'extra', 150000, 'other', 'New kit', test.id('Kabir'), null, true) as id;
+reset role;
+select test.eq((select status from public.match_adjustments where id = (select id from adj_b)), 'pending', 'big extra cost waits');
+select test.eq((select balance_paise from public.balances_for(test.id('team_x'), test.id('Vikram'))), 10000::bigint, 'not owed while it waits');
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000e1');
+create temp table adj_q as select public.question_adjustment((select id from adj_b), 'We never got new kit') as id;
+select test.expect_error(format($q$select public.question_adjustment(%L, 'Again')$q$, (select id from adj_b)), 'already questioned');
+reset role;
+update public.match_adjustments set counts_from = now() - interval '1 minute' where id = (select id from adj_b);
+select public.promote_adjustments();
+select test.eq((select status from public.match_adjustments where id = (select id from adj_b)), 'questioned', 'paused while questioned');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.answer_question((select id from adj_q), 'Shirts for everyone, bill on the group');
+select test.login('a0000000-0000-0000-0000-0000000000e1');
+select public.withdraw_question((select id from adj_q));
+reset role;
+select test.eq((select status from public.match_adjustments where id = (select id from adj_b)), 'counted', 'counts once the question is withdrawn and the 48 hours are up');
+select test.eq((select balance_paise from public.balances_for(test.id('team_x'), test.id('oli'))), 60000::bigint, 'big extra cost now owed');
+-- The captain cancels a pending one; players are told it's taken back.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+create temp table adj_c as select public.add_adjustment(test.id('adj_m'), 'extra', 150000, 'other', 'Tour fee', test.id('Kabir'), array[test.id('Vikram'), test.id('oli')], true) as id;
+select test.eq((select count(*) from public.adjustment_message_data((select id from adj_c))), 2::bigint, 'both players told, not the captain');
+select test.eq((select delta_paise || '/' || owed_paise from public.adjustment_message_data((select id from adj_c)) where player_id = test.id('Vikram')),
+               '75000/135000', 'message: +₹750, owes ₹1,350 if it counts');
+select public.cancel_adjustment((select id from adj_c), 'Tour cancelled');
+select test.eq((select delta_paise from public.adjustment_message_data((select id from adj_c)) where player_id = test.id('Vikram')), -75000::bigint, 'cancel message takes it back');
+select test.expect_error(format($q$select public.correct_adjustment(%L, 'x x x')$q$, (select id from adj_c)), 'only an adjustment that counts');
+reset role;
+select test.eq((select count(*) from public.expenses where adjustment_id = (select id from adj_c)), 0::bigint, 'cancelled: never on the books');
+-- Still questioned after 48 hours: the admin settles it.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+create temp table adj_d as select public.add_adjustment(test.id('adj_m'), 'extra', 150000, 'other', 'Trophy', test.id('Kabir'), null, true) as id;
+select test.login(test.id('auth_vikram'));
+select public.question_adjustment((select id from adj_d), 'No trophy was bought');
+select test.login('a0000000-0000-0000-0000-0000000000e2');
+select test.expect_error(format($q$select public.question_adjustment(%L, 'Not mine')$q$, (select id from adj_d)), 'only players who share it');
+select test.expect_error(format($q$select public.match_adjustment_list(%L)$q$, test.id('adj_m')), 'not in this team');
+select test.expect_error($q$select * from public.match_adjustments$q$, 'permission denied');
+select test.login(test.id('auth_vikram'));
+select test.eq((select count(*) from jsonb_array_elements(public.match_adjustment_list(test.id('adj_m'))) x where x -> 'shares' <> 'null'::jsonb), 0::bigint, 'players don''t see others'' parts');
+select test.eq((select sum(jsonb_array_length(x -> 'questions')) from jsonb_array_elements(public.match_adjustment_list(test.id('adj_m'))) x)::int, 1, 'a player sees only his own questions');
+select test.login(test.id('auth_kabir'));
+select test.eq((select sum(jsonb_array_length(x -> 'questions')) from jsonb_array_elements(public.match_adjustment_list(test.id('adj_m'))) x)::int, 2, 'the captain sees every question');
+select test.eq((select count(*) from public.my_questioned_adjustments()), 1::bigint, 'captain''s Home: one questioned');
+reset role;
+update public.match_adjustments set counts_from = now() - interval '1 hour' where id = (select id from adj_d);
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_attention() where kind = 'question'), 1::bigint, 'admin sees the open question');
+select public.admin_settle_adjustment((select id from adj_d), false, 'No receipt for the trophy');
+reset role;
+select test.eq((select status from public.match_adjustments where id = (select id from adj_d)), 'cancelled', 'admin cancelled it');
+-- Negative shares only on a refund's own line.
+select test.expect_error(format($q$update public.expense_shares set amount_paise = -1 where expense_id = (select id from public.expenses where match_id = %L and adjustment_id is null limit 1)$q$, test.id('adj_m')), 'can''t be negative');
+-- Matches past 14 days archive by themselves.
+update public.matches set archived_at = null, first_finalized_at = now() - interval '15 days' where id = test.id('stmt_m');
+select test.eq(public.match_archived(test.id('stmt_m')), false, 'a reopened draft isn''t archived');
+set role authenticated;
+
 \echo 'permissions_test.sql: all checks passed'

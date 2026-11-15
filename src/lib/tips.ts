@@ -13,6 +13,7 @@ export const TIPS = {
       { term: "Draft", text: "costs still being added, nobody owes yet." },
       { term: "Collecting", text: "finalized, some still owe." },
       { term: "Settled", text: "everyone has paid." },
+      { term: "Archived", text: "locked for good, 14 days after finalizing (or earlier once everyone has paid)." },
     ],
     note: "Payments clear your oldest match first.",
   },
@@ -27,6 +28,15 @@ export const TIPS = {
       { term: "Waived", text: "this player pays nothing for this match and the others share it." },
       { term: "Reduced fee", text: "the captain set a smaller amount for this player." },
     ],
+  },
+  archived: "Archived matches are locked for good: 14 days after finalizing, or earlier once everyone has paid. Anything to fix is added as an adjustment, with a reason.",
+  adjustment: {
+    terms: [
+      { term: "Extra cost", text: "something the captain forgot to add. It's owed now, by the players it's for." },
+      { term: "Refund", text: "money given back to the team. It comes off what you owe, or off your next dues." },
+      { term: "Big extra cost", text: "more than the whole match cost. You get 48 hours to question it before it counts." },
+    ],
+    note: "Adjustments never affect Form.",
   },
   draft: "A draft is a match still being set up. Nobody owes anything until the captain or treasurer finalizes it.",
 } satisfies Record<string, TipContent>;
