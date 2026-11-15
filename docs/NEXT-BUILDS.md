@@ -104,17 +104,27 @@ Adjustments after a match is locked (talked through 14 Nov):
 - Mistakes: adjustments are never deleted. "This was a mistake" adds a linked opposite correction with a reason (both lines
   visible, wrong one crossed out); corrections that only reduce go through at once; late marks caused only by the wrong
   amount are removed from Form.
-- Safety limit (suggested): an extra cost bigger than the match's original total waits for admin approval (Needs
-  attention); players see nothing until approved.
+- Big extra costs (decided 15 Nov, replaces "wait for admin approval": the admin can't know what happened at the
+  ground). "Big" = more than the match's original total. Two checks, no admin step:
+  1. Typo check: before saving, the captain sees "Each of N players will pay ₹X more. That's more than the whole match
+     cost (₹Y). Is this right?" and confirms or fixes it.
+  2. 48-hour question window: players see it at once as "Pending, counts from <date>" with the reason (and get the
+     WhatsApp message, its Change line saying it counts from that date unless questioned). Any player who shares it can
+     tap "Question this" with a reason: it pauses and the captain is told; he corrects it or explains, and the player can
+     withdraw the question. Unquestioned after 48 hours → normal dues; Form's 3-day clock and reminders start then.
+     Still disputed → it goes to the admin as a dispute (section F), with both sides written down.
+  Small extra costs (up to the original total) count at once, as before. Later options: an optional bill photo; the
+  treasurer's approval where captain and treasurer are different people.
 - Decided (owner, 14 Nov): a credit comes off the player's next dues automatically (captain "pay it back" is for the next
   release); **only the captain** can add adjustments; a reason is always required and players see it; an extra cost bigger
-  than the match's original total waits for admin approval; players get a WhatsApp message when their amount changes
-  (template `cricsplit_amount_changed`, Utility, English, submitted 14 Nov; Meta allowed only 5 values). Body:
+  than the match's original total gets the typo check and the 48-hour question window above; players get a WhatsApp message when their amount changes
+  (template `cricsplit_amount_changed`, Utility, English, submitted 14 Nov, approved by Meta 15 Nov; Meta allowed only 5 values). Body:
   "Hi {{1}}, your captain updated a match. / Match: {{2}} / Change: {{3}} / Your share changed by {{4}}. You now owe ₹{{5}}
   in total to your team. / Open CricSplit to see the details." Values: first name; "Team: 9 Nov vs Opponent"; the reason;
   "+₹50" or "−₹50"; total owed to the team (e.g. "450", "0"). Button "See Details" → https://cricsplit.com/{{1}} with
   `matches/<id>`.
-- Later, not now (owner, 14 Nov): extra charges on matches older than ~3 months also need admin approval.
+- Later, not now (owner, 14 Nov): extra charges on matches older than ~3 months get an extra check (first idea: admin
+  approval; with the 15 Nov approach, probably the 48-hour question window whatever the size; decide when built).
 
 ## F. After the match: Phase 3 (about 1.5–2 days)
 
