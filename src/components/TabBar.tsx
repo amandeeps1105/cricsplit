@@ -71,7 +71,8 @@ export function TabBar() {
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.match(path);
     return (
-      <Link key={t.href} href={t.href} aria-current={on ? "page" : undefined}
+      // The four tabs are prepared in the background, so a tap shows them at once (kept up to 30 s; see next.config).
+      <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined}
         className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold capitalize transition active:scale-95 ${on ? "text-pitch" : "text-faint"}`}>
         {t.icon}
         {t.label}

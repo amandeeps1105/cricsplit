@@ -14,7 +14,7 @@ drop policy if exists "avatars: owner deletes" on storage.objects;
 drop policy if exists "avatars: admin deletes" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -35,7 +35,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -5491,6 +5491,64 @@ end;
 $$;
 revoke execute on function public.team_former_players(uuid) from public, anon;
 grant execute on function public.team_former_players(uuid) to authenticated;
+
+-- =============================================================================
+-- Speed check (agreed 15 Nov 2026)
+--
+-- How long a tap takes on the admin's own phone, from the tap until the new
+-- screen's content is there, so we can see real numbers (not guesses) before
+-- and after making the app faster. Only the admin's taps are recorded, only the
+-- kind of screen (e.g. "/teams/[id]", never which team) and the time. Kept 30 days.
+-- =============================================================================
+
+create table public.nav_timings (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  route      text not null check (route ~ '^/[a-z0-9/\[\]_-]{0,60}$'),
+  ms         int not null check (ms between 0 and 60000)
+);
+alter table public.nav_timings enable row level security;   -- no policies: through the functions below
+revoke all on public.nav_timings from anon, authenticated;
+
+create function public.log_nav_timing(p_route text, p_ms int) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin_account() then return; end if;   -- quietly ignore anyone else
+  insert into public.nav_timings (route, ms) values (p_route, greatest(0, least(p_ms, 60000)));
+end;
+$$;
+revoke execute on function public.log_nav_timing(text, int) from public, anon;
+grant execute on function public.log_nav_timing(text, int) to authenticated;
+
+-- Per screen, last 7 days: taps, the typical time and the slow end (1 tap in 10 is slower).
+create function public.admin_nav_timings()
+returns table (route text, taps int, typical_ms int, slow_ms int)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select t.route, count(*)::int,
+           (percentile_cont(0.5) within group (order by t.ms))::int,
+           (percentile_cont(0.9) within group (order by t.ms))::int
+    from public.nav_timings t
+    where t.created_at > now() - interval '7 days'
+    group by t.route
+    order by count(*) desc, t.route;
+end;
+$$;
+revoke execute on function public.admin_nav_timings() from public, anon;
+grant execute on function public.admin_nav_timings() to authenticated;
+
+do $do$
+begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cricsplit-nav-timings';
+  perform cron.schedule('cricsplit-nav-timings', '20 22 * * *',
+    'delete from public.nav_timings where created_at < now() - interval ''30 days''');
+exception when others then
+  raise notice 'Speed check clean-up not scheduled (pg_cron unavailable): %', sqlerrm;
+end
+$do$;
 
 
 -- ----------------------------------------------------------------------------

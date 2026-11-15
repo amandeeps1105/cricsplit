@@ -34,7 +34,10 @@ function attentionHref(a: AdminAttention) {
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, attention, access] = await Promise.all([getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase)]);
+  const [o, attention, access, { data: speedRows }] = await Promise.all([
+    getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
+  ]);
+  const speed = (speedRows ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[];
   if (!o) return <EmptyState title="Couldn't load the numbers">Refresh the page to try again.</EmptyState>;
 
   const collectedShare = o.costs_paise > 0 ? Math.min(100, Math.round((o.collected_paise / o.costs_paise) * 100)) : 0;
@@ -100,6 +103,37 @@ export default async function AdminOverviewPage() {
       <SectionTitle>App switches</SectionTitle>
       <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} />
 
+      <SectionTitle>Speed on your phone</SectionTitle>
+      <section aria-label="Speed on your phone" className={`${ui.card} p-4`}>
+        <p className="text-sm text-muted">
+          How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed.
+        </p>
+        {speed.length === 0 ? (
+          <p className="mt-3 text-sm font-semibold">No taps timed yet. Use the app for a bit, then look again.</p>
+        ) : (
+          <table className="mt-3 w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="pb-1.5 font-semibold">Screen</th>
+                <th className="pb-1.5 text-right font-semibold">Taps</th>
+                <th className="pb-1.5 text-right font-semibold">Usually</th>
+                <th className="pb-1.5 text-right font-semibold">Slowest 1 in 10</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line border-t border-line">
+              {speed.map((r) => (
+                <tr key={r.route}>
+                  <td className="py-1.5 pr-2">{SCREEN[r.route] ?? r.route}</td>
+                  <td className="numerals py-1.5 text-right text-muted">{r.taps}</td>
+                  <td className="numerals py-1.5 text-right font-semibold">{seconds(r.typical_ms)}</td>
+                  <td className="numerals py-1.5 text-right text-muted">{seconds(r.slow_ms)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+
       <SectionTitle>Tools</SectionTitle>
       <ActionForm action={adminRefreshGrades} className={`${ui.card} flex flex-col items-start gap-3 p-4`} success="Form recalculated for everyone.">
         <p className="text-sm text-muted">Everyone&apos;s Form updates by itself. Use this after fixing data by hand.</p>
@@ -112,6 +146,13 @@ export default async function AdminOverviewPage() {
     </>
   );
 }
+
+const SCREEN: Record<string, string> = {
+  "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
+  "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
+  "/matches/[id]": "A match", "/admin": "Admin",
+};
+const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 function Money({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "owe" | "gold" }) {
   return (

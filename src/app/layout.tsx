@@ -7,6 +7,7 @@ import { APP, IS_BETA } from "@/config/app";
 import { RotateNotice } from "@/components/RotateNotice";
 import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
+import { SpeedCheck } from "@/components/SpeedCheck";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <NavProgress />
         </Suspense>
         <Splash />
+        <SpeedCheck />
         <RotateNotice />
       </body>
     </html>

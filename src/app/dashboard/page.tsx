@@ -6,7 +6,7 @@ import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { getCreationAccess, getInReviewCounts, getMyTeams, type Match } from "@/lib/data";
+import { getCreationAccess, getMyTeams, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { InstallCard } from "@/components/InstallCard";
 import { formatRupees } from "@/lib/money/split";
@@ -36,22 +36,29 @@ function greeting() {
 export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access] = await Promise.all([
+  // Everything in one round: each extra round is another trip to the database.
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
     supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").limit(1),
     supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).limit(1),
     getCreationAccess(supabase),
+    // A number that left a "give up" debt is on hold for a while.
+    supabase.rpc("my_hold"),
+    // Payments waiting for approval (kept below for the teams he manages).
+    supabase.from("payments").select("team_id").eq("status", "claimed"),
   ]);
   if (!profile) redirect("/login");
-  // A number that left a "give up" debt is on hold for a while.
-  const { data: hold } = await supabase.rpc("my_hold");
   if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
   if (!profile.history_consent_at) redirect("/welcome");
   // New players (finished the welcome step in the last 2 weeks) get 3 quick slides once.
   const isNew = Date.now() - new Date(profile.history_consent_at).getTime() < 14 * 24 * 3600 * 1000;
-  const inReview = await getInReviewCounts(supabase, managed.map((t) => t.id));
+  const managedIds = new Set(managed.map((t) => t.id));
+  const inReview = new Map<string, number>();
+  for (const r of (claimed ?? []) as { team_id: string }[]) {
+    if (managedIds.has(r.team_id)) inReview.set(r.team_id, (inReview.get(r.team_id) ?? 0) + 1);
+  }
   const inReviewTotal = [...inReview.values()].reduce((a, b) => a + b, 0);
   const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
 

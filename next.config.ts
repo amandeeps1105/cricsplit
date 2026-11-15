@@ -33,6 +33,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // A tab prepared in the background (or visited) is shown from memory for up to 30 s, then
+    // fetched fresh. Saving anything refreshes it at once. Other screens are always fetched fresh.
+    staleTimes: { dynamic: 0, static: 30 },
+  },
   // The match PDF reads the app's font files at run time.
   outputFileTracingIncludes: {
     "/api/statements/[match]": ["./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin*-{400,700,800}-normal.woff"],

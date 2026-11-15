@@ -284,15 +284,6 @@ export async function getMyTeams(supabase: SupabaseClient) {
   return { me, teams, managed: teams.filter((t) => t.role !== "player" && !t.closed_at) };
 }
 
-/** Payments In Review across the teams I manage, for the Home and Payments tabs. */
-export async function getInReviewCounts(supabase: SupabaseClient, teamIds: string[]) {
-  const counts = new Map<string, number>();
-  if (teamIds.length === 0) return counts;
-  const { data } = await supabase.from("payments").select("team_id").eq("status", "claimed").in("team_id", teamIds);
-  for (const r of (data ?? []) as { team_id: string }[]) counts.set(r.team_id, (counts.get(r.team_id) ?? 0) + 1);
-  return counts;
-}
-
 /** How many of each player's "I've paid" claims came back "Not received" in this team (captain/treasurer only). */
 export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: string) {
   const counts = new Map<string, number>();

@@ -1391,4 +1391,16 @@ select test.eq((select f.matches || '/' || f.owes_paise || '/' || f.deleted from
 select test.login(test.id('auth_olivia'));
 select test.expect_error(format($q$select * from public.team_former_players(%L)$q$, test.id('team_d')), 'not in this team');
 
+-- Speed check: only the admin's own taps are recorded; only the admin reads them.
+select test.login(test.id('auth_kabir'));
+select public.log_nav_timing('/teams', 800);
+select test.expect_error($q$select * from public.admin_nav_timings()$q$, 'admins only');
+select test.expect_error($q$select * from public.nav_timings$q$, 'permission denied');
+select test.login(test.id('auth_aman'));
+select public.log_nav_timing('/teams', 900);
+select public.log_nav_timing('/teams', 300);
+select public.log_nav_timing('/teams/[id]', 500);
+select test.eq((select taps || '/' || typical_ms from public.admin_nav_timings() where route = '/teams'), '2/600', 'only the admin''s taps, typical time');
+select test.expect_error($q$select public.log_nav_timing('/teams/0b7c1d2e-aaaa?x=1', 100)$q$, 'check constraint');
+
 \echo 'permissions_test.sql: all checks passed'
