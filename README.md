@@ -3,6 +3,7 @@
 CricSplit splits cricket match costs among the players who played, and chases dues so the captain doesn't have to.
 
 - **Full spec:** [docs/SPEC.md](docs/SPEC.md)
+- **What's built and what's next:** [docs/ROADMAP.md](docs/ROADMAP.md)
 - **App name and domain:** [src/config/app.ts](src/config/app.ts)
 
 ## Project layout
@@ -10,8 +11,8 @@ CricSplit splits cricket match costs among the players who played, and chases du
 | Path | What's there |
 |---|---|
 | `src/lib/money/split.ts` | Expense splitting and rupee helpers |
-| `src/lib/money/balance.ts` | Player balances |
-| `src/lib/money/payScore.ts` | Pay Score (300–900) |
+| `src/lib/money/balance.ts` | How a player's balance is worked out (reference copy; the database must match it) |
+| `src/lib/money/payScore.ts` | Form (A+ to E): labels, and the reference calculation the database is tested against |
 | `supabase/migrations/` | Database tables, permission rules, and all actions |
 | `supabase/tests/` | Database tests for permissions and money flows |
 
@@ -26,7 +27,7 @@ npm run dev
 ## Tests
 
 ```bash
-npm test                     # splitting, balances, Pay Score
+npm test                     # splitting, balances, Form
 npm run typecheck
 
 # Database tests need a local Postgres 15+ (they create and drop a temporary database):

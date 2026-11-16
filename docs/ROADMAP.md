@@ -1,58 +1,79 @@
 # CricSplit Roadmap
 
-What's built, what's next, and what's saved for later. Update this as plans change.
+The big picture: what's built, what's next, and what's saved for later.
 
-## Done recently
+- **How each feature works, its rules and ready answers for players:** the owner's *CricSplit Feature Guide*
+  (https://claude.ai/artifact/Vph8NPxmWzzZ9EFe2sma87). Keep the two in step.
+- **The next build, with the owner's decisions:** [docs/NEXT-BUILDS.md](NEXT-BUILDS.md).
 
-- Who holds the team money is tracked per person; hand-overs; Captain & Treasurer; delete (unused) or close (settled) a team; admin delete, 9 Nov 2026
-- Fixes (9 Nov 2026): "DELETE requires a WHERE clause" on Add a cost (and the same hidden problem in the Form calculation; a test now catches it); buttons no longer freeze while the page refreshes; squads A to Z; tabs on every screen; rounding goes to the captain; crop tool for photos and logos
-- Profile: Mobile number row to add, verify (WhatsApp code) or change your number; shows once WhatsApp codes are live, 8 Nov 2026
-- "Pay Grade" renamed to **Form**; UPI IDs encrypted and masked for everyone (admin too); phone numbers masked; payments can be undone within 7 days and reversals ask why; duplicates only flagged when an unregistered or number-less account is involved, 8 Nov 2026
-- Dark mode: Auto / Light / Dark in Profile, saved on the device, no flash on open, 8 Nov 2026
-- Admin page (/admin): every team at a glance, rename a team, change a captain, fix a name or an unregistered number, find and merge duplicate accounts, recalculate grades; all logged, 8 Nov 2026
-- Stay logged in (400-day login, refresh fix, one web address); Google sign-ins must verify a mobile number once WhatsApp codes are live, and a registered number can't make a second account, 8 Nov 2026
-- Payments In Review: player picks the app and enters the 12-digit UTR, time locked; captain/treasurer approves or marks Not received (late mark); one UTR used once, 8 Nov 2026
-- Form calculated in the database from the first match: after every payment, approval and finalized match, and nightly at 3 am, 8 Nov 2026
-- Profile photo upload and several player types per player (e.g. Batter + Wicket-keeper), 8 Nov 2026
-- Buttons, labels, tags and titles in Capitalised Words; headlines and explanations stay as sentences, 8 Nov 2026
-- Splash intro (5 seconds, once per app open, name and tagline animate in) and the split-ball logo, 8 Nov 2026
-- Login right on the landing page: mobile number or Google, no separate page, 8 Nov 2026
-- Team profile: team logo (captain uploads), Registered / Not registered yet, one-tap WhatsApp invite, add and remove players, 8 Nov 2026
-- Matchday design with bottom tabs (Home, Teams, new match, Payments, Profile), 8 Nov 2026
-- Form A+ to E replaces the 300-900 score, 8 Nov 2026
-- Profile tab: edit name, UPI ID and player type, 8 Nov 2026
-- Server moved to Mumbai and instant loading screens, 8 Nov 2026
+## Built
 
-## Next up (V1)
+### 16 Nov 2026
+- **Archiving:** a match locks for good 14 days after it was first finalized, or earlier by the captain once everyone has paid.
+- **Adjustments** on archived matches (captain only, always with a reason): extra costs and refunds. A big extra cost
+  (more than the match total) gets a typo check and 48 hours in which players can question it; still questioned after that,
+  the admin settles it. "This was a mistake" adds a linked correction. Never affects Form. WhatsApp "amount changed" message.
 
-1. ~~Paying and confirming~~ **Built 8 Nov 2026:** Pay screen (UPI link, copy UPI ID, "I've paid" with UTR) and Payments screen (confirm / not received, record cash, record refunds, history with reverse).
-2. **Edit my profile** (requested 8 Nov 2026)
-   - Add or change a photo: square-cropped, resized on upload, max 2 MB, JPG/PNG/WebP. Stored in Supabase Storage.
-   - **Decided:** the photo is public, shown on the public score card with the name and Form (same as the rest of the public card).
-   - Edit name and UPI ID.
-   - **Player type:** Batter, Bowler, All-rounder or Wicket-keeper. Shown on the player's public card and in the squad list.
-   - **Decided:** just these four for now. Batting hand and bowling style wait for player feedback.
-   - Delete account (the rules are already built in the database).
-3. ~~Dark mode~~ **Built 8 Nov 2026.** (requested 8 Nov 2026)
-   - Follows the phone's setting by default, with a toggle in the profile menu (Light / Dark / Auto).
-   - The choice is remembered on the device.
-   - The scoreboard panels stay dark in both modes. The rest of the app gets a deep-green night palette, not plain black.
-4. ~~Form job~~ **Built 8 Nov 2026.**
-5. **Real WhatsApp number:** swap in the new SIM's number and get the "CricSplit" display name approved.
-6. ~~Google sign-in~~ **Built 8 Nov 2026.**
-7. **Automatic WhatsApp invites:** when the captain adds an unregistered number, send the invite from the CricSplit number automatically. Needs an approved utility template and the real number. Until then the captain taps "Invite on WhatsApp".
+### 15 Nov 2026
+- **Faster tabs:** page outlines, the four tabs prepared in the background, Home loads in one round. Admin "Speed on your phone" table.
+
+### 14 Nov 2026
+- **Former players list:** only people who left with history, folded, with when they left, matches played and what they owe.
+- **Add to Home Screen** card on Home (Android install button, iPhone Safari steps); offline page. Setup checklist only
+  when the captain can create matches, with a Hide button.
+- **Match PDF** (admin): costs, shares, payments with dates, a reference number and a QR code to a public check page (summary only).
+- **Admin phase 2:** add or remove players in any team; per-player "can't start teams"; sign-ups switch; admin pages need
+  a WhatsApp code from the last 30 minutes.
+- **Help:** ⓘ tips, "How CricSplit works" guide by role with pictures, welcome slides for new players, captain checklist.
+- **WhatsApp messages:** payment approved, team invite, automatic dues reminders (days 2 and 5, then weekly up to 3 more), message log for the admin.
+- **Write-offs:** Forgive or Give up, and the captain chooses who covers it (one player who played, or the whole team).
+  Given-up players are on hold for 6 months; deleted numbers are remembered (as a fingerprint) for 12 months, and a
+  returning player gets his history back.
+
+### 9 to 11 Nov 2026
+- Live (cricsplit.com) and Beta (beta.cricsplit.com) as separate copies, each with its own database.
+- Admin dashboard: overview, players, teams, matches, activity; app switches (only the admin starts teams and adds matches while off).
+- Pay screen: a button per UPI app and Copy UPI ID. Team page: match stages (Draft, Collecting, Settled) and a compact squad card.
+- Remind unpaid on WhatsApp, "same players as last match", error alerts (Sentry), nightly backups.
+- Delete my account (with a WhatsApp code); email in Profile; Help & account card with FAQs.
+- Team money: who holds it, hand-overs, captain and treasurer; delete (unused) or close (settled) a team.
+- End-to-end browser tests on a phone-sized screen, running on every push.
+
+### 8 Nov 2026
+- Pay and confirm: UPI link, "I've paid" with the 12-digit UTR, In Review, approve or Not received, cash, refunds, reverse within 7 days.
+- Form (A+ to E) replaced the 300–900 score, worked out in the database after every payment, approval and finalized match, and nightly.
+- Privacy: UPI IDs encrypted and masked for everyone (admin too); phone numbers masked.
+- Profile: photo, name, UPI ID, player types; dark mode; Google sign-in; stay logged in.
+- Matchday design with bottom tabs; splash intro and logo; team logos, invites, squad management.
+- First admin tools (rename team, change captain, fix details, merge duplicates).
+
+## Next
+
+- **Section F (about 1.5 to 2 days):** reports (a player flags a problem with a payment or match), money disputes (raised,
+  reviewed by the admin, settled with a note; questioned extra costs can use this too), suspensions and appeals (a
+  suspension never wipes dues), and a privacy notice update.
+
+## Saved for later
+
+| Item | Where it came from |
+|---|---|
+| Captain pays back a credit (cash or UPI) instead of it coming off the next dues | Adjustments, "next release" |
+| Match PDF for captains, with a switch per team (maybe Pro) | Match PDF |
+| Extra check on extra costs for matches older than about 3 months | Adjustments |
+| Optional bill photo for big extra costs; treasurer's approval where captain and treasurer differ | Adjustments |
+| Warn the captain when removing a player who still owes | Undecided |
+| Refuse account deletion while the player owes (instead of finishing it later) | Undecided |
+| Filter noise out of error alerts | Undecided |
+| Supabase login setting (signing keys) that saves a trip on every tap | Only if the Speed table shows slow screens |
+| Delete a player's photo files from Storage when his account is erased | Earlier |
+| Names in other scripts (e.g. Hindi) print as "?" on the match PDF | Match PDF |
 
 ## Pro version (later)
 
-- **Themes** (requested 8 Nov 2026): team colour themes, e.g. pick your team's kit colours for its pages, plus a few ready-made themes. Built on the colour tokens already in `globals.css`, so it's a palette swap, not a redesign.
-- "Pay later" option for part-payments
-- Advance wallet / team kitty
-- Payment gateway (automatic confirmation)
-- Automatic WhatsApp reminders
-- Availability polls before matches
-- Reports and exports, company reimbursement
-- League mode
-- When the treasurer changes, hand over the team money he's holding (today it's all treated as held by the current collector)
-- Spreading a written-off amount across the team, instead of leaving it with whoever paid upfront
-
-- **Later:** when an account is erased, also delete the player's photo files from Storage.
+- **Themes:** team colour themes and a few ready-made ones (a palette swap on the colour tokens in `globals.css`).
+- "Pay later" option for part-payments.
+- Advance wallet / team kitty.
+- Payment gateway (payments approved automatically).
+- Availability polls before matches.
+- Reports and exports, company reimbursement.
+- League mode.

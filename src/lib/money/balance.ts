@@ -27,7 +27,7 @@ export interface LedgerPayment {
   /** "in": player paid the team. "out": team paid the player back. */
   direction: "in" | "out";
   status: "claimed" | "confirmed" | "rejected";
-  /** A write-off clears the balance but is never treated as a payment for the Pay Score. */
+  /** A write-off clears the balance but is never treated as a payment for Form. */
   method?: "upi" | "cash" | "write_off";
 }
 

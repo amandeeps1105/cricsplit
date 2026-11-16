@@ -202,7 +202,7 @@ Named **Form** (8 Nov 2026; was "Pay Grade"): in cricket, being "in form" means 
 
 The **public card** shows name, photo, verified badge, Form, player types (any of Batter, Bowler, All-rounder, Wicket-keeper), number of dues graded, on-time % (paid within 3 days), and average days to pay. It **never** shows phone numbers, UPI IDs, amounts, or team names. Any logged-in user can view it, one player at a time (there's no list of all players).
 
-Scores are recalculated by a scheduled job using `src/lib/money/payScore.ts`, and the results are stored on the profile.
+Form is worked out in the database (`pay_grade_calc`) after every payment, approval and finalized match, and nightly, and stored on the profile. `src/lib/money/payScore.ts` is the reference copy the tests compare it with.
 
 ## 8. Notifications (V1)
 
