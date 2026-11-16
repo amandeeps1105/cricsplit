@@ -177,7 +177,7 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
- * Splash intro (components/Splash.tsx). ~2s, once per session.
+ * Splash intro (components/Splash.tsx). About 5 s, only the first time on a phone.
  * ------------------------------------------------------------------------- */
 .no-splash .splash { display: none; }
 .splash { position: fixed; inset: 0; animation: splash-out 400ms ease-in 4.6s forwards; }

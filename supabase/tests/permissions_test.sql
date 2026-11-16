@@ -1529,4 +1529,13 @@ update public.matches set archived_at = null, first_finalized_at = now() - inter
 select test.eq(public.match_archived(test.id('stmt_m')), false, 'a reopened draft isn''t archived');
 set role authenticated;
 
+-- Second lock: no direct writes to any table, and no reads at all for people not logged in.
+reset role;
+select test.eq((select count(*) from information_schema.role_table_grants
+                where table_schema = 'public' and grantee in ('anon', 'authenticated')
+                  and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')), 0::bigint, 'no direct table writes');
+select test.eq((select count(*) from information_schema.role_table_grants
+                where table_schema = 'public' and grantee = 'anon'), 0::bigint, 'not logged in: no table access');
+set role authenticated;
+
 \echo 'permissions_test.sql: all checks passed'

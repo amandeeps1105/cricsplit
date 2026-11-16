@@ -4,6 +4,7 @@ import { Toaster } from "@/components/Toaster";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans";
 import { APP, IS_BETA } from "@/config/app";
+import { LAUNCH_SCREENS } from "@/config/launch.mjs";
 import { RotateNotice } from "@/components/RotateNotice";
 import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
@@ -15,7 +16,14 @@ export const metadata: Metadata = {
   description: APP.tagline,
   metadataBase: new URL(APP.url),
   applicationName: APP.name,
-  appleWebApp: { capable: true, title: APP.name, statusBarStyle: "default" },
+  appleWebApp: {
+    capable: true, title: APP.name, statusBarStyle: "default",
+    // Shown the moment CricSplit is opened from an iPhone's Home Screen, instead of a black screen.
+    startupImage: LAUNCH_SCREENS.map((d: { width: number; height: number; ratio: number }) => ({
+      url: `/launch/${d.width * d.ratio}x${d.height * d.ratio}.png`,
+      media: `(device-width: ${d.width}px) and (device-height: ${d.height}px) and (-webkit-device-pixel-ratio: ${d.ratio}) and (orientation: portrait)`,
+    })),
+  },
   formatDetection: { telephone: false },
   // The beta copy is for testing only: keep it out of search engines.
   ...(IS_BETA ? { robots: { index: false, follow: false } } : {}),
@@ -32,11 +40,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head>
-        {/* Before first paint: skip the splash if already shown this session, and apply the
+        {/* Before first paint: skip the splash once it has been shown on this phone, and apply the
             Light/Dark choice saved on this device (Auto follows the phone). Also set up "Add to Home Screen". */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}` +
+            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen")||localStorage.getItem("cs-splash-shown"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t}catch(e){}` +
               // Keep Chrome's "Install app" offer for our own button (it can fire before the page is ready),
               // and register the background helper that makes CricSplit installable.
               `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__csInstall=e;window.dispatchEvent(new Event("cs-installable"))});` +

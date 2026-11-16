@@ -3,24 +3,27 @@
 import { useEffect, useState } from "react";
 import { APP } from "@/config/app";
 
-const KEY = "cs-splash-seen";
+const KEY = "cs-splash-seen";       // this visit (also set by tests)
+const EVER = "cs-splash-shown";     // this phone, for good
 
 /**
  * Opening animation: the ball splits along its seam, the gold line draws in,
- * the name rises. Shown once per app open (per browser session), about two
- * seconds, tap anywhere to skip. A tiny inline script in the layout hides it
- * before the first paint when it has already been seen this session.
+ * the name rises. Shown only the first time CricSplit is opened on a phone
+ * (so opening it from the Home Screen is quick every other time); tap anywhere
+ * to skip. A tiny inline script in the layout hides it before the first paint
+ * once it has been seen.
  */
 export function Splash() {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(KEY)) {
+      if (sessionStorage.getItem(KEY) || localStorage.getItem(EVER)) {
         setGone(true);
         return;
       }
       sessionStorage.setItem(KEY, "1");
+      localStorage.setItem(EVER, "1");
     } catch {
       /* private mode: just play it */
     }

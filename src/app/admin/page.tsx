@@ -117,17 +117,17 @@ export default async function AdminOverviewPage() {
             <thead>
               <tr className="text-left text-xs text-muted">
                 <th className="pb-1.5 font-semibold">Screen</th>
-                <th className="pb-1.5 text-right font-semibold">Taps</th>
-                <th className="pb-1.5 text-right font-semibold">Usually</th>
-                <th className="pb-1.5 text-right font-semibold">Slowest 1 in 10</th>
+                <th className="pb-1.5 pl-3 text-right font-semibold">Taps</th>
+                <th className="pb-1.5 pl-3 text-right font-semibold">Usually</th>
+                <th className="pb-1.5 pl-3 text-right font-semibold">Slowest 1&nbsp;in&nbsp;10</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line border-t border-line">
               {speed.map((r) => (
                 <tr key={r.route}>
                   <td className="py-1.5 pr-2">{SCREEN[r.route] ?? r.route}</td>
-                  <td className="numerals py-1.5 text-right text-muted">{r.taps}</td>
-                  <td className="numerals py-1.5 text-right font-semibold">{seconds(r.typical_ms)}</td>
+                  <td className="numerals py-1.5 pl-3 text-right text-muted">{r.taps}</td>
+                  <td className="numerals py-1.5 pl-3 text-right font-semibold">{seconds(r.typical_ms)}</td>
                   <td className="numerals py-1.5 text-right text-muted">{seconds(r.slow_ms)}</td>
                 </tr>
               ))}
@@ -152,7 +152,8 @@ export default async function AdminOverviewPage() {
 const SCREEN: Record<string, string> = {
   "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
   "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
-  "/matches/[id]": "A match", "/admin": "Admin",
+  "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
+  "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
 };
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
