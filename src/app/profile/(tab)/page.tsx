@@ -6,7 +6,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
-import { ChevronIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
+import { ChevronIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile, playerTypesLabel } from "@/lib/profile";
@@ -153,6 +153,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <Link href="/privacy" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
               <ShieldIcon size={20} className="text-pitch" />
               <span className="flex-1 font-semibold">Privacy notice</span>
+              <ChevronIcon size={18} className="text-muted" />
+            </Link>
+          </li>
+          <li>
+            <Link href="/terms" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+              <DocIcon size={20} className="text-pitch" />
+              <span className="flex-1 font-semibold">Terms of Service</span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>
           </li>

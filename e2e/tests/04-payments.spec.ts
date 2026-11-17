@@ -148,6 +148,27 @@ test.describe("Payments", () => {
     expect(sqlValue(`select net_paise from balances_for('${team}', '${pid(PEOPLE.neha.auth)}')`)).toBe("0");
   });
 
+  test("'Who paid?' lists the squad, owing first; people who left only while they owe; never the collector", async ({ as }) => {
+    const { team, ids } = await teamWithDues();
+    // Neha leaves still owing; a player who never played leaves owing nothing.
+    const quiet = await rpc<string>("amandeep", "add_player", { p_team: team, p_full_name: "Quiet Leaver", p_phone: "98" + String(Date.now()).slice(-8) });
+    await rpc("amandeep", "remove_player", { p_team: team, p_player: ids["Neha Kapoor"] });
+    await rpc("amandeep", "remove_player", { p_team: team, p_player: quiet });
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const options = await cap.locator('select[aria-label="Player"] option').allTextContents();
+    expect(options[0]).toBe("Who paid?");
+    expect(options).toContain("Rahul Sharma, owes ₹300");
+    expect(options).toContain("Neha Kapoor (left the team), owes ₹300");
+    expect(options.some((o) => o.includes("Quiet Leaver"))).toBe(false);
+    expect(options.some((o) => o.includes("Amandeep"))).toBe(false);
+    expect(options.some((o) => o === "Former player" || o.startsWith("Former player,"))).toBe(false);
+    // The date field stays inside its card on a narrow phone screen.
+    const date = await cap.getByLabel("Date received").boundingBox();
+    const card = await cap.locator("form", { has: cap.getByLabel("Date received") }).boundingBox();
+    expect(date!.x + date!.width).toBeLessThanOrEqual(card!.x + card!.width);
+  });
+
   test("treasurer collects, pays the captain back, and the team is All square; a hand-over after removal", async ({ as }) => {
     const { team } = await teamWithDues({ treasurer: true });
     // Both players pay the treasurer.

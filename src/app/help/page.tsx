@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
@@ -115,6 +116,10 @@ export default function HelpPage() {
         </div>
         <p className={`${ui.hint} mt-5 text-center`}>
           Still stuck? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>
+        </p>
+        <p className={`${ui.hint} mt-2 flex justify-center gap-4`}>
+          <Link href="/terms" className={ui.link}>Terms of Service</Link>
+          <Link href="/privacy" className={ui.link}>Privacy notice</Link>
         </p>
       </main>
     </>

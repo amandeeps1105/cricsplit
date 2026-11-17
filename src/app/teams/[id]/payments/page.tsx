@@ -40,6 +40,12 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const others = dues.filter((d) => d.player_id !== collector);
   const owing = others.filter((d) => d.net_paise > 0 && d.held_paise === 0).sort((a, b) => b.net_paise - a.net_paise);
   const owed = others.filter((d) => d.net_paise < 0 && d.held_paise === 0);
+  // "Who paid?" for cash: players owing first, then the rest of the current squad.
+  // People who left (or deleted their account) appear only while they still owe.
+  const cashFrom = [
+    ...owing,
+    ...others.filter((d) => d.member_status === "active" && !owing.includes(d)).sort((a, b) => a.full_name.localeCompare(b.full_name)),
+  ];
   const holding = collectorRow?.net_paise ?? 0;
   // People other than the collector still holding team money (e.g. a former treasurer).
   // They pass on only what they hold beyond what the team owes them (the rest is theirs to keep).
@@ -199,18 +205,21 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   <option value="" disabled>Who did you pay back?</option>
                   {owed.map((d) => (
                     <option key={d.player_id} value={d.player_id}>
-                      {d.full_name}, team owes {formatRupees(-d.net_paise)}
+                      {whoLabel(d)}, team owes {formatRupees(-d.net_paise)}
                     </option>
                   ))}
                 </select>
-                <div className="grid grid-cols-3 gap-3">
-                  <input name="amount" inputMode="decimal" placeholder="₹" className={ui.input} required aria-label="Amount" />
-                  <select name="method" className={ui.input} aria-label="Method" defaultValue="upi">
+                <div className="grid grid-cols-2 gap-3">
+                  <input name="amount" inputMode="decimal" placeholder="₹" className={`${ui.input} min-w-0`} required aria-label="Amount" />
+                  <select name="method" className={`${ui.input} min-w-0`} aria-label="Method" defaultValue="upi">
                     <option value="upi">UPI</option>
                     <option value="cash">Cash</option>
                   </select>
-                  <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
                 </div>
+                <label className="block">
+                  <span className={ui.label}>Date</span>
+                  <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
+                </label>
                 <SubmitButton pending="Saving…">Record refund</SubmitButton>
               </ActionForm>
             </details>
@@ -224,19 +233,17 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           <input type="hidden" name="method" value="cash" />
           <select name="player" className={ui.input} required defaultValue="" aria-label="Player">
             <option value="" disabled>Who paid?</option>
-            {owing.map((d) => (
+            {cashFrom.map((d) => (
               <option key={d.player_id} value={d.player_id}>
-                {d.full_name}, owes {formatRupees(d.net_paise)}
+                {whoLabel(d)}{owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}
               </option>
             ))}
-            {roster.filter((r) => !owing.some((d) => d.player_id === r.player_id)).map((r) => (
-              <option key={r.player_id} value={r.player_id}>{r.full_name}</option>
-            ))}
           </select>
-          <div className="grid grid-cols-2 gap-3">
-            <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+          <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+          <label className="block">
+            <span className={ui.label}>Date received</span>
             <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date received" />
-          </div>
+          </label>
           <SubmitButton pending="Saving…">Record cash</SubmitButton>
         </ActionForm>
 
@@ -308,4 +315,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       </main>
     </>
   );
+}
+
+/** A name for the payment forms: people who left, or deleted their account, are marked. */
+function whoLabel(d: { full_name: string; member_status: "active" | "removed" }) {
+  if (d.member_status === "active") return d.full_name;
+  return d.full_name === "Former player" ? "Former player (account deleted)" : `${d.full_name} (left the team)`;
 }

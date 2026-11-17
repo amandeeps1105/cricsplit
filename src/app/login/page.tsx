@@ -44,7 +44,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           Your captain may have already added you. Use the same number they have, and your matches will be waiting.
         </p>
         <p className={`${ui.hint} mt-3`}>
-          By continuing you agree to how we handle your data, explained in our{" "}
+          By continuing you agree to our{" "}
+          <Link href="/terms" className={ui.link}>
+            Terms of Service
+          </Link>{" "}
+          and{" "}
           <Link href="/privacy" className={ui.link}>
             privacy notice
           </Link>

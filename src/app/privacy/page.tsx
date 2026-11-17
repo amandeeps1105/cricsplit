@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Brand } from "@/components/Brand";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
@@ -109,7 +110,10 @@ export default function PrivacyPage() {
         <Brand />
         <div className="space-y-1">
           <h1 className={ui.h1}>Privacy notice</h1>
-          <p className={ui.hint}>In plain words: what {APP.name} keeps about you, and why. Last updated 8 November 2026.</p>
+          <p className={ui.hint}>
+            In plain words: what {APP.name} keeps about you, and why. Last updated 8 November 2026. See also our{" "}
+            <Link href="/terms" className={ui.link}>Terms of Service</Link>.
+          </p>
         </div>
         {sections.map((s) => (
           <section key={s.title} className="space-y-2 text-[15px] leading-relaxed">

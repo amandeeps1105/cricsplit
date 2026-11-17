@@ -12,6 +12,17 @@ test.describe("Signing in and the first visit", () => {
     }
   });
 
+  test("the Terms of Service open without logging in and are linked from the login screen", async ({ as }) => {
+    const page = await as(null);
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Terms of Service" }).click();
+    await expect(page).toHaveURL(/\/terms$/);
+    await expect(page.getByRole("heading", { name: "Terms of Service" })).toBeVisible();
+    await expect(page.getByText("You must be at least 16 years old.")).toBeVisible();
+    await expect(page.getByText(/courts in New\s+Delhi/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "privacy notice" }).first()).toHaveAttribute("href", "/privacy");
+  });
+
   test("a new player logs in with a WhatsApp code and finishes the welcome step", async ({ as }) => {
     const page = await as(null);
     const phone = "98" + String(Date.now()).slice(-8);
@@ -78,6 +89,7 @@ test.describe("Signing in and the first visit", () => {
     // Help & account card: FAQs, support email, privacy notice, log out, delete account.
     await expect(page.getByRole("link", { name: /Support/ })).toHaveAttribute("href", /^mailto:hello@cricsplit\.com/);
     await expect(page.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy");
+    await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     await expect(page.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/profile/delete");
     await page.getByRole("link", { name: "Help & FAQs" }).click();
     await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
@@ -119,7 +131,25 @@ test.describe("Profile", () => {
     await page.goto("/profile");
     await page.locator("#profile-photo").setInputFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
     await expect(page.getByRole("dialog")).toBeVisible();
+    // Zoom, drag the photo sideways and down, Reset, then zoom and drag again.
+    const area = page.getByTestId("crop-area");
+    await expect(area.locator("img")).toBeVisible();
+    const box = (await area.boundingBox())!;
+    const dragBy = async (dx: number, dy: number) => {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy, { steps: 6 });
+      await page.mouse.up();
+    };
+    const imgPos = () => area.locator("img").evaluate((el) => getComputedStyle(el).transform);
+    await page.getByLabel("Zoom").fill("2");
+    const before = await imgPos();
+    await dragBy(40, 30);
+    await expect.poll(imgPos).not.toBe(before);
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByLabel("Zoom")).toHaveValue("1");
     await page.getByLabel("Zoom").fill("1.5");
+    await dragBy(-30, -20);
     await page.getByRole("button", { name: "Use photo" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
     await expect.poll(() => sqlValue(`select coalesce(avatar_url, '') from profiles where auth_user_id = '${me.auth}'`)).toContain("/avatars/");

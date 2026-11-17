@@ -209,6 +209,22 @@ body {
   button, label { text-transform: capitalize; }
 }
 
+/* iPhone Safari gives date and time pickers a fixed minimum width that spills out
+ * of narrow cards. Let them shrink to their box, keep their height when empty,
+ * and line the text up on the left like every other field. */
+@layer base {
+  input[type="date"], input[type="time"], input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 3.125rem;
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+}
+
 /* Link-tap progress bar (NavProgress). Shows after a short delay so fast screens don't flash it. */
 .nav-progress { opacity: 0; animation: nav-progress-in 0s linear 120ms forwards; }
 .nav-progress > span { width: 0; animation: nav-progress-run 8s cubic-bezier(.1, .7, .3, 1) 120ms forwards; box-shadow: 0 0 8px var(--color-bail); }

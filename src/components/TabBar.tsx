@@ -8,7 +8,7 @@ import { PlusIcon } from "./icons";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
-  /^\/$/, /^\/login/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/auth\//, /^\/check\//,
+  /^\/$/, /^\/login/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/terms/, /^\/auth\//, /^\/check\//,
   /^\/teams\/new$/, /^\/teams\/[^/]+\/matches\/new$/, /^\/matches\/[^/]+\/(edit|expenses)/,
 ];
 
