@@ -3,6 +3,31 @@ import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } fr
 const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
 
 test.describe("Help", () => {
+  test("a tip near the right edge stays on screen and never lets the page scroll sideways", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "What is Form?" }).click();
+    const note = page.getByRole("note").filter({ hasText: /how quickly you/ });
+    await expect(note).toBeVisible();
+    const box = (await note.boundingBox())!;
+    const width = await page.evaluate(() => document.documentElement.clientWidth);
+    expect(box.x).toBeGreaterThanOrEqual(15);
+    expect(box.x + box.width).toBeLessThanOrEqual(width - 15);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  });
+
+  test("holding down a link doesn't open the phone's link menu", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto("/profile");
+    const link = page.getByRole("link", { name: "Help & FAQs" });
+    expect(await link.evaluate((el) => getComputedStyle(el).getPropertyValue("-webkit-touch-callout") || "none")).toBe("none");
+    const blocked = await link.evaluate((el) => {
+      const e = new PointerEvent("contextmenu", { bubbles: true, cancelable: true, pointerType: "touch" });
+      return !el.dispatchEvent(e);
+    });
+    expect(blocked).toBe(true);
+  });
+
   test("ⓘ tips open in place and close with Escape", async ({ as }) => {
     const page = await as("rahul");
     await page.goto(`/teams/${officeXI()}/pay`);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { TIPS, type TipContent, type TipKey } from "@/lib/tips";
 
 /** A small ⓘ that opens a two-line answer right where the word appears. Tap again, tap elsewhere or press Esc to close. */
@@ -8,6 +8,21 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
   const [open, setOpen] = useState(false);
   const box = useId();
   const ref = useRef<HTMLSpanElement>(null);
+  const note = useRef<HTMLSpanElement>(null);
+  // How far to slide the note sideways so it stays on screen (a note poking past
+  // the edge would let the whole page scroll sideways).
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    if (!open || !note.current || !ref.current) { setShift(0); return; }
+    const margin = 16;
+    const anchor = ref.current.getBoundingClientRect().left;
+    const width = note.current.offsetWidth;
+    const room = document.documentElement.clientWidth;
+    let left = anchor;
+    if (left + width > room - margin) left = room - margin - width;
+    if (left < margin) left = margin;
+    setShift(left - anchor);
+  }, [open]);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -26,8 +41,8 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
           <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
         </svg>
       </button>
-      <span id={box} role="note" hidden={!open}
-        className="absolute left-0 top-7 z-40 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(15_61_40/0.45)]">
+      <span ref={note} id={box} role="note" hidden={!open} style={{ left: shift }}
+        className="absolute top-7 z-40 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(15_61_40/0.45)]">
         <TipBody content={TIPS[id]} />
       </span>
     </span>

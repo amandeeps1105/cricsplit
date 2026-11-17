@@ -209,6 +209,17 @@ body {
   button, label { text-transform: capitalize; }
 }
 
+/* No long-press preview or menu on links, buttons and pictures: tapping them is
+ * how the app moves between screens, so the phone's "Open / Copy Link / Share"
+ * pop-up only gets in the way. Text in the page can still be selected and copied. */
+@layer base {
+  a, button, img, svg {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 /* iPhone Safari gives date and time pickers a fixed minimum width that spills out
  * of narrow cards. Let them shrink to their box, keep their height when empty,
  * and line the text up on the left like every other field. */
