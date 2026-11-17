@@ -9,6 +9,7 @@ import { getMyProfile } from "@/lib/profile";
 import { getCreationAccess, getMyTeams, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { InstallCard } from "@/components/InstallCard";
+import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
@@ -37,7 +38,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -50,7 +51,10 @@ export default async function HomePage() {
     supabase.from("payments").select("team_id").eq("status", "claimed"),
     // Captains: extra costs players have questioned.
     supabase.rpc("my_questioned_adjustments"),
+    // The admin's announcement, if one is showing.
+    supabase.rpc("current_announcement", { p_place: "home" }),
   ]);
+  const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
   const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
   if (!profile) redirect("/login");
   if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
@@ -152,6 +156,8 @@ export default async function HomePage() {
             <p className="mt-2 text-sm font-semibold text-pitch">All square. Nothing to pay.</p>
           )}
         </HeroCard>
+
+        <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mt-4" />
 
         {inReviewTotal > 0 && (
           <Link href={reviewHref}

@@ -4,6 +4,8 @@ import { TeamBadge } from "@/components/kit";
 import { APP } from "@/config/app";
 import { LoginForm } from "./login/LoginForm";
 import { FormInfo } from "@/components/FormInfo";
+import { Announcement } from "@/components/Announcement";
+import { landingAnnouncement } from "@/lib/announcement";
 
 const sample = [
   { name: "Amandeep", amount: "₹660" },
@@ -18,7 +20,8 @@ const points = [
   { title: "Your Form, A+ to E", body: "Every player has a Form rating for how quickly they settle up. Stay in form, nobody likes being an E." },
 ];
 
-export default function Landing() {
+export default async function Landing() {
+  const announcement = await landingAnnouncement();
   return (
     <div className="min-h-dvh">
       <header className="matchday pb-28 text-white">
@@ -41,8 +44,11 @@ export default function Landing() {
           <LoginForm next="/dashboard" googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </section>
         <p className="mt-3 text-center text-xs text-muted">
-          No password. By continuing you agree to our <Link href="/privacy" className="font-semibold text-pitch underline-offset-2 hover:underline">privacy notice</Link>.
+          No password. By continuing you agree to our{" "}
+          <Link href="/terms" className="font-semibold text-pitch underline-offset-2 hover:underline">Terms of Service</Link> and{" "}
+          <Link href="/privacy" className="font-semibold text-pitch underline-offset-2 hover:underline">privacy notice</Link>.
         </p>
+        <Announcement data={announcement} className="mt-6" />
 
         <h2 className="mt-10 font-display text-xl font-extrabold">How a match looks</h2>
         <section className="mt-3 overflow-hidden rounded-[1.6rem] bg-card shadow-[0_10px_30px_-22px_rgb(15_61_40/0.6)]">

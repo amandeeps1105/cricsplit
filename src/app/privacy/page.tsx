@@ -8,6 +8,10 @@ export const metadata: Metadata = { title: "Privacy notice" };
 
 const sections: { title: string; body: React.ReactNode }[] = [
   {
+    title: "Who it's for",
+    body: <p>{APP.name} is for people aged 18 and over. We don&apos;t knowingly keep data about anyone younger.</p>,
+  },
+  {
     title: "What we store",
     body: (
       <ul className="list-disc space-y-1 pl-5">

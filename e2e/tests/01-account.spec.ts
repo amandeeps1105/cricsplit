@@ -18,9 +18,9 @@ test.describe("Signing in and the first visit", () => {
     await page.getByRole("link", { name: "Terms of Service" }).click();
     await expect(page).toHaveURL(/\/terms$/);
     await expect(page.getByRole("heading", { name: "Terms of Service" })).toBeVisible();
-    await expect(page.getByText("You must be at least 16 years old.")).toBeVisible();
+    await expect(page.getByText("You must be at least 18 years old.")).toBeVisible();
     await expect(page.getByText(/courts in New\s+Delhi/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "privacy notice" }).first()).toHaveAttribute("href", "/privacy");
+    await expect(page.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
   });
 
   test("a new player logs in with a WhatsApp code and finishes the welcome step", async ({ as }) => {

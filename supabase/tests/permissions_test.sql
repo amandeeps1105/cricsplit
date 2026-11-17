@@ -1529,6 +1529,32 @@ update public.matches set archived_at = null, first_finalized_at = now() - inter
 select test.eq(public.match_archived(test.id('stmt_m')), false, 'a reopened draft isn''t archived');
 set role authenticated;
 
+-- Announcements: only the admin posts; one shows at a time; visitors and players read only the current one.
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.admin_post_announcement('Hello all', 'Not the admin', 'both', null)$q$, 'Admins only');
+select test.expect_error($q$select * from public.announcements$q$, 'permission denied');
+select test.login(test.id('auth_aman'));
+select public.admin_post_announcement('First one', 'Shows everywhere', 'both', null);
+select public.admin_post_announcement('Players only', 'Only on Home', 'home', now() + interval '1 day');
+select test.expect_error($q$select public.admin_post_announcement('Old', 'Already over', 'both', now() - interval '1 hour')$q$, 'in the future');
+select test.eq((select count(*) from public.admin_announcements() where showing), 1::bigint, 'one at a time');
+select test.login(test.id('auth_vikram'));
+select test.eq((select title from public.current_announcement('home')), 'Players only', 'players see it on Home');
+select test.expect_error($q$select * from public.admin_announcements()$q$, 'Admins only');
+select test.eq((select count(*) from public.current_announcement('landing')), 0::bigint, 'a Home-only notice isn''t on the landing page');
+select test.login(test.id('auth_aman'));
+select public.admin_end_announcement((select id from public.admin_announcements() where showing));
+select test.eq((select count(*) from public.current_announcement('home')), 0::bigint, 'taken down');
+select public.admin_post_announcement('For visitors', 'Landing page only', 'landing', null);
+select test.eq((select title from public.current_announcement('landing')), 'For visitors', 'visitors see it');
+select test.eq((select count(*) from public.current_announcement('home')), 0::bigint, 'a landing-only notice isn''t on Home');
+reset role;
+select test.eq(has_function_privilege('anon', 'public.current_announcement(text)', 'execute'), true, 'visitors can read the current one');
+select test.eq(has_function_privilege('anon', 'public.admin_post_announcement(text, text, text, timestamptz)', 'execute'), false, 'visitors can''t post');
+select test.eq(has_function_privilege('anon', 'public.admin_announcements()', 'execute'), false, 'visitors can''t list');
+set role authenticated;
+
 -- Second lock: no direct writes to any table, and no reads at all for people not logged in.
 reset role;
 select test.eq((select count(*) from information_schema.role_table_grants

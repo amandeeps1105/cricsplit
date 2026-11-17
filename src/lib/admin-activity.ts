@@ -34,6 +34,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_remove_player: d.name ? `Admin removed ${String(d.name)} from the team` : "Admin removed a player from the team",
       admin_match_statement: `Admin made a match PDF${d.ref ? ` (${String(d.ref)})` : ""}`,
       admin_settle_adjustment: d.counted ? `Admin settled a questioned extra cost of ${rupees(d.amount_paise)}: it counts` : `Admin cancelled a questioned extra cost of ${rupees(d.amount_paise)}`,
+      admin_post_announcement: `Admin posted an announcement: “${String(d.title ?? "")}”`,
+      admin_end_announcement: "Admin took an announcement down",
       admin_set_team_block: d.on ? "Admin let a player start teams again" : "Admin stopped a player starting teams",
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };

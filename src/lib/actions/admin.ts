@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
 import { storagePath } from "@/lib/storage-path";
@@ -92,4 +93,27 @@ export async function adminRunReminders(): Promise<ActionResult> {
 /** Per player: whether they may start new teams. */
 export async function adminSetCanCreateTeams(_: ActionResult, form: FormData): Promise<ActionResult> {
   return run("admin_set_can_create_teams", { p_player: str(form, "player"), p_on: str(form, "on") === "1" });
+}
+
+/** Admin: post an announcement (replaces the one showing). The end date is the end of that day in India. */
+export async function adminPostAnnouncement(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const title = str(form, "title");
+  const body = str(form, "body");
+  const place = str(form, "place");
+  const until = str(form, "until");
+  if (title.length < 3) return { error: "Add a short title." };
+  if (body.length < 3) return { error: "Add the message." };
+  if (!["both", "landing", "home"].includes(place)) return { error: "Choose where it shows." };
+  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return { error: "Pick a valid end date." };
+  const result = await run("admin_post_announcement", {
+    p_title: title, p_body: body, p_place: place, p_ends_at: until ? `${until}T23:59:59+05:30` : null,
+  });
+  if (result.ok) revalidatePath("/");
+  return result;
+}
+
+export async function adminEndAnnouncement(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const result = await run("admin_end_announcement", { p_id: str(form, "id") });
+  if (result.ok) revalidatePath("/");
+  return result;
 }

@@ -35,12 +35,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Who can use it",
     body: (
       <ul className="list-disc space-y-1 pl-5">
-        <li>You must be at least 16 years old.</li>
-        <li>
-          If you are 16 or 17, a parent or guardian must agree to these terms and to our{" "}
-          <Link href="/privacy" className={`${ui.link} normal-case`}>privacy notice</Link> for you before you use{" "}
-          {APP.name}.
-        </li>
+        <li>You must be at least 18 years old.</li>
         <li>You need a mobile number that you own and can receive WhatsApp messages on.</li>
         <li>One account per person. Don&apos;t sign up for someone else or use someone else&apos;s number.</li>
       </ul>
@@ -149,7 +144,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <p>
         We may update these terms. The date at the top shows the latest version. For an important change we&apos;ll
-        tell you in the app first. If you keep using {APP.name} after a change, you accept the new terms; if you
+        announce it in the app first. If you keep using {APP.name} after a change, you accept the new terms; if you
         don&apos;t agree, you can delete your account.
       </p>
     ),

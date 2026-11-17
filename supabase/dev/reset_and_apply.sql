@@ -14,7 +14,7 @@ drop policy if exists "avatars: owner deletes" on storage.objects;
 drop policy if exists "avatars: admin deletes" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -35,7 +35,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -6189,6 +6189,100 @@ revoke all on all sequences in schema public from anon, authenticated;
 alter default privileges in schema public revoke all on tables from anon, authenticated;
 alter default privileges in schema public revoke all on sequences from anon, authenticated;
 alter default privileges in schema public revoke execute on functions from anon;
+
+-- =============================================================================
+-- Announcements (agreed 17 Nov 2026)
+--
+-- The admin posts a short notice: a title and a message. It shows on the
+-- public landing page, on players' Home, or both, until the admin takes it
+-- down or its end date passes. One shows at a time: posting a new one takes
+-- the old one down. Plain text only (no links), so it can't be used to send
+-- players anywhere unexpected.
+--
+-- Nobody reads the table directly: visitors and players get the current one
+-- through current_announcement(), the admin manages them through the
+-- admin_* functions (admin only, with a fresh WhatsApp code).
+-- =============================================================================
+
+create table public.announcements (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null check (char_length(title) between 3 and 80),
+  body       text not null check (char_length(body) between 3 and 400),
+  place      text not null check (place in ('both', 'landing', 'home')),
+  ends_at    timestamptz,
+  created_at timestamptz not null default now(),
+  created_by uuid references public.profiles (id) on delete set null,
+  ended_at   timestamptz,
+  ended_by   uuid references public.profiles (id) on delete set null
+);
+alter table public.announcements enable row level security;
+revoke all on public.announcements from anon, authenticated;
+
+-- The notice to show now. p_place: 'landing' (logged-out visitors) or 'home' (players).
+create function public.current_announcement(p_place text)
+returns table (id uuid, title text, body text, created_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select a.id, a.title, a.body, a.created_at
+    from public.announcements a
+   where a.ended_at is null
+     and (a.ends_at is null or a.ends_at > now())
+     and p_place in ('landing', 'home')
+     and (a.place = 'both' or a.place = p_place)
+   order by a.created_at desc
+   limit 1
+$$;
+revoke execute on function public.current_announcement(text) from public;
+grant execute on function public.current_announcement(text) to anon, authenticated;
+
+create function public.admin_post_announcement(p_title text, p_body text, p_place text, p_ends_at timestamptz)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_place not in ('both', 'landing', 'home') then perform public.deny('Choose where it shows'); end if;
+  if p_ends_at is not null and p_ends_at <= now() then perform public.deny('The end date must be in the future'); end if;
+  -- One at a time: the new notice replaces whatever is showing.
+  update public.announcements set ended_at = now(), ended_by = public.me() where ended_at is null;
+  insert into public.announcements (title, body, place, ends_at, created_by)
+  values (btrim(p_title), btrim(p_body), p_place, p_ends_at, public.me())
+  returning id into v_id;
+  perform public.admin_log(null, 'admin_post_announcement', 'announcements', v_id,
+    jsonb_build_object('title', btrim(p_title), 'place', p_place, 'ends_at', p_ends_at));
+  return v_id;
+end;
+$$;
+revoke execute on function public.admin_post_announcement(text, text, text, timestamptz) from public, anon;
+grant execute on function public.admin_post_announcement(text, text, text, timestamptz) to authenticated;
+
+create function public.admin_end_announcement(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  update public.announcements set ended_at = now(), ended_by = public.me() where id = p_id and ended_at is null;
+  perform public.admin_log(null, 'admin_end_announcement', 'announcements', p_id, '{}'::jsonb);
+end;
+$$;
+revoke execute on function public.admin_end_announcement(uuid) from public, anon;
+grant execute on function public.admin_end_announcement(uuid) to authenticated;
+
+-- The admin's list: the latest 20, newest first, with whether each is showing.
+create function public.admin_announcements()
+returns table (id uuid, title text, body text, place text, ends_at timestamptz, created_at timestamptz,
+               ended_at timestamptz, showing boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  return query
+    select a.id, a.title, a.body, a.place, a.ends_at, a.created_at, a.ended_at,
+           a.ended_at is null and (a.ends_at is null or a.ends_at > now())
+      from public.announcements a
+     order by a.created_at desc
+     limit 20;
+end;
+$$;
+revoke execute on function public.admin_announcements() from public, anon;
+grant execute on function public.admin_announcements() to authenticated;
 
 
 -- ----------------------------------------------------------------------------
