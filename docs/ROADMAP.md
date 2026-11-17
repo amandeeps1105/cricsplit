@@ -8,6 +8,15 @@ The big picture: what's built, what's next, and what's saved for later.
 
 ## Built
 
+### 17 Nov 2026
+- **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.
+  One at a time; players close it with ✕; plain text, no links.
+- **Terms of Service** (`/terms`): run by Amandeep Singh; 18 and over; New Delhi courts. Linked from login, landing page,
+  Profile, Help and the privacy notice.
+- **New crop tool** for photos and team logos: drag any way, pinch or slider zoom, Reset.
+- **Record a cash payment:** "Who paid?" lists the current squad (owing first); people who left only while they owe,
+  marked; never the collector. Date fields fit their cards on iPhone.
+
 ### 16 Nov 2026
 - **Archiving:** a match locks for good 14 days after it was first finalized, or earlier by the captain once everyone has paid.
 - **Adjustments** on archived matches (captain only, always with a reason): extra costs and refunds. A big extra cost
