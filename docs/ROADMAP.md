@@ -16,6 +16,7 @@ The big picture: what's built, what's next, and what's saved for later.
 - **New crop tool** for photos and team logos: drag any way, pinch or slider zoom, Reset.
 - **Record a cash payment:** "Who paid?" lists the current squad (owing first); people who left only while they owe,
   marked; never the collector. Date fields fit their cards on iPhone.
+- **Phone polish:** no long-press "Open / Copy Link / Share" pop-up on links, buttons and pictures; ⓘ tips stay on screen.
 
 ### 16 Nov 2026
 - **Archiving:** a match locks for good 14 days after it was first finalized, or earlier by the captain once everyone has paid.
