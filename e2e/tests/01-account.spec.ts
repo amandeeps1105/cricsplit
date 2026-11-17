@@ -21,6 +21,23 @@ test.describe("Signing in and the first visit", () => {
     await expect(page.getByText("You must be at least 18 years old.")).toBeVisible();
     await expect(page.getByText(/courts in New\s+Delhi/)).toBeVisible();
     await expect(page.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
+    // Back returns to the login screen; opened directly, Back goes to the start page.
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.goto("/privacy");
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page.getByLabel("Mobile number")).toBeVisible();
+  });
+
+  test("Back on the privacy notice and terms returns to Profile", async ({ as }) => {
+    const page = await as("olivia");
+    await page.goto("/profile");
+    for (const name of ["Privacy notice", "Terms of Service"]) {
+      await page.getByRole("link", { name }).click();
+      await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+      await page.getByRole("button", { name: "Back" }).click();
+      await expect(page).toHaveURL(/\/profile$/);
+    }
   });
 
   test("a new player logs in with a WhatsApp code and finishes the welcome step", async ({ as }) => {

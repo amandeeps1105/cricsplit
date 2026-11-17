@@ -10,6 +10,7 @@ import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
 import { SpeedCheck } from "@/components/SpeedCheck";
 import { NoLongPressMenu } from "@/components/NoLongPressMenu";
+import { NavTracker } from "@/components/BackButton";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Splash />
         <SpeedCheck />
         <NoLongPressMenu />
+        <NavTracker />
         <RotateNotice />
       </body>
     </html>

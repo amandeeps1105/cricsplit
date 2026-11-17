@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/Brand";
+import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 
@@ -173,6 +174,8 @@ const sections: { title: string; body: React.ReactNode }[] = [
 
 export default function TermsPage() {
   return (
+    <>
+    <TopBar backTo="/" title="Terms of Service" />
     <main className={ui.page}>
       <div className="space-y-6">
         <Brand />
@@ -188,5 +191,6 @@ export default function TermsPage() {
         ))}
       </div>
     </main>
+    </>
   );
 }

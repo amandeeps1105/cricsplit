@@ -1,20 +1,26 @@
+import { BackButton } from "./BackButton";
 import Link from "next/link";
 import { BackIcon } from "./icons";
 
 /** Sticky top bar with an optional back link and a right-hand action. */
 export function TopBar({
   back,
+  backTo,
   title,
   action,
 }: {
   back?: string;
+  /** Go back to the previous screen, or to this page if there isn't one. */
+  backTo?: string;
   title?: string;
   action?: React.ReactNode;
 }) {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-chalk/85 backdrop-blur-md">
       <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-2 px-2 sm:px-4">
-        {back ? (
+        {backTo ? (
+          <BackButton fallback={backTo} />
+        ) : back ? (
           <Link href={back} aria-label="Back"
             className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-turf">
             <BackIcon size={22} />
