@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { PlusIcon } from "./icons";
+import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
@@ -39,24 +39,15 @@ function useCanCreateMatch(enabled: boolean, path: string) {
   return can;
 }
 
-function Icon({ d }: { d: React.ReactNode }) {
-  return (
-    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      {d}
-    </svg>
-  );
-}
-
 const TABS = [
   { href: "/dashboard", label: "Home", match: (p: string) => p === "/dashboard",
-    icon: <Icon d={<path d="M4 10.5L12 4l8 6.5V20a1 1 0 01-1 1h-4v-6H9v6H5a1 1 0 01-1-1z" />} /> },
+    icon: <HomeIcon size={23} /> },
   { href: "/teams", label: "Teams", match: (p: string) => p.startsWith("/teams"),
-    icon: <Icon d={<><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.8" /></>} /> },
+    icon: <PeopleIcon size={23} /> },
   { href: "/payments", label: "Payments", match: (p: string) => p.startsWith("/payments"),
-    icon: <Icon d={<><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M7 15h4" /></>} /> },
+    icon: <WalletIcon size={23} /> },
   { href: "/profile", label: "Profile", match: (p: string) => p.startsWith("/profile"),
-    icon: <Icon d={<><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6" /></>} /> },
+    icon: <UserIcon size={23} /> },
 ];
 
 /**

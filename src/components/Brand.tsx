@@ -1,49 +1,58 @@
 import Link from "next/link";
 import { useId } from "react";
 import { APP } from "@/config/app";
+import { HALVES, SEAMS } from "@/config/brand.mjs";
 
-/** The CricSplit mark: a cricket ball split cleanly along its seam. */
-export function BrandMark({ size = 28, className = "" }: { size?: number; className?: string }) {
+/**
+ * The CricSplit mark: a cricket ball split cleanly in two (drawing in src/config/brand.mjs).
+ * `tile` = the app icon (white mark on the dark card with its colour glow);
+ * `glyph` = the mark alone in the text colour, for beside the name.
+ */
+export function BrandMark({ size = 28, className = "", variant = "tile" }: {
+  size?: number; className?: string; variant?: "tile" | "glyph";
+}) {
   const id = useId().replace(/:/g, "");
+  if (variant === "glyph") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden className={className}>
+        {(HALVES as string[]).map((d) => <path key={d} d={d} fill="currentColor" />)}
+      </svg>
+    );
+  }
+  const glow: [string, number, number, number, number][] = [
+    ["#ffc978", 0.6, -0.02, 0.36, 0.7], ["#ff8fb8", 0.82, 0.14, 0.42, 0.85],
+    ["#8faeff", 1, 0.02, 0.3, 0.75], ["#7febc4", 0.98, 0.34, 0.34, 0.6],
+  ];
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden className={className}>
       <defs>
-        <linearGradient id={`bg${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#11734a" />
-          <stop offset="1" stopColor="#083a24" />
-        </linearGradient>
-        <radialGradient id={`ball${id}`} cx=".35" cy=".3" r=".8">
-          <stop offset="0" stopColor="#ef5a4c" />
-          <stop offset=".6" stopColor="#d02f25" />
-          <stop offset="1" stopColor="#8f1b14" />
-        </radialGradient>
-        <clipPath id={`ul${id}`}><polygon points="0,0 512,0 0,512" /></clipPath>
-        <clipPath id={`lr${id}`}><polygon points="512,0 512,512 0,512" /></clipPath>
-        <clipPath id={`c${id}`}><circle cx="256" cy="256" r="148" /></clipPath>
+        <radialGradient id={`bg${id}`} cx="0" cy="0" r="1.35"><stop offset="0" stopColor="#222c3c" /><stop offset=".62" stopColor="#0c1016" /></radialGradient>
+        {glow.map(([c, x, y, r, o], i) => (
+          <radialGradient key={c} id={`g${i}${id}`} cx={x} cy={y} r={r}>
+            <stop offset="0" stopColor={c} stopOpacity={o} /><stop offset="1" stopColor={c} stopOpacity="0" />
+          </radialGradient>
+        ))}
+        <clipPath id={`t${id}`}><rect width="512" height="512" rx="116" /></clipPath>
       </defs>
-      <rect width="512" height="512" rx="116" fill={`url(#bg${id})`} />
-      {[
-        { clip: `ul${id}`, t: -16, seam: -26 },
-        { clip: `lr${id}`, t: 16, seam: 26 },
-      ].map((h) => (
-        <g key={h.clip} className="brand-half" transform={`translate(${h.t},${h.t})`} clipPath={`url(#${h.clip})`}>
-          <g clipPath={`url(#c${id})`}>
-            <circle cx="256" cy="256" r="148" fill={`url(#ball${id})`} />
-            <path d="M90 390 L390 90" stroke="#fff" strokeOpacity=".9" strokeWidth="9" strokeLinecap="round"
-              strokeDasharray="3 19" transform={`translate(${h.seam},${h.seam})`} />
-          </g>
+      <g clipPath={`url(#t${id})`}>
+        <rect width="512" height="512" fill={`url(#bg${id})`} />
+        {glow.map((g, i) => <rect key={g[0]} width="512" height="512" fill={`url(#g${i}${id})`} />)}
+        <g transform="translate(56.3 56.3) scale(0.78)">
+          {(HALVES as string[]).map((d) => <path key={d} d={d} fill="#fff" />)}
+          {(SEAMS as string[]).map((d) => (
+            <path key={d} d={d} stroke="#0c1016" strokeOpacity=".38" strokeWidth="10" strokeLinecap="round" strokeDasharray="2 20" fill="none" />
+          ))}
         </g>
-      ))}
-      <path className="brand-line" d="M150 362 L362 150" stroke="#e7b43c" strokeWidth="10" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
 
 export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2.5">
-      <BrandMark />
-      <span className="font-display text-2xl font-semibold tracking-tight">{APP.name}</span>
+    <Link href={href} className="inline-flex items-center gap-2">
+      <BrandMark size={26} variant="glyph" />
+      <span className="font-display text-xl font-semibold tracking-tight">{APP.name}</span>
     </Link>
   );
 }

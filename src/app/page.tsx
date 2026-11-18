@@ -27,7 +27,7 @@ export default async function Landing() {
       <header className="sky pb-8">
         <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-center gap-2.5">
-            <BrandMark size={32} />
+            <BrandMark size={28} variant="glyph" />
             <span className="font-display text-xl font-semibold">{APP.name}</span>
           </div>
 

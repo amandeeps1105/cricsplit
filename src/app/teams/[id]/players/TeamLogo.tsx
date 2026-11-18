@@ -66,11 +66,11 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
   return (
     <>
     {picked && (
-      <CropDialog file={picked} title="Crop team logo" outputSize={320}
+      <CropDialog file={picked} title="Crop team logo" outputSize={320} shape="square"
         onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
     )}
     <div className="mt-2 flex flex-col items-center gap-3 text-center">
-      <div className={`rounded-full p-1 shadow-[0_10px_30px_-14px_rgb(16_24_40/0.6)] ${busy ? "animate-pulse" : ""}`}>
+      <div className={busy ? "animate-pulse" : ""}>
         <TeamBadge name={teamName} logoUrl={logoUrl} size={96} />
       </div>
       {canEdit && (
@@ -79,7 +79,7 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
             <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="team-logo"
               onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
             <label htmlFor="team-logo"
-              className="inline-flex cursor-pointer items-center rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-ink active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turf-bright">
+              className="inline-flex cursor-pointer items-center rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-ink active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bail">
               {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
             </label>
             {logoUrl && !busy && (

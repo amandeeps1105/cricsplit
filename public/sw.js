@@ -2,7 +2,7 @@
 // because there's no internet, it shows a small "You're offline" page.
 // It never stores pages, data or anything about the player.
 const OFFLINE = "/offline.html";
-const CACHE = "cs-offline-v1";
+const CACHE = "cs-offline-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.add(new Request(OFFLINE, { cache: "reload" }))).then(() => self.skipWaiting()));

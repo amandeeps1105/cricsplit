@@ -3,21 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b2a1d">
+<meta name="theme-color" content="#c7dcea">
 <title>You're offline | CricSplit</title>
 <style>
-  :root { color-scheme: light dark; --bg: #f2f5f1; --ink: #0f1d16; --muted: #5a6a61; --btn: #0f5b3a; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0b1711; --ink: #e6eee8; --muted: #9aada2; --btn: #16b36e; } }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+  :root { color-scheme: light dark; --sky: #c7dcea; --bg: #f3f5f7; --ink: #0b0f14; --muted: #5b6573; --btn: #0b0f14; --btn-ink: #fff; }
+  @media (prefers-color-scheme: dark) { :root { --sky: #0d1a30; --bg: #06080b; --ink: #f2f4f7; --muted: #8f99a6; --btn: #f2f4f7; --btn-ink: #0b0f14; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: linear-gradient(180deg, var(--sky), var(--bg) 55%); color: var(--ink);
          font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 0 16px; }
   main { max-width: 22rem; text-align: center; }
-  h1 { font-size: 1.5rem; margin: 0 0 .5rem; }
+  h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -.02em; margin: 1rem 0 .5rem; }
   p { color: var(--muted); margin: 0 0 1.5rem; }
-  button { font: inherit; font-weight: 700; color: #fff; background: var(--btn); border: 0; border-radius: .9rem; padding: .8rem 1.4rem; }
+  button { font: inherit; font-weight: 600; color: var(--btn-ink); background: var(--btn); border: 0; border-radius: 999px; min-height: 3.25rem; padding: .8rem 1.8rem; }
 </style>
 </head>
 <body>
 <main>
+  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 512 512"><defs><radialGradient id="bg" cx="0" cy="0" r="1.35"><stop offset="0" stop-color="#222c3c"/><stop offset=".62" stop-color="#0c1016"/></radialGradient><radialGradient id="g1" cx=".82" cy=".14" r=".42"><stop offset="0" stop-color="#ff8fb8" stop-opacity=".85"/><stop offset="1" stop-color="#ff8fb8" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx=".98" cy=".34" r=".34"><stop offset="0" stop-color="#7febc4" stop-opacity=".6"/><stop offset="1" stop-color="#7febc4" stop-opacity="0"/></radialGradient><radialGradient id="g3" cx=".6" cy="-.02" r=".36"><stop offset="0" stop-color="#ffc978" stop-opacity=".7"/><stop offset="1" stop-color="#ffc978" stop-opacity="0"/></radialGradient><radialGradient id="g4" cx="1" cy=".02" r=".3"><stop offset="0" stop-color="#8faeff" stop-opacity=".75"/><stop offset="1" stop-color="#8faeff" stop-opacity="0"/></radialGradient><clipPath id="tile"><rect width="512" height="512" rx="116"/></clipPath></defs><g clip-path="url(#tile)"><rect width="512" height="512" fill="url(#bg)"/><rect width="512" height="512" fill="url(#g3)"/><rect width="512" height="512" fill="url(#g1)"/><rect width="512" height="512" fill="url(#g4)"/><rect width="512" height="512" fill="url(#g2)"/><g transform="translate(56.3 56.3) scale(0.78)"><path d="M347.1 134.9A150 150 0 0 0 134.9 347.1Z" fill="#ffffff"/><path d="M164.9 377.1A150 150 0 0 0 377.1 164.9Z" fill="#ffffff"/><path d="M154.2 285.7L285.7 154.2" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/><path d="M226.3 357.8L357.8 226.3" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/></g></g></svg>
   <h1>You're offline</h1>
   <p>CricSplit needs the internet to show your dues and payments. Check your connection and try again.</p>
   <button type="button" onclick="location.reload()">Try again</button>

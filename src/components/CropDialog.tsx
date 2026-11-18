@@ -19,10 +19,13 @@ export function CropDialog({
   outputSize = 400,
   onCancel,
   onDone,
+  shape = "round",
 }: {
   file: File;
   title: string;
   outputSize?: number;
+  /** The guide drawn over the picture: a circle for profile photos, a rounded square for team logos. */
+  shape?: "round" | "square";
   onCancel: () => void;
   onDone: (blob: Blob) => void;
 }) {
@@ -91,7 +94,7 @@ export function CropDialog({
               minZoom={1}
               maxZoom={MAX_ZOOM}
               aspect={1}
-              cropShape="round"
+              cropShape={shape === "round" ? "round" : "rect"}
               showGrid={false}
               objectFit="cover"
               zoomSpeed={0.4}
@@ -99,7 +102,7 @@ export function CropDialog({
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropComplete}
-              style={{ cropAreaStyle: { border: "2px solid rgb(255 255 255 / 0.85)", color: "rgb(0 0 0 / 0.45)" } }}
+              style={{ cropAreaStyle: { border: "2px solid rgb(255 255 255 / 0.85)", color: "rgb(0 0 0 / 0.45)", ...(shape === "square" ? { borderRadius: "32%" } : {}) } }}
             />
           )}
         </div>
