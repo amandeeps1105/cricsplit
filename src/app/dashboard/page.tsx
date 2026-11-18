@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
+import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, SectionTitle, TeamBadge } from "@/components/kit";
 import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon, HistoryIcon, PeopleIcon, PlusIcon, WalletIcon } from "@/components/icons";
 import { CountUp } from "@/components/CountUp";
+import { BrandMark } from "@/components/Brand";
+import { Bell, type BellItem } from "@/components/Bell";
+import { HideAmounts } from "@/components/HideAmounts";
+import { Activity, type ActivityRow } from "./Activity";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -30,6 +34,11 @@ interface TeamDues {
 
 const MATCH_COLS = "id, team_id, match_date, opponent, venue, status, finalized_at";
 
+/** "Tue 18 Nov" in Indian time. */
+function todayLabel() {
+  return new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date());
+}
+
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -39,7 +48,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: bellRows }, { data: activityRows }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -54,6 +63,9 @@ export default async function HomePage() {
     supabase.rpc("my_questioned_adjustments"),
     // The admin's announcement, if one is showing.
     supabase.rpc("current_announcement", { p_place: "home" }),
+    // The bell (recent announcements) and the Activity list. Both read-only; empty until the database has them.
+    supabase.rpc("recent_announcements"),
+    supabase.rpc("my_activity", { p_limit: 6 }),
   ]);
   const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
   const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
@@ -121,25 +133,38 @@ export default async function HomePage() {
   return (
     <>
       {isNew && <WelcomeTour />}
-      <HeroHeader
-        eyebrow={greeting()}
-        title={firstName}
-        action={
-          <Link href="/profile" aria-label="Your Form">
-            <GradeBadge
-              pill
-              grade={profile.pay_grade}
-              label={profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}
-            />
-          </Link>
-        }
-      />
+      <header className="sky pb-24">
+        <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
+          <div className="flex min-h-12 items-center justify-between gap-3">
+            <span className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
+              <BrandMark size={24} variant="glyph" /> CricSplit
+            </span>
+            <span className="flex items-center gap-2">
+              <Bell items={(bellRows ?? []) as BellItem[]} />
+              <Link href="/profile" aria-label={`Your profile. Form: ${profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "new, no history yet"}. ${settledPct}% settled`} className="relative grid h-12 w-12 place-items-center rounded-full transition active:scale-95"
+                style={{ background: `conic-gradient(var(--color-pitch) 0 ${settledPct}%, var(--color-line) ${settledPct}% 100%)` }}>
+                <span className="grid h-[2.6rem] w-[2.6rem] place-items-center rounded-full bg-chalk">
+                  <Avatar name={profile.full_name} src={profile.avatar_url} size={36} />
+                </span>
+                <span className="absolute -bottom-1 -right-1 rounded-full ring-2 ring-chalk">
+                  <GradeBadge grade={profile.pay_grade} size={20} />
+                </span>
+              </Link>
+            </span>
+          </div>
+          <p className="label-mono mt-4 text-ink/70">{todayLabel()}</p>
+          <h1 className="mt-1 font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight">
+            {greeting()},<br /><span className="font-light">{firstName}</span>
+          </h1>
+        </div>
+      </header>
       <main className={ui.pageHero}>
         <HeroCard live>
           <div className="flex items-center justify-between gap-3">
             <p className="label-mono text-muted">{owe > 0 ? "You owe" : "You owe nothing"}{owing.length > 1 ? ` · ${owing.length} teams` : ""}</p>
+            <HideAmounts />
           </div>
-          <p className={`mt-3 text-[3.1rem] ${owe > 0 ? "text-ink" : "text-pitch"}`}>
+          <p className={`private mt-2 text-[3.1rem] ${owe > 0 ? "text-ink" : "text-pitch"}`}>
             <CountUp paise={owe} />
           </p>
           {owing.length > 1 && (
@@ -153,7 +178,7 @@ export default async function HomePage() {
                 {owing.slice(0, 3).map((t, i) => (
                   <li key={t.team_id} className="flex items-center gap-1.5">
                     <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLOURS[i % SPLIT_COLOURS.length] }} />
-                    {t.team_name} <b className="numerals font-semibold text-ink">{formatRupees(t.owe)}</b>
+                    {t.team_name} <b className="numerals private font-semibold text-ink">{formatRupees(t.owe)}</b>
                   </li>
                 ))}
                 {owing.length > 3 && <li>and {owing.length - 3} more</li>}
@@ -166,7 +191,7 @@ export default async function HomePage() {
                 <div className="h-full rounded-full bg-white" style={{ width: `${settledPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-xs font-medium capitalize text-muted">
-                <span>{formatRupees(paidAll)} paid so far</span>
+                <span><span className="private">{formatRupees(paidAll)}</span> paid so far</span>
                 <span>{settledPct}% settled</span>
               </div>
             </>
@@ -174,13 +199,13 @@ export default async function HomePage() {
           {myInReview > 0 && (
             <p className="mt-3 flex items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2 text-sm font-medium text-gold-ink">
               <ClockIcon size={16} className="mt-0.5 shrink-0" />
-              {formatRupees(myInReview)} you&apos;ve paid is In Review. Your payment time is locked.
+              <span><span className="private">{formatRupees(myInReview)}</span> you&apos;ve paid is In Review. Your payment time is locked.</span>
             </p>
           )}
           {(holding > 0 || owedToMe > 0) && (
             <p className="mt-3 rounded-2xl bg-turf px-3 py-2 text-sm font-medium text-pitch">
-              {holding > 0 && `You're holding ${formatRupees(holding)} of team money. `}
-              {owedToMe > 0 && `Your teams owe you ${formatRupees(owedToMe)}.`}
+              {holding > 0 && <>You&apos;re holding <span className="private">{formatRupees(holding)}</span> of team money. </>}
+              {owedToMe > 0 && <>Your teams owe you <span className="private">{formatRupees(owedToMe)}</span>.</>}
             </p>
           )}
           <div className="obs-rule mt-4" />
@@ -189,7 +214,7 @@ export default async function HomePage() {
               <span className="min-w-0 truncate text-[13px] text-muted">{owing.length === 1 ? `To ${owing[0].team_name}` : "All teams in one go"}</span>
               <Link href={payHref}
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-cta px-5 text-[15px] font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] transition active:scale-[0.97]">
-                Pay {formatRupees(owe)} now <ArrowIcon size={16} strokeWidth={2.2} />
+                Pay <span className="private">{formatRupees(owe)}</span> now <ArrowIcon size={16} strokeWidth={2.2} />
               </Link>
             </div>
           ) : (
@@ -259,6 +284,8 @@ export default async function HomePage() {
             </Link>
           </>
         )}
+
+        <Activity rows={((activityRows ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }))} />
 
         <SectionTitle
           action={access.canCreateTeam && <Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> New team</Link>}

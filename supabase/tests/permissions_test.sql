@@ -1592,6 +1592,36 @@ select set_config('request.jwt.claim.sub', '', false);
 select test.eq(public.my_on_time_streak(), null::int, 'streak: nothing when not signed in');
 select test.login(test.id('auth_aman'));
 
+-- Bell and Activity (Home). Read-only; own events, plus payments waiting in teams you collect for.
+reset role;
+select test.eq(has_function_privilege('anon', 'public.recent_announcements()', 'execute'), false, 'bell: visitors can''t list');
+select test.eq(has_function_privilege('anon', 'public.my_activity(int)', 'execute'), false, 'activity: visitors can''t read');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq((select count(*) from public.recent_announcements() where showing) <= 1, true, 'bell: at most one showing');
+create temp table bell_ids as select id from public.recent_announcements();
+reset role;
+select test.eq((select count(*) from bell_ids b join public.announcements a using (id) where a.place = 'landing'), 0::bigint,
+               'bell: landing-only notices are not listed');
+select test.eq((select count(*) from bell_ids) > 0, true, 'bell: lists the notices meant for players');
+set role authenticated;
+select test.eq((select count(*) from public.my_activity(30)) > 0, true, 'activity: has events');
+select test.eq((select count(*) from public.my_activity(30) x
+                where x.kind <> 'to_approve'
+                  and x.team_id not in (select tm.team_id from public.team_members tm where tm.player_id = test.id('Vikram'))), 0::bigint,
+               'activity: only teams you are or were in');
+select test.eq((select count(*) from public.my_activity(30) x
+                where x.kind = 'to_approve'
+                  and x.team_id not in (select t.id from public.teams t where coalesce(t.treasurer_id, t.captain_id) = test.id('Vikram'))), 0::bigint,
+               'activity: payments to approve only from teams you collect for');
+select test.eq((select count(*) from public.my_activity(5)), least(5, (select count(*) from public.my_activity(30))), 'activity: limit');
+select set_config('request.jwt.claim.sub', '', false);
+select test.eq((select count(*) from public.recent_announcements()), 0::bigint, 'bell: nothing when not signed in');
+select test.eq((select count(*) from public.my_activity()), 0::bigint, 'activity: nothing when not signed in');
+select test.login(test.id('auth_aman'));
+reset role;
+set role authenticated;
+
 -- Second lock: no direct writes to any table, and no reads at all for people not logged in.
 reset role;
 select test.eq((select count(*) from information_schema.role_table_grants

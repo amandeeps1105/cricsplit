@@ -1,0 +1,96 @@
+import Link from "next/link";
+import { Chip } from "@/components/kit";
+import { AlertIcon, ArrowDownLeftIcon, CATEGORY_META, CheckIcon, ClockIcon, WalletIcon } from "@/components/icons";
+import { ui } from "@/components/ui";
+import { formatRupees } from "@/lib/money/split";
+import { paymentMethodLabel } from "@/lib/upi";
+
+export interface ActivityRow {
+  kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve";
+  at: string;
+  team_id: string;
+  team_name: string;
+  match_id: string | null;
+  title: string | null;
+  amount_paise: number;
+  method: string | null;
+  pay_app: string | null;
+  who: string | null;
+}
+
+const BallIcon = CATEGORY_META.balls.icon;
+const tz = "Asia/Kolkata";
+const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
+
+function dayLabel(key: string, today: string, yesterday: string) {
+  if (key === today) return "Today";
+  if (key === yesterday) return "Yesterday";
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(key + "T00:00:00Z"));
+}
+
+/** One money event: icon, what happened, team and how, amount, status. */
+function Row({ r }: { r: ActivityRow }) {
+  const how = r.method ? paymentMethodLabel({ method: r.method, pay_app: r.pay_app }) : "";
+  const v = {
+    due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · your share`, chip: null, amt: "text-owe",
+      href: r.match_id ? `/matches/${r.match_id}` : `/teams/${r.team_id}` },
+    in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+      chip: <Chip tone="gold">In Review</Chip>, amt: "", href: `/teams/${r.team_id}/pay` },
+    paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+      chip: <Chip tone="green">Paid</Chip>, amt: "text-pitch", href: `/teams/${r.team_id}/pay` },
+    not_received: { icon: <AlertIcon size={20} />, title: "Marked not received", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+      chip: <Chip tone="red">Not received</Chip>, amt: "", href: `/teams/${r.team_id}/pay` },
+    paid_back: { icon: <ArrowDownLeftIcon size={20} />, title: "Paid back to you", sub: r.team_name,
+      chip: <Chip tone="green">Received</Chip>, amt: "text-pitch", href: `/teams/${r.team_id}/pay` },
+    to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+      chip: <Chip tone="gold">To approve</Chip>, amt: "", href: `/teams/${r.team_id}/payments` },
+  }[r.kind];
+  return (
+    <li>
+      <Link href={v.href} className="flex min-h-16 items-center gap-3 py-3 transition active:opacity-70">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-wash text-ink">{v.icon}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{v.title}</span>
+          <span className="mt-0.5 block truncate text-[13px] text-muted">{v.sub}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>{formatRupees(r.amount_paise)}</span>
+          {v.chip}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Home's Activity: your latest money events, grouped by day (Indian time). */
+export function Activity({ rows }: { rows: ActivityRow[] }) {
+  if (rows.length === 0) return null;
+  const now = Date.now();
+  const today = dayKey(new Date(now).toISOString());
+  const yesterday = dayKey(new Date(now - 86400000).toISOString());
+  const groups: { key: string; rows: ActivityRow[] }[] = [];
+  for (const r of rows) {
+    const key = dayKey(r.at);
+    const g = groups[groups.length - 1];
+    if (g && g.key === key) g.rows.push(r);
+    else groups.push({ key, rows: [r] });
+  }
+  return (
+    <section aria-labelledby="activity-title">
+      <div className="mb-3 mt-8 flex items-end justify-between gap-3">
+        <h2 id="activity-title" className="font-display text-xl font-semibold tracking-tight">Activity</h2>
+        <Link href="/payments" className="text-sm font-semibold text-muted">See all</Link>
+      </div>
+      <div className={`${ui.card} px-4`}>
+        {groups.map((g, i) => (
+          <div key={g.key} className={i ? "border-t border-line" : ""}>
+            <p className="label-mono pb-1 pt-3.5 text-muted">{dayLabel(g.key, today, yesterday)}</p>
+            <ul className="divide-y divide-line">
+              {g.rows.map((r, j) => <Row key={`${r.kind}-${r.at}-${j}`} r={r} />)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

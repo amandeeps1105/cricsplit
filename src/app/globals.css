@@ -316,6 +316,12 @@ body {
 
 }
 
+/* "Hide amounts" (the eye on Home): your amounts blur until you tap the eye again. */
+:root[data-hide="1"] .private { filter: blur(11px); }
+.private { transition: filter 200ms; }
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
 /* Headings set in the display face get tighter tracking. */
 .font-display { letter-spacing: -0.03em; }
 
