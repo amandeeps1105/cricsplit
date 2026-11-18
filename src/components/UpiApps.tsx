@@ -123,7 +123,7 @@ export function UpiApps({
   if (platform === "other") {
     return (
       <div className={compactLabel ? "flex flex-wrap items-center gap-2" : "mt-4 space-y-2"}>
-        <p className={`${ui.hint} ${compactLabel ? "" : "rounded-xl bg-wash px-3.5 py-2.5"}`}>
+        <p className={`${ui.hint} ${compactLabel ? "" : "rounded-2xl bg-wash px-3.5 py-2.5"}`}>
           UPI apps open only on a phone. Open CricSplit on your phone to pay, or copy the UPI ID.
         </p>
         {copyButton}
@@ -144,7 +144,7 @@ export function UpiApps({
   const otherLink = (
     <a href={ready ? upiLink(payment) : undefined} aria-disabled={!ready} onClick={() => picked("other_upi", "Your UPI app")}
       className={`${compactLabel ? ui.buttonSmall : otherInGrid
-        ? "flex min-h-14 items-center justify-center rounded-xl border border-line bg-card px-2 py-2 text-center text-sm font-bold text-ink transition hover:bg-turf active:scale-[0.97]"
+        ? "flex min-h-16 items-center justify-center rounded-2xl border border-line bg-card px-2 py-2 text-center text-sm font-semibold text-ink transition hover:bg-wash active:scale-[0.97]"
         : `${ui.buttonGhost} min-h-11 py-2 text-sm`} ${ready ? "" : "pointer-events-none opacity-60"}`}>
       Other UPI app
     </a>
@@ -162,12 +162,12 @@ export function UpiApps({
               className={
                 compactLabel
                   ? `${isLast ? ui.buttonSmallPrimary : ui.buttonSmall} ${ready ? "" : "pointer-events-none opacity-60"}`
-                  : `relative flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 py-2 text-center text-sm font-bold transition active:scale-[0.97] ${
-                      isLast ? "border-outfield bg-outfield text-white hover:bg-outfield-deep" : "border-line bg-card text-ink hover:bg-turf"
+                  : `relative flex min-h-16 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center text-sm font-semibold transition active:scale-[0.97] ${
+                      isLast ? "border-ink bg-card text-ink ring-1 ring-ink" : "border-line bg-card text-ink hover:bg-wash"
                     } ${ready ? "" : "pointer-events-none opacity-60"}`
               }>
               {a.label}
-              {isLast && !compactLabel && <span className="text-[11px] font-semibold text-white/75">Last used</span>}
+              {isLast && !compactLabel && <span className="label-mono mt-0.5 text-[9.5px] text-muted">Last used</span>}
             </a>
           );
         })}
@@ -178,7 +178,7 @@ export function UpiApps({
         {copyButton}
       </div>
       {missing && (
-        <p role="status" className="rounded-xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
+        <p role="status" className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
           {missing} didn&apos;t open? It may not be on this phone. Try another app, or copy the UPI ID and pay in any UPI app.
         </p>
       )}

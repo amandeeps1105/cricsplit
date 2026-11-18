@@ -37,7 +37,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
         <h1 className={ui.h1}>Check a match statement</h1>
         {!c.found ? (
           <div className="rounded-2xl bg-owe/10 p-5 text-owe" role="status">
-            <p className="font-display text-lg font-extrabold">Not a CricSplit statement</p>
+            <p className="font-display text-lg font-semibold">Not a CricSplit statement</p>
             <p className="mt-1 text-sm">
               We couldn&apos;t find this statement. If you scanned it from a PDF, the PDF may not be genuine. Ask the team&apos;s captain.
             </p>
@@ -45,7 +45,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
         ) : (
           <>
             <div className={`rounded-2xl p-5 ${VERDICT[c.state].tone}`} role="status">
-              <p className="font-display text-lg font-extrabold">{VERDICT[c.state].title}</p>
+              <p className="font-display text-lg font-semibold">{VERDICT[c.state].title}</p>
               <p className="mt-1 text-sm">{VERDICT[c.state].body}</p>
             </div>
             <dl className={`${ui.card} divide-y divide-line text-[15px]`}>

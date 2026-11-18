@@ -33,7 +33,7 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
   return (
     <li className="px-4 py-3.5">
       <div className="flex items-start gap-3">
-        <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg font-extrabold ${
+        <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-lg font-semibold ${
           a.kind === "extra" ? "bg-owe/10 text-owe" : "bg-turf text-pitch"}`}>{sign}</span>
         <div className="min-w-0 flex-1">
           <p className={`font-semibold ${gone ? "text-muted line-through" : ""}`}>{a.reason}</p>

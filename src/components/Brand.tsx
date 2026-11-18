@@ -43,7 +43,7 @@ export function Brand({ href = "/" }: { href?: string }) {
   return (
     <Link href={href} className="inline-flex items-center gap-2.5">
       <BrandMark />
-      <span className="font-display text-2xl font-extrabold tracking-tight">{APP.name}</span>
+      <span className="font-display text-2xl font-semibold tracking-tight">{APP.name}</span>
     </Link>
   );
 }

@@ -22,7 +22,7 @@ export default async function VerifyPhonePage({ searchParams }: { searchParams: 
     <>
       <HeroHeader back={changing ? "/profile" : undefined} eyebrow={changing ? "Your account" : "One quick check"} title={changing ? "Change your mobile number" : "Verify your mobile number"} />
       <main className={ui.pageHero}>
-        <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
+        <div className="relative z-10 -mt-20 [&>div]:rounded-[1.75rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(16_24_40/0.55)]">
           <VerifyPhoneForm next={safeNext(next)} />
         </div>
         <p className={`${ui.hint} mt-5`}>

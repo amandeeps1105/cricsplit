@@ -16,19 +16,19 @@ export function TopBar({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-line/70 bg-chalk/85 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-line/70 bg-chalk/85 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-2 px-2 sm:px-4">
         {backTo ? (
           <BackButton fallback={backTo} />
         ) : back ? (
           <Link href={back} aria-label="Back"
-            className="grid h-10 w-10 place-items-center rounded-full text-ink transition hover:bg-turf">
+            className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-wash active:scale-95">
             <BackIcon size={22} />
           </Link>
         ) : (
           <span className="w-2" />
         )}
-        <p className="min-w-0 flex-1 truncate font-display text-lg font-extrabold capitalize">{title}</p>
+        <p className="min-w-0 flex-1 truncate font-display text-lg font-semibold capitalize">{title}</p>
         {action}
       </div>
     </header>
@@ -36,22 +36,18 @@ export function TopBar({
 }
 
 /**
- * The scoreboard: dark outfield panel with mowed stripes. Used for the one
- * number that matters most on each screen.
+ * The obsidian card: the one dark object on a screen, for the number that matters.
+ * Text inside it is light automatically (see `.obs` in globals.css).
  */
 export function Scoreboard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <section
-      className={`outfield-stripes relative overflow-hidden rounded-[1.4rem] text-white shadow-[0_18px_40px_-24px_rgb(11_42_29/0.8)] ${className}`}
-    >
-      {/* Boundary rope */}
-      <div className="pointer-events-none absolute inset-2 rounded-[1.1rem] border border-white/10" />
-      <div className="relative p-5 sm:p-6">{children}</div>
+    <section className={`obs ${className}`}>
+      <div className="p-5 sm:p-6">{children}</div>
     </section>
   );
 }
 
-/** A labelled figure inside the scoreboard. */
+/** A labelled figure inside the obsidian card. */
 export function BoardFigure({
   label,
   value,
@@ -63,14 +59,31 @@ export function BoardFigure({
   tone?: "white" | "bail" | "ball";
   size?: "lg" | "md";
 }) {
-  const color = tone === "bail" ? "text-bail" : tone === "ball" ? "text-[#ff8a7a]" : "text-white";
+  const color = tone === "bail" ? "text-gold-ink" : tone === "ball" ? "text-owe" : "text-ink";
   return (
     <div className="min-w-0">
-      <p className="text-[13px] font-medium capitalize text-board-text">{label}</p>
-      <p className={`numerals ${color} ${size === "lg" ? "text-[2.9rem]" : "text-[1.85rem]"} font-extrabold leading-[0.95]`}>
-        {value}
-      </p>
+      <p className="label-mono text-muted">{label}</p>
+      <p className={`amount-hero mt-2 ${color} ${size === "lg" ? "text-[2.9rem]" : "text-[1.85rem]"}`}>{value}</p>
     </div>
+  );
+}
+
+/**
+ * A rupee amount in the hero style: light digits, small ₹, faded paise.
+ * `paise` shows ".00" (or the real paise) after the rupees.
+ */
+export function HeroAmount({ paise, className = "", decimals = true }: { paise: number; className?: string; decimals?: boolean }) {
+  const neg = paise < 0;
+  const abs = Math.abs(Math.round(paise));
+  const rupees = Math.floor(abs / 100).toLocaleString("en-IN");
+  const rest = String(abs % 100).padStart(2, "0");
+  return (
+    <span className={`amount-hero ${className}`}>
+      {neg && "−"}
+      <span className="rs">₹</span>
+      {rupees}
+      {decimals && <span className="paise">.{rest}</span>}
+    </span>
   );
 }
 
@@ -92,8 +105,8 @@ export function Avatar({ name, size = 40, src }: { name: string; size?: number; 
     .join("") || "?";
   const tone = AVATAR_TONES[[...name].reduce((s, c) => s + c.charCodeAt(0), 0) % AVATAR_TONES.length];
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${tone}`}
-      style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden>
+    <span className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${tone}`}
+      style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden>
       {initials}
     </span>
   );
@@ -106,13 +119,13 @@ export function Chip({ children, tone = "neutral" }: { children: React.ReactNode
     gold: "bg-gold-soft text-gold-ink",
     red: "bg-ball-soft text-owe",
   };
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${tones[tone]}`}>{children}</span>;
 }
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-2.5 mt-7 flex items-end justify-between gap-3">
-      <h2 className="font-display text-xl font-extrabold capitalize tracking-tight">{children}</h2>
+    <div className="mb-3 mt-8 flex items-end justify-between gap-3">
+      <h2 className="font-display text-xl font-semibold capitalize tracking-tight">{children}</h2>
       {action}
     </div>
   );
@@ -120,9 +133,9 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line bg-card/60 px-5 py-8 text-center">
+    <div className="rounded-3xl border-[1.5px] border-dashed border-line bg-card/60 px-5 py-9 text-center">
       <p className="font-semibold capitalize">{title}</p>
-      {children && <div className="mt-1 text-sm text-muted">{children}</div>}
+      {children && <div className="mx-auto mt-1 max-w-xs text-sm text-muted">{children}</div>}
     </div>
   );
 }
@@ -131,7 +144,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 export { BottomAction } from "./BottomAction";
 
 /* ---------------------------------------------------------------------------
- * Matchday design: green striped header with a white card overlapping it.
+ * Pavilion design: a morning sky at the top with the obsidian card overlapping it.
  * ------------------------------------------------------------------------- */
 
 export function HeroHeader({
@@ -148,42 +161,48 @@ export function HeroHeader({
   tall?: boolean;
 }) {
   return (
-    <header className={`matchday text-white ${tall ? "pb-24" : "pb-6"}`}>
+    <header className={`sky ${tall ? "pb-24" : "pb-6"}`}>
       <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
         <div className="flex min-h-12 items-center justify-between gap-3">
           {back ? (
-            <Link href={back} aria-label="Back"
-              className="-ml-2 grid h-10 w-10 place-items-center rounded-full transition hover:bg-white/15 active:bg-white/25">
+            <Link href={back} aria-label="Back" className="sky-btn -ml-1">
               <BackIcon size={22} />
             </Link>
           ) : <span />}
           {action}
         </div>
-        <div className="mt-1">
-          {eyebrow && <p className="text-sm font-medium capitalize text-white/80">{eyebrow}</p>}
-          <h1 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight">{title}</h1>
+        <div className="mt-2">
+          {eyebrow && <p className="label-mono text-ink/70">{eyebrow}</p>}
+          <h1 className="mt-1 font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight">{title}</h1>
         </div>
       </div>
     </header>
   );
 }
 
-/** The white card that sits over the bottom of the HeroHeader. */
-export function HeroCard({ children, className = "", flush = false }: { children: React.ReactNode; className?: string; flush?: boolean }) {
+/** The obsidian card that sits over the bottom of the HeroHeader. `live` lets its glow drift slowly. */
+export function HeroCard({ children, className = "", flush = false, live = false }: {
+  children: React.ReactNode; className?: string; flush?: boolean; live?: boolean;
+}) {
   return (
-    <section className={`animate-rise relative z-10 -mt-20 overflow-hidden rounded-[1.6rem] bg-card shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)] ${flush ? "" : "p-5"} ${className}`}>
+    <section className={`obs animate-rise z-10 -mt-20 ${live ? "obs-live" : ""} ${flush ? "" : "p-5"} ${className}`}>
       {children}
     </section>
   );
 }
 
+/** A frosted pill for actions in the sky header (Edit, Team profile). */
+export const skyPill =
+  "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-card/90 bg-card/80 px-4 text-sm font-semibold capitalize text-ink " +
+  "shadow-[0_6px_16px_-10px_rgb(16_24_40/0.3)] backdrop-blur-md transition active:scale-95";
+
 const GRADE_STYLE: Record<string, string> = {
-  "A+": "bg-[#e7b43c] text-[#3d2a03]",
-  A: "bg-turf-deep text-white",
-  B: "bg-[#2f9e8f] text-white",
-  C: "bg-[#d98b1f] text-white",
-  D: "bg-[#e0662a] text-white",
-  E: "bg-ball text-white",
+  "A+": "bg-[#e2ae34] text-[#2e2003]",
+  A: "bg-[#0a7a4d] text-white",
+  B: "bg-[#1f8a7e] text-white",
+  C: "bg-[#b86e0a] text-white",
+  D: "bg-[#c9531c] text-white",
+  E: "bg-[#c2352a] text-white",
 };
 
 /** Form (A+ to E) as a letter disc, optionally with its label. */
@@ -199,22 +218,22 @@ export function GradeBadge({
   pill?: boolean;
 }) {
   const disc = (
-    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold ${grade ? GRADE_STYLE[grade] : "bg-wash text-muted"}`}
-      style={{ width: size, height: size, fontSize: size * (!grade ? 0.3 : grade === "A+" ? 0.4 : 0.48) }}
+    <span className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${grade ? GRADE_STYLE[grade] : "bg-wash text-muted"}`}
+      style={{ width: size, height: size, fontSize: size * (!grade ? 0.3 : grade === "A+" ? 0.38 : 0.48) }}
       title={grade ? undefined : "New, no history yet"} aria-label={grade ? `Form ${grade}` : "New, no history yet"}>
       {grade ?? "New"}
     </span>
   );
   if (!pill) return disc;
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-card py-1 pl-1 pr-3 text-sm font-bold text-pitch shadow-sm">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-card/90 bg-card/80 py-1 pl-1 pr-3 text-sm font-semibold text-ink shadow-[0_6px_16px_-10px_rgb(16_24_40/0.3)] backdrop-blur-md">
       {disc}
       {label}
     </span>
   );
 }
 
-/** Round badge with a team's or opponent's initials (fixture cards). */
+/** Round-cornered badge with a team's or opponent's initials (fixture cards). */
 export function TeamBadge({
   name,
   tone = "green",
@@ -230,14 +249,18 @@ export function TeamBadge({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img src={logoUrl} alt="" width={size} height={size} loading="lazy"
-        className="shrink-0 rounded-full bg-card object-cover ring-2 ring-white/80" style={{ width: size, height: size }} />
+        className="shrink-0 rounded-[32%] bg-card object-cover shadow-[0_10px_20px_-12px_rgb(16_24_40/0.5)]" style={{ width: size, height: size }} />
     );
   }
   const initials = teamInitials(name);
-  const tones = { green: "bg-turf-bright", blue: "bg-[#3b5bdb]", gold: "bg-[#e7b43c] text-[#3d2a03]" };
+  const tones = {
+    green: "bg-[linear-gradient(140deg,#0b3e3f,#15907f)] text-white",
+    blue: "bg-[linear-gradient(140deg,#24324a,#4e5f7c)] text-white",
+    gold: "bg-[linear-gradient(140deg,#9a3f0c,#f0a040)] text-white",
+  };
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full font-display font-extrabold text-white ${tones[tone]}`}
-      style={{ width: size, height: size, fontSize: size * 0.32 }}>
+    <span className={`grid shrink-0 place-items-center rounded-[32%] font-display font-bold shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_10px_20px_-12px_rgb(16_24_40/0.5)] ${tones[tone]}`}
+      style={{ width: size, height: size, fontSize: size * 0.34 }}>
       {initials}
     </span>
   );

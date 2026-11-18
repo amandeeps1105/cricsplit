@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
-import { ChevronIcon, PlusIcon } from "@/components/icons";
+import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon, HistoryIcon, PeopleIcon, PlusIcon, WalletIcon } from "@/components/icons";
+import { CountUp } from "@/components/CountUp";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -103,12 +104,26 @@ export default async function HomePage() {
   const nextTeam = next ? teams.find((t) => t.id === next.team_id) : undefined;
   const isUpcoming = !!(upcoming ?? []).length;
 
+  // Next match: how many days away (0 = today).
+  const daysAway = next && isUpcoming
+    ? Math.round((Date.parse(next.match_date) - Date.parse(today)) / 86400000)
+    : null;
+  const firstName = profile.full_name.split(" ")[0];
+  // Shortcuts under the hero card: only the ones that do something for this person.
+  const shortcuts = [
+    owe > 0 && { href: payHref, label: "Pay", icon: <WalletIcon size={22} /> },
+    { href: "/payments", label: "History", icon: <HistoryIcon size={22} /> },
+    inReviewTotal > 0 && { href: reviewHref, label: "Approve", icon: <CheckIcon size={22} />, badge: inReviewTotal },
+    managed.length > 0 && { href: "/new", label: "New match", icon: <PlusIcon size={22} /> },
+    { href: "/teams", label: "Teams", icon: <PeopleIcon size={22} /> },
+  ].filter(Boolean).slice(0, 4) as { href: string; label: string; icon: React.ReactNode; badge?: number }[];
+
   return (
     <>
       {isNew && <WelcomeTour />}
       <HeroHeader
         eyebrow={greeting()}
-        title={`${profile.full_name.split(" ")[0]} 🏏`}
+        title={firstName}
         action={
           <Link href="/profile" aria-label="Your Form">
             <GradeBadge
@@ -120,54 +135,93 @@ export default async function HomePage() {
         }
       />
       <main className={ui.pageHero}>
-        <HeroCard>
-          <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "You owe" : "You owe nothing"}</p>
-          <p className={`numerals text-[2.9rem] font-extrabold leading-tight ${owe > 0 ? "text-owe" : "text-pitch"}`}>
-            {formatRupees(owe)}
+        <HeroCard live>
+          <div className="flex items-center justify-between gap-3">
+            <p className="label-mono text-muted">{owe > 0 ? "You owe" : "You owe nothing"}{owing.length > 1 ? ` · ${owing.length} teams` : ""}</p>
+          </div>
+          <p className={`mt-3 text-[3.1rem] ${owe > 0 ? "text-ink" : "text-pitch"}`}>
+            <CountUp paise={owe} />
           </p>
+          {owing.length > 1 && (
+            <>
+              <div className="mt-4 flex h-1.5 gap-1" aria-hidden>
+                {owing.map((t, i) => (
+                  <i key={t.team_id} className="rounded-full" style={{ flex: t.owe, background: SPLIT_COLOURS[i % SPLIT_COLOURS.length] }} />
+                ))}
+              </div>
+              <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+                {owing.slice(0, 3).map((t, i) => (
+                  <li key={t.team_id} className="flex items-center gap-1.5">
+                    <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLOURS[i % SPLIT_COLOURS.length] }} />
+                    {t.team_name} <b className="numerals font-semibold text-ink">{formatRupees(t.owe)}</b>
+                  </li>
+                ))}
+                {owing.length > 3 && <li>and {owing.length - 3} more</li>}
+              </ul>
+            </>
+          )}
           {owedAll > 0 && (
             <>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-wash" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
-                <div className="h-full rounded-full bg-gradient-to-r from-turf-bright to-turf-deep" style={{ width: `${settledPct}%` }} />
+              <div className="mt-4 h-1 overflow-hidden rounded-full bg-white/15" role="progressbar" aria-valuenow={settledPct} aria-valuemin={0} aria-valuemax={100} aria-label="Settled">
+                <div className="h-full rounded-full bg-white" style={{ width: `${settledPct}%` }} />
               </div>
-              <div className="mt-2 flex justify-between text-xs font-semibold capitalize text-muted">
+              <div className="mt-2 flex justify-between text-xs font-medium capitalize text-muted">
                 <span>{formatRupees(paidAll)} paid so far</span>
                 <span>{settledPct}% settled</span>
               </div>
             </>
           )}
           {myInReview > 0 && (
-            <p className="mt-3 rounded-xl bg-gold-soft px-3 py-2 text-sm font-medium text-gold-ink">
+            <p className="mt-3 flex items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2 text-sm font-medium text-gold-ink">
+              <ClockIcon size={16} className="mt-0.5 shrink-0" />
               {formatRupees(myInReview)} you&apos;ve paid is In Review. Your payment time is locked.
             </p>
           )}
           {(holding > 0 || owedToMe > 0) && (
-            <p className="mt-3 rounded-xl bg-turf px-3 py-2 text-sm font-medium text-pitch">
+            <p className="mt-3 rounded-2xl bg-turf px-3 py-2 text-sm font-medium text-pitch">
               {holding > 0 && `You're holding ${formatRupees(holding)} of team money. `}
               {owedToMe > 0 && `Your teams owe you ${formatRupees(owedToMe)}.`}
             </p>
           )}
+          <div className="obs-rule mt-4" />
           {owe > 0 ? (
-            <Link href={payHref}
-              className="mt-4 flex min-h-12 items-center justify-center rounded-2xl bg-ball px-4 text-base font-extrabold text-white shadow-[0_10px_20px_-10px_rgb(226_59_46/0.9)] transition active:scale-[0.98]">
-              Pay {formatRupees(owe)} now
-            </Link>
+            <div className="mt-4 flex items-center justify-between gap-3">
+              <span className="min-w-0 truncate text-[13px] text-muted">{owing.length === 1 ? `To ${owing[0].team_name}` : "All teams in one go"}</span>
+              <Link href={payHref}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-cta px-5 text-[15px] font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] transition active:scale-[0.97]">
+                Pay {formatRupees(owe)} now <ArrowIcon size={16} strokeWidth={2.2} />
+              </Link>
+            </div>
           ) : (
-            <p className="mt-2 text-sm font-semibold text-pitch">All square. Nothing to pay.</p>
+            <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-pitch"><CheckIcon size={16} strokeWidth={2.4} /> All square. Nothing to pay.</p>
           )}
         </HeroCard>
 
-        <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mt-4" />
+        {shortcuts.length > 1 && (
+          <nav aria-label="Shortcuts" className="mt-5 flex justify-around gap-2 text-center">
+            {shortcuts.map((q) => (
+              <Link key={q.label} href={q.href} className="flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95">
+                <span className="relative grid h-14 w-14 place-items-center rounded-3xl border border-line bg-card text-ink shadow-[0_8px_18px_-14px_rgb(16_24_40/0.5)]">
+                  {q.icon}
+                  {q.badge ? <b className="numerals absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[11px] font-bold text-white ring-2 ring-chalk">{q.badge}</b> : null}
+                </span>
+                {q.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mt-5" />
 
         {inReviewTotal > 0 && (
           <Link href={reviewHref}
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 transition active:scale-[0.99]">
-            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-extrabold text-white">{inReviewTotal}</span>
+            className="mt-4 flex items-center gap-3 rounded-3xl border border-gold-line bg-gold-soft px-4 py-3.5 transition active:scale-[0.99]">
+            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-bold text-white">{inReviewTotal}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold capitalize text-gold-ink">Payments In Review</span>
+              <span className="block font-semibold capitalize text-gold-ink">Payments In Review</span>
               <span className="block text-sm text-gold-ink">Check your account and approve, or mark not received.</span>
             </span>
-            <ChevronIcon size={18} />
+            <ChevronIcon size={18} className="text-gold-ink" />
           </Link>
         )}
 
@@ -175,40 +229,33 @@ export default async function HomePage() {
 
         {questioned.length > 0 && (
           <Link href={`/matches/${questioned[0].match_id}`}
-            className="mt-4 flex items-center gap-3 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 transition active:scale-[0.99]">
-            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-extrabold text-white">{questioned.length}</span>
+            className="mt-4 flex items-center gap-3 rounded-3xl border border-gold-line bg-gold-soft px-4 py-3.5 transition active:scale-[0.99]">
+            <span className="numerals grid h-9 min-w-9 place-items-center rounded-full bg-ball px-2 text-base font-bold text-white">{questioned.length}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold text-gold-ink">Extra cost questioned</span>
+              <span className="block font-semibold text-gold-ink">Extra cost questioned</span>
               <span className="block truncate text-sm text-gold-ink">{questioned[0].team_name}: {questioned[0].reason}. Answer, correct or cancel it.</span>
             </span>
-            <ChevronIcon size={18} />
+            <ChevronIcon size={18} className="text-gold-ink" />
           </Link>
         )}
 
         {next && nextTeam && (
           <>
-            <SectionTitle action={<Link href={`/teams/${next.team_id}`} className="text-sm font-bold text-pitch">All matches</Link>}>
+            <SectionTitle action={<Link href={`/teams/${next.team_id}`} className="text-sm font-semibold text-muted">All matches</Link>}>
               {isUpcoming ? "Next match" : "Last match"}
             </SectionTitle>
             <Link href={`/matches/${next.id}`}
-              className="relative block overflow-hidden rounded-3xl bg-panel px-5 py-4 text-white transition active:scale-[0.99]">
-              <span aria-hidden className="absolute -bottom-10 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
-              <p className="text-xs font-semibold text-board-text">
-                {longDate(next.match_date)}
-                {next.venue ? `, ${next.venue}` : ""}
-              </p>
-              <div className="mt-3 flex items-center justify-between">
-                <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-                  <TeamBadge name={nextTeam.name} logoUrl={nextTeam.logo_url} />
-                  <span className="line-clamp-1">{nextTeam.name}</span>
+              className={`${ui.card} flex items-center gap-3.5 p-3.5 transition active:scale-[0.99]`}>
+              <DateTile iso={next.match_date} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{nextTeam.name} vs {next.opponent ?? "Opponent"}</span>
+                <span className="mt-0.5 block truncate text-[13px] text-muted">{longDate(next.match_date)}{next.venue ? `, ${next.venue}` : ""}</span>
+                <span className="mt-1.5 flex flex-wrap gap-1.5">
+                  {next.status === "draft" && <Chip tone="gold">{isUpcoming ? "Draft" : "Costs not finalized yet"}</Chip>}
+                  {daysAway !== null && <Chip>{daysAway === 0 ? "Today" : daysAway === 1 ? "Tomorrow" : `In ${daysAway} days`}</Chip>}
                 </span>
-                <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
-                <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-                  <TeamBadge name={next.opponent ?? "TBD"} tone="blue" />
-                  <span className="line-clamp-1">{next.opponent ?? "Opponent"}</span>
-                </span>
-              </div>
-              {next.status === "draft" && !isUpcoming && <p className="mt-3 text-center text-xs text-bail">Costs not finalized yet</p>}
+              </span>
+              <ChevronIcon size={18} className="text-muted" />
             </Link>
           </>
         )}
@@ -225,15 +272,15 @@ export default async function HomePage() {
               : "Your team appears here once your captain adds your number."}
           </EmptyState>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className={`${ui.card} divide-y divide-line px-4`}>
             {active.map((t) => (
               <li key={t.team_id}>
                 <Link href={`/teams/${t.team_id}`}
-                  className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+                  className="flex min-h-[4.25rem] items-center gap-3 py-3 transition active:opacity-70">
                   <TeamBadge name={t.team_name} size={42} logoUrl={teams.find((x) => x.id === t.team_id)?.logo_url} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-bold">{t.team_name}</span>
-                    <span className="mt-0.5 flex gap-1.5">
+                    <span className="block truncate font-semibold">{t.team_name}</span>
+                    <span className="mt-1 flex gap-1.5">
                       {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
                       {t.pending > 0 && <Chip>{formatRupees(t.pending)} awaiting confirmation</Chip>}
                     </span>
@@ -250,9 +297,25 @@ export default async function HomePage() {
   );
 }
 
+/** Colours for each team's slice of what you owe, on the dark card. */
+const SPLIT_COLOURS = ["#ff8fb8", "#7febc4", "#ffc978", "#8faeff", "#c79bff"];
+
+/** A match date as a small calendar tile: SAT / 22 / NOV. */
+function DateTile({ iso }: { iso: string }) {
+  const d = new Date(iso + "T00:00:00");
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", o).format(d);
+  return (
+    <span aria-hidden className="flex h-[4.25rem] w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-cta text-cta-ink">
+      <span className="label-mono text-[10px] opacity-70">{part({ weekday: "short" })}</span>
+      <span className="numerals text-[1.9rem] font-normal leading-none">{part({ day: "numeric" })}</span>
+      <span className="label-mono text-[10px] opacity-70">{part({ month: "short" })}</span>
+    </span>
+  );
+}
+
 function TeamAmount({ owe, owedToMe, holding }: { owe: number; owedToMe: number; holding: number }) {
-  if (owe > 0) return <span className="numerals text-lg font-extrabold text-owe">{formatRupees(owe)}</span>;
-  if (owedToMe > 0) return <span className="numerals text-lg font-extrabold text-pitch">+{formatRupees(owedToMe)}</span>;
-  if (holding > 0) return <span className="text-right text-xs font-bold text-muted">Holding<br />{formatRupees(holding)}</span>;
-  return <span className="text-sm font-bold text-pitch">Settled</span>;
+  if (owe > 0) return <span className="numerals text-[17px] font-semibold text-owe">{formatRupees(owe)}</span>;
+  if (owedToMe > 0) return <span className="numerals text-[17px] font-semibold text-pitch">+{formatRupees(owedToMe)}</span>;
+  if (holding > 0) return <span className="text-right text-xs font-semibold text-muted">Holding<br />{formatRupees(holding)}</span>;
+  return <Chip tone="green">Settled</Chip>;
 }

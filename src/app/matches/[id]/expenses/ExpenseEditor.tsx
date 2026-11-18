@@ -127,13 +127,13 @@ export function ExpenseEditor({
   return (
     <div className="space-y-5 pb-4">
       {/* Amount: the scoreboard moment of this screen */}
-      <div className="outfield-stripes rounded-[1.4rem] px-5 py-5 text-white ring-bail/70 transition focus-within:ring-2">
-        <label htmlFor="amount" className="text-[13px] font-medium text-board-text">Amount</label>
-        <div className="flex items-baseline gap-1">
-          <span className="numerals text-4xl font-bold text-board-text">₹</span>
+      <div className="obs px-5 py-5 ring-white/40 transition focus-within:ring-2">
+        <label htmlFor="amount" className="label-mono text-muted">Amount</label>
+        <div className="mt-2 flex items-baseline gap-1">
+          <span className="amount-hero text-[1.9rem] text-muted">₹</span>
           <input id="amount" inputMode="decimal" autoComplete="off" placeholder="0" value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-            className="numerals w-full bg-transparent text-[2.9rem] font-extrabold leading-none text-white caret-bail outline-none focus-visible:outline-none placeholder:text-white/25"
+            className="amount-hero w-full bg-transparent text-[3.3rem] text-white caret-white outline-none focus-visible:outline-none placeholder:text-white/25"
             autoFocus={!initial.expenseId} />
         </div>
       </div>
@@ -147,7 +147,7 @@ export function ExpenseEditor({
             return (
               <button key={c} type="button" onClick={() => setCategory(c)} aria-pressed={on}
                 className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
-                  on ? "border-outfield bg-outfield text-white" : "border-line bg-card text-ink hover:border-muted/40"
+                  on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink hover:bg-wash"
                 }`}>
                 <Icon size={22} />
                 {CATEGORY_META[c].label}

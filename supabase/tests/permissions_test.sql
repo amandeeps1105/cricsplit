@@ -1555,6 +1555,43 @@ select test.eq(has_function_privilege('anon', 'public.admin_post_announcement(te
 select test.eq(has_function_privilege('anon', 'public.admin_announcements()', 'execute'), false, 'visitors can''t list');
 set role authenticated;
 
+-- On-time streak ("7 on time in a row" on the Form card). Read-only, own streak only.
+reset role;
+-- Its inputs are exactly Form's: the grade worked out from them matches every stored grade.
+select test.eq((select count(*) from public.profiles p, lateral public.pay_grade_inputs(p.id) i
+                where p.pay_grade is distinct from public.pay_grade_calc(i.dues, i.credits, i.marks, now())->>'grade'), 0::bigint,
+               'streak inputs match Form''s inputs for every player');
+-- Hand-made cases. Dues are 4 days apart, oldest first; "paid" N days after each.
+create function test.streak(p_days int[], p_marks jsonb default '[]', p_review boolean default false) returns int
+language sql as $$
+  with d as (
+    select i, now() - make_interval(days => 100 - 4 * i) as at from generate_subscripts(p_days, 1) i
+  )
+  select public.on_time_streak_calc(
+    (select jsonb_agg(jsonb_build_object('team', 't', 'match', 'm' || i, 'at', at, 'amount', 100) order by i) from d),
+    (select coalesce(jsonb_agg(jsonb_build_object('team', 't', 'at', at + make_interval(days => p_days[i]), 'amount', 100,
+                                                  'review', p_review and i = array_length(p_days, 1)) order by i), '[]')
+       from d where p_days[i] is not null),
+    p_marks, now())
+$$;
+select test.eq(test.streak(array[1, 2, 0]), 3, 'streak: all on time');
+select test.eq(test.streak(array[1, 5, 1, 1]), 2, 'streak: a late payment ends it');
+select test.eq(test.streak(array[9, 9, 9]), 0, 'streak: latest was late');
+select test.eq(test.streak(array[1, 1, 2], p_review => true), 2, 'streak: In Review payment not counted yet');
+select test.eq(test.streak(array[1, 1, null]), 0, 'streak: an overdue unpaid due ends it');
+select test.eq(test.streak(array[1, 1, 1], jsonb_build_array(now() - interval '1 day')), 0, 'streak: a Not received mark ends it');
+select test.eq(test.streak(array[1, 1, 1], jsonb_build_array(now() - interval '200 days')), 3, 'streak: an old Not received mark is before it');
+select test.eq(public.on_time_streak_calc('[]', '[]', '[]', now()), 0, 'streak: no dues');
+select test.eq(has_function_privilege('anon', 'public.my_on_time_streak()', 'execute'), false, 'streak: visitors can''t ask');
+select test.eq(has_function_privilege('authenticated', 'public.pay_grade_inputs(uuid)', 'execute'), false, 'streak: nobody reads another player''s inputs');
+select test.eq(has_function_privilege('authenticated', 'public.on_time_streak_calc(jsonb, jsonb, jsonb, timestamptz)', 'execute'), false, 'streak: calculation is internal');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq(public.my_on_time_streak() between 0 and (select dues_count from public.profiles where id = test.id('Vikram')), true, 'streak: own streak, within own dues');
+select set_config('request.jwt.claim.sub', '', false);
+select test.eq(public.my_on_time_streak(), null::int, 'streak: nothing when not signed in');
+select test.login(test.id('auth_aman'));
+
 -- Second lock: no direct writes to any table, and no reads at all for people not logged in.
 reset role;
 select test.eq((select count(*) from information_schema.role_table_grants

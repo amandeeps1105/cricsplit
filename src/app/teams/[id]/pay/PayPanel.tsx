@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Tip } from "@/components/Tip";
 import { ActionForm } from "@/components/ActionForm";
-import { SubmitButton } from "@/components/forms";
+import { SlideSubmit } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
@@ -31,16 +31,17 @@ export function PayPanel({
   return (
     <div className="space-y-5">
       <section className={`${ui.card} p-5`}>
-        <p className="text-sm font-semibold capitalize text-muted">1. Pay {payee.name}</p>
-        <div className="mt-3 flex items-center gap-2">
-          <span className="text-2xl font-extrabold">₹</span>
+        <p className="label-mono text-muted"><span className="text-ink">1</span> · Pay {payee.name}</p>
+        <div className="mt-3 flex items-center gap-1 rounded-2xl border border-line bg-wash/60 px-4 py-2 transition focus-within:border-ink focus-within:ring-4 focus-within:ring-ink/10">
+          <span className="amount-hero text-2xl text-muted">₹</span>
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
             inputMode="decimal"
             aria-label="Amount to pay"
-            className="numerals w-full rounded-xl border border-line px-3 py-2 text-3xl font-extrabold outline-none focus:border-outfield"
+            className="amount-hero w-full bg-transparent py-1 text-[2.5rem] outline-none"
           />
+          <span className="label-mono shrink-0 text-faint">{paise === owedPaise ? "Full" : "Part"}</span>
         </div>
         {paise > 0 && paise < owedPaise && (
           <p className="mt-2 text-sm text-muted">You'll still owe {formatRupees(owedPaise - paise)} after this.</p>
@@ -48,9 +49,10 @@ export function PayPanel({
 
         {payee.upiForLink ? (
           <>
-            <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-turf px-3.5 py-2.5">
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-wash px-3.5 py-2.5">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-muted" aria-hidden><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
               <div className="min-w-0">
-                <p className="text-xs text-muted">{payee.role}'s UPI ID</p>
+                <p className="text-xs text-muted">{payee.role}&apos;s UPI ID</p>
                 <p className="truncate font-semibold">{payee.upiMasked}</p>
               </div>
             </div>
@@ -61,14 +63,14 @@ export function PayPanel({
             <p className={`${ui.hint} mt-2`}>Each button opens that app with the amount filled in. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
           </>
         ) : (
-          <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             {payee.name} hasn't added a UPI ID yet. Pay them in cash or ask for their UPI ID; they record cash payments themselves.
           </p>
         )}
       </section>
 
       <section className={`${ui.card} p-5`}>
-        <p className="text-sm font-semibold capitalize text-muted">2. Tell {payee.name.split(" ")[0]} you've paid</p>
+        <p className="label-mono text-muted"><span className="text-ink">2</span> · Tell {payee.name.split(" ")[0]} you&apos;ve paid</p>
         <ActionForm action={claimPayment} className="mt-3 space-y-4">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="amount" value={amount} />
@@ -80,8 +82,8 @@ export function PayPanel({
                 const on = how === o.value;
                 return (
                   <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => setHow(o.value)}
-                    className={`rounded-full border px-3.5 py-2 text-sm font-bold transition active:scale-95 ${
-                      on ? "border-turf-deep bg-turf-deep text-white" : "border-line bg-card text-ink"
+                    className={`min-h-10 rounded-full border px-4 py-2 text-sm font-semibold transition active:scale-95 ${
+                      on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"
                     }`}>
                     {o.label}
                   </button>
@@ -104,9 +106,9 @@ export function PayPanel({
             </div>
           )}
           {cash && <p className={ui.hint}>{payee.name.split(" ")[0]} will approve it once they have the cash.</p>}
-          <SubmitButton pending="Sending…" disabled={!ready}>
+          <SlideSubmit pending="Sending…" disabled={!ready}>
             Submit {paise > 0 ? formatRupees(paise) : ""} for review
-          </SubmitButton>
+          </SlideSubmit>
           <p className={`${ui.hint} text-center`}>
             Your payment time is locked the moment you submit. It shows In Review until {payee.name.split(" ")[0]} approves it, and
             your Form uses the time you paid.

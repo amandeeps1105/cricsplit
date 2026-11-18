@@ -21,6 +21,16 @@ export const DocIcon = (p: IconProps) => <Svg {...p}><path d="M7 3.5h7l4 4v13H7a
 export const LogoutIcon = (p: IconProps) => <Svg {...p}><path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h9.5" /></Svg>;
 export const TrashIcon = (p: IconProps) => <Svg {...p}><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l1 12.5h9l1-12.5M10 10.5v6M14 10.5v6" /></Svg>;
 export const CheckIcon = (p: IconProps) => <Svg {...p}><path d="M5 12.5l4.5 4.5L19 7" /></Svg>;
+export const ArrowIcon = (p: IconProps) => <Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>;
+export const WalletIcon = (p: IconProps) => <Svg {...p}><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M7 15h4" /></Svg>;
+export const HistoryIcon = (p: IconProps) => <Svg {...p}><path d="M3 12h4l3-7 4 14 3-7h4" /></Svg>;
+export const ClockIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>;
+export const PinIcon = (p: IconProps) => <Svg {...p}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></Svg>;
+export const PeopleIcon = (p: IconProps) => <Svg {...p}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.8" /></Svg>;
+export const LockIcon = (p: IconProps) => <Svg {...p}><rect x="5" y="11" width="14" height="10" rx="2.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Svg>;
+export const CashIcon = (p: IconProps) => <Svg {...p}><rect x="2.5" y="6" width="19" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></Svg>;
+export const FlameIcon = (p: IconProps) => <Svg {...p}><path d="M12 21c4 0 6.5-2.6 6.5-6.3 0-3.7-3-6-4.3-9.7-2.2 1.6-3.2 3.7-3.2 5.6-1-.6-1.7-1.6-2-2.8C7.3 9.6 5.5 12 5.5 14.7 5.5 18.4 8 21 12 21z" /></Svg>;
+export const AddPersonIcon = (p: IconProps) => <Svg {...p}><circle cx="10" cy="8" r="3.4" /><path d="M3.5 20c.6-3.4 3.3-5.5 6.5-5.5 1.4 0 2.6.4 3.6 1M18 13v6M15 16h6" /></Svg>;
 export const ShareIcon = (p: IconProps) => (
   <Svg {...p}><path d="M12 15V4M8 8l4-4 4 4" /><path d="M5 13v5a2 2 0 002 2h10a2 2 0 002-2v-5" /></Svg>
 );

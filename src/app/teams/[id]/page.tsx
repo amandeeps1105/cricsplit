@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
+import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
+import { CountUp } from "@/components/CountUp";
+import { SwipeRow } from "@/components/SwipeRow";
 import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -60,6 +62,16 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
   const byId = new Map(roster.map((r) => [r.player_id, r]));
   const unregistered = active.filter((r) => !r.verified).length;
+  // Share of what players have ever owed that is already collected (for the ring on the dark card).
+  const owedEver = others.reduce((s, d) => s + Math.max(0, d.owed_paise), 0);
+  const collectedPct = owedEver > 0 ? Math.max(0, Math.min(100, Math.round((100 * (owedEver - toCollect)) / owedEver))) : 100;
+  const inReviewPaise = others.reduce((s, d) => s + d.pending_claims_paise, 0);
+  // Jump links to each section, so nobody scrolls past the whole squad to find the matches.
+  const sections = [
+    { id: "matches", label: "Matches", count: matches.length },
+    ...(manager ? [{ id: "dues", label: "Dues", count: owing.length }] : []),
+    { id: "squad", label: "Squad", count: active.length },
+  ];
 
   return (
     <>
@@ -79,21 +91,33 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           </span>
         }
         action={
-          <Link href={`/teams/${id}/players`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">
+          <Link href={`/teams/${id}/players`} className={skyPill}>
             Team profile
           </Link>
         }
       />
       <main className={ui.pageHero}>
         {team.closed_at && (
-          <p className="relative z-10 mb-3 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="relative z-10 -mt-16 mb-20 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             This team is closed: everything was settled and its history is kept. The captain can reopen it from the team profile.
           </p>
         )}
         <HeroCard>
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold capitalize text-muted">
+          <div className="flex items-center gap-4">
+            {manager && (
+              <div className="grid h-[5.5rem] w-[5.5rem] shrink-0 place-items-center rounded-full"
+                style={{ background: `conic-gradient(#fff 0 ${collectedPct}%, rgb(255 255 255 / 0.14) ${collectedPct}% 100%)` }}
+                role="img" aria-label={`${collectedPct}% collected`}>
+                <div className="grid h-[4.75rem] w-[4.75rem] place-items-center rounded-full bg-obs-1 text-center">
+                  <span>
+                    <span className="amount-hero block text-[1.6rem]">{collectedPct}<span className="text-[0.55em] opacity-70">%</span></span>
+                    <span className="label-mono mt-0.5 block text-[9px] text-muted">Collected</span>
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="label-mono text-muted">
                 {manager
                   ? "Still to collect"
                   : myHolding > 0
@@ -104,35 +128,33 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                         ? "Team owes you"
                         : "You owe nothing"}
               </p>
-              <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${(manager ? toCollect : myBalance) > 0 ? "text-owe" : "text-pitch"}`}>
-                {formatRupees(manager ? toCollect : myHolding || Math.abs(myBalance))}
+              <p className={`mt-2 ${manager ? "text-[2.3rem]" : "text-[2.8rem]"} ${(manager ? toCollect : myBalance) > 0 ? "text-ink" : "text-pitch"}`}>
+                <CountUp paise={manager ? toCollect : myHolding || Math.abs(myBalance)} decimals={!manager} />
               </p>
-            </div>
-            <div className="flex gap-4 pt-1 text-right">
-              <div>
-                <p className="text-xs font-semibold capitalize text-muted">Matches</p>
-                <p className="numerals text-2xl font-extrabold">{matches.length}</p>
-              </div>
+              <p className="mt-1.5 text-[13px] text-muted">
+                <span className="numerals">{matches.length}</span> match{matches.length === 1 ? "" : "es"}
+                {inReviewPaise > 0 && manager && <> · <span className="text-gold-ink">{formatRupees(inReviewPaise)} In Review</span></>}
+              </p>
             </div>
           </div>
           {manager && (
-            <p className="text-sm text-muted">
+            <p className="mt-4 text-sm text-muted">
               {owing.length > 0 ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
               {manager && myBalance > 0 ? `. Your own share: ${formatRupees(myToPay)}` : ""}
             </p>
           )}
           {(myBalance > 0 || manager) && (
-            <div className={`mt-4 grid gap-2 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
+            <div className={`mt-4 grid gap-2 border-t border-white/10 pt-4 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
               {myBalance > 0 && (
                 <Link href={`/teams/${id}/pay`}
                   className={myToPay > 0
-                    ? "flex min-h-12 items-center justify-center rounded-2xl bg-ball px-4 font-extrabold text-white shadow-[0_10px_20px_-10px_rgb(226_59_46/0.9)] active:scale-[0.98]"
-                    : ui.buttonGhost}>
+                    ? "flex min-h-12 items-center justify-center rounded-full bg-cta px-4 font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] active:scale-[0.98]"
+                    : "flex min-h-12 items-center justify-center rounded-full border border-line bg-wash px-4 font-semibold text-ink"}>
                   {myToPay > 0 ? `Pay ${formatRupees(myToPay)}` : "Payment sent"}
                 </Link>
               )}
               {manager && (
-                <Link href={`/teams/${id}/payments`} className={`${ui.buttonGhost} rounded-2xl`}>
+                <Link href={`/teams/${id}/payments`} className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-wash px-4 font-semibold text-ink active:scale-[0.98]">
                   Payments
                   {pendingClaims > 0 && (
                     <span className="numerals rounded-full bg-ball px-2 py-0.5 text-sm font-bold text-white">{pendingClaims}</span>
@@ -143,6 +165,15 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </HeroCard>
 
+        <nav aria-label="Sections" className="sticky top-[max(0.5rem,env(safe-area-inset-top))] z-20 mt-5 flex gap-1 rounded-2xl bg-wash/90 p-1 backdrop-blur-md">
+          {sections.map((t) => (
+            <a key={t.id} href={`#${t.id}`}
+              className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold capitalize text-muted transition hover:bg-card hover:text-ink">
+              {t.label}<span className="label-mono text-[10px] opacity-80">{t.count}</span>
+            </a>
+          ))}
+        </nav>
+
         {/* Only when he can follow every step: while matches are locked to the admin, other captains can't. */}
         {myRole === "captain" && !team.closed_at && access.canCreateMatch && (
           <SetupChecklist teamId={id} players={active.length} matches={matches.length}
@@ -150,6 +181,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             draftId={matches.find((m) => m.status === "draft")?.id ?? null} />
         )}
 
+        <div id="matches" className="scroll-mt-20" />
         <SectionTitle
           action={
             manager && !team.closed_at && access.canCreateMatch && (
@@ -171,24 +203,32 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
 
         {manager && (
           <>
+            <div id="dues" className="scroll-mt-20" />
             <SectionTitle>Dues</SectionTitle>
             {dues.every((d) => d.owed_paise === 0 && d.net_paise === 0) ? (
               <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
             ) : dues.every((d) => d.net_paise === 0 && d.pending_claims_paise === 0) ? (
               <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
             ) : (
+              <>
               <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
                 {dues
                   .filter((d) => d.net_paise !== 0 || d.pending_claims_paise > 0)
+                  // Who owes the most comes first.
+                  .sort((a, b) => b.net_paise - a.net_paise)
                   .map((d) => {
                     const r = byId.get(d.player_id);
                     const isCollector = d.player_id === collector;
                     // Holding team money (the collector, or e.g. a former treasurer who hasn't handed it over).
                     const holder = d.held_paise > 0;
                     const owes = !isCollector && !holder && d.net_paise > 0;
+                    const remind = owes && r?.phone
+                      ? waLink(reminderText({ name: d.full_name, teamName: team.name, amountPaise: d.net_paise }), r.phone)
+                      : null;
                     return (
-                      <li key={d.player_id} className="flex items-center gap-3 px-4 py-3">
-                        <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={36} />
+                      <SwipeRow key={d.player_id} action={remind ? { href: remind, label: "Remind", icon: <WhatsAppIcon size={18} /> } : undefined}>
+                      <div className="flex min-h-16 items-center gap-3 px-4 py-3">
+                        <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={40} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-semibold">{d.full_name}</p>
                           <p className="text-xs capitalize text-muted">
@@ -205,16 +245,16 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                                     : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-lg font-bold ${owes ? "text-owe" : (isCollector || holder) && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
+                        <span className={`numerals text-[17px] font-semibold ${owes ? "text-owe" : (isCollector || holder) && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
                           {formatRupees(Math.abs(d.net_paise))}
                         </span>
-                        {owes && r?.phone && (
+                        {remind && (
                           <a
-                            href={waLink(reminderText({ name: d.full_name, teamName: team.name, amountPaise: d.net_paise }), r.phone)}
+                            href={remind}
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Remind ${d.full_name} on WhatsApp`}
-                            className="grid h-9 w-9 place-items-center rounded-full bg-turf text-pitch transition hover:bg-outfield hover:text-white"
+                            className="grid h-10 w-10 place-items-center rounded-full bg-turf text-pitch transition active:scale-95"
                           >
                             <WhatsAppIcon size={18} />
                           </a>
@@ -229,19 +269,23 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                             Pay back
                           </Link>
                         )}
-                      </li>
+                      </div>
+                      </SwipeRow>
                     );
                   })}
               </ul>
+              {owing.length > 0 && <p className="mt-2 text-center text-xs text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
+              </>
             )}
           </>
         )}
 
+        <div id="squad" className="scroll-mt-20" />
         <SectionTitle>Squad</SectionTitle>
         <Link href={`/teams/${id}/players`} aria-label={myRole === "captain" ? "View and manage squad" : "View squad"}
-          className={`${ui.card} flex items-center gap-4 p-4 transition hover:border-outfield/40 active:scale-[0.99]`}>
+          className={`${ui.card} flex items-center gap-4 p-4 transition active:scale-[0.99]`}>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-lg font-extrabold">
+            <p className="font-display text-lg font-semibold">
               <span className="numerals">{active.length}</span> player{active.length === 1 ? "" : "s"}
             </p>
             <div className="mt-2 flex items-center">
@@ -262,7 +306,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               </p>
             )}
           </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-card px-3.5 py-2.5 text-sm font-semibold capitalize">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-sm font-semibold capitalize">
             {myRole === "captain" ? "View & Manage" : "View Squad"}
             <ChevronIcon size={16} className="text-muted" />
           </span>

@@ -25,7 +25,7 @@ export default async function OnHoldPage() {
       <main className={ui.pageHero}>
         <HeroCard>
           <p className="text-sm text-muted">Unpaid, written off by {hold.teams ?? "a team"}</p>
-          <p className="numerals text-[2.4rem] font-extrabold leading-tight text-owe">{formatRupees(Number(hold.amount_paise))}</p>
+          <p className="amount-hero mt-2 text-[2.6rem] text-owe">{formatRupees(Number(hold.amount_paise))}</p>
           <p className="mt-3 text-sm">
             When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
             <strong>{dateFmt.format(new Date(hold.on_hold_until))}</strong>.

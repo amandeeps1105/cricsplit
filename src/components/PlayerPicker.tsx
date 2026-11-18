@@ -61,7 +61,7 @@ export function PlayerPicker({
               <input type="checkbox" name="players" value={p.id} checked={on} onChange={() => toggle(p.id)} className="sr-only" />
               <Avatar name={p.name} src={p.avatar} size={36} />
               <span className="min-w-0 flex-1 font-medium">{p.name}</span>
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-outfield text-white" : "border-2 border-line"}`}>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-cta text-cta-ink" : "border-2 border-line"}`}>
                 {on && <CheckIcon size={14} strokeWidth={3} />}
               </span>
             </label>

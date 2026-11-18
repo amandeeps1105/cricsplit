@@ -66,7 +66,7 @@ function Topics({ topics }: { topics: GuideTopic[] }) {
               className="mx-auto h-auto w-full max-w-[19rem] rounded-t-xl border border-b-0 border-line shadow-sm" />
           </div>
           <div className="p-4">
-            <h3 className="font-display text-lg font-extrabold">{t.title}</h3>
+            <h3 className="font-display text-lg font-semibold">{t.title}</h3>
             <ol className="mt-2 space-y-1.5 text-sm">
               {t.steps.map((step, i) => (
                 <li key={i} className="flex gap-2.5">

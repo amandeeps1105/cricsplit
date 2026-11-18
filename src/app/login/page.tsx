@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <>
       <HeroHeader back="/" eyebrow={purpose(next) ? "No password needed. You'll go straight back to it" : "No password needed"} title={purpose(next) ?? "Log in"} />
       <main className={ui.pageHero}>
-        <div className="relative z-10 -mt-20 [&>div]:rounded-[1.6rem] [&>div]:border-0 [&>div]:shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
+        <div className="animate-rise relative z-10 -mt-20 [&>div]:shadow-[0_24px_48px_-26px_rgb(16_24_40/0.45)]">
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}

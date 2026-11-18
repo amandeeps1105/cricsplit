@@ -61,7 +61,7 @@ export default async function AdminOverviewPage() {
       {/* Money across every team */}
       <section aria-labelledby="money" className={`${ui.card} mt-3 p-4 sm:p-5`}>
         <div className="flex items-baseline justify-between gap-3">
-          <h3 id="money" className="font-display text-lg font-extrabold">Money</h3>
+          <h3 id="money" className="font-display text-lg font-semibold">Money</h3>
           <p className="numerals text-sm text-muted">{collectedShare}% collected</p>
         </div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-wash" aria-hidden>
@@ -161,7 +161,7 @@ function Money({ label, value, sub, tone }: { label: string; value: string; sub?
   return (
     <div>
       <dt className="text-xs font-semibold capitalize text-muted">{label}</dt>
-      <dd className={`numerals text-lg font-extrabold ${tone === "owe" ? "text-owe" : tone === "gold" ? "text-gold-ink" : ""}`}>{value}</dd>
+      <dd className={`numerals text-lg font-semibold ${tone === "owe" ? "text-owe" : tone === "gold" ? "text-gold-ink" : ""}`}>{value}</dd>
       {sub && <dd className="text-xs text-muted">{sub}</dd>}
     </div>
   );

@@ -29,7 +29,7 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen }: { teamsOpen
                 <p className="text-xs text-muted">{on ? (s.key === "signups_open" ? "On: any number can create an account." : "On: everyone can.") : s.hint}</p>
               </div>
               <SubmitButton role="switch" aria-checked={on} aria-label={s.title} pending="Saving…"
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? "bg-outfield" : "bg-line"}`}>
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? "bg-pitch" : "bg-line"}`}>
                 <span className={`absolute h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
               </SubmitButton>
             </ActionForm>

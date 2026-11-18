@@ -105,7 +105,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               Mobile number
             </label>
             <div className="flex gap-2">
-              <span className="flex items-center rounded-xl border border-line bg-turf px-3 text-base text-muted">
+              <span className="flex items-center rounded-2xl border border-line bg-wash px-3.5 text-base font-medium text-muted">
                 +91
               </span>
               <input

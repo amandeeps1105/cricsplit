@@ -59,7 +59,7 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
           </ul>
           {done.length > SHOW_SETTLED && (
             <details className="group">
-              <summary className="cursor-pointer list-none rounded-xl px-1 py-2 text-sm font-semibold text-pitch hover:underline [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded-xl px-1 py-2 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
                 <span className="group-open:hidden">Show {done.length - SHOW_SETTLED} more {manager ? "settled" : "paid"} match{done.length - SHOW_SETTLED === 1 ? "" : "es"}</span>
                 <span className="hidden group-open:inline">Show fewer</span>
               </summary>
@@ -78,14 +78,14 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
   const { m, stage, total, p, share } = r;
   const [day, mon] = shortDate(m.match_date).split(" ");
   const card = {
-    draft: "border border-dashed border-line bg-card/60",
-    collecting: "border border-gold-line border-l-[5px] border-l-[#e7b43c] bg-card shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)]",
-    review: "border border-gold-line border-l-[5px] border-l-[#e7b43c] bg-card shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)]",
+    draft: "border-[1.5px] border-dashed border-line bg-card/60",
+    collecting: "border border-line bg-card shadow-[0_12px_26px_-20px_rgb(16_24_40/0.5)]",
+    review: "border border-gold-line bg-card shadow-[0_12px_26px_-20px_rgb(16_24_40/0.5)]",
     settled: "border border-line/70 bg-card/70",
   }[stage];
   const dateBlock = {
     draft: "bg-wash text-muted",
-    collecting: "bg-gold-soft text-gold-ink",
+    collecting: "bg-cta text-cta-ink",
     review: "bg-gold-soft text-gold-ink",
     settled: "bg-turf text-pitch",
   }[stage];
@@ -105,12 +105,12 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
   return (
     <li>
       <Link href={`/matches/${m.id}`} data-stage={stage}
-        className={`flex items-center gap-3.5 rounded-[1.25rem] px-4 py-3.5 transition active:scale-[0.99] ${card}`}>
-        <span className={`relative grid w-12 shrink-0 place-items-center rounded-xl py-1.5 ${dateBlock}`}>
-          <span className="numerals text-xl font-extrabold leading-none">{day}</span>
-          <span className="text-[11px] font-semibold">{mon}</span>
+        className={`flex items-center gap-3.5 rounded-3xl px-3.5 py-3.5 transition active:scale-[0.99] ${card}`}>
+        <span className={`relative grid w-[3.25rem] shrink-0 place-items-center rounded-2xl py-2 ${dateBlock}`}>
+          <span className="numerals text-[1.4rem] font-normal leading-none">{day}</span>
+          <span className="label-mono mt-0.5 text-[10px] opacity-80">{mon}</span>
           {stage === "settled" && (
-            <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-turf-deep text-white ring-2 ring-card" aria-hidden>
+            <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-pitch text-card ring-2 ring-card" aria-hidden>
               <svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.6l4.5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
           )}
@@ -125,7 +125,7 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
           {manager && stage === "collecting" && p && p.players_due > 0 && (
             <span className="mt-2 block">
               <span className="block h-1.5 overflow-hidden rounded-full bg-wash" aria-hidden>
-                <span className="block h-full rounded-full bg-[#e7b43c]" style={{ width: `${Math.round((p.paid_paise / Math.max(1, p.due_paise)) * 100)}%` }} />
+                <span className="block h-full rounded-full bg-ink" style={{ width: `${Math.round((p.paid_paise / Math.max(1, p.due_paise)) * 100)}%` }} />
               </span>
               <span className="numerals mt-1 block text-xs font-semibold text-muted">{p.players_paid} of {p.players_due} paid, {formatRupees(total)} total</span>
             </span>
@@ -136,7 +136,7 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
           {manager ? (
             stage === "collecting" ? (
               <>
-                <span className="numerals block text-lg font-bold text-owe">{formatRupees(left)}</span>
+                <span className="numerals block text-[17px] font-semibold text-owe">{formatRupees(left)}</span>
                 <span className="block text-xs text-muted">to collect</span>
               </>
             ) : (
@@ -144,20 +144,20 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
                 <span className="block text-xs text-muted">No costs yet</span>
               ) : (
                 <>
-                  <span className={`numerals block text-lg font-bold ${stage === "settled" ? "text-ink/70" : ""}`}>{formatRupees(total)}</span>
+                  <span className={`numerals block text-[17px] font-semibold ${stage === "settled" ? "text-ink/70" : ""}`}>{formatRupees(total)}</span>
                   {stage === "draft" && <span className="block text-xs text-muted">so far</span>}
                 </>
               )
             )
           ) : stage === "collecting" || stage === "review" ? (
             <>
-              <span className={`numerals block text-lg font-bold ${stage === "review" ? "text-gold-ink" : "text-owe"}`}>{formatRupees(myLeft)}</span>
+              <span className={`numerals block text-[17px] font-semibold ${stage === "review" ? "text-gold-ink" : "text-owe"}`}>{formatRupees(myLeft)}</span>
               <span className="block text-xs text-muted">
                 {myLeft < myShare ? `${formatRupees(myShare - myLeft)} of ${formatRupees(myShare)} paid` : stage === "review" ? "In Review" : "You owe"}
               </span>
             </>
           ) : share !== undefined ? (
-            <span className={`numerals block text-lg font-bold ${stage === "settled" ? "text-ink/70" : ""}`}>{formatRupees(share)}</span>
+            <span className={`numerals block text-[17px] font-semibold ${stage === "settled" ? "text-ink/70" : ""}`}>{formatRupees(share)}</span>
           ) : null}
         </span>
         <ChevronIcon size={18} className="text-muted" />
@@ -168,5 +168,5 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
 
 function Tag({ tone, children }: { tone: "muted" | "gold" | "green"; children: React.ReactNode }) {
   const tones = { muted: "bg-wash text-muted", gold: "bg-gold-soft text-gold-ink", green: "bg-turf text-pitch" };
-  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-bold capitalize ${tones[tone]}`}>{children}</span>;
 }

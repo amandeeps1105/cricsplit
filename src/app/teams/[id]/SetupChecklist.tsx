@@ -32,7 +32,7 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
   return (
     <section aria-labelledby="setup-title" className={`${ui.card} mt-4 p-4`}>
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="setup-title" className="font-display text-lg font-extrabold">Get your team going</h2>
+        <h2 id="setup-title" className="font-display text-lg font-semibold">Get your team going</h2>
         <span className="flex items-baseline gap-3">
           <span className="numerals text-sm text-muted">{steps.filter((s) => s.done).length} of {steps.length}</span>
           <button type="button" onClick={hide} className="text-sm font-semibold text-muted hover:text-ink">Hide</button>
@@ -43,7 +43,7 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
           const body = (
             <>
               <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
-                s.done ? "bg-outfield text-white" : i === next ? "border-2 border-outfield text-pitch" : "border-2 border-line text-muted"}`}>
+                s.done ? "bg-pitch text-card" : i === next ? "border-2 border-outfield text-pitch" : "border-2 border-line text-muted"}`}>
                 {s.done ? <CheckIcon size={13} strokeWidth={3} /> : i + 1}
               </span>
               <span className="min-w-0 flex-1">

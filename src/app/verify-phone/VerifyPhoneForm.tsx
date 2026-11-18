@@ -83,7 +83,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
   if (step === "taken") {
     return (
       <div className={`${ui.card} space-y-4 p-5`} role="alert">
-        <p className="font-display text-lg font-extrabold">This number is already registered</p>
+        <p className="font-display text-lg font-semibold">This number is already registered</p>
         <p className="text-sm text-muted">
           {phoneInput} already has a CricSplit account. Log in with that mobile number instead; the code comes on WhatsApp.
         </p>

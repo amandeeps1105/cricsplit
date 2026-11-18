@@ -23,16 +23,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const open = Boolean(check.fresh_until);
   return (
     <>
-      <header className="matchday text-white">
+      <header className="sky">
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-center gap-1">
             <Link href="/profile" aria-label="Back to profile"
-              className="-ml-2 grid h-10 w-10 place-items-center rounded-full transition hover:bg-white/15 active:bg-white/25">
+              className="sky-btn -ml-1 mr-2">
               <BackIcon size={22} />
             </Link>
-            <h1 className="font-display text-[1.75rem] font-extrabold leading-tight tracking-tight">Admin</h1>
+            <h1 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight">Admin</h1>
           </div>
-          <p className="text-sm text-white/75 sm:pl-9">
+          <p className="mt-1 text-sm text-ink/70">
             {open ? <>Every player, team and match on CricSplit. Unlocked until {time(check.fresh_until!)}.</> : "Locked. Confirm it's you to open it."}
           </p>
           {open ? <AdminNav /> : <div className="h-4" />}

@@ -56,7 +56,7 @@ export function TeamLifecyclePanel({
   const title = closed ? "Closed team" : canDelete ? "Delete team" : "Close team";
   return (
     <>
-      <h2 className="mb-2.5 mt-7 font-display text-xl font-extrabold capitalize tracking-tight">{title}</h2>
+      <h2 className="mb-2.5 mt-7 font-display text-xl font-semibold capitalize tracking-tight">{title}</h2>
       <div className={`${ui.card} space-y-3 p-4`}>
         {closed ? (
           <form key="reopen" action={reopenAction} className="space-y-3">

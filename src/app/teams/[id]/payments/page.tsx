@@ -76,7 +76,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         <div className={`${ui.card} mt-5 flex items-center justify-between gap-3 p-4`}>
           <div>
             <p className="text-sm text-muted">{collector === me ? "You're" : `${collectorName} is`} holding</p>
-            <p className="numerals text-2xl font-extrabold">{formatRupees(Math.max(0, holding))}</p>
+            <p className="numerals text-2xl font-semibold">{formatRupees(Math.max(0, holding))}</p>
           </div>
           <p className="max-w-[60%] text-right text-sm text-muted">
             {holding > 0

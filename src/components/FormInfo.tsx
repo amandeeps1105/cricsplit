@@ -51,9 +51,9 @@ export function FormInfo({ label = "How Form is worked out" }: { label?: string 
           <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/55 p-3 backdrop-blur-sm sm:items-center"
             onClick={() => setOpen(false)}>
             <div role="dialog" aria-modal="true" aria-labelledby="form-info-title" onClick={(e) => e.stopPropagation()}
-              className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[1.6rem] bg-card p-5 shadow-2xl">
+              className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-[1.75rem] bg-card p-5 shadow-2xl">
               <div className="flex items-start justify-between gap-3">
-                <h2 id="form-info-title" className="font-display text-xl font-extrabold capitalize">How Form is worked out</h2>
+                <h2 id="form-info-title" className="font-display text-xl font-semibold capitalize">How Form is worked out</h2>
                 <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close"
                   className="-mr-1 -mt-1 grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-wash">✕</button>
               </div>

@@ -4,11 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
-import { Avatar, BottomAction, Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
-import { CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { Avatar, BottomAction, Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
+import { CountUp } from "@/components/CountUp";
+import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getAdjustments, getMatch, getMatchDetail, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
+import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
 import { archiveMatch } from "@/lib/actions/adjustments";
 import { AdjustmentForm } from "./AdjustmentForm";
 import { AdjustmentList } from "./Adjustments";
@@ -39,9 +40,11 @@ export default async function MatchPage({
     supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
-  const [team, roster, adjustments] = await Promise.all([
+  const [team, roster, adjustments, progress] = await Promise.all([
     getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
     match.status === "finalized" ? getAdjustments(supabase, id) : Promise.resolve([]),
+    // What's left for me to pay on this match (for the pinned Pay button).
+    match.status === "finalized" ? getMatchProgress(supabase, match.team_id) : Promise.resolve(new Map()),
   ]);
   if (!team) notFound();
 
@@ -65,6 +68,27 @@ export default async function MatchPage({
   const myShare = me ? perPlayer.get(me) : undefined;
   const sharersOf = (eid: string) => shares.filter((s) => s.expense_id === eid);
   const paying = participants.filter((p) => !p.waived).length;
+  // "How we got your share": each cost, what it was divided by, and my part of it.
+  const myLines = me && myShare !== undefined
+    ? costs
+        .map((e) => {
+          const mine = shares.find((x) => x.expense_id === e.id && x.player_id === me);
+          if (!mine) return null;
+          // Players only see their own shares, so the divisor is shown only when it's an even split among
+          // everyone who paid (rounding to the paisa allowed); otherwise just "shared".
+          const even = e.split_type === "all" && paying > 0 && Math.abs(mine.amount_paise * paying - e.amount_paise) <= paying;
+          return {
+            id: e.id, label: e.description || CATEGORY_META[e.category].label, category: e.category,
+            amount: e.amount_paise, mine: mine.amount_paise,
+            how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you" : even ? `÷ ${paying}` : "shared",
+          };
+        })
+        .filter((l): l is NonNullable<typeof l> => l !== null)
+    : [];
+  // Where the match money went, for the cost bar (largest first).
+  const byCategory = [...costs.reduce((m, e) => m.set(e.category, (m.get(e.category) ?? 0) + e.amount_paise), new Map<string, number>())]
+    .sort((a, b) => b[1] - a[1]);
+  const myLeft = progress.get(id)?.my_left_paise ?? null;
 
   const treasurer = roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
   const shareText = matchShareText({
@@ -107,44 +131,75 @@ export default async function MatchPage({
         eyebrow={`${longDate(match.match_date)}${match.venue ? `, ${match.venue}` : ""}`}
         title={matchTitle(match)}
         action={editable && (
-          <Link href={`/matches/${id}/edit`} className="rounded-full bg-white/15 px-3.5 py-2 text-sm font-bold capitalize text-white backdrop-blur active:scale-95">Edit</Link>
+          <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link>
         )}
       />
       <main className="mx-auto w-full max-w-lg px-4 pb-24 sm:px-6">
-        <HeroCard flush>
-          {/* Fixture strip */}
-          <div className="relative flex items-center justify-between bg-panel px-5 py-4 text-white">
-            <span aria-hidden className="absolute -bottom-12 -right-8 h-36 w-36 rounded-full border-[18px] border-white/5" />
-            <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-              <TeamBadge name={team.name} logoUrl={team.logo_url} />
+        <HeroCard>
+          {/* Fixture */}
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex w-24 flex-col items-center gap-2 text-center text-[13px] font-semibold">
+              <TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />
               <span className="line-clamp-1">{team.name}</span>
             </span>
-            <span className="rounded-full bg-bail px-2.5 py-1 text-sm font-extrabold text-ink">VS</span>
-            <span className="flex w-24 flex-col items-center gap-1.5 text-center text-[13px] font-bold">
-              <TeamBadge name={match.opponent ?? "TBD"} tone="blue" />
-              <span className="line-clamp-1">{match.opponent ?? "Opponent"}</span>
-            </span>
-          </div>
-          <div className="p-5">
-            <div className="flex items-end justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold capitalize text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
-                <p className={`numerals text-[2.4rem] font-extrabold leading-tight ${!manager && myShare ? "text-owe" : "text-ink"}`}>
-                  {formatRupees(manager || myShare === undefined ? total : myShare)}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-semibold capitalize text-muted">Played</p>
-                <p className="numerals text-2xl font-extrabold">{participants.length}</p>
-              </div>
-            </div>
-            <div className="mt-2 flex items-center justify-between text-sm">
-              <span className="text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</span>
+            <span className="flex flex-col items-center gap-1.5">
+              <span className="font-display text-xl font-light text-muted">vs</span>
               {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
                 : archived ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
                 : <Chip tone="green">Finalized</Chip>}
+            </span>
+            <span className="flex w-24 flex-col items-center gap-2 text-center text-[13px] font-semibold">
+              <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={52} />
+              <span className="line-clamp-1">{match.opponent ?? "Opponent"}</span>
+            </span>
+          </div>
+          <div className="obs-rule my-4" />
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <p className="label-mono text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>
+              <p className="mt-2 text-[2.6rem] text-ink">
+                <CountUp paise={manager || myShare === undefined ? total : myShare} />
+              </p>
+            </div>
+            <div className="pb-1 text-right">
+              <p className="label-mono text-muted">Played</p>
+              <p className="amount-hero mt-1.5 text-2xl">{participants.length}</p>
             </div>
           </div>
+          <p className="mt-2 text-sm text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</p>
+
+          {!manager && myLines.length > 0 && (
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <p className="label-mono text-faint">How we got {formatRupees(myShare ?? 0)}</p>
+              <ul className="mt-1.5">
+                {myLines.map((l, i) => (
+                  <li key={l.id} className="flex items-center justify-between gap-3 py-1.5 text-sm">
+                    <span className="flex min-w-0 items-center gap-2.5 text-muted">
+                      <i aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: COST_COLOURS[i % COST_COLOURS.length] }} />
+                      <span className="truncate">{l.label}</span>
+                      <span className="label-mono shrink-0 text-[10px] text-faint">{formatRupees(l.amount)} {l.how}</span>
+                    </span>
+                    <b className="numerals shrink-0 font-semibold text-ink">{formatRupees(l.mine)}</b>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {(manager || myLines.length === 0) && total > 0 && byCategory.length > 1 && (
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <div className="flex h-2 gap-1" aria-hidden>
+                {byCategory.map(([c, v], i) => <i key={c} className="rounded-full" style={{ flex: v, background: COST_COLOURS[i % COST_COLOURS.length] }} />)}
+              </div>
+              <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+                {byCategory.map(([c, v], i) => (
+                  <li key={c} className="flex items-center gap-1.5">
+                    <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: COST_COLOURS[i % COST_COLOURS.length] }} />
+                    {CATEGORY_META[c as keyof typeof CATEGORY_META].label} {Math.round((100 * v) / total)}%
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </HeroCard>
 
         {justFinalized && (
@@ -308,6 +363,13 @@ export default async function MatchPage({
         )}
       </main>
 
+      {!manager && myLeft !== null && myLeft > 0 && !draft && (
+        <BottomAction>
+          <Link href={`/teams/${team.id}/pay`} className={ui.button}>
+            Pay {formatRupees(myLeft)} <ArrowIcon size={18} strokeWidth={2.2} />
+          </Link>
+        </BottomAction>
+      )}
       {manager && (
         <BottomAction>
           {draft ? (
@@ -325,7 +387,7 @@ export default async function MatchPage({
           ) : (
             reminderText ? (
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={`${ui.button} bg-[#1f8f4e] hover:bg-[#187a42]`}>
+                <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={ui.buttonWhatsApp}>
                   <WhatsAppIcon size={20} /> Remind unpaid ({unpaid.length})
                 </a>
                 <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.buttonGhost} w-auto px-4`}
@@ -334,7 +396,7 @@ export default async function MatchPage({
                 </a>
               </div>
             ) : (
-              <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.button} bg-[#1f8f4e] hover:bg-[#187a42]`}>
+              <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={ui.buttonWhatsApp}>
                 <WhatsAppIcon size={20} /> Share dues on WhatsApp
               </a>
             )
@@ -344,3 +406,6 @@ export default async function MatchPage({
     </>
   );
 }
+
+/** Colours for each cost on the dark card (readable on it in both themes). */
+const COST_COLOURS = ["#ff8fb8", "#ffc978", "#7febc4", "#8faeff", "#c79bff", "#f7a072", "#9be7ff"];

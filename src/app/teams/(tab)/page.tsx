@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, EmptyState, HeroHeader, TeamBadge } from "@/components/kit";
+import { Chip, EmptyState, HeroHeader, TeamBadge, skyPill } from "@/components/kit";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +29,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         eyebrow="Your squads"
         tall={false}
         action={access.canCreateTeam && (
-          <Link href="/teams/new" className="inline-flex items-center gap-1.5 rounded-full bg-card px-3.5 py-2 text-sm font-bold capitalize text-pitch shadow-sm active:scale-95">
+          <Link href="/teams/new" className={skyPill}>
             <PlusIcon size={16} /> New team
           </Link>
         )}
@@ -43,7 +43,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             <TeamList teams={teams.filter((t) => !t.closed_at)} counts={counts} />
             {teams.some((t) => t.closed_at) && (
               <>
-                <h2 className="mb-2.5 mt-7 font-display text-xl font-extrabold capitalize tracking-tight">Closed teams</h2>
+                <h2 className="mb-3 mt-8 font-display text-xl font-semibold capitalize tracking-tight">Closed teams</h2>
                 <TeamList teams={teams.filter((t) => t.closed_at)} counts={counts} closed />
               </>
             )}
@@ -68,10 +68,10 @@ function TeamList({
       {teams.map((t) => (
         <li key={t.id}>
           <Link href={`/teams/${t.id}`}
-            className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] transition active:scale-[0.99]">
+            className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5 border border-line shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)] transition active:scale-[0.99]">
             <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-bold">{t.name}</span>
+              <span className="block truncate font-semibold">{t.name}</span>
               <span className="text-sm text-muted">{closed ? "Closed" : `${counts.get(t.id) ?? 0} players`}</span>
             </span>
             {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}

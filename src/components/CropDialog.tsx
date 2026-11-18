@@ -77,8 +77,8 @@ export function CropDialog({
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
       role="dialog" aria-modal="true" aria-labelledby="crop-title">
-      <div className="w-full max-w-sm rounded-[1.6rem] bg-card p-5 shadow-2xl">
-        <p id="crop-title" className="font-display text-lg font-extrabold capitalize">{title}</p>
+      <div className="w-full max-w-sm rounded-[1.75rem] bg-card p-5 shadow-2xl">
+        <p id="crop-title" className="font-display text-lg font-semibold capitalize">{title}</p>
         <p className="mt-0.5 text-sm text-muted">Drag to move. Pinch or use the slider to zoom.</p>
 
         <div className="relative mx-auto mt-4 aspect-square w-full max-w-[320px] touch-none select-none overflow-hidden rounded-2xl bg-panel"

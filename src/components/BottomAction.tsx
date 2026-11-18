@@ -20,7 +20,7 @@ export function BottomAction({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div aria-hidden style={{ height }} />
-      <div ref={bar} className="fixed inset-x-0 bottom-[calc(4.3rem+env(safe-area-inset-bottom))] z-20 border-t border-line/70 bg-chalk/90 px-4 py-3 backdrop-blur-md">
+      <div ref={bar} className="fixed inset-x-0 bottom-[calc(5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-20 bg-gradient-to-b from-chalk/0 via-chalk/90 to-chalk px-4 pb-2 pt-5">
         <div className="mx-auto w-full max-w-lg">{children}</div>
       </div>
     </>

@@ -34,7 +34,7 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
   return (
     <span ref={ref} className="relative inline-flex align-middle">
       <button type="button" aria-expanded={open} aria-controls={box} aria-label={`What is ${label}?`} onClick={() => setOpen((o) => !o)}
-        className="ml-1 grid h-6 w-6 place-items-center rounded-full text-muted transition hover:bg-turf hover:text-pitch focus-visible:outline-2 focus-visible:outline-outfield">
+        className="ml-1 grid h-6 w-6 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield">
         <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
           <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
           <path d="M8 7.2v3.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -42,7 +42,7 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
         </svg>
       </button>
       <span ref={note} id={box} role="note" hidden={!open} style={{ left: shift }}
-        className="absolute top-7 z-40 w-[min(18rem,calc(100vw-2rem))] rounded-xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(15_61_40/0.45)]">
+        className="absolute top-7 z-40 w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]">
         <TipBody content={TIPS[id]} />
       </span>
     </span>

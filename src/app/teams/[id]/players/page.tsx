@@ -102,7 +102,7 @@ export default async function PlayersPage({
         {captain && !team.closed_at && (
           <ActionForm action={addPlayer} className={`${ui.card} mt-5 space-y-3 p-4`} success="Player added.">
             <input type="hidden" name="team" value={id} />
-            <p className="font-display text-lg font-extrabold capitalize">Add a player</p>
+            <p className="font-display text-lg font-semibold capitalize">Add a player</p>
             <div className="grid gap-3 sm:grid-cols-2">
               <input name="name" className={ui.input} placeholder="Name" maxLength={80} required aria-label="Player name" />
               <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
@@ -130,7 +130,7 @@ export default async function PlayersPage({
         {former.length > 0 && (
           <details className="group mt-8">
             <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-card px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-              <span className="font-display text-lg font-extrabold">Former players <span className="numerals font-semibold text-muted">({former.length})</span></span>
+              <span className="font-display text-lg font-semibold">Former players <span className="numerals font-semibold text-muted">({former.length})</span></span>
               <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="text-muted transition group-open:rotate-180"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </summary>
             <ul className={`${ui.card} mt-2 divide-y divide-line`} aria-label="Former players">
@@ -168,7 +168,7 @@ export default async function PlayersPage({
                 </p>
               </div>
               <SubmitButton role="switch" aria-checked={team.auto_reminders !== false} aria-label="Remind players who owe" pending="Saving…"
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${team.auto_reminders !== false ? "bg-outfield" : "bg-line"}`}>
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${team.auto_reminders !== false ? "bg-pitch" : "bg-line"}`}>
                 <span className={`absolute h-5 w-5 rounded-full bg-white shadow transition-all ${team.auto_reminders !== false ? "left-6" : "left-1"}`} />
               </SubmitButton>
             </ActionForm>

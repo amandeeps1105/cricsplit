@@ -63,7 +63,7 @@ export function Splash() {
         <path className="splash-line" d="M150 362 L362 150" stroke="#e7b43c" strokeWidth="10" strokeLinecap="round"
           pathLength={1} />
       </svg>
-      <p className="relative mt-5 font-display text-[2.4rem] font-extrabold leading-none tracking-tight" aria-label={APP.name}>
+      <p className="relative mt-5 font-display text-[2.4rem] font-semibold leading-none tracking-tight" aria-label={APP.name}>
         {[...APP.name].map((ch, i) => (
           <span key={i} aria-hidden className="splash-letter inline-block" style={{ animationDelay: `${1250 + i * 85}ms` }}>
             {ch}

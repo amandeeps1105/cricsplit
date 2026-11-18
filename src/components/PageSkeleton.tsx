@@ -10,11 +10,11 @@ export function PageSkeleton({ title, eyebrow, hero = true, rows = 4 }: {
 }) {
   return (
     <div data-skeleton aria-busy="true">
-      <HeroHeader title={title ?? <Bar className="h-8 w-44 bg-white/25" />} eyebrow={eyebrow ?? <Bar className="mb-1 h-4 w-24 bg-white/20" />} tall={hero} />
+      <HeroHeader title={title ?? <Bar className="h-8 w-44 bg-ink/10" />} eyebrow={eyebrow ?? <Bar className="mb-1 h-4 w-24 bg-ink/10" />} tall={hero} />
       <main className={hero ? ui.pageHero : `${ui.pageHero} pt-4`}>
         <p className="sr-only" role="status">Loading</p>
         {hero && (
-          <div className="relative z-10 -mt-20 space-y-3 rounded-[1.6rem] bg-card p-5 shadow-[0_18px_40px_-22px_rgb(15_61_40/0.55)]">
+          <div className="obs z-10 -mt-20 space-y-3 p-5">
             <Bar className="h-4 w-24" />
             <Bar className="h-11 w-40" />
             <Bar className="h-2.5 w-full" />

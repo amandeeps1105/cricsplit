@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CountUp } from "@/components/CountUp";
 import { Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -50,16 +51,16 @@ export default async function PaymentsTab() {
       <HeroHeader title="Payments" eyebrow="Pay and get paid" />
       <main className={ui.pageHero}>
         <HeroCard>
-          <p className="text-sm font-semibold capitalize text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
-          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${owe > 0 ? "text-owe" : "text-pitch"}`}>{formatRupees(owe)}</p>
+          <p className="label-mono text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
+          <p className={`mt-3 text-[3rem] ${owe > 0 ? "text-ink" : "text-pitch"}`}><CountUp paise={owe} /></p>
           {owing.length > 0 ? (
             <ul className="mt-3 space-y-2">
               {owing.map((r) => (
                 <li key={r.team_id}>
                   <Link href={`/teams/${r.team_id}/pay`}
-                    className="flex items-center gap-3 rounded-2xl bg-ball px-4 py-3 text-white shadow-[0_10px_20px_-12px_rgb(226_59_46/0.9)] active:scale-[0.99]">
-                    <span className="flex-1 font-bold">Pay {r.team_name}</span>
-                    <span className="numerals text-lg font-extrabold">{formatRupees(r.owe)}</span>
+                    className="flex items-center gap-3 rounded-3xl bg-cta px-4 py-3.5 text-cta-ink shadow-[0_14px_26px_-16px_rgb(11_15_20/0.6)] active:scale-[0.99]">
+                    <span className="flex-1 font-semibold">Pay {r.team_name}</span>
+                    <span className="numerals text-[17px] font-semibold">{formatRupees(r.owe)}</span>
                   </Link>
                 </li>
               ))}
@@ -76,7 +77,7 @@ export default async function PaymentsTab() {
               {managed.map((t) => (
                 <li key={t.id}>
                   <Link href={`/teams/${t.id}/payments`}
-                    className="flex items-center gap-3 rounded-[1.25rem] bg-card px-4 py-3.5 shadow-[0_6px_18px_-14px_rgb(15_61_40/0.6)] active:scale-[0.99]">
+                    className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5 border border-line shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)] active:scale-[0.99]">
                     <TeamBadge name={t.name} size={40} logoUrl={t.logo_url} />
                     <span className="flex-1 font-bold">{t.name}</span>
                     {toConfirm.get(t.id) ? (
@@ -106,7 +107,7 @@ export default async function PaymentsTab() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="numerals font-extrabold">{formatRupees(p.amount_paise)}</p>
+                  <p className="numerals font-semibold">{formatRupees(p.amount_paise)}</p>
                   <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
                 </div>
               </li>

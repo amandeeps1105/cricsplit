@@ -41,7 +41,7 @@ function useCanCreateMatch(enabled: boolean, path: string) {
 
 function Icon({ d }: { d: React.ReactNode }) {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}
+    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {d}
     </svg>
@@ -73,24 +73,25 @@ export function TabBar() {
     return (
       // The four tabs are prepared in the background, so a tap shows them at once (kept up to 30 s; see next.config).
       <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined}
-        className={`flex flex-1 flex-col items-center gap-1 py-1 text-[11px] font-bold capitalize transition active:scale-95 ${on ? "text-pitch" : "text-faint"}`}>
+        className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-muted"}`}>
         {t.icon}
         {t.label}
+        <span aria-hidden className={`h-1 w-1 rounded-full ${on ? "bg-ink" : "bg-transparent"}`} />
       </Link>
     );
   };
   return (
-    <nav aria-label="Main" data-tabbar className="fixed inset-x-0 bottom-0 z-30 bg-card/95 shadow-[0_-8px_24px_-16px_rgb(0_0_0/0.3)] backdrop-blur-md">
-      <div className="relative mx-auto flex w-full max-w-lg items-end px-2 pb-[max(0.6rem,env(safe-area-inset-bottom))] pt-2.5">
+    // A frosted bar floating just above the bottom edge (and the phone's home bar).
+    <nav aria-label="Main" data-tabbar
+      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
+      <div className="pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-lg items-center gap-1 rounded-[1.75rem] border border-card/90 bg-card/85 px-1.5 shadow-[0_20px_40px_-20px_rgb(11_15_20/0.45)] backdrop-blur-xl backdrop-saturate-150">
         {tab(TABS[0])}
         {tab(TABS[1])}
         {canCreateMatch && (
-          <div className="flex flex-1 justify-center">
-            <Link href="/new" aria-label="New match"
-              className="-mt-9 grid h-[60px] w-[60px] place-items-center rounded-full border-[5px] border-chalk bg-ball text-white shadow-[0_12px_24px_-8px_rgb(226_59_46/0.8)] transition active:scale-95">
-              <PlusIcon size={26} strokeWidth={2.6} />
-            </Link>
-          </div>
+          <Link href="/new" aria-label="New match"
+            className="mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
+            <PlusIcon size={24} strokeWidth={2.4} />
+          </Link>
         )}
         {tab(TABS[2])}
         {tab(TABS[3])}

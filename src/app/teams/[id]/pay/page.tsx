@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
-import { WhatsAppIcon } from "@/components/icons";
+import { Avatar, Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { CountUp } from "@/components/CountUp";
+import Link from "next/link";
+import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, type Payment } from "@/lib/data";
@@ -66,55 +68,103 @@ export default async function PayPage({
     role: team.treasurer_id ? "Treasurer" : "Captain",
   };
   const toPay = Math.max(0, balance - pending);
+  // The payment just submitted (newest first), for the receipt.
+  const lastClaim = sent ? mine.find((p) => p.status === "claimed" && p.direction === "in") : undefined;
 
   return (
     <>
       <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title={iCollect ? "Team money" : "Pay your dues"} />
       <main className={ui.pageHero}>
-        <HeroCard>
-          <p className="text-sm font-semibold capitalize text-muted">
+        <HeroCard live={!sent}>
+          <p className="label-mono text-muted">
             {iCollect ? "Team money you're holding" : toPay > 0 ? "Left to pay" : "Nothing left to pay"}
           </p>
-          <p className={`numerals text-[2.6rem] font-extrabold leading-tight ${!iCollect && toPay > 0 ? "text-owe" : "text-pitch"}`}>
-            {formatRupees(iCollect ? holding : toPay)}
+          <p className={`mt-3 text-[3rem] ${!iCollect && toPay === 0 ? "text-pitch" : "text-ink"}`}>
+            <CountUp paise={iCollect ? holding : toPay} />
           </p>
+          {!iCollect && (
+            <div className="mt-4 flex items-center gap-3 border-t border-white/10 pt-4">
+              <Avatar name={payee.name} src={payeeRow?.avatar_url} size={38} />
+              <div className="min-w-0">
+                <p className="truncate font-semibold">{payee.name}</p>
+                <p className="truncate text-[13px] text-muted">{payee.role}</p>
+              </div>
+            </div>
+          )}
           {iCollect && (
-            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+            <p className="mt-3 border-t border-white/10 pt-3 text-sm text-muted">
               You collect this team's payments, so there's nothing for you to pay. Your own share comes out of what you collect.
             </p>
           )}
-          {pending > 0 && (
-            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
-              {formatRupees(pending)} you've paid is In Review. Your payment time is locked; {payee.name.split(" ")[0]} will approve it.
+          {pending > 0 && !sent && (
+            <p className="mt-3 flex items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2 text-sm text-gold-ink">
+              <ClockIcon size={16} className="mt-0.5 shrink-0" />
+              <span>{formatRupees(pending)} you've paid is In Review. Your payment time is locked; {payee.name.split(" ")[0]} will approve it.</span>
             </p>
           )}
           {teamOwesMe > 0 && (
-            <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
+            <p className="mt-3 border-t border-white/10 pt-3 text-sm text-muted">
               The team owes you {formatRupees(teamOwesMe)}. {payee.name.split(" ")[0]} will pay you back.
             </p>
           )}
         </HeroCard>
 
         {sent && (
-          <div className={`${ui.success} mt-4 flex flex-wrap items-center justify-between gap-2`} role="status">
-            <span>Submitted. It's In Review until {payee.name.split(" ")[0]} approves it, and your time is locked.</span>
-            <a
-              className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline"
-              href={waLink(`Hi ${payee.name.split(" ")[0]}, I've paid my cricket dues for ${team.name}. It's In Review on CricSplit, please approve it.`)}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <WhatsAppIcon size={16} /> Let them know
-            </a>
-          </div>
+          <section className="mt-5 animate-rise" role="status">
+            <div className="text-center">
+              <span className="mx-auto grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full p-[3px] shadow-[0_18px_36px_-18px_rgb(11_15_20/0.6)]"
+                style={{ background: "conic-gradient(#ff8fb8, #ffc978, #7febc4, #8faeff, #c79bff, #ff8fb8)" }}>
+                <span className="grid h-full w-full place-items-center rounded-full bg-cta text-cta-ink"><CheckIcon size={30} strokeWidth={2.4} /></span>
+              </span>
+              <h2 className="mt-3 font-display text-2xl font-semibold">Sent for review</h2>
+              <p className="mx-auto mt-1.5 max-w-xs text-sm text-muted">
+                Submitted. It&apos;s In Review until {payee.name.split(" ")[0]} approves it, and your time is locked.
+              </p>
+            </div>
+            {lastClaim && (
+              <div className={`${ui.card} relative mt-4`}>
+                <div className="px-5 pb-4 pt-5 text-center">
+                  <p className="label-mono text-muted">Amount</p>
+                  <p className="mt-2 text-[2.4rem]"><CountUp paise={lastClaim.amount_paise} /></p>
+                  <span className="mt-2 inline-flex"><Chip tone="gold">In Review</Chip></span>
+                </div>
+                {/* Tear-off line with notches, like a receipt stub. */}
+                <div aria-hidden className="relative mx-5 border-t-2 border-dashed border-line">
+                  <span className="absolute -left-8 -top-3 h-6 w-6 rounded-full border border-line bg-chalk [clip-path:inset(0_0_0_50%)]" />
+                  <span className="absolute -right-8 -top-3 h-6 w-6 rounded-full border border-line bg-chalk [clip-path:inset(0_50%_0_0)]" />
+                </div>
+                <dl className="px-5 py-3 text-sm">
+                  {[
+                    ["To", payee.name],
+                    ["Team", team.name],
+                    ["How", paymentMethodLabel(lastClaim)],
+                    ...(lastClaim.utr ? [["UTR", lastClaim.utr]] : []),
+                    ["Time locked", shortDateTime(lastClaim.paid_at)],
+                  ].map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between gap-3 py-1.5">
+                      <dt className="text-muted">{k}</dt>
+                      <dd className={`truncate font-semibold ${k === "UTR" || k === "Time locked" ? "label-mono text-[12px] normal-case tracking-normal" : ""}`}>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+            <div className="mt-4 grid gap-2">
+              <a className={ui.buttonWhatsApp}
+                href={waLink(`Hi ${payee.name.split(" ")[0]}, I've paid my cricket dues for ${team.name}. It's In Review on CricSplit, please approve it.`)}
+                target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon size={18} /> Let them know
+              </a>
+              <Link href="/dashboard" className={ui.buttonGhost}>Done</Link>
+            </div>
+          </section>
         )}
-
 
         {passOn > 0 && (
           <>
             <SectionTitle>Team money you&apos;re holding</SectionTitle>
             <div className={`${ui.card} p-4`}>
-              <p className="numerals text-3xl font-extrabold">{formatRupees(passOn)}</p>
+              <p className="numerals text-3xl font-semibold">{formatRupees(passOn)}</p>
               <p className="mt-1 text-sm text-muted">
                 You collected this for the team. Pay back players the team owes from it, then hand the rest to{" "}
                 {payee.name.split(" ")[0]}, who collects for the team now.
@@ -148,19 +198,19 @@ export default async function PayPage({
             <SectionTitle>Your payments</SectionTitle>
             <ul className={`${ui.card} divide-y divide-line`}>
               {mine.map((p) => (
-                <li key={p.id} className="flex items-center gap-3 px-4 py-3">
+                <li key={p.id} className="flex min-h-16 items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="mt-0.5 text-xs text-muted">
                       {shortDateTime(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="numerals text-lg font-bold">{formatRupees(p.amount_paise)}</p>
+                    <p className="numerals text-[17px] font-semibold">{formatRupees(p.amount_paise)}</p>
                     <Chip tone={statusOf(p).tone}>{statusOf(p).label}</Chip>
                   </div>
                 </li>

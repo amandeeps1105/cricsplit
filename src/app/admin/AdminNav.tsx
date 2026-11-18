@@ -24,8 +24,8 @@ export function AdminNav() {
           return (
             <li key={s.href}>
               <Link href={s.href} aria-current={on ? "page" : undefined}
-                className={`block rounded-full px-4 py-2 text-sm font-bold capitalize transition ${
-                  on ? "bg-white text-pitch shadow-sm" : "bg-white/10 text-white/85 hover:bg-white/20"
+                className={`block min-h-10 rounded-full px-4 py-2 text-sm font-semibold capitalize transition ${
+                  on ? "bg-cta text-cta-ink shadow-sm" : "border border-card/90 bg-card/80 text-ink backdrop-blur-md hover:bg-card"
                 }`}>
                 {s.label}
               </Link>
