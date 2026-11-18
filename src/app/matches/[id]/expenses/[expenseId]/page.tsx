@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
-import { TopBar } from "@/components/kit";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { deleteExpense } from "@/lib/actions/matches";
 import { ExpenseEditor } from "../ExpenseEditor";
@@ -15,8 +15,8 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
   const { match, team, players, initial, roundingTo } = await loadEditor(id, expenseId);
   return (
     <>
-      <TopBar back={`/matches/${id}`} title="Edit cost" />
-      <main className={ui.page}>
+      <HeroHeader back={`/matches/${id}`} eyebrow={team.name} title="Edit cost" tall={false} />
+      <main className={`${ui.page} pt-2`}>
         {match.status === "finalized" && (
           <p className="mb-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             This match is finalized. Changes update everyone's dues straight away and are recorded in the history.

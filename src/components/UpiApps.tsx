@@ -162,12 +162,22 @@ export function UpiApps({
               className={
                 compactLabel
                   ? `${isLast ? ui.buttonSmallPrimary : ui.buttonSmall} ${ready ? "" : "pointer-events-none opacity-60"}`
-                  : `relative flex min-h-16 flex-col items-center justify-center rounded-2xl border px-2 py-2 text-center text-sm font-semibold transition active:scale-[0.97] ${
+                  : `relative flex min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center text-[13px] font-semibold transition active:scale-[0.97] ${
                       isLast ? "border-ink bg-card text-ink ring-1 ring-ink" : "border-line bg-card text-ink hover:bg-wash"
                     } ${ready ? "" : "pointer-events-none opacity-60"}`
               }>
+              {!compactLabel && (
+                <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-wash font-display text-[15px] font-bold">
+                  {a.label.split(/\s+/).length > 1 ? a.label.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() : a.label.slice(0, 2)}
+                </span>
+              )}
               {a.label}
-              {isLast && !compactLabel && <span className="label-mono mt-0.5 text-[9.5px] text-muted">Last used</span>}
+              {isLast && !compactLabel && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-cta text-cta-ink">
+                  <span className="sr-only">Last used</span>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                </span>
+              )}
             </a>
           );
         })}

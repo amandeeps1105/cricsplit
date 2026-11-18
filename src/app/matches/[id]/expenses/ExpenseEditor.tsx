@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { BackspaceIcon } from "@/components/icons";
 import { Avatar } from "@/components/kit";
 import { CATEGORY_META, type Category } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -57,6 +58,19 @@ export function ExpenseEditor({
   const [saving, startSaving] = useTransition();
 
   const amountPaise = parseRupees(amount) ?? 0;
+  // The custom number pad: open for a new cost, closed when editing one (tap the amount to open it).
+  const [pad, setPad] = useState(!initial.expenseId);
+  const [phoneKeys, setPhoneKeys] = useState(false);
+  function press(k: string) {
+    setAmount((v) => {
+      if (k === "back") return v.slice(0, -1);
+      if (k === ".") return v.includes(".") ? v : (v || "0") + ".";
+      const [r, d] = v.split(".");
+      if (d !== undefined && d.length >= 2) return v;     // paise: two digits at most
+      if (d === undefined && r.replace(/^0+/, "").length >= 6) return v; // up to ₹9,99,999
+      return v === "0" ? k : v + k;
+    });
+  }
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
 
@@ -81,6 +95,14 @@ export function ExpenseEditor({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amountPaise, sharerIds.join(","), JSON.stringify(adj), paidBy, splitType, roundingTo]);
+
+  // "₹409 each" on the amount card, when everyone paying pays the same (to the rupee).
+  const perHead = (() => {
+    const paying = preview.shares ? [...preview.shares.values()].filter((v) => v > 0) : [];
+    if (paying.length < 2) return null;
+    const lo = Math.min(...paying), hi = Math.max(...paying);
+    return hi - lo < 100 ? Math.round((paying.reduce((t, v) => t + v, 0) / paying.length) / 100) * 100 : null;
+  })();
 
   function toggle(id: string) {
     if (splitType === "single") {
@@ -127,16 +149,37 @@ export function ExpenseEditor({
   return (
     <div className="space-y-5 pb-4">
       {/* Amount: the scoreboard moment of this screen */}
-      <div className="obs px-5 py-5 ring-white/40 transition focus-within:ring-2">
-        <label htmlFor="amount" className="label-mono text-muted">Amount</label>
+      <div className="obs px-5 py-5 ring-white/40 transition focus-within:ring-2" onClick={() => { if (!phoneKeys) setPad(true); }}>
+        <div className="flex items-center justify-between">
+          <label htmlFor="amount" className="label-mono text-muted">Amount</label>
+          {perHead !== null && <span className="label-mono text-muted">{formatRupees(perHead)} each</span>}
+        </div>
         <div className="mt-2 flex items-baseline gap-1">
           <span className="amount-hero text-[1.9rem] text-muted">₹</span>
-          <input id="amount" inputMode="decimal" autoComplete="off" placeholder="0" value={amount}
+          {/* The custom pad types here; with "Use phone keyboard" the phone's own keys do. */}
+          <input id="amount" inputMode={phoneKeys ? "decimal" : "none"} autoComplete="off" placeholder="0" value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
             className="amount-hero w-full bg-transparent text-[3.3rem] text-white caret-white outline-none focus-visible:outline-none placeholder:text-white/25"
             autoFocus={!initial.expenseId} />
         </div>
       </div>
+      {pad && !phoneKeys && (
+        <div className="-mt-2 rounded-3xl border border-line bg-card p-2" role="group" aria-label="Number pad">
+          <div className="grid grid-cols-3 gap-1.5">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
+              <button key={k} type="button" onClick={() => press(k)} aria-label={k === "back" ? "Delete" : k}
+                className="grid h-12 place-items-center rounded-2xl font-display text-2xl font-normal text-ink transition active:scale-95 active:bg-wash">
+                {k === "back" ? <BackspaceIcon size={22} /> : k}
+              </button>
+            ))}
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2 px-1.5 pb-1">
+            <button type="button" onClick={() => { setPhoneKeys(true); setPad(false); requestAnimationFrame(() => document.getElementById("amount")?.focus()); }}
+              className="min-h-10 text-sm font-semibold text-muted underline decoration-line underline-offset-4">Use phone keyboard</button>
+            <button type="button" onClick={() => setPad(false)} className={`${ui.buttonSmallPrimary} min-h-10 px-6`}>Done</button>
+          </div>
+        </div>
+      )}
 
       <div>
         <p className={ui.label}>What was it for?</p>

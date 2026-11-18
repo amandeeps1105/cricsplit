@@ -4,9 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
-import { Avatar, BottomAction, Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
+import { Avatar, BottomAction, Chip, EmptyState, HeroCard, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
-import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, BackIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
@@ -126,34 +126,34 @@ export default async function MatchPage({
 
   return (
     <>
-      <HeroHeader
-        back={`/teams/${team.id}`}
-        eyebrow={`${longDate(match.match_date)}${match.venue ? `, ${match.venue}` : ""}`}
-        title={matchTitle(match)}
-        action={editable && (
-          <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link>
-        )}
-      />
-      <main className="mx-auto w-full max-w-lg px-4 pb-24 sm:px-6">
-        <HeroCard>
-          {/* Fixture */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="flex w-24 flex-col items-center gap-2 text-center text-[13px] font-semibold">
-              <TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />
+      {/* The fixture on the sky: both crests, big, with the match's state between them. */}
+      <header className="sky pb-24">
+        <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
+          <div className="flex min-h-12 items-center justify-between gap-3">
+            <Link href={`/teams/${team.id}`} aria-label="Back" className="sky-btn -ml-1"><BackIcon size={22} /></Link>
+            {editable ? <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link> : <span />}
+          </div>
+          <p className="label-mono mt-2 text-center text-ink/70">{longDate(match.match_date)}{match.venue ? ` · ${match.venue}` : ""}</p>
+          <div className="mt-4 flex items-start justify-between gap-2">
+            <span className="flex w-28 flex-col items-center gap-2 text-center text-sm font-semibold">
+              <TeamBadge name={team.name} logoUrl={team.logo_url} size={64} />
               <span className="line-clamp-1">{team.name}</span>
             </span>
-            <span className="flex flex-col items-center gap-1.5">
-              <span className="font-display text-xl font-light text-muted">vs</span>
+            <span className="flex flex-col items-center gap-2 pt-3">
+              <h1 className="font-display text-2xl font-light text-ink/80"><span className="sr-only">{matchTitle(match)}</span><span aria-hidden>vs</span></h1>
               {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
                 : archived ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
                 : <Chip tone="green">Finalized</Chip>}
             </span>
-            <span className="flex w-24 flex-col items-center gap-2 text-center text-[13px] font-semibold">
-              <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={52} />
+            <span className="flex w-28 flex-col items-center gap-2 text-center text-sm font-semibold">
+              <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={64} />
               <span className="line-clamp-1">{match.opponent ?? "Opponent"}</span>
             </span>
           </div>
-          <div className="obs-rule my-4" />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-lg px-4 pb-24 sm:px-6">
+        <HeroCard>
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="label-mono text-muted">{manager || myShare === undefined ? "Match cost" : "Your share"}</p>

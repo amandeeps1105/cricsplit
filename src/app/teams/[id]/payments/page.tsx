@@ -3,7 +3,7 @@ import { Tip } from "@/components/Tip";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
-import { Avatar, Chip, EmptyState, SectionTitle, TopBar } from "@/components/kit";
+import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
@@ -63,22 +63,17 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <TopBar back={`/teams/${id}`} title="Payments" />
-      <main className={ui.page}>
-        <h1 className={ui.h1}>Payments</h1>
-        <p className={`${ui.hint} mt-1.5`}>Approve what players say they've paid, and record cash or refunds.</p>
-        {adminOnly && (
-          <p className="mt-3 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
-            You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
-          </p>
-        )}
-
-        <div className={`${ui.card} mt-5 flex items-center justify-between gap-3 p-4`}>
-          <div>
-            <p className="text-sm text-muted">{collector === me ? "You're" : `${collectorName} is`} holding</p>
-            <p className="numerals text-2xl font-semibold">{formatRupees(Math.max(0, holding))}</p>
+      <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title="Payments" />
+      <main className={ui.pageHero}>
+        <HeroCard>
+          <p className="label-mono text-muted">{pending.length > 0 ? `To check · ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</p>
+          <p className="mt-3 text-[2.6rem]"><HeroAmount paise={pending.reduce((t, p) => t + p.amount_paise, 0)} decimals={false} /></p>
+          <div className="obs-rule my-4" />
+          <div className="flex items-start justify-between gap-3 text-sm">
+            <span className="text-muted">{collector === me ? "You're" : `${collectorName} is`} holding</span>
+            <span className="numerals font-semibold">{formatRupees(Math.max(0, holding))}</span>
           </div>
-          <p className="max-w-[60%] text-right text-sm text-muted">
+          <p className="mt-1.5 text-[13px] text-muted">
             {holding > 0
               ? owed.length > 0
                 ? "Use it to pay back players who paid upfront, below."
@@ -87,40 +82,54 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 ? `The team still owes ${collector === me ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
                 : "All square."}
           </p>
-        </div>
+        </HeroCard>
+        <p className={`${ui.hint} mt-4`}>Approve what players say they&apos;ve paid, and record cash or refunds.</p>
+        {adminOnly && (
+          <p className="mt-3 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+            You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
+          </p>
+        )}
 
-        <SectionTitle>
+        <SectionTitle action={pending.length > 1 && <span className="label-mono text-muted">Swipe for the next</span>}>
           In Review {pending.length > 0 && <span className="numerals ml-1 text-owe">{pending.length}</span>}
           <Tip id="inReview" label="In Review" />
         </SectionTitle>
         {pending.length === 0 ? (
           <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
         ) : (
-          <ul className={`${ui.card} divide-y divide-line`}>
-            {pending.map((p) => (
-              <li key={p.id} className="px-4 py-3.5">
+          // One payment at a time: big cards side by side, swiped like a deck. All of them stay on the page.
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]" aria-label="Payments to check">
+            {pending.map((p, i) => (
+              <li key={p.id} className={`${ui.card} w-[88%] shrink-0 snap-center p-4 ${pending.length === 1 ? "w-full" : ""}`}>
                 <div className="flex items-center gap-3">
-                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={38} />
+                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={44} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
-                    <p className="text-xs text-muted">
-                      {paymentMethodLabel(p)}, paid {shortDateTime(p.paid_at)}
-                    </p>
-                    {p.utr && <p className="numerals text-sm font-semibold tracking-wider">UTR {p.utr}</p>}
-                    {(notReceived.get(p.player_id) ?? 0) > 0 && (
-                      <p className="mt-0.5 text-xs font-semibold text-owe">
-                        {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
-                      </p>
-                    )}
+                    <p className="text-xs text-muted">Paid {shortDateTime(p.paid_at)}</p>
                   </div>
-                  <span className="numerals text-xl font-bold">{formatRupees(p.amount_paise)}</span>
+                  {pending.length > 1 && <span className="label-mono text-muted">{i + 1} of {pending.length}</span>}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2 pl-[50px]">
+                <div className="mt-3 rounded-2xl bg-wash p-3.5">
+                  <p className="label-mono text-muted">Look for this in your bank</p>
+                  <div className="mt-2 flex items-end justify-between gap-3">
+                    <HeroAmount paise={p.amount_paise} decimals={false} className="text-[2.2rem]" />
+                    <span className="text-right text-[13px] leading-snug">
+                      <b className="block font-semibold">{paymentMethodLabel(p)}</b>
+                      {p.utr && <span className="label-mono block normal-case tracking-wider text-muted">UTR {p.utr}</span>}
+                    </span>
+                  </div>
+                </div>
+                {(notReceived.get(p.player_id) ?? 0) > 0 && (
+                  <p className="mt-2 text-xs font-semibold text-owe">
+                    {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
+                  </p>
+                )}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   {!adminOnly && (
                     <ActionForm action={confirmPayment} className="contents">
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="payment" value={p.id} />
-                      <SubmitButton className={ui.buttonSmallPrimary} pending="…">
+                      <SubmitButton className={`${ui.buttonSmallPrimary} min-h-11 flex-1`} pending="…">
                         Approve
                       </SubmitButton>
                     </ActionForm>

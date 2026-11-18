@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TopBar } from "@/components/kit";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { ExpenseEditor } from "../ExpenseEditor";
 import { loadEditor } from "../load";
@@ -12,8 +12,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ id:
   const { team, players, initial, roundingTo } = await loadEditor(id, null);
   return (
     <>
-      <TopBar back={`/matches/${id}`} title="Add a cost" />
-      <main className={ui.page}>
+      <HeroHeader back={`/matches/${id}`} eyebrow={team.name} title="Add a cost" tall={false} />
+      <main className={`${ui.page} pt-2`}>
         <ExpenseEditor matchId={id} teamId={team.id} roundingTo={roundingTo} players={players} initial={initial} />
       </main>
     </>

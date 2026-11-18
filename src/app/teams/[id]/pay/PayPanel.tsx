@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Tip } from "@/components/Tip";
 import { ActionForm } from "@/components/ActionForm";
 import { SlideSubmit } from "@/components/forms";
@@ -24,6 +24,8 @@ export function PayPanel({
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [utr, setUtr] = useState("");
   const [how, setHow] = useState<string>("");
+  const amountBox = useRef<HTMLInputElement>(null);
+  const full = owedPaise > 0 ? String(owedPaise / 100) : "";
   const cash = how === "cash";
   const paise = parseRupees(amount) ?? 0;
   const ready = paise > 0 && how !== "" && (cash || isValidUtr(utr));
@@ -32,9 +34,25 @@ export function PayPanel({
     <div className="space-y-5">
       <section className={`${ui.card} p-5`}>
         <p className="label-mono text-muted"><span className="text-ink">1</span> · Pay {payee.name}</p>
+        {owedPaise > 0 && (
+          <div className="mt-3 flex gap-1 rounded-2xl bg-wash p-1" role="group" aria-label="How much">
+            {[{ id: "full", label: `Full ${formatRupees(owedPaise)}`, on: amount === full },
+              { id: "part", label: "Part of it", on: amount !== full }].map((o) => (
+              <button key={o.id} type="button" aria-pressed={o.on}
+                onClick={() => {
+                  if (o.id === "full") setAmount(full);
+                  else { setAmount(""); amountBox.current?.focus(); }
+                }}
+                className={`min-h-10 flex-1 rounded-xl text-sm font-semibold transition ${o.on ? "bg-card text-ink shadow-[0_2px_8px_-4px_rgb(11_15_20/0.45)]" : "text-muted"}`}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-3 flex items-center gap-1 rounded-2xl border border-line bg-wash/60 px-4 py-2 transition focus-within:border-ink focus-within:ring-4 focus-within:ring-ink/10">
           <span className="amount-hero text-2xl text-muted">₹</span>
           <input
+            ref={amountBox}
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
             inputMode="decimal"
