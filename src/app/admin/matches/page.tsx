@@ -59,7 +59,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
           <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="Matches">
             {rows.map((m) => (
               <li key={m.match_id}>
-                <Link href={`/matches/${m.match_id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-turf/40">
+                <Link href={`/matches/${m.match_id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-wash">
                   <div className="w-12 shrink-0 text-center">
                     <p className="numerals font-display text-lg font-semibold leading-none">{shortDate(m.match_date).split(" ")[0]}</p>
                     <p className="text-xs font-semibold text-muted">{shortDate(m.match_date).split(" ").slice(1).join(" ")}</p>
@@ -73,7 +73,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="numerals text-sm font-bold">{formatRupees(m.total_paise)}</span>
+                    <span className="numerals text-sm font-semibold">{formatRupees(m.total_paise)}</span>
                     {m.status === "finalized" ? <Chip tone="green">Completed</Chip> : <Chip tone={m.old_draft ? "gold" : "neutral"}>{m.old_draft ? "Old draft" : "Draft"}</Chip>}
                   </div>
                 </Link>

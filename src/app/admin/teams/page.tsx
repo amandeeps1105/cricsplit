@@ -60,7 +60,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                 <div className="flex items-center gap-3">
                   <TeamBadge name={t.name} logoUrl={t.logo_url} size={44} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{t.name}</p>
+                    <p className="truncate font-semibold">{t.name}</p>
                     <p className="truncate text-xs text-muted">
                       Captain {t.captain_name}
                       {t.treasurer_name ? `, treasurer ${t.treasurer_name}` : ""}
@@ -167,7 +167,7 @@ function Fig({ label, value, sub, owe }: { label: string; value: string; sub?: s
   return (
     <div className="rounded-xl bg-wash px-1 py-1.5">
       <dt className="text-[11px] font-semibold capitalize text-muted">{label}</dt>
-      <dd className={`numerals truncate text-sm font-bold ${owe ? "text-owe" : ""}`}>{value}</dd>
+      <dd className={`numerals truncate text-sm font-semibold ${owe ? "text-owe" : ""}`}>{value}</dd>
       {sub && <dd className="text-[11px] text-muted">{sub}</dd>}
     </div>
   );

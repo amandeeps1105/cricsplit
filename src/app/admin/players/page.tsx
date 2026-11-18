@@ -82,7 +82,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         <ActionForm action={adminFixPlayer} className={`${ui.card} mt-4 space-y-3 p-4`} success="Saved.">
           <input type="hidden" name="player" value={edit.player_id} />
           <div className="flex items-center justify-between">
-            <p className="font-bold capitalize">Fix player details</p>
+            <p className="font-semibold capitalize">Fix player details</p>
             <AdminLink href={link({ edit: undefined })} change={{ edit: null }} className="text-sm font-semibold capitalize text-muted">Close</AdminLink>
           </div>
           <div>
@@ -105,7 +105,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
 
       {(keep || remove) && (
         <section className={`${ui.card} mt-4 space-y-3 border-gold-line p-4`}>
-          <p className="font-bold capitalize">Merge duplicate accounts</p>
+          <p className="font-semibold capitalize">Merge duplicate accounts</p>
           <div className="grid gap-2 sm:grid-cols-2">
             <MergeSlot label="Keep" player={keep} clearKey="keep" clear={link({ keep: undefined })} />
             <MergeSlot label="Merge into it, then delete" player={remove} clearKey="remove" clear={link({ remove: undefined })} />
@@ -192,7 +192,7 @@ function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params;
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
           {p.rated && <GradeBadge grade={p.pay_grade} size={30} />}
-          {p.owes_paise > 0 && <span className="numerals text-xs font-bold text-owe">Owes {formatRupees(p.owes_paise)}</span>}
+          {p.owes_paise > 0 && <span className="numerals text-xs font-semibold text-owe">Owes {formatRupees(p.owes_paise)}</span>}
         </div>
       </div>
       {!gone && (

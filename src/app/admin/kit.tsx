@@ -14,15 +14,15 @@ export function StatCard({ label, value, sub, tone = "default", href }: {
 }) {
   const body = (
     <>
-      <p className="text-xs font-semibold capitalize text-muted">{label}</p>
-      <p className={`numerals mt-0.5 truncate text-[1.65rem] font-semibold leading-tight ${tone === "owe" ? "text-owe" : tone === "gold" ? "text-gold-ink" : ""}`}>
+      <p className="label-mono text-[10px] text-muted">{label}</p>
+      <p className={`amount-hero mt-2 truncate text-[2rem] ${tone === "owe" ? "text-owe" : tone === "gold" ? "text-gold-ink" : ""}`}>
         {value}
       </p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
+      {sub && <p className="mt-1.5 text-xs text-muted">{sub}</p>}
     </>
   );
-  const cls = "block rounded-2xl border border-line bg-card px-4 py-3.5";
-  return href ? <Link href={href} className={`${cls} transition hover:border-outfield/40 hover:bg-turf/40`}>{body}</Link> : <div className={cls}>{body}</div>;
+  const cls = "block rounded-3xl border border-line bg-card px-4 py-4 shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)]";
+  return href ? <Link href={href} className={`${cls} transition hover:bg-wash`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
 /** A row of filter pills; the selected one is filled. */
@@ -75,9 +75,9 @@ export function Pager({ total, page, perPage, hrefFor }: { total: number; page: 
   const to = Math.min(total, page * perPage);
   return (
     <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
-      {page > 1 ? <Link href={hrefFor(page - 1)} className="rounded-xl border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Previous</Link> : <span />}
+      {page > 1 ? <Link href={hrefFor(page - 1)} className="inline-flex min-h-10 items-center rounded-full border border-line bg-card px-4 py-1.5 font-semibold capitalize hover:bg-turf">Previous</Link> : <span />}
       <span className="numerals text-muted">{from}–{to} of {total}</span>
-      {to < total ? <Link href={hrefFor(page + 1)} className="rounded-xl border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Next</Link> : <span />}
+      {to < total ? <Link href={hrefFor(page + 1)} className="inline-flex min-h-10 items-center rounded-full border border-line bg-card px-4 py-1.5 font-semibold capitalize hover:bg-turf">Next</Link> : <span />}
     </nav>
   );
 }

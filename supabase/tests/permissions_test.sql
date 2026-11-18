@@ -892,12 +892,18 @@ select test.expect_error($q$select * from public.admin_team_list()$q$, 'admins o
 select test.expect_error($q$select * from public.admin_matches()$q$, 'admins only');
 select test.expect_error($q$select * from public.admin_attention()$q$, 'admins only');
 select test.expect_error($q$select * from public.admin_activity()$q$, 'admins only');
+select test.expect_error($q$select * from public.admin_weekly_money()$q$, 'admins only');
 
 select test.login(test.id('auth_vikram'));
 select public.create_match(test.id('team_a'), current_date, 'Draft Check', null, array[test.id('Vikram')]);
 select test.login(test.id('auth_aman'));
 select test.eq((public.admin_overview() ->> 'teams_active')::int >= 1, true, 'overview counts teams');
 select test.eq((public.admin_overview() ->> 'players_registered')::int >= 3, true, 'overview counts players');
+select test.eq((select count(*) from public.admin_weekly_money(8)), 8::bigint, 'weekly money: one row per week, empty weeks too');
+select test.eq((select sum(collected_paise) from public.admin_weekly_money(52)) <= (public.admin_overview() ->> 'collected_paise')::bigint, true,
+               'weekly money: never more than all collected');
+select test.eq((select max(week) from public.admin_weekly_money(4)) = date_trunc('week', now() at time zone 'Asia/Kolkata')::date, true,
+               'weekly money: ends with this week');
 select test.eq((select email from public.admin_players('Kabir') limit 1), 'ka••••@example.com', 'admin sees emails masked');
 select test.eq((select email_verified and phone_verified from public.admin_players('Kabir') limit 1), true, 'admin sees what is verified');
 select test.eq((select phone from public.admin_players('Kabir') limit 1) like '+91 ••••• •%', true, 'admin sees numbers masked');

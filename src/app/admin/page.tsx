@@ -9,6 +9,9 @@ import { formatRupees } from "@/lib/money/split";
 import { adminRefreshGrades } from "@/lib/actions/admin";
 import { getAdminAttention, getAdminOverview, type AdminAttention } from "@/lib/admin";
 import { StatCard, ago } from "./kit";
+import { WeeklyChart, type WeekRow } from "./WeeklyChart";
+import { HeroAmount } from "@/components/kit";
+import { AlertIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
 import { TestErrorButtons } from "./TestErrorButtons";
 import { AppSwitches } from "./AppSwitches";
 import { getCreationAccess } from "@/lib/data";
@@ -36,9 +39,12 @@ function attentionHref(a: AdminAttention) {
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, attention, access, { data: speedRows }] = await Promise.all([
+  const [o, attention, access, { data: speedRows }, { data: weekRows }] = await Promise.all([
     getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
+    // The chart on the dark card: money per week (empty until the database has it).
+    supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
   ]);
+  const weeks = ((weekRows ?? []) as WeekRow[]).map((w) => ({ ...w, collected_paise: Number(w.collected_paise), dues_paise: Number(w.dues_paise) }));
   const speed = (speedRows ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[];
   if (!o) return <EmptyState title="Couldn't load the numbers">Refresh the page to try again.</EmptyState>;
 
@@ -58,15 +64,18 @@ export default async function AdminOverviewPage() {
           sub={<>{o.matches_draft} draft{o.matches_draft === 1 ? "" : "s"}, {o.matches_7d} this week</>} />
       </div>
 
-      {/* Money across every team */}
-      <section aria-labelledby="money" className={`${ui.card} mt-3 p-4 sm:p-5`}>
-        <div className="flex items-baseline justify-between gap-3">
-          <h3 id="money" className="font-display text-lg font-semibold">Money</h3>
-          <p className="numerals text-sm text-muted">{collectedShare}% collected</p>
+      {/* Money across every team, on the dark card */}
+      <section aria-labelledby="money" className="obs mt-3 p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 id="money" className="label-mono text-muted">Money</h3>
+            <p className="mt-2 text-[2.4rem]"><HeroAmount paise={o.collected_paise} decimals={false} /></p>
+            <p className="mt-1 text-[13px] text-muted">collected across every team</p>
+          </div>
+          <span className="obs-chip mt-1">{collectedShare}% collected</span>
         </div>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-wash" aria-hidden>
-          <div className="h-full rounded-full bg-turf-bright" style={{ width: `${collectedShare}%` }} />
-        </div>
+        <WeeklyChart rows={weeks} />
+        <div className="obs-rule my-4" />
         <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
           <Money label="Match costs" value={formatRupees(o.costs_paise)} />
           <Money label="Collected" value={formatRupees(o.collected_paise)} />
@@ -85,7 +94,12 @@ export default async function AdminOverviewPage() {
             const k = KIND[a.kind];
             return (
               <li key={`${a.kind}-${a.ref_id}`}>
-                <Link href={attentionHref(a)} className="flex items-center gap-3 px-4 py-3 transition hover:bg-turf/40">
+                <Link href={attentionHref(a)} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-wash">
+                  <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
+                    k.tone === "red" ? "bg-ball-soft text-owe" : k.tone === "gold" ? "bg-gold-soft text-gold-ink" : "bg-wash text-ink"}`}>
+                    {a.kind === "review" ? <ClockIcon size={19} /> : a.kind === "captain" ? <PeopleIcon size={19} />
+                      : a.kind === "draft" ? <DocIcon size={19} /> : a.kind === "deletion" ? <TrashIcon size={19} /> : <AlertIcon size={19} />}
+                  </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Chip tone={k.tone}>{k.chip}</Chip>
@@ -94,7 +108,7 @@ export default async function AdminOverviewPage() {
                     <p className="mt-1 font-semibold">{a.title}</p>
                     <p className="truncate text-sm text-muted">{a.detail}</p>
                   </div>
-                  <span className="shrink-0 text-sm font-semibold capitalize text-pitch">{k.action}</span>
+                  <span className="shrink-0 text-sm font-semibold capitalize text-ink underline decoration-ink/25 underline-offset-4">{k.action}</span>
                 </Link>
               </li>
             );
@@ -160,7 +174,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 function Money({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "owe" | "gold" }) {
   return (
     <div>
-      <dt className="text-xs font-semibold capitalize text-muted">{label}</dt>
+      <dt className="label-mono text-[10px] text-muted">{label}</dt>
       <dd className={`numerals text-lg font-semibold ${tone === "owe" ? "text-owe" : tone === "gold" ? "text-gold-ink" : ""}`}>{value}</dd>
       {sub && <dd className="text-xs text-muted">{sub}</dd>}
     </div>

@@ -39,7 +39,7 @@ export default async function AdminAnnouncementsPage() {
             <Chip tone="green">Showing now</Chip>
             <span className="text-xs text-muted">{WHERE[current.place]}{current.ends_at ? `, until ${shortDateTime(current.ends_at)}` : ""}</span>
           </div>
-          <p className="mt-2 font-bold">{current.title}</p>
+          <p className="mt-2 font-semibold">{current.title}</p>
           <p className="mt-0.5 whitespace-pre-line text-sm text-muted">{current.body}</p>
           <ActionForm action={adminEndAnnouncement} className="mt-3" floating success="Announcement taken down.">
             <input type="hidden" name="id" value={current.id} />
