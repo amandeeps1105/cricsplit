@@ -56,7 +56,7 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
           return (
             <li key={s.label}>
               {!s.done && s.href
-                ? <Link href={s.href} className="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-turf/40">{body}</Link>
+                ? <Link href={s.href} className="flex items-center gap-3 rounded-2xl px-2 py-2 transition hover:bg-wash">{body}</Link>
                 : <div className="flex items-center gap-3 px-2 py-2">{body}</div>}
             </li>
           );

@@ -77,6 +77,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </dl>
           )}
         </HeroCard>
+        <div className={`${ui.card} mt-3 flex items-center justify-between px-4 py-3`} aria-hidden>
+          {GRADES.map((g) => (
+            <span key={g} className={g === profile.pay_grade ? "scale-[1.18]" : "opacity-35"}><GradeBadge grade={g} size={28} /></span>
+          ))}
+        </div>
 
         <SectionTitle>Your details</SectionTitle>
         <ActionForm action={saveProfile} className={`${ui.card} space-y-4 p-4`} success="Saved.">
@@ -146,7 +151,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
 
         {isAdmin && (
-          <Link href="/admin" className={`${ui.card} mt-6 flex items-center justify-between px-4 py-3.5 font-bold`}>
+          <Link href="/admin" className={`${ui.card} mt-6 flex min-h-14 items-center justify-between px-4 py-3.5 font-semibold`}>
             <span>Admin</span>
             <span className="text-sm font-semibold text-muted">All teams and players</span>
           </Link>
@@ -155,15 +160,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <SectionTitle>Help &amp; account</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
           <li>
-            <Link href="/help" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
-              <HelpIcon size={20} className="text-pitch" />
+            <Link href="/help" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><HelpIcon size={19} /></span>
               <span className="flex-1 font-semibold">Help &amp; FAQs</span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>
           </li>
           <li>
-            <a href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
-              <MailIcon size={20} className="text-pitch" />
+            <a href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><MailIcon size={19} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">Support</span>
                 <span className="block truncate text-sm text-muted">{APP.supportEmail}</span>
@@ -172,29 +177,29 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </a>
           </li>
           <li>
-            <Link href="/privacy" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
-              <ShieldIcon size={20} className="text-pitch" />
+            <Link href="/privacy" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><ShieldIcon size={19} /></span>
               <span className="flex-1 font-semibold">Privacy notice</span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>
           </li>
           <li>
-            <Link href="/terms" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
-              <DocIcon size={20} className="text-pitch" />
+            <Link href="/terms" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><DocIcon size={19} /></span>
               <span className="flex-1 font-semibold">Terms of Service</span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>
           </li>
           <li>
             <form action={signOut}>
-              <button className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
-                <LogoutIcon size={20} className="text-owe" />
+              <button className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-ball-soft text-owe"><LogoutIcon size={19} /></span>
                 <span className="flex-1 font-semibold text-owe">Log out</span>
               </button>
             </form>
           </li>
           <li>
-            <Link href="/profile/delete" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-turf/40">
+            <Link href="/profile/delete" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
               <TrashIcon size={20} className="text-muted" />
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold text-muted">

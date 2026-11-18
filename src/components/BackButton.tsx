@@ -23,7 +23,7 @@ export function BackButton({ fallback }: { fallback: string }) {
   return (
     <button type="button" aria-label="Back"
       onClick={() => (visited > 1 ? router.back() : router.push(fallback))}
-      className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-wash active:scale-95">
+      className="sky-btn">
       <BackIcon size={22} />
     </button>
   );

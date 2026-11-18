@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MoonIcon, PhoneIcon, SunIcon } from "@/components/icons";
 
 type Theme = "auto" | "light" | "dark";
 const OPTIONS: { value: Theme; label: string; hint: string }[] = [
@@ -42,7 +43,8 @@ export function ThemeSwitch() {
           const on = theme === o.value;
           return (
             <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => choose(o.value)}
-              className={`rounded-xl px-3 py-2 text-sm font-bold transition ${on ? "bg-card text-pitch shadow-sm" : "text-muted"}`}>
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${on ? "bg-card text-ink shadow-[0_2px_8px_-4px_rgb(11_15_20/0.45)]" : "text-muted"}`}>
+              {o.value === "auto" ? <PhoneIcon size={16} /> : o.value === "light" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
               {o.label}
             </button>
           );

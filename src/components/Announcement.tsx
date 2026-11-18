@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CloseIcon, MegaphoneIcon } from "./icons";
 
 export type AnnouncementData = { id: string; title: string; body: string };
 
@@ -28,12 +29,15 @@ export function Announcement({ data, className = "" }: { data: AnnouncementData 
 
   return (
     <aside aria-label="Announcement"
-      className={`relative rounded-2xl border border-gold-line bg-gold-soft px-4 py-3.5 pr-11 text-gold-ink ${className}`}>
-      <p className="font-bold">{data.title}</p>
-      <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed">{data.body}</p>
+      className={`relative flex gap-3 rounded-3xl border border-gold-line bg-gold-soft p-4 pr-12 text-gold-ink ${className}`}>
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-card/70"><MegaphoneIcon size={19} /></span>
+      <div className="min-w-0">
+        <p className="font-semibold">{data.title}</p>
+        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed">{data.body}</p>
+      </div>
       <button type="button" onClick={close} aria-label="Close announcement"
-        className="absolute right-1.5 top-1.5 grid h-9 w-9 place-items-center rounded-full text-lg leading-none transition hover:bg-black/5">
-        ×
+        className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full transition hover:bg-black/5">
+        <CloseIcon size={17} />
       </button>
     </aside>
   );

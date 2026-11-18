@@ -36,7 +36,7 @@ export function WelcomeTour() {
     <div className="fixed inset-0 z-[60] grid place-items-end bg-black/45 p-3 sm:place-items-center" role="presentation">
       <div role="dialog" aria-modal="true" aria-labelledby="tour-title"
         className="w-full max-w-sm overflow-hidden rounded-[1.75rem] bg-card shadow-2xl">
-        <div className="bg-wash px-5 pt-5">
+        <div className="sky px-5 pt-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={s.img} alt="" width={380} height={300} className="mx-auto max-h-60 w-auto rounded-t-xl border border-b-0 border-line object-cover object-top" />
         </div>
@@ -46,7 +46,7 @@ export function WelcomeTour() {
           <p className="mt-1.5 text-sm text-muted">{s.text}</p>
           <div className="mt-5 flex items-center justify-between gap-3">
             {last ? <span /> : (
-              <button type="button" onClick={done} className="rounded-xl px-2 py-2 text-sm font-semibold capitalize text-muted hover:text-ink">
+              <button type="button" onClick={done} className="min-h-11 rounded-full px-3 py-2 text-sm font-semibold capitalize text-muted hover:text-ink">
                 Skip
               </button>
             )}

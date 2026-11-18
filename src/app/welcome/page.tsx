@@ -23,7 +23,7 @@ export default async function WelcomePage() {
 
   return (
     <>
-      <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit 🏏" />
+      <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit" />
       <main className={ui.pageHero}>
         <div className="relative z-10 -mt-20 [&>form]:rounded-[1.75rem] [&>form]:border-0 [&>form]:shadow-[0_18px_40px_-22px_rgb(16_24_40/0.55)]">
           <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} />

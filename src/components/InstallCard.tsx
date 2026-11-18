@@ -77,7 +77,7 @@ export function InstallCard() {
     <section aria-labelledby="install-title" className={`${ui.card} mt-4 flex gap-3.5 p-4`}>
       <BrandMark size={44} className="shrink-0" />
       <div className="min-w-0 flex-1">
-        <h2 id="install-title" className="font-bold">Add CricSplit to your Home Screen</h2>
+        <h2 id="install-title" className="font-semibold">Add CricSplit to your Home Screen</h2>
         {kind === "android-button" && (
           <p className="mt-0.5 text-sm text-muted">Open it in one tap, full screen, like an app.</p>
         )}

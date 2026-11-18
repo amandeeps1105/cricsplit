@@ -16,22 +16,25 @@ export function TopBar({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="sticky top-0 z-20 border-b border-line/70 bg-chalk/85 backdrop-blur-xl">
+    <>
+    {/* The morning sky behind the top of the page; the bar keeps a hint of it as you scroll. */}
+    <div aria-hidden className="sky pointer-events-none absolute inset-x-0 top-0 -z-10 h-72" />
+    <header className="sticky top-0 z-20 bg-sky-1/70 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-2 px-2 sm:px-4">
         {backTo ? (
           <BackButton fallback={backTo} />
         ) : back ? (
-          <Link href={back} aria-label="Back"
-            className="grid h-11 w-11 place-items-center rounded-full text-ink transition hover:bg-wash active:scale-95">
+          <Link href={back} aria-label="Back" className="sky-btn">
             <BackIcon size={22} />
           </Link>
         ) : (
           <span className="w-2" />
         )}
-        <p className="min-w-0 flex-1 truncate font-display text-lg font-semibold capitalize">{title}</p>
+        <p className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold capitalize">{title}</p>
         {action}
       </div>
     </header>
+    </>
   );
 }
 
