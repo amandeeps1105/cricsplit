@@ -68,7 +68,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         <h1 className={ui.h1}>Payments</h1>
         <p className={`${ui.hint} mt-1.5`}>Approve what players say they've paid, and record cash or refunds.</p>
         {adminOnly && (
-          <p className="mt-3 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mt-3 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
           </p>
         )}
@@ -169,7 +169,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="from" value={h.player_id} />
                       <input name="amount" inputMode="decimal" placeholder="₹" required aria-label="Amount received"
-                        className="w-28 rounded-lg border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-outfield" />
+                        className="w-28 rounded-xl border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/10" />
                       <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="…">By UPI</SubmitButton>
                       <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="…">In cash</SubmitButton>
                     </ActionForm>

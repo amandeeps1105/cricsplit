@@ -53,7 +53,7 @@ export function RejectControl({
         </fieldset>
       )}
       <input name="reason" required maxLength={200} placeholder={askWhy ? "Reason, e.g. Approved the wrong player" : "Reason, e.g. Not in my account"}
-        className="min-w-0 flex-1 rounded-lg border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-outfield" autoFocus />
+        className="min-w-0 flex-1 rounded-xl border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/10" autoFocus />
       <SubmitButton className={ui.buttonDanger} pending="…">{label}</SubmitButton>
       <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>Cancel</button>
       {label === "Not received" && (

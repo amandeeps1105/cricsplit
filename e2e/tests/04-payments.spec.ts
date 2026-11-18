@@ -189,6 +189,7 @@ test.describe("Payments", () => {
     await press(vik, "Paid in cash");
     await expect(vik.getByText(/paid back\./).first()).toBeVisible();
     await vik.goto(`/teams/${team}`);
+    await vik.getByRole("tab", { name: /Dues/ }).click();
     await expect(vik.getByText("All square")).toBeVisible();
 
     // New money, then the captain removes the treasurer: what he holds must be handed over.
@@ -257,10 +258,12 @@ test.describe("Team page", () => {
     await expect(rahul.getByRole("link").filter({ hasText: "Old Boys" })).toContainText("Paid");
     await expect(rahul.getByRole("link").filter({ hasText: "Dues FC" })).toContainText("₹300");
 
-    // The squad is one compact card.
+    // The squad is one compact card, on the Squad tab.
+    await cap.getByRole("tab", { name: /Squad/ }).click();
     await expect(cap.getByRole("link", { name: "View and manage squad" })).toContainText("3 players");
     await cap.getByRole("link", { name: "View and manage squad" }).click();
     await expect(cap).toHaveURL(new RegExp(`/teams/${team}/players$`));
+    await rahul.getByRole("tab", { name: /Squad/ }).click();
     await expect(rahul.getByRole("link", { name: "View squad" })).toBeVisible();
   });
 });

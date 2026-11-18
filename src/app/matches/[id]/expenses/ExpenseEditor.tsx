@@ -146,7 +146,7 @@ export function ExpenseEditor({
             const on = c === category;
             return (
               <button key={c} type="button" onClick={() => setCategory(c)} aria-pressed={on}
-                className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-semibold transition ${
+                className={`flex flex-col items-center gap-1 rounded-2xl border py-2.5 text-xs font-semibold transition ${
                   on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink hover:bg-wash"
                 }`}>
                 <Icon size={22} />
@@ -171,14 +171,14 @@ export function ExpenseEditor({
 
       <div>
         <p className={ui.label}>Split between</p>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-wash p-1">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-wash p-1">
           {SPLITS.map((s) => (
             <button key={s.value} type="button" aria-pressed={splitType === s.value}
               onClick={() => {
                 setSplitType(s.value);
                 if (s.value === "single" && selected.size !== 1) setSelected(new Set(selected.size ? [[...selected][0]] : []));
               }}
-              className={`rounded-lg px-2 py-2 text-sm font-semibold transition ${
+              className={`rounded-xl px-2 py-2 text-sm font-semibold transition ${
                 splitType === s.value ? "bg-card text-ink shadow-sm" : "text-muted"
               }`}>
               {s.label}
@@ -212,7 +212,7 @@ export function ExpenseEditor({
               {included && (
                 <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px]">
                   <select value={a.mode} onChange={(e) => setMode(p.id, e.target.value as Mode)}
-                    className="rounded-lg border border-line bg-card px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
+                    className="rounded-xl border border-line bg-card px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
                     <option value="none">{p.waivedForMatch && splitType !== "single" ? "Waived (match)" : "Normal share"}</option>
                     <option value="fixed">Reduce fee</option>
                     <option value="waived">Waive</option>
@@ -223,13 +223,13 @@ export function ExpenseEditor({
                       ₹
                       <input inputMode="decimal" value={a.fixed} placeholder="300"
                         onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, fixed: e.target.value.replace(/[^0-9.]/g, "") } }))}
-                        className="w-20 rounded-lg border border-line px-2 py-1" aria-label={`Reduced fee for ${p.name}`} />
+                        className="w-20 rounded-xl border border-line px-2 py-1" aria-label={`Reduced fee for ${p.name}`} />
                     </span>
                   )}
                   {(a.mode === "fixed" || a.mode === "waived") && (
                     <input value={a.reason} maxLength={100} placeholder="Reason (optional)"
                       onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, reason: e.target.value } }))}
-                      className="min-w-0 flex-1 rounded-lg border border-line px-2 py-1 text-sm" aria-label={`Reason for ${p.name}`} />
+                      className="min-w-0 flex-1 rounded-xl border border-line px-2 py-1 text-sm" aria-label={`Reason for ${p.name}`} />
                   )}
                 </div>
               )}

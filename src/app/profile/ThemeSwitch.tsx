@@ -37,12 +37,12 @@ export function ThemeSwitch() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-1 rounded-xl bg-wash p-1" role="radiogroup" aria-label="Appearance">
+      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-wash p-1" role="radiogroup" aria-label="Appearance">
         {OPTIONS.map((o) => {
           const on = theme === o.value;
           return (
             <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => choose(o.value)}
-              className={`rounded-lg px-3 py-2 text-sm font-bold transition ${on ? "bg-card text-pitch shadow-sm" : "text-muted"}`}>
+              className={`rounded-xl px-3 py-2 text-sm font-bold transition ${on ? "bg-card text-pitch shadow-sm" : "text-muted"}`}>
               {o.label}
             </button>
           );

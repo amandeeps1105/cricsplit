@@ -17,7 +17,7 @@ export function PlayerTypePicker({ initial }: { initial: PlayerType[] }) {
           const on = picked.includes(t.value);
           return (
             <button key={t.value} type="button" aria-pressed={on} onClick={() => toggle(t.value)}
-              className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.98] ${
+              className={`flex items-center justify-center gap-1.5 rounded-2xl border px-3 py-2.5 text-sm font-bold transition active:scale-[0.98] ${
                 on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"
               }`}>
               {on && (

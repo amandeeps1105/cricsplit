@@ -209,7 +209,7 @@ export default async function MatchPage({
         )}
 
         {editable && (
-          <p className="mt-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mt-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Players don't owe anything until you finalize. Add every cost first, then finalize to share the dues.
           </p>
         )}
@@ -232,7 +232,7 @@ export default async function MatchPage({
               const Icon = meta.icon;
               const row = (
                 <>
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-turf text-pitch">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-turf text-pitch">
                     <Icon size={22} />
                   </span>
                   <span className="min-w-0 flex-1">

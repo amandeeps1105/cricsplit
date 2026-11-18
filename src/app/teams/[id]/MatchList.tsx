@@ -59,7 +59,7 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
           </ul>
           {done.length > SHOW_SETTLED && (
             <details className="group">
-              <summary className="cursor-pointer list-none rounded-xl px-1 py-2 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded-2xl px-1 py-2 text-sm font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
                 <span className="group-open:hidden">Show {done.length - SHOW_SETTLED} more {manager ? "settled" : "paid"} match{done.length - SHOW_SETTLED === 1 ? "" : "es"}</span>
                 <span className="hidden group-open:inline">Show fewer</span>
               </summary>

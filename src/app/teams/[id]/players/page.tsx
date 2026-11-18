@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
-import { Avatar, Chip, SectionTitle, TopBar } from "@/components/kit";
+import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type DeletionRequest, type RosterRow } from "@/lib/data";
@@ -67,17 +67,16 @@ export default async function PlayersPage({
 
   return (
     <>
-      <TopBar back={`/teams/${id}`} title="Team profile" />
-      <main className={ui.page}>
+      <HeroHeader back={`/teams/${id}`} eyebrow="Team profile" title={team.name} tall={false} />
+      <main className={`${ui.page} pt-2`}>
         <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} canEdit={captain} />
-        <h1 className={`${ui.h1} mt-4 text-center`}>{team.name}</h1>
-        <p className={`${ui.hint} mt-1.5 text-center`}>
+        <p className={`${ui.hint} mt-2 text-center`}>
           {active.length} player{active.length === 1 ? "" : "s"}
           {unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
         </p>
 
         {isNew && (
-          <p className="mt-4 rounded-xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.
           </p>
         )}
@@ -245,14 +244,14 @@ function PlayerRow({
           </p>
           <fieldset className="grid gap-2 sm:grid-cols-2">
             <legend className="mb-1 flex items-center text-xs font-semibold normal-case sm:col-span-2">Forgive or give up?<Tip id="writeOff" label="Forgive and Give up" /></legend>
-            <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+            <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
               <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
               <span>
                 <span className="block text-sm font-bold">Forgive</span>
                 <span className="block text-xs normal-case text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
               </span>
             </label>
-            <label className="flex cursor-pointer gap-2.5 rounded-xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+            <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
               <input type="radio" name="kind" value="give_up" required className="mt-1 accent-[var(--color-outfield)]" />
               <span>
                 <span className="block text-sm font-bold">Give up</span>
@@ -287,7 +286,7 @@ function PlayerRow({
         <div className="mt-3 flex flex-wrap gap-2 pl-[52px]">
           {invite && (
             <a href={invite} target="_blank" rel="noopener noreferrer"
-              className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#1fa855]`}>
+              className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#0a7a4d] !text-white`}>
               <WhatsAppIcon size={16} /> Invite on WhatsApp
             </a>
           )}

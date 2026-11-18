@@ -88,7 +88,7 @@ export function EmailRow({
       </div>
 
       {pending && !editing && (
-        <div className="mt-3 rounded-xl bg-gold-soft px-3.5 py-3 text-sm text-gold-ink">
+        <div className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-3 text-sm text-gold-ink">
           <p>
             We sent a link to <b className="normal-case">{pending}</b>. Tap it to confirm (check spam too).
             {email ? " For your safety, confirm from your current email as well." : ""}

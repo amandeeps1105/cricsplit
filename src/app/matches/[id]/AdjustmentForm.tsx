@@ -72,7 +72,7 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
         <legend className={ui.label}>What is it?</legend>
         <div className="grid grid-cols-2 gap-2" role="radiogroup">
           {(["extra", "refund"] as const).map((k) => (
-            <label key={k} className={`cursor-pointer rounded-xl border px-3 py-2.5 text-sm ${kind === k ? "border-outfield bg-turf font-semibold text-pitch" : "border-line"}`}>
+            <label key={k} className={`cursor-pointer rounded-2xl border px-3 py-2.5 text-sm ${kind === k ? "border-outfield bg-turf font-semibold text-pitch" : "border-line"}`}>
               <input type="radio" className="sr-only" checked={kind === k} onChange={() => { setKind(k); setCheck(null); }} />
               {k === "extra" ? "Extra cost" : "Refund"}
               <span className="block text-xs font-normal text-muted">{k === "extra" ? "Something you forgot to add" : "Money given back to the team"}</span>
@@ -124,7 +124,7 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
         {who === "some" && (
           <div className="mt-2 grid grid-cols-2 gap-1.5 text-sm">
             {players.map((p) => (
-              <label key={p.player_id} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2">
+              <label key={p.player_id} className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-2">
                 <input type="checkbox" name="players" value={p.player_id} checked={picked.has(p.player_id)}
                   onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(p.player_id); else n.delete(p.player_id); return n; })} />
                 <span className="truncate">{p.name}</span>
@@ -135,12 +135,12 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
       </fieldset>
 
       {big && !check && (
-        <p className="rounded-xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
+        <p className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
           That&apos;s more than the whole match cost, so players get 48 hours to question it before it counts.
         </p>
       )}
       {check && (
-        <div className="rounded-xl border border-gold-line bg-gold-soft p-3.5 text-sm text-gold-ink" role="alert">
+        <div className="rounded-2xl border border-gold-line bg-gold-soft p-3.5 text-sm text-gold-ink" role="alert">
           <p className="font-semibold">{check}</p>
           <div className="mt-3 flex gap-2">
             <SubmitButton className={ui.buttonSmallPrimary} pending="Adding…" onClick={() => { if (confirm.current) confirm.current.value = "1"; }}>

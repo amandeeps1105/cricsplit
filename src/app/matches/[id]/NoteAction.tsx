@@ -52,11 +52,11 @@ export function NoteAction({ action, fields, label, prompt, placeholder, submit,
   }
   const id = `note-${Object.values(fields).join("-").slice(0, 40)}-${label.replace(/\W/g, "")}`;
   return (
-    <form action={formAction} className="mt-2 w-full space-y-2 rounded-xl bg-wash p-3">
+    <form action={formAction} className="mt-2 w-full space-y-2 rounded-2xl bg-wash p-3">
       {Object.entries(fields).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label htmlFor={id} className="block text-xs font-semibold text-muted">{prompt ?? label}</label>
       <input id={id} name="note" required minLength={3} maxLength={300} placeholder={placeholder} autoFocus
-        className="w-full rounded-lg border border-line bg-card px-3 py-2 text-sm outline-none focus:border-outfield" />
+        className="w-full rounded-xl border border-line bg-card px-3 py-2 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/10" />
       {state.error && <p className="text-xs text-owe" role="alert">{state.error}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {choices ? choices.map((c) => (

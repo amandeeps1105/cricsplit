@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PlayerPicker } from "@/components/PlayerPicker";
-import { TopBar } from "@/components/kit";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMatch, getMatchDetail, getRoster } from "@/lib/data";
@@ -27,8 +27,8 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <TopBar back={`/matches/${id}`} title="Edit match" />
-      <main className={ui.page}>
+      <HeroHeader back={`/matches/${id}`} eyebrow="Edit match" title={match.opponent ? `vs ${match.opponent}` : "Match"} tall={false} />
+      <main className={`${ui.page} pt-2`}>
         <ActionForm action={updateMatchPlayers} className="space-y-5">
           <input type="hidden" name="match" value={id} />
           <input type="hidden" name="team" value={match.team_id} />

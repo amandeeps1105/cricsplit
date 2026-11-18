@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PlayerPicker } from "@/components/PlayerPicker";
-import { TopBar } from "@/components/kit";
+import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getRoster, getTeam } from "@/lib/data";
@@ -22,8 +22,8 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
   if (!access.canCreateMatch) {
     return (
       <>
-        <TopBar back={`/teams/${id}`} title="New match" />
-        <main className={ui.page}><PausedNotice what="match" back={`/teams/${id}`} /></main>
+        <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title="New match" tall={false} />
+        <main className={`${ui.page} pt-2`}><PausedNotice what="match" back={`/teams/${id}`} /></main>
       </>
     );
   }
@@ -38,9 +38,8 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
 
   return (
     <>
-      <TopBar back={`/teams/${id}`} title="New match" />
-      <main className={ui.page}>
-        <h1 className={`${ui.h1} mb-5`}>Who played, and where?</h1>
+      <HeroHeader back={`/teams/${id}`} eyebrow={`New match · ${team.name}`} title="Who played, and where?" tall={false} />
+      <main className={`${ui.page} pt-2`}>
         <ActionForm action={createMatch} className="space-y-5">
           <input type="hidden" name="team" value={id} />
           <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>

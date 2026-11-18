@@ -62,7 +62,7 @@ export function SearchBox({ action, name = "q", value, placeholder, keep }: {
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <input name={name} defaultValue={value} placeholder={placeholder} aria-label={placeholder} type="search"
-        className="w-full rounded-xl border border-line bg-card px-3.5 py-2.5 text-base outline-none transition placeholder:text-muted/60 focus:border-outfield focus:ring-4 focus:ring-turf" />
+        className="w-full rounded-2xl border border-line bg-card px-3.5 py-2.5 text-base outline-none transition placeholder:text-muted/60 focus:border-outfield focus:ring-4 focus:ring-turf" />
       <button className="shrink-0 rounded-full bg-cta px-5 text-sm font-semibold capitalize text-cta-ink transition hover:opacity-90">Search</button>
     </form>
   );
@@ -75,9 +75,9 @@ export function Pager({ total, page, perPage, hrefFor }: { total: number; page: 
   const to = Math.min(total, page * perPage);
   return (
     <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm">
-      {page > 1 ? <Link href={hrefFor(page - 1)} className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Previous</Link> : <span />}
+      {page > 1 ? <Link href={hrefFor(page - 1)} className="rounded-xl border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Previous</Link> : <span />}
       <span className="numerals text-muted">{from}–{to} of {total}</span>
-      {to < total ? <Link href={hrefFor(page + 1)} className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Next</Link> : <span />}
+      {to < total ? <Link href={hrefFor(page + 1)} className="rounded-xl border border-line bg-card px-3 py-1.5 font-semibold capitalize hover:bg-turf">Next</Link> : <span />}
     </nav>
   );
 }

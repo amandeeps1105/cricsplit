@@ -39,7 +39,7 @@ export function PlayerPicker({
       </div>
       {last && (
         <button type="button" onClick={() => setPicked(new Set(last.ids))} aria-pressed={sameAsLast}
-          className={`mb-2.5 flex w-full items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+          className={`mb-2.5 flex w-full items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-left text-sm transition ${
             sameAsLast ? "border-outfield/40 bg-turf text-pitch" : "border-line bg-card hover:bg-turf/40"
           }`}>
           <span>

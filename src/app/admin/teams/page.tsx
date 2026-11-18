@@ -165,7 +165,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
 
 function Fig({ label, value, sub, owe }: { label: string; value: string; sub?: string; owe?: boolean }) {
   return (
-    <div className="rounded-lg bg-wash px-1 py-1.5">
+    <div className="rounded-xl bg-wash px-1 py-1.5">
       <dt className="text-[11px] font-semibold capitalize text-muted">{label}</dt>
       <dd className={`numerals truncate text-sm font-bold ${owe ? "text-owe" : ""}`}>{value}</dd>
       {sub && <dd className="text-[11px] text-muted">{sub}</dd>}

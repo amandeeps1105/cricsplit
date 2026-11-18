@@ -18,7 +18,7 @@ export default async function EditExpensePage({ params }: { params: Promise<{ id
       <TopBar back={`/matches/${id}`} title="Edit cost" />
       <main className={ui.page}>
         {match.status === "finalized" && (
-          <p className="mb-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mb-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             This match is finalized. Changes update everyone's dues straight away and are recorded in the history.
           </p>
         )}

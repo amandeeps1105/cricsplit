@@ -251,7 +251,7 @@ function Contact({ value, verified, empty }: { value: string | null; verified: b
 
 function MergeSlot({ label, player, clear, clearKey }: { label: string; player: FoundPlayer | null; clear: string; clearKey: "keep" | "remove" }) {
   return (
-    <div className="rounded-xl border border-line bg-card p-3">
+    <div className="rounded-2xl border border-line bg-card p-3">
       <p className="text-xs font-semibold capitalize text-muted">{label}</p>
       {player ? (
         <div className="mt-1 flex items-center gap-2">

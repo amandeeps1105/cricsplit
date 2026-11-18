@@ -37,7 +37,7 @@ export function WaiverControl({ matchId, playerId, waived }: { matchId: string; 
       <input type="hidden" name="player" value={playerId} />
       <input type="hidden" name="waived" value="true" />
       <input name="reason" placeholder="Reason, e.g. Player of the match" maxLength={100}
-        className="min-w-0 flex-1 rounded-lg border border-line px-3 py-1.5 text-sm outline-none focus:border-outfield" autoFocus />
+        className="min-w-0 flex-1 rounded-xl border border-line px-3 py-1.5 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/10" autoFocus />
       <SubmitButton className={ui.buttonSmall} pending="Waiving…">Waive fee</SubmitButton>
       <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>Cancel</button>
       {state.error && <p className="w-full text-xs text-owe">{state.error}</p>}

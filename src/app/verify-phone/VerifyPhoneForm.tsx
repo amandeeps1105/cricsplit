@@ -104,7 +104,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
           <div>
             <label htmlFor="phone" className={ui.label}>Mobile number</label>
             <div className="flex gap-2">
-              <span className="flex items-center rounded-xl border border-line bg-turf px-3 text-base text-muted">+91</span>
+              <span className="flex items-center rounded-2xl border border-line bg-turf px-3 text-base text-muted">+91</span>
               <input id="phone" className={ui.input} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210"
                 value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} disabled={busy} />
             </div>

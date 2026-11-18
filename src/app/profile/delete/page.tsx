@@ -50,7 +50,7 @@ export default async function DeleteAccountPage() {
         </div>
 
         {blocked && (
-          <div className="mt-4 rounded-xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <div className="mt-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             <p className="font-semibold">First hand over captaincy of:</p>
             <ul className="mt-1.5 space-y-1">
               {check.captain_of.map((t) => (
@@ -64,7 +64,7 @@ export default async function DeleteAccountPage() {
         )}
 
         {owes.length > 0 && (
-          <div className="mt-4 rounded-xl border border-line bg-card px-4 py-3 text-sm">
+          <div className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm">
             <p className="font-semibold">Still open:</p>
             <ul className="mt-1.5 space-y-1 text-muted">
               {owes.map((t) => (
@@ -82,7 +82,7 @@ export default async function DeleteAccountPage() {
         )}
 
         {owed.length > 0 && !check.requested_at && (
-          <div className="mt-4 rounded-xl border border-ball/30 bg-ball-soft px-4 py-3 text-sm text-owe">
+          <div className="mt-4 rounded-2xl border border-ball/30 bg-ball-soft px-4 py-3 text-sm text-owe">
             {owed.map((t) => (
               <p key={t.team_id}>{t.name} owes you {formatRupees(-t.net)}. Deleting your account gives this up.</p>
             ))}

@@ -83,7 +83,7 @@ export function TeamLifecyclePanel({
               settled you can close it. It moves to Closed teams, history stays, and no new matches can be added.
             </p>
             {blockers.length > 0 ? (
-              <div className="rounded-xl bg-wash px-3 py-2.5 text-sm">
+              <div className="rounded-2xl bg-wash px-3 py-2.5 text-sm">
                 <p className="font-semibold">Before you can close it:</p>
                 <ul className="mt-1 list-disc pl-5 text-muted">
                   {blockers.map((b) => <li key={b}>{b}</li>)}
@@ -96,7 +96,7 @@ export function TeamLifecyclePanel({
           </form>
         )}
         {notice && (
-          <p className="rounded-xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">{notice}</p>
+          <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">{notice}</p>
         )}
       </div>
     </>

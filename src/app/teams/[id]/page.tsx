@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
 import { SwipeRow } from "@/components/SwipeRow";
-import { ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { Tabs } from "@/components/Tabs";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -66,12 +67,13 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const owedEver = others.reduce((s, d) => s + Math.max(0, d.owed_paise), 0);
   const collectedPct = owedEver > 0 ? Math.max(0, Math.min(100, Math.round((100 * (owedEver - toCollect)) / owedEver))) : 100;
   const inReviewPaise = others.reduce((s, d) => s + d.pending_claims_paise, 0);
-  // Jump links to each section, so nobody scrolls past the whole squad to find the matches.
-  const sections = [
-    { id: "matches", label: "Matches", count: matches.length },
-    ...(manager ? [{ id: "dues", label: "Dues", count: owing.length }] : []),
-    { id: "squad", label: "Squad", count: active.length },
-  ];
+  // Round shortcuts under the dark card, for the jobs done most on this team.
+  const shortcuts = [
+    manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
+    manager && { href: `/teams/${id}/payments`, label: "Approve", icon: <CheckIcon size={22} />, badge: pendingClaims },
+    myRole === "captain" && !team.closed_at && { href: `/teams/${id}/players`, label: "Add player", icon: <AddPersonIcon size={22} /> },
+    manager && !team.closed_at && access.canCreateMatch && { href: `/teams/${id}/matches/new`, label: "New match", icon: <PlusIcon size={22} /> },
+  ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; badge?: number }[];
 
   return (
     <>
@@ -165,14 +167,27 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
           )}
         </HeroCard>
 
-        <nav aria-label="Sections" className="sticky top-[max(0.5rem,env(safe-area-inset-top))] z-20 mt-5 flex gap-1 rounded-2xl bg-wash/90 p-1 backdrop-blur-md">
-          {sections.map((t) => (
-            <a key={t.id} href={`#${t.id}`}
-              className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold capitalize text-muted transition hover:bg-card hover:text-ink">
-              {t.label}<span className="label-mono text-[10px] opacity-80">{t.count}</span>
-            </a>
-          ))}
-        </nav>
+
+        {shortcuts.length > 0 && (
+          <nav aria-label="Team shortcuts" className="mt-5 flex justify-around gap-2 text-center">
+            {shortcuts.map((q) => {
+              const body = (
+                <>
+                  <span className="relative grid h-14 w-14 place-items-center rounded-[1.25rem] border border-line bg-card text-ink shadow-[0_8px_18px_-14px_rgb(16_24_40/0.5)]">
+                    {q.icon}
+                    {q.badge ? <b className="numerals absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[11px] font-bold text-white ring-2 ring-chalk">{q.badge}</b> : null}
+                  </span>
+                  {q.label}
+                </>
+              );
+              const cls = "flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95";
+              // A tab on this page (#dues) is a plain link, so the tabs see the change.
+              return q.href.startsWith("#")
+                ? <a key={q.label} href={q.href} className={cls}>{body}</a>
+                : <Link key={q.label} href={q.href} className={cls}>{body}</Link>;
+            })}
+          </nav>
+        )}
 
         {/* Only when he can follow every step: while matches are locked to the admin, other captains can't. */}
         {myRole === "captain" && !team.closed_at && access.canCreateMatch && (
@@ -181,7 +196,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             draftId={matches.find((m) => m.status === "draft")?.id ?? null} />
         )}
 
-        <div id="matches" className="scroll-mt-20" />
+        <Tabs label="Team sections" items={[
+          { id: "matches", label: "Matches", count: matches.length, content: (
+            <>
         <SectionTitle
           action={
             manager && !team.closed_at && access.canCreateMatch && (
@@ -200,10 +217,10 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         ) : (
           <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
         )}
-
-        {manager && (
-          <>
-            <div id="dues" className="scroll-mt-20" />
+            </>
+          ) },
+          ...(manager ? [{ id: "dues", label: "Dues", count: owing.length, content: (
+            <>
             <SectionTitle>Dues</SectionTitle>
             {dues.every((d) => d.owed_paise === 0 && d.net_paise === 0) ? (
               <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
@@ -277,10 +294,10 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               {owing.length > 0 && <p className="mt-2 text-center text-xs text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
               </>
             )}
-          </>
-        )}
-
-        <div id="squad" className="scroll-mt-20" />
+            </>
+          ) }] : []),
+          { id: "squad", label: "Squad", count: active.length, content: (
+            <>
         <SectionTitle>Squad</SectionTitle>
         <Link href={`/teams/${id}/players`} aria-label={myRole === "captain" ? "View and manage squad" : "View squad"}
           className={`${ui.card} flex items-center gap-4 p-4 transition active:scale-[0.99]`}>
@@ -311,6 +328,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             <ChevronIcon size={16} className="text-muted" />
           </span>
         </Link>
+            </>
+          ) },
+        ]} />
       </main>
     </>
   );

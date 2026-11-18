@@ -46,7 +46,7 @@ export function WelcomeTour() {
           <p className="mt-1.5 text-sm text-muted">{s.text}</p>
           <div className="mt-5 flex items-center justify-between gap-3">
             {last ? <span /> : (
-              <button type="button" onClick={done} className="rounded-lg px-2 py-2 text-sm font-semibold capitalize text-muted hover:text-ink">
+              <button type="button" onClick={done} className="rounded-xl px-2 py-2 text-sm font-semibold capitalize text-muted hover:text-ink">
                 Skip
               </button>
             )}

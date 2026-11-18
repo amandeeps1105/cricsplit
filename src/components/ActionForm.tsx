@@ -34,7 +34,7 @@ export function ActionForm({
       {children}
       <FormError message={state.error} />
       {state.ok && success && !floating && (
-        <p className="rounded-xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">
+        <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">
           {success}
         </p>
       )}
