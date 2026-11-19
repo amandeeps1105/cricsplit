@@ -52,7 +52,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Light/Dark choice and "hide amounts" saved on this device (Auto follows the phone). Also set up "Add to Home Screen". */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen")||localStorage.getItem("cs-splash-shown"))d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem("cs-hide-amounts"))d.dataset.hide="1"}catch(e){}` +
+            __html: `try{var d=document.documentElement;if(sessionStorage.getItem("cs-splash-seen")||localStorage.getItem("cs-splash-shown")||navigator.standalone||matchMedia("(display-mode: standalone)").matches)d.classList.add("no-splash");var t=localStorage.getItem("cs-theme");if(t==="light"||t==="dark")d.dataset.theme=t;if(localStorage.getItem("cs-hide-amounts"))d.dataset.hide="1"}catch(e){}` +
               // Keep Chrome's "Install app" offer for our own button (it can fire before the page is ready),
               // and register the background helper that makes CricSplit installable.
               `window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__csInstall=e;window.dispatchEvent(new Event("cs-installable"))});` +

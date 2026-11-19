@@ -9,7 +9,8 @@ const EVER = "cs-splash-shown";     // this phone, for good
 
 /**
  * Opening animation: the ball splits along its cut, a faint line draws in,
- * the name rises. Shown only the first time CricSplit is opened on a phone
+ * the name rises. Never in the Home Screen app (its launch screen greets them
+ * instead). In a browser, shown only the first time CricSplit is opened on a phone
  * (so opening it from the Home Screen is quick every other time); tap anywhere
  * to skip. A tiny inline script in the layout hides it before the first paint
  * once it has been seen.
@@ -19,7 +20,9 @@ export function Splash() {
 
   useEffect(() => {
     try {
-      if (sessionStorage.getItem(KEY) || localStorage.getItem(EVER)) {
+      // Opened from the Home Screen: the launch screen has already greeted them.
+      const homeScreen = (navigator as Navigator & { standalone?: boolean }).standalone || window.matchMedia?.("(display-mode: standalone)").matches;
+      if (homeScreen || sessionStorage.getItem(KEY) || localStorage.getItem(EVER)) {
         setGone(true);
         return;
       }
