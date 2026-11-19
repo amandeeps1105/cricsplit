@@ -247,18 +247,36 @@ select test.login(test.id('auth_rahul'));
 do $$
 declare v_team uuid := test.id('team_a');
 begin
-  perform test.eq((select count(*) from public.expense_shares), 2::bigint, 'Rahul sees only his own shares');
+  -- Open match splits: everyone who played sees every share of that match, nothing from other matches.
+  perform test.eq((select count(*) from public.expense_shares es where es.player_id = test.id('Rahul')), 2::bigint, 'Rahul sees his own shares');
+  perform test.eq((select count(*) from public.expense_shares es where es.player_id <> test.id('Rahul')) > 0, true, 'and his teammates'' shares in his match');
+  perform test.eq((select count(*) from public.expense_shares es join public.expenses e on e.id = es.expense_id
+                   where not exists (select 1 from public.match_participants mp where mp.match_id = e.match_id and mp.player_id = test.id('Rahul'))),
+                  0::bigint, 'but none from matches he didn''t play');
+  perform test.eq((select status from public.match_paid_status((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+                  'unpaid', 'paid status: not paid yet');
   perform test.eq((select count(*) from public.matches), 1::bigint, 'Rahul sees team matches');
   perform test.expect_error(format($q$select * from public.team_dues(%L)$q$, v_team), 'only the captain or treasurer');
   perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'Rahul sees his dues');
   perform public.claim_payment(v_team, 130000, 'upi', 'gpay', '412345678901');
   perform test.eq((select balance_paise from public.player_dues()), 130000::bigint, 'claim alone does not clear dues');
   perform test.eq((select pending_claims_paise from public.player_dues()), 130000::bigint, 'claim shows as pending');
+  perform test.eq((select status from public.match_paid_status((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+                  'review', 'paid status: In Review');
   perform test.expect_error(format($q$select public.confirm_payment(%L)$q$, (select id from public.payments limit 1)), 'only the captain or treasurer');
 end $$;
 
 select test.login(test.id('auth_vikram'));
 select public.confirm_payment((select id from public.payments where player_id = test.id('Rahul')));
+select test.login(test.id('auth_rahul'));
+select test.eq((select status from public.match_paid_status((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+               'paid', 'paid status: Paid once approved');
+reset role;
+insert into test.ids select 'rahul_m', m.id from public.matches m join public.match_participants mp on mp.match_id = m.id
+  where mp.player_id = test.id('Rahul') limit 1;
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select * from public.match_paid_status(%L)$q$, test.id('rahul_m')), 'Only players in this match');
 select test.login(test.id('auth_rahul'));
 select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rahul settled after confirmation');
 

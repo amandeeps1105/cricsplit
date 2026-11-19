@@ -40,12 +40,17 @@ export default async function MatchPage({
     supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
-  const [team, roster, adjustments, progress] = await Promise.all([
+  const [team, roster, adjustments, progress, paidRows] = await Promise.all([
     getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
     match.status === "finalized" ? getAdjustments(supabase, id) : Promise.resolve([]),
     // What's left for me to pay on this match (for the pinned Pay button).
     match.status === "finalized" ? getMatchProgress(supabase, match.team_id) : Promise.resolve(new Map()),
+    // Everyone who played sees whether each player has paid his share of this match.
+    match.status === "finalized"
+      ? supabase.rpc("match_paid_status", { p_match: id }).then(({ data }) => (data ?? []) as { player_id: string; status: PaidStatus }[])
+      : Promise.resolve([] as { player_id: string; status: PaidStatus }[]),
   ]);
+  const paidStatus = new Map(paidRows.map((r) => [r.player_id, r.status]));
   if (!team) notFound();
 
   const manager = canManage(team, me);
@@ -119,7 +124,6 @@ export default async function MatchPage({
   function splitLabel(e: (typeof expenses)[number]) {
     const ss = sharersOf(e.id);
     if (e.split_type === "single") return `${ss[0] ? name(ss[0].player_id) : "One player"} only`;
-    if (!manager) return e.split_type === "all" ? "Split among everyone" : "Split among some players";
     const payingCount = ss.filter((s) => s.amount_paise > 0).length;
     return e.split_type === "all" ? `Split among ${payingCount}` : `${payingCount} of ${participants.length} players`;
   }
@@ -260,7 +264,7 @@ export default async function MatchPage({
           </ul>
         )}
 
-        <SectionTitle>{manager ? "Who owes what" : "Who played"}<Tip id="shares" label="waived and reduced fees" /></SectionTitle>
+        <SectionTitle>{manager ? "Who owes what" : "Who pays what"}<Tip id="shares" label="waived, reduced and paid" /></SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
           {participants
             .slice()
@@ -279,6 +283,7 @@ export default async function MatchPage({
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                         {p.waived && <Chip tone="gold">Waived{p.waive_reason ? `: ${p.waive_reason}` : ""}</Chip>}
                         {reduced.has(p.player_id) && <Chip>Reduced fee</Chip>}
+                        {paidStatus.has(p.player_id) && <PaidChip status={paidStatus.get(p.player_id)!} />}
                         {editable && <WaiverControl matchId={id} playerId={p.player_id} waived={p.waived} />}
                       </div>
                     </div>
@@ -409,3 +414,17 @@ export default async function MatchPage({
 
 /** Colours for each cost on the dark card (readable on it in both themes). */
 const COST_COLOURS = ["#ff8fb8", "#ffc978", "#7febc4", "#8faeff", "#c79bff", "#f7a072", "#9be7ff"];
+
+type PaidStatus = "paid" | "review" | "part" | "unpaid" | "collector";
+
+/** Whether this player has paid his share of this match (payments clear the oldest match first). */
+function PaidChip({ status }: { status: PaidStatus }) {
+  const look = {
+    paid: { tone: "green", text: "Paid" },
+    review: { tone: "gold", text: "In Review" },
+    part: { tone: "neutral", text: "Part paid" },
+    unpaid: { tone: "red", text: "Not paid" },
+    collector: { tone: "neutral", text: "Collects" },
+  } as const;
+  return <Chip tone={look[status].tone}>{look[status].text}</Chip>;
+}

@@ -100,8 +100,13 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <strong>Your teammates</strong> see your name, photo, role and Form. They don&apos;t see your phone number or
-          what you owe.
+          <strong>Your teammates</strong> see your name, photo, role and Form. They don&apos;t see your phone number, your
+          total dues or your payment history.
+        </li>
+        <li>
+          <strong>Everyone who played a match</strong> sees how that match was split: each player&apos;s share, any reduced
+          fee or waiver, and whether each player has paid his share of that match (Paid, In Review, Part paid or Not
+          paid). This keeps every split open and fair.
         </li>
         <li>
           <strong>Captains and treasurers</strong> of teams you play for, now or in the past, see your payment history

@@ -27,6 +27,7 @@ export const TIPS = {
     terms: [
       { term: "Waived", text: "this player pays nothing for this match and the others share it." },
       { term: "Reduced fee", text: "the captain set a smaller amount for this player." },
+      { term: "Paid / Not paid", text: "whether that player has paid his share of this match. Payments clear each player's oldest match first." },
     ],
   },
   archived: "Archived matches are locked for good: 14 days after finalizing, or earlier once everyone has paid. Anything to fix is added as an adjustment, with a reason.",

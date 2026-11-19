@@ -145,7 +145,7 @@ export async function getMatchDetail(supabase: SupabaseClient, matchId: string) 
   ]);
   const expenses = ((exps ?? []) as Expense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
   const ids = expenses.map((e) => e.id);
-  // Captains/treasurers see every share; players see only their own (database rules).
+  // Captains/treasurers see every share; players see every share of the matches they played (database rules).
   const { data: shareRows } = ids.length
     ? await supabase
         .from("expense_shares")

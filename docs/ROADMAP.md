@@ -14,6 +14,8 @@ The big picture: what's built, what's next, and what's saved for later.
 - **Open-source licences** page (`/licences`); **breach plan** for the owner (`docs/BREACH-PLAN.md`).
 - **Automatic WhatsApp messages only after a player's first login** (reminders, amount changed); players a captain
   added who never logged in get only the team invite. Privacy notice names service providers by kind.
+- **Open match splits:** everyone who played a match sees each player's share and Paid / In Review / Part paid /
+  Not paid for that match. Total dues and payment history stay private.
 
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.

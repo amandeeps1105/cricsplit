@@ -169,6 +169,21 @@ test.describe("Payments", () => {
     expect(date!.x + date!.width).toBeLessThanOrEqual(card!.x + card!.width);
   });
 
+  test("everyone who played sees each share of the match and who has paid it", async ({ as }) => {
+    const { team, ids } = await teamWithDues();
+    const match = sqlValue(`select id from matches where team_id = '${team}'`);
+    await rpc("amandeep", "record_payment", { p_team: team, p_player: ids["Neha Kapoor"], p_amount_paise: 30000, p_direction: "in",
+      p_method: "cash", p_paid_at: new Date().toISOString(), p_note: null });
+    const rahul = await as("rahul");
+    await rahul.goto(`/matches/${match}`);
+    await expect(rahul.getByRole("heading", { name: /Who pays what/ })).toBeVisible();
+    const row = (who: string) => rahul.getByRole("listitem").filter({ hasText: who });
+    await expect(row("Neha Kapoor")).toContainText("₹300");
+    await expect(row("Neha Kapoor")).toContainText("Paid");
+    await expect(row("Rahul Sharma")).toContainText("Not paid");
+    await expect(row("Amandeep Singh").last()).toContainText("Collects");
+  });
+
   test("treasurer collects, pays the captain back, and the team is All square; a hand-over after removal", async ({ as }) => {
     const { team } = await teamWithDues({ treasurer: true });
     // Both players pay the treasurer.
