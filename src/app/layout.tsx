@@ -21,12 +21,11 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true, title: APP.name, statusBarStyle: "default",
     // Shown the moment CricSplit is opened from an iPhone's Home Screen, instead of a black screen.
-    // One per screen size, in the phone's own Light or Dark mode.
-    startupImage: LAUNCH_SCREENS.flatMap((d: { width: number; height: number; ratio: number }) =>
-      (["light", "dark"] as const).map((mode) => ({
-        url: `/launch/${mode === "dark" ? "dark-" : ""}${d.width * d.ratio}x${d.height * d.ratio}.png`,
-        media: `(device-width: ${d.width}px) and (device-height: ${d.height}px) and (-webkit-device-pixel-ratio: ${d.ratio}) and (orientation: portrait) and (prefers-color-scheme: ${mode})`,
-      }))),
+    // The first frame of the intro (public/start.html), one per screen size.
+    startupImage: LAUNCH_SCREENS.map((d: { width: number; height: number; ratio: number }) => ({
+      url: `/launch/${d.width * d.ratio}x${d.height * d.ratio}.png`,
+      media: `(device-width: ${d.width}px) and (device-height: ${d.height}px) and (-webkit-device-pixel-ratio: ${d.ratio}) and (orientation: portrait)`,
+    })),
   },
   formatDetection: { telephone: false },
   // The beta copy is for testing only: keep it out of search engines.

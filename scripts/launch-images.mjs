@@ -1,104 +1,116 @@
-// iPhone launch screens: what an iPhone shows the instant CricSplit is opened from the
-// Home Screen, before the first page arrives (instead of a black screen). The morning sky
-// with the CricSplit app icon, one picture per iPhone screen size.
-//   node scripts/launch-images.mjs   → public/launch/*.png (sizes listed in src/config/launch.mjs)
-import { mkdirSync, writeFileSync } from "node:fs";
+// Opening CricSplit from the iPhone Home Screen, in one smooth piece:
+//   1. iOS shows the launch picture (public/launch/*.png) the moment the icon is tapped;
+//   2. the start page (public/start.html), kept on the phone by sw.js, plays the
+//      CricSplit intro: the ball splits, the name rises. Meanwhile it wakes the server;
+//   3. the real Home replaces it as soon as it has arrived.
+// The launch pictures are photos of the start page's first frame, so 1 → 2 is seamless.
+//   node scripts/launch-images.mjs   → public/start.html and public/launch/*.png
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
 import sharp from "sharp";
 import { LAUNCH_SCREENS } from "../src/config/launch.mjs";
-import { tileSvg } from "../src/config/brand.mjs";
+import { halves, seams } from "../src/config/brand.mjs";
+// Same as src/config/app.ts.
+const APP = { name: "CricSplit", tagline: "Split match costs. Settle up fast." };
 
-const mark = (s) => tileSvg({ size: s });
+const [halfA, halfB] = halves(0);
+const [seamA, seamB] = seams(0);
+const letters = [...APP.name].map((ch, i) => `<span style="animation-delay:${850 + i * 85}ms">${ch}</span>`).join("");
+const words = APP.tagline.split(" ").map((w, i) => `<span style="animation-delay:${1600 + i * 140}ms">${w}&nbsp;</span>`).join("");
+const ball = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23fff' stroke-opacity='.15'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='2'/%3E%3Cpath d='M58 12c30 40 30 136 0 176M142 12c-30 40-30 136 0 176' stroke-width='2'/%3E%3Cpath d='M50 16c30 40 30 128 0 168M150 16c-30 40-30 128 0 168' stroke-width='5' stroke-dasharray='2 9' stroke-linecap='round'/%3E%3C/svg%3E";
 
-// The sky at the top of every screen, fading into the page colour: the morning sky for
-// phones in Light mode, the night sky for Dark mode (so the switch from iOS's own white or
-// black first frame is soft either way). The light one starts a little paler than the
-// app's header so it blends with the white first frame.
-const SKIES = {
-  light: { file: (w, h) => `${w}x${h}.png`, stops: ["#d6e5ef", "#e4edf3", "#f3f5f7"], glow: "#ffffff", glowOpacity: [0.7, 0.6] },
-  dark: { file: (w, h) => `dark-${w}x${h}.png`, stops: ["#0d1a30", "#09111e", "#06080b"], glow: "#6e8cc8", glowOpacity: [0.12, 0.1] },
-};
-
-const background = (w, h, sky) => `
-<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="${sky.stops[0]}"/><stop offset=".55" stop-color="${sky.stops[1]}"/><stop offset="1" stop-color="${sky.stops[2]}"/>
-    </linearGradient>
-    <radialGradient id="c1" cx=".2" cy=".22" r=".35"><stop offset="0" stop-color="${sky.glow}" stop-opacity="${sky.glowOpacity[0]}"/><stop offset="1" stop-color="${sky.glow}" stop-opacity="0"/></radialGradient>
-    <radialGradient id="c2" cx=".82" cy=".16" r=".4"><stop offset="0" stop-color="${sky.glow}" stop-opacity="${sky.glowOpacity[1]}"/><stop offset="1" stop-color="${sky.glow}" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="${w}" height="${h}" fill="url(#g)"/><rect width="${w}" height="${h}" fill="url(#c1)"/><rect width="${w}" height="${h}" fill="url(#c2)"/>
-</svg>`;
-
-mkdirSync("public/launch", { recursive: true });
-for (const s of LAUNCH_SCREENS) {
-  const w = s.width * s.ratio, h = s.height * s.ratio;
-  const size = Math.round(Math.min(w, h) * 0.26);
-  for (const sky of Object.values(SKIES)) {
-    const out = `public/launch/${sky.file(w, h)}`;
-    await sharp(Buffer.from(background(w, h, sky)))
-      .composite([{ input: Buffer.from(mark(size)), top: Math.round((h - size) / 2), left: Math.round((w - size) / 2) }])
-      .png({ compressionLevel: 9, palette: true })
-      .toFile(out);
-    console.log(out);
-  }
-}
-
-// The Home Screen start page (public/start.html): the same picture as the launch
-// screens (sky + logo, light or dark), so iOS's launch picture and our start page look
-// like one screen. It stays until Home has arrived. Kept on the phone by sw.js; it
-// carries no data and doesn't use the app's own scripts.
-const logo = tileSvg({ size: 100 }).replace(/width="100" height="100"/, 'width="100%" height="100%"');
-const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
-const sky = (s) =>
-  // Same glows as the pictures: an ellipse 35% / 40% of the screen's width and height.
-  `radial-gradient(35% 35% at 20% 22%, ${rgba(s.glow, s.glowOpacity[0])} 0, ${rgba(s.glow, 0)} 100%), ` +
-  `radial-gradient(40% 40% at 82% 16%, ${rgba(s.glow, s.glowOpacity[1])} 0, ${rgba(s.glow, 0)} 100%), ` +
-  `linear-gradient(180deg, ${s.stops[0]} 0%, ${s.stops[1]} 55%, ${s.stops[2]} 100%)`;
 const startPage = `<!doctype html>
 <html lang="en-IN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="${SKIES.light.stops[0]}" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="${SKIES.dark.stops[0]}" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0c1016">
 <meta name="robots" content="noindex">
-<title>CricSplit</title>
-<!-- Generated by scripts/launch-images.mjs: edit there. Where the Home Screen icon starts:
-     the launch picture, shown at once from the phone, then the real Home. No data here. -->
+<title>${APP.name}</title>
+<!-- Generated by scripts/launch-images.mjs: edit there. Where the Home Screen icon starts.
+     Kept on the phone by sw.js; no data here and none of the app's own scripts. -->
 <script>
-  try {
-    var t = localStorage.getItem("cs-theme");
-    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
-    sessionStorage.setItem("cs-open-at", String(Date.now()));
-  } catch (e) {}
+  var still = location.hash === "#still"; // used only to photograph the first frame
+  if (still) document.documentElement.className = "still";
+  try { if (!still) sessionStorage.setItem("cs-open-at", String(Date.now())); } catch (e) {}
 </script>
 <style>
-  :root { --sky: ${sky(SKIES.light)}; --dot: rgb(11 15 20 / .35); }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: ${sky(SKIES.dark)}; --dot: rgb(255 255 255 / .4); } }
-  :root[data-theme="dark"] { --sky: ${sky(SKIES.dark)}; --dot: rgb(255 255 255 / .4); }
-  html, body { margin: 0; height: 100%; }
-  body { background: var(--sky); background-attachment: fixed; }
-  /* Same place and size as on the launch pictures: centred, 26% of the screen's short side. */
-  .logo { position: fixed; left: 50%; top: 50%; width: 26vmin; height: 26vmin; transform: translate(-50%, -50%); }
-  .dots { position: fixed; left: 0; right: 0; top: calc(50% + 13vmin + 28px); display: flex; justify-content: center; gap: 8px; }
-  .dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--dot); animation: blink 1.2s infinite ease-in-out both; }
-  .dots span:nth-child(2) { animation-delay: .15s; } .dots span:nth-child(3) { animation-delay: .3s; }
-  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .dots span { animation: none; opacity: .6; } }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @font-face { font-family: "Urbanist"; src: url("/fonts/urbanist.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { background: radial-gradient(130% 100% at 0% 0%, #1a2230 0%, #0c1016 62%); color: #fff;
+         font-family: "Urbanist", system-ui, -apple-system, sans-serif; position: relative; isolation: isolate; }
+  /* The rainbow glow (top right) and the faint ball (bottom right) of the app's dark cards. */
+  body::before { content: ""; position: fixed; z-index: -1; width: 15rem; height: 15rem; right: -5.5rem; top: -6.5rem; border-radius: 50%;
+    background: conic-gradient(from 0deg, #ff8fb8, #ffc978, #7febc4, #8faeff, #c79bff, #ff8fb8); filter: blur(34px); opacity: .72; }
+  body::after { content: ""; position: fixed; z-index: -1; inset: 0;
+    background: url("data:image/svg+xml,${ball}") right -4.5rem bottom -5rem / 14rem 14rem no-repeat; }
+  /* The ball sits dead centre, as on the launch picture; the name and tagline below it. */
+  .mark { position: fixed; left: 50%; top: 50%; width: 132px; height: 132px; transform: translate(-50%, -50%); }
+  .name { position: fixed; left: 0; right: 0; top: calc(50% + 86px); margin: 0; text-align: center;
+          font-size: 2.4rem; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+  .name .word { position: relative; display: inline-block; }
+  .name .word > span:not(.underline) { display: inline-block; animation: letter 560ms cubic-bezier(.2, 1.3, .4, 1) both; }
+  .underline { position: absolute; left: 0; right: 0; bottom: -.5rem; height: 3px; border-radius: 3px;
+               background: linear-gradient(90deg, #ff8fb8, #ffc978, #7febc4, #8faeff); transform-origin: left;
+               animation: sweep 600ms cubic-bezier(.6, 0, .2, 1) 1.9s both; }
+  .tag { position: fixed; left: 0; right: 0; top: calc(50% + 86px + 3.6rem); margin: 0; text-align: center;
+         font-size: 15px; font-weight: 500; color: rgb(255 255 255 / .85); }
+  .tag > span { display: inline-block; animation: word 520ms cubic-bezier(.2, .8, .2, 1) both; }
+  .half-a { animation: half-a 520ms cubic-bezier(.3, 1.3, .5, 1) 150ms both; }
+  .half-b { animation: half-b 520ms cubic-bezier(.3, 1.3, .5, 1) 150ms both; }
+  .line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 380ms ease-out 500ms forwards; }
+  @keyframes letter { from { opacity: 0; transform: translateY(28px) rotate(8deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes word { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes half-a { to { transform: translate(-16px, -16px); } }
+  @keyframes half-b { to { transform: translate(16px, 16px); } }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  /* The launch picture: the ball whole, nothing else yet. */
+  .still .name, .still .tag { visibility: hidden; }
+  .still *, .still *::before, .still *::after { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    .half-a { animation: none; transform: translate(-16px, -16px); } .half-b { animation: none; transform: translate(16px, 16px); }
+    .line { animation: none; stroke-dashoffset: 0; } .name .word > span:not(.underline), .tag > span, .underline { animation: none; }
+  }
 </style>
 </head>
 <body>
-<div class="logo" aria-hidden="true">${logo}</div>
-<div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
-<p class="sr" role="status">Opening CricSplit</p>
+<svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
+  <g class="half-a"><path d="${halfA}" fill="#fff"/><path d="${seamA}" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/></g>
+  <g class="half-b"><path d="${halfB}" fill="#fff"/><path d="${seamB}" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/></g>
+  <path class="line" d="M150 362 L362 150" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" pathLength="1"/>
+</svg>
+<p class="name" aria-label="${APP.name}"><span class="word" aria-hidden="true">${letters}<span class="underline"></span></span></p>
+<p class="tag" aria-label="${APP.tagline}">${words}</p>
 <script>
-  // Open the real Home; this screen stays until Home has arrived.
-  requestAnimationFrame(function () { setTimeout(function () { location.replace("/dashboard"); }, 0); });
+  if (!still) {
+    // Wake the server now, so Home is ready by the time the name has risen; then open it.
+    // This page stays on screen until Home has arrived.
+    try { fetch("/dashboard", { credentials: "same-origin", cache: "no-store" }).catch(function () {}); } catch (e) {}
+    var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(function () { location.replace("/dashboard"); }, reduce ? 0 : 2100);
+  }
 </script>
 </body>
 </html>
 `;
 writeFileSync("public/start.html", startPage);
 console.log("public/start.html");
+
+// Photograph the first frame at every iPhone size.
+mkdirSync("public/launch", { recursive: true });
+for (const f of readdirSync("public/launch")) rmSync(`public/launch/${f}`);
+const browser = await chromium.launch();
+const url = pathToFileURL(resolve("public/start.html")).href + "#still";
+for (const s of LAUNCH_SCREENS) {
+  const page = await browser.newPage({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.ratio });
+  await page.goto(url);
+  const out = `public/launch/${s.width * s.ratio}x${s.height * s.ratio}.png`;
+  const shot = await page.screenshot({ animations: "disabled" });
+  await sharp(shot).png({ palette: true, quality: 90, compressionLevel: 9, dither: 1 }).toFile(out);
+  await page.close();
+  console.log(out);
+}
+await browser.close();
