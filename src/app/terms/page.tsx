@@ -136,7 +136,11 @@ const sections: { title: string; body: React.ReactNode }[] = [
           As far as the law allows, we aren&apos;t liable for indirect losses, or for losses caused by other people, by
           payment apps or by things outside our control. Nothing in these terms takes away rights you have by law.
         </li>
-        <li>The {APP.name} name, logo and app belong to {OWNER}. The names, photos and records you add stay yours.</li>
+        <li>
+          The {APP.name} name, logo and app belong to {OWNER}. The names, photos and records you add stay yours. The
+          open-source parts we use are listed on our{" "}
+          <Link href="/licences" className={`${ui.link} normal-case`}>Open-source licences</Link> page.
+        </li>
       </ul>
     ),
   },

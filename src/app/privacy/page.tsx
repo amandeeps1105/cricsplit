@@ -7,20 +7,38 @@ import { APP } from "@/config/app";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 
+const OWNER = "Amandeep Singh";
+const UPDATED = "19 November 2026";
+const mail = (label?: string) => (
+  <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>{label ?? APP.supportEmail}</a>
+);
+
 const sections: { title: string; body: React.ReactNode }[] = [
+  {
+    title: "Who we are",
+    body: (
+      <p>
+        {APP.name} is run by {OWNER}, an individual in New Delhi, India. He decides how your data is used and is
+        responsible for it. Contact: {mail()}.
+      </p>
+    ),
+  },
   {
     title: "Who it's for",
     body: <p>{APP.name} is for people aged 18 and over. We don&apos;t knowingly keep data about anyone younger.</p>,
   },
   {
-    title: "What we store",
+    title: "What we store, and why",
     body: (
       <ul className="list-disc space-y-1 pl-5">
-        <li>Your name, and a photo if you add one.</li>
-        <li>Your mobile number, to log you in with a WhatsApp code and so captains can add you to teams.</li>
-        <li>Your UPI ID, if you add it, so teammates can pay you. It's stored encrypted.</li>
-        <li>The matches you play, your share of each, and your payments, to work out who owes what.</li>
-        <li>Your Form (A+ to E), worked out from how quickly you pay.</li>
+        <li><strong>Your name, and a photo if you add one</strong>, so your team knows who&apos;s who.</li>
+        <li><strong>Your mobile number</strong>, to log you in with a WhatsApp code, so captains can add you to teams, and to send you the messages listed below.</li>
+        <li><strong>Your email, if you sign in with Google or add one in Profile</strong>, as another way to log in. Only you can see it.</li>
+        <li><strong>Your UPI ID, if you add it</strong>, so teammates can pay you. It&apos;s stored encrypted.</li>
+        <li><strong>Your playing role</strong> (batter, bowler and so on), if you choose one.</li>
+        <li><strong>The matches you play, your share of each, and your payments</strong> (with the UPI reference you enter), to work out who owes what.</li>
+        <li><strong>Your Form (A+ to E) and on-time streak</strong>, worked out from how quickly you pay.</li>
+        <li><strong>A record of every change</strong> to matches and payments, with who made it, so mistakes and disputes can be sorted out.</li>
       </ul>
     ),
   },
@@ -29,8 +47,48 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <p>
         No bank account or card details, address, date of birth, contacts or location. Money never passes through{" "}
-        {APP.name}: you pay your treasurer directly by UPI or cash.
+        {APP.name}: you pay your treasurer or captain directly, by UPI or cash. When you crop a photo, it&apos;s redrawn
+        on your phone, which removes hidden details such as where it was taken.
       </p>
+    ),
+  },
+  {
+    title: "Why we're allowed to use it",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <strong>Your consent</strong>, which you give when you sign up and accept these terms. You can withdraw it at any
+          time by deleting your account.
+        </li>
+        <li>
+          <strong>If your captain added you before you signed up</strong>, he gave us your name and number so the
+          team&apos;s costs could be recorded. If you&apos;d rather not be on {APP.name}, tell your captain or email{" "}
+          {mail("us")}, and we&apos;ll remove you.
+        </li>
+        <li>
+          <strong>Keeping money records accurate</strong>: amounts owed and paid stay on the team&apos;s books, even after
+          someone leaves, so every team&apos;s totals still add up.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "WhatsApp messages",
+    body: (
+      <>
+        <p>We send WhatsApp messages from {APP.whatsappNumber} only about your teams and your money:</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>your login code;</li>
+          <li>an invite when a captain adds you to a team;</li>
+          <li>when a payment you made is approved;</li>
+          <li>reminders when you owe for a finished match (a captain can switch these off for the team);</li>
+          <li>when an extra cost or refund changes what you owe.</li>
+        </ul>
+        <p>
+          We never send advertising, and we never share your number with anyone for marketing. We keep a record that a
+          message was sent (not its words) for 12 months.
+        </p>
+      </>
     ),
   },
   {
@@ -38,8 +96,8 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <strong>Your teammates</strong> see your name, photo, role and Form. They don't see your phone number or what
-          you owe.
+          <strong>Your teammates</strong> see your name, photo, role and Form. They don&apos;t see your phone number or
+          what you owe.
         </li>
         <li>
           <strong>Captains and treasurers</strong> of teams you play for, now or in the past, see your payment history
@@ -54,28 +112,72 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <strong>Other {APP.name} players</strong> can look up your public card: name, photo and Form only.
         </li>
         <li>
-          <strong>Nobody</strong> can download a list of players.
+          <strong>The admin</strong> ({OWNER}) can see players, teams and matches to fix problems, always with numbers and
+          UPI IDs masked. Every admin change is recorded.
+        </li>
+        <li>
+          <strong>Nobody</strong> can download a list of players. We never sell your data.
         </li>
       </ul>
     ),
   },
   {
-    title: "Added by your captain",
+    title: "Companies that help run CricSplit",
+    body: (
+      <>
+        <p>These services handle data only to run {APP.name}, under their own data protection terms:</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><strong>Supabase</strong>: the database, logins and photos, stored in Mumbai, India.</li>
+          <li><strong>Vercel</strong>: runs the app, from Mumbai, India.</li>
+          <li><strong>Meta (WhatsApp)</strong>: delivers login codes and the messages above.</li>
+          <li><strong>Google</strong>: only if you choose to sign in with Google.</li>
+          <li><strong>Sentry</strong>: error reports when something breaks, with names, numbers and other personal details removed first.</li>
+          <li><strong>GitHub</strong>: holds an encrypted nightly backup of the database for 30 days.</li>
+        </ul>
+        <p>Some of these companies may handle data outside India, as Indian law allows.</p>
+      </>
+    ),
+  },
+  {
+    title: "Cookies and your phone",
     body: (
       <p>
-        A captain can add you with your name and number before you sign up, so your matches are recorded. When you log
-        in with that number, the profile becomes yours. If the details are wrong, or you'd rather not be added, contact
-        your captain or email us.
+        We use one login cookie to keep you signed in, and your phone remembers a few settings (light or dark look, the UPI
+        app you last paid with, whether amounts are hidden, which announcements you&apos;ve read, whether you&apos;ve seen
+        the intro). No advertising or tracking cookies, and no
+        analytics that follow you around the web.
       </p>
+    ),
+  },
+  {
+    title: "How long we keep it",
+    body: (
+      <ul className="list-disc space-y-1 pl-5">
+        <li>Your account: until you delete it.</li>
+        <li>
+          After you delete it: your name, number, email, UPI ID and photo are erased. Past match amounts stay without
+          your name, so team totals still add up.
+        </li>
+        <li>
+          A scrambled fingerprint of your number: 12 months after deletion, so a payment record can&apos;t be wiped by
+          deleting and signing up again. It can&apos;t be turned back into your number. If you sign up again with the same
+          number within those 12 months, your past matches and Form come back. If a team gave up on money you owed, that
+          number can&apos;t rejoin for 6 months, unless you settle it with the team.
+        </li>
+        <li>WhatsApp message records: 12 months.</li>
+        <li>Backups: 30 days.</li>
+        <li>Team records (matches, payments, the change log): as long as the team exists.</li>
+      </ul>
     ),
   },
   {
     title: "How it's protected",
     body: (
       <p>
-        Data is encrypted in transit and at rest, and access rules are enforced by the database itself, not just the
-        app. Every change to matches and payments is recorded with who made it. We use WhatsApp only to send your login
-        code.
+        Data is encrypted in transit and at rest, UPI IDs are encrypted separately, and access rules are enforced by the
+        database itself, not just the app. Admin pages need a fresh WhatsApp code. If your data is ever exposed, we&apos;ll
+        tell you on WhatsApp or by email, say what happened and what to do, and report it to the Data Protection Board of
+        India as the law requires.
       </p>
     ),
   },
@@ -83,27 +185,26 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Your rights",
     body: (
       <ul className="list-disc space-y-1 pl-5">
-        <li>See your data on your dashboard, and correct your name and UPI ID at any time.</li>
+        <li>See your data on your Home and Profile, and correct your name, photo and UPI ID at any time.</li>
+        <li>Ask us for a summary of the data we hold about you and who it&apos;s shared with.</li>
         <li>
-          Delete your account. If you owe nothing, your personal details are erased straight away. If you still owe a
-          team money, deletion completes once that's settled or your captain writes it off. Past match amounts stay,
-          without your name, so team totals still add up.
+          Delete your account from Profile. If you owe nothing, your details are erased straight away. If you still owe a
+          team money, deletion completes once that&apos;s settled or your captain writes it off.
         </li>
+        <li>Name someone who can use these rights for you if you&apos;re unable to.</li>
         <li>
-          After you delete your account, we keep a scrambled fingerprint of your mobile number for 12 months, so a
-          payment record can't be wiped by deleting and signing up again. It can't be turned back into your number,
-          and nothing else about you is kept with it. If you sign up again with the same number within those 12
-          months, your past matches and Form come back. If a team gave up on money you owed, that number can't
-          rejoin for 6 months, unless you settle it with the team. After 12 months the fingerprint is deleted.
-        </li>
-        <li>
-          Questions or complaints:{" "}
-          <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>
-            {APP.supportEmail}
-          </a>
-          . We reply within 7 days.
+          Complain. Our grievance officer is {OWNER}: {mail()}. We reply within 7 days. If you&apos;re not happy with our
+          answer, you can complain to the Data Protection Board of India.
         </li>
       </ul>
+    ),
+  },
+  {
+    title: "Changes to this notice",
+    body: (
+      <p>
+        If we change how we use your data, we&apos;ll update this page and announce important changes in the app first.
+      </p>
     ),
   },
 ];
@@ -118,7 +219,7 @@ export default function PrivacyPage() {
         <div className="space-y-1">
           <h1 className={ui.h1}>Privacy notice</h1>
           <p className={ui.hint}>
-            In plain words: what {APP.name} keeps about you, and why. Last updated 8 November 2026. See also our{" "}
+            In plain words: what {APP.name} keeps about you, and why. Last updated {UPDATED}. See also our{" "}
             <Link href="/terms" className={ui.link}>Terms of Service</Link>.
           </p>
         </div>

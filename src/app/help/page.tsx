@@ -117,9 +117,10 @@ export default function HelpPage() {
         <p className={`${ui.hint} mt-5 text-center`}>
           Still stuck? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>
         </p>
-        <p className={`${ui.hint} mt-2 flex justify-center gap-4`}>
+        <p className={`${ui.hint} mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1`}>
           <Link href="/terms" className={ui.link}>Terms of Service</Link>
           <Link href="/privacy" className={ui.link}>Privacy notice</Link>
+          <Link href="/licences" className={ui.link}>Open-source licences</Link>
         </p>
       </main>
     </>

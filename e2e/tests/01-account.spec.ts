@@ -29,6 +29,21 @@ test.describe("Signing in and the first visit", () => {
     await expect(page.getByLabel("Mobile number")).toBeVisible();
   });
 
+  test("the privacy notice covers messages, helpers, retention and rights; licences are public", async ({ as }) => {
+    const page = await as(null);
+    await page.goto("/privacy");
+    for (const h of ["Who we are", "Why we're allowed to use it", "WhatsApp messages", "Companies that help run CricSplit",
+      "Cookies and your phone", "How long we keep it", "Your rights"]) {
+      await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    }
+    await expect(page.getByText(/only to send your login/)).toHaveCount(0);
+    await expect(page.getByText(/Data Protection Board of India/).first()).toBeVisible();
+    await page.goto("/terms");
+    await page.getByRole("link", { name: "Open-source licences" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Open-source licences" })).toBeVisible();
+    await expect(page.getByText("react-easy-crop")).toBeVisible();
+  });
+
   test("Back on the privacy notice and terms returns to Profile", async ({ as }) => {
     const page = await as("olivia");
     await page.goto("/profile");

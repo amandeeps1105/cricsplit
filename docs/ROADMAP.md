@@ -8,6 +8,11 @@ The big picture: what's built, what's next, and what's saved for later.
 
 ## Built
 
+### 19 Nov 2026
+- **Privacy notice rewritten** for India's DPDP law: who runs it, legal basis, every WhatsApp message we send, the
+  companies that help run CricSplit, cookies, how long data is kept, breach notice, rights and grievance officer.
+- **Open-source licences** page (`/licences`); **breach plan** for the owner (`docs/BREACH-PLAN.md`).
+
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.
   One at a time; players close it with ✕; plain text, no links.
