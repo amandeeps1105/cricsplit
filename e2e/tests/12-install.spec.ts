@@ -54,4 +54,35 @@ test.describe("Add to Home Screen", () => {
     await expect(page.getByText(/You owe/).first()).toBeVisible();
     await expect(card(page)).toHaveCount(0);
   });
+
+  test("the Home Screen icon starts at an outline that opens Home (or login when logged out)", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto("/start.html");
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    const visitor = await as(null);
+    await visitor.goto("/start.html");
+    await expect(visitor).toHaveURL(/\/login/);
+    const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+    expect(manifest.start_url).toBe("/start.html");
+  });
+
+  test("the outline is answered from the phone, even with no network", async ({ browser, baseURL }) => {
+    // This test lets the background helper run (the others block it).
+    const context = await browser.newContext({ serviceWorkers: "allow", baseURL });
+    const page = await context.newPage();
+    await page.goto("/offline.html");
+    await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).includes("cs-shell-v3") &&
+      !!(await (await caches.open("cs-shell-v3")).match("/start.html")))).toBe(true);
+    await context.setOffline(true);
+    await page.evaluate(() => sessionStorage.removeItem("cs-open-at"));
+    await page.goto("/start.html");
+    // The outline ran from the phone (it notes when it opened), then tried Home and,
+    // with no network, landed on the offline page.
+    await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem("cs-open-at"))).not.toBeNull();
+    await context.close();
+  });
 });
+

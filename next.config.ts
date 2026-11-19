@@ -46,6 +46,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // The background helper must always be checked for updates.
+      { source: "/start.html", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Service-Worker-Allowed", value: "/" }] },
     ];
   },

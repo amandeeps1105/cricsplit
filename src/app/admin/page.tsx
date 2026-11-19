@@ -123,6 +123,7 @@ export default async function AdminOverviewPage() {
       <section aria-label="Speed on your phone" className={`${ui.card} p-4`}>
         <p className="text-sm text-muted">
           How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed.
+          &ldquo;Opening the app&rdquo; is from tapping the Home Screen icon until Home is showing.
         </p>
         {speed.length === 0 ? (
           <p className="mt-3 text-sm font-semibold">No taps timed yet. Use the app for a bit, then look again.</p>
@@ -167,6 +168,7 @@ const SCREEN: Record<string, string> = {
   "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
   "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
   "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
+  "/open": "Opening the app (whole wait)", "/open/server": "Opening the app (server's part)",
   "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
 };
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;

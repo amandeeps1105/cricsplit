@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c7dcea" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1a30" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex">
+<title>CricSplit</title>
+<!--
+  Where the Home Screen icon starts. The phone's background helper (sw.js) keeps
+  this page and shows it the instant CricSplit is opened, without waiting for the
+  server: an outline of Home (grey shapes only, no names or amounts). It then opens
+  the real Home, which replaces it as soon as it arrives. Nothing here depends on
+  the app's own scripts, so it keeps working across updates.
+-->
+<script>
+  try {
+    var t = localStorage.getItem("cs-theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    sessionStorage.setItem("cs-open-at", String(Date.now()));
+  } catch (e) {}
+</script>
+<style>
+  :root { --sky1: #c7dcea; --sky2: #dfeaf1; --bg: #f3f5f7; --card: #fff; --bar: #e6eaee; --line: #e3e7ec;
+          --hero: #0c1016; --hero-bar: #232b37; --cta: #0b0f14; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --sky1: #0d1a30; --sky2: #09111e; --bg: #06080b; --card: #10151c; --bar: #171d26;
+          --line: #1e252f; --hero: #121924; --hero-bar: #232b37; --cta: #f2f4f7; }
+  }
+  :root[data-theme="dark"] { --sky1: #0d1a30; --sky2: #09111e; --bg: #06080b; --card: #10151c; --bar: #171d26;
+          --line: #1e252f; --hero: #121924; --hero-bar: #232b37; --cta: #f2f4f7; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body { min-height: 100vh; font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  header { background: linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 58%, var(--bg) 100%);
+           padding: max(0.75rem, env(safe-area-inset-top)) 16px 96px; }
+  .wrap { max-width: 32rem; margin: 0 auto; }
+  .bar { display: block; border-radius: 8px; background: var(--bar); animation: pulse 1.6s ease-in-out infinite; }
+  .top { display: flex; justify-content: flex-end; min-height: 48px; align-items: center; }
+  main { max-width: 32rem; margin: 0 auto; padding: 0 16px 120px; }
+  .hero { position: relative; margin-top: -80px; background: var(--hero); border-radius: 28px; padding: 20px;
+          border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 34px 60px -34px rgb(16 24 40 / .55); }
+  .hero .bar { background: var(--hero-bar); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .dot { width: 40px; height: 40px; border-radius: 999px; flex: none; }
+  .grow { flex: 1; }
+  nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 12px max(0.75rem, env(safe-area-inset-bottom)); }
+  nav .pill { max-width: 32rem; margin: 0 auto; height: 68px; display: flex; align-items: center; justify-content: space-around;
+              border-radius: 28px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 20px 40px -20px rgb(11 15 20 / .45); }
+  nav .tab { width: 28px; height: 28px; border-radius: 10px; }
+  nav .cta { width: 52px; height: 52px; border-radius: 24px; background: var(--cta); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @keyframes pulse { 50% { opacity: .55; } }
+  @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><span class="bar" style="width:112px;height:36px;border-radius:999px"></span></div>
+    <span class="bar" style="width:96px;height:14px;margin-top:8px"></span>
+    <span class="bar" style="width:176px;height:32px;margin-top:10px"></span>
+  </div>
+</header>
+<main>
+  <p class="sr" role="status">Opening CricSplit</p>
+  <div class="hero">
+    <span class="bar" style="width:96px;height:16px"></span>
+    <span class="bar" style="width:160px;height:44px;margin-top:12px"></span>
+    <span class="bar" style="width:100%;height:10px;margin-top:14px"></span>
+    <span class="bar" style="width:100%;height:48px;margin-top:16px;border-radius:16px"></span>
+  </div>
+  <span class="bar" style="width:128px;height:20px;margin:28px 0 12px"></span>
+  <div class="card">
+    <div class="row"><span class="bar dot"></span><span class="grow"><span class="bar" style="width:40%;height:16px"></span><span class="bar" style="width:60%;height:12px;margin-top:8px"></span></span><span class="bar" style="width:56px;height:16px"></span></div>
+    <div class="row"><span class="bar dot"></span><span class="grow"><span class="bar" style="width:40%;height:16px"></span><span class="bar" style="width:60%;height:12px;margin-top:8px"></span></span><span class="bar" style="width:56px;height:16px"></span></div>
+    <div class="row"><span class="bar dot"></span><span class="grow"><span class="bar" style="width:40%;height:16px"></span><span class="bar" style="width:60%;height:12px;margin-top:8px"></span></span><span class="bar" style="width:56px;height:16px"></span></div>
+  </div>
+</main>
+<nav aria-hidden="true"><div class="pill"><span class="bar tab"></span><span class="bar tab"></span><span class="cta"></span><span class="bar tab"></span><span class="bar tab"></span></div></nav>
+<script>
+  // Open the real Home. This outline stays on screen until Home has arrived.
+  requestAnimationFrame(function () { setTimeout(function () { location.replace("/dashboard"); }, 0); });
+</script>
+</body>
+</html>

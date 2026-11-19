@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: APP.name,
     short_name: APP.name,
     description: APP.tagline,
-    start_url: "/dashboard",
+    start_url: "/start.html",
     display: "standalone",
     orientation: "portrait",
     background_color: "#f3f5f7",

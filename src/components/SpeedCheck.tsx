@@ -34,6 +34,39 @@ export function SpeedCheck() {
     });
   }, []);
 
+  // Opened from the Home Screen: /start.html noted the moment it opened. Once Home's
+  // content is showing, record the whole wait ("/open") and the server's share of it
+  // ("/open/server": from asking for Home until its first byte arrived).
+  useEffect(() => {
+    let openAt = 0;
+    try {
+      openAt = Number(sessionStorage.getItem("cs-open-at") ?? 0);
+      sessionStorage.removeItem("cs-open-at");
+    } catch {}
+    if (!openAt) return;
+    const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const server = nav ? Math.round(nav.responseStart - nav.requestStart) : null;
+    let frame = 0;
+    const started = performance.now();
+    const check = () => {
+      if (document.querySelector("[data-skeleton]") && performance.now() - started < 15000) {
+        frame = requestAnimationFrame(check);
+        return;
+      }
+      const total = Math.min(60000, Math.max(0, Date.now() - openAt));
+      const send = (tries: number) => {
+        if (admin.current === null && tries < 50) { setTimeout(() => send(tries + 1), 200); return; }
+        if (!admin.current) return;
+        const db = createClient();
+        db.rpc("log_nav_timing", { p_route: "/open", p_ms: total }).then(() => {}, () => {});
+        if (server !== null && server >= 0) db.rpc("log_nav_timing", { p_route: "/open/server", p_ms: Math.min(60000, server) }).then(() => {}, () => {});
+      };
+      send(0);
+    };
+    frame = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   // A tap on a link to another screen of the app starts the clock.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
