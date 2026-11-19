@@ -85,6 +85,10 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <li>when an extra cost or refund changes what you owe.</li>
         </ul>
         <p>
+          If a captain added you and you haven&apos;t logged in yet, you get only the team invite. Reminders and other
+          messages start once you&apos;ve logged in and accepted our terms.
+        </p>
+        <p>
           We never send advertising, and we never share your number with anyone for marketing. We keep a record that a
           message was sent (not its words) for 12 months.
         </p>
@@ -125,16 +129,19 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Companies that help run CricSplit",
     body: (
       <>
-        <p>These services handle data only to run {APP.name}, under their own data protection terms:</p>
+        <p>
+          We use a few trusted service providers, only to run {APP.name} and under contracts that protect your data:
+        </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li><strong>Supabase</strong>: the database, logins and photos, stored in Mumbai, India.</li>
-          <li><strong>Vercel</strong>: runs the app, from Mumbai, India.</li>
-          <li><strong>Meta (WhatsApp)</strong>: delivers login codes and the messages above.</li>
+          <li><strong>Database and hosting providers</strong>: store your data and run the app, in India.</li>
+          <li><strong>WhatsApp (Meta)</strong>: delivers login codes and the messages above.</li>
           <li><strong>Google</strong>: only if you choose to sign in with Google.</li>
-          <li><strong>Sentry</strong>: error reports when something breaks, with names, numbers and other personal details removed first.</li>
-          <li><strong>GitHub</strong>: holds an encrypted nightly backup of the database for 30 days.</li>
+          <li><strong>An error-reporting service</strong>: tells us when something breaks, with names, numbers and other personal details removed first.</li>
+          <li><strong>A code-hosting service</strong>: keeps an encrypted nightly backup of the database for 30 days.</li>
         </ul>
-        <p>Some of these companies may handle data outside India, as Indian law allows.</p>
+        <p>
+          Some of them may handle data outside India, as Indian law allows. Email {mail("us")} for the full list.
+        </p>
       </>
     ),
   },

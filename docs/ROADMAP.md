@@ -12,6 +12,8 @@ The big picture: what's built, what's next, and what's saved for later.
 - **Privacy notice rewritten** for India's DPDP law: who runs it, legal basis, every WhatsApp message we send, the
   companies that help run CricSplit, cookies, how long data is kept, breach notice, rights and grievance officer.
 - **Open-source licences** page (`/licences`); **breach plan** for the owner (`docs/BREACH-PLAN.md`).
+- **Automatic WhatsApp messages only after a player's first login** (reminders, amount changed); players a captain
+  added who never logged in get only the team invite. Privacy notice names service providers by kind.
 
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.

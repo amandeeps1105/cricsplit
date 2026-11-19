@@ -1184,6 +1184,13 @@ reset role;
 insert into test.ids select 'team_m', id from public.teams where name = 'Remind XI';
 insert into test.ids select 'r1', id from public.profiles where full_name = 'Remind One';
 update public.matches set finalized_at = now() - interval '3 days' where opponent = 'Remind Rivals';
+-- Added by the captain but never logged in: no automatic reminders (only the invite).
+select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 0::bigint, 'never logged in: no reminders');
+-- He logs in with that number: now he's reminded.
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at)
+  values ('a0000000-0000-0000-0000-000000000031', '919123477001', now(), now());
+update public.profiles set auth_user_id = 'a0000000-0000-0000-0000-000000000031'
+ where id = test.id('r1') and auth_user_id is null;
 select test.eq((select count(*) from public.due_reminders() where team_id = test.id('team_m')), 1::bigint, 'only the one who owes');
 select test.eq((select stage || '/' || amount_paise || '/' || phone from public.due_reminders() where team_id = test.id('team_m')),
                '1/10000/919123477001', 'day 2 reminder with the amount');
