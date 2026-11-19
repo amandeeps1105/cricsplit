@@ -16,6 +16,8 @@ The big picture: what's built, what's next, and what's saved for later.
   added who never logged in get only the team invite. Privacy notice names service providers by kind.
 - **Open match splits:** everyone who played a match sees each player's share and Paid / In Review / Part paid /
   Not paid for that match. Total dues and payment history stay private.
+- **Security hardening:** clean names and text, no links in WhatsApp text, constant-time secret checks,
+  invoker views, per-person limits, a guarded error relay (`docs/SECURITY.md`).
 
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.

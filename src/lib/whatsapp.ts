@@ -104,9 +104,24 @@ export const TEMPLATES = {
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 
+/**
+ * A value as WhatsApp accepts it: Meta refuses template values with line breaks,
+ * tabs or long runs of spaces, which would make the message fail quietly. Hidden
+ * characters go too, and very long values are cut short.
+ */
+export function messageText(text: string, max = 250) {
+  const clean = String(text ?? "")
+    .normalize("NFKC")
+    .replace(/[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cut = clean.length > max ? clean.slice(0, max - 1).trimEnd() + "…" : clean;
+  return cut || "-";
+}
+
 /** A template with plain-text body values and, optionally, the end of a dynamic link button. */
 export function templateMessage(to: string, name: string, language: string, body: string[], urlSuffix?: string) {
-  const components: object[] = [{ type: "body", parameters: body.map((text) => ({ type: "text", text })) }];
+  const components: object[] = [{ type: "body", parameters: body.map((text) => ({ type: "text", text: messageText(text) })) }];
   if (urlSuffix) components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: urlSuffix }] });
   return { messaging_product: "whatsapp", to, type: "template", template: { name, language: { code: language }, components } };
 }

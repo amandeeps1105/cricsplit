@@ -69,6 +69,21 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - Every change to teams, members, matches, expenses and payments is logged with who made it.
 - Payments are rejected or reversed, never deleted, so the money trail stays complete.
 
+**Hardening (19 Nov 2026)** (from a 20-point review; migration `20261119140000_security_hardening.sql`)
+- **Clean text:** names, team names, opponents, reasons and notes are normalised (NFKC), stripped of hidden
+  characters and squashed to single spaces in the database before saving. Names may not mix English letters
+  with lookalike Greek or Cyrillic ones. Same names are allowed.
+- **No links in WhatsApp text:** player and team names, opponents and adjustment reasons refuse web
+  addresses, email addresses and UPI IDs. Every WhatsApp template value is also cleaned just before sending.
+- **Secrets compared in constant time:** `CRON_SECRET` in the app (`safeEqual`) and `cron_key_ok` in the
+  database (through SHA-256); the WhatsApp hook already used `timingSafeEqual`.
+- **Form views** (`score_dues`, `score_credits`) run with `security_invoker`, so they never skip row rules.
+- **Limits per person** (`rate_limits`, changeable without code): 10 payments for review an hour, 60 players
+  added an hour, 5 teams and 20 matches a day, 10 questions an hour. The admin isn't limited.
+- **Error relay** (`/monitoring`): our own pages only, 64 KB max, 30 reports a minute per sender.
+- **To check in the dashboards (Amandeep):** switch off `pg_graphql` (unused); Auth code limits and expiry;
+  the views' grants on Live; storage bucket limits on Live; Vercel domains; no account linking by email.
+
 ## 4. Consent and transparency
 
 - At first login, the player sees and accepts: *"Your payment history is visible to captains and treasurers of teams you join."* (`history_consent_at`)

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { runReminders } from "@/lib/notify";
+import { safeEqual } from "@/lib/auth/safe-equal";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(request.headers.get("authorization"), `Bearer ${secret}`)) {
     return new Response("Not allowed", { status: 401 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

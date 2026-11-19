@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { rupeesText, sendTemplate, templateMessage, TEMPLATES } from "./whatsapp";
+import { messageText, rupeesText, sendTemplate, templateMessage, TEMPLATES } from "./whatsapp";
 
 const config = { accessToken: "t", phoneNumberId: "123", template: "cricsplit_login", language: "en", apiVersion: "v23.0" };
 
@@ -32,5 +32,15 @@ describe("utility templates", () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).to).toBe("919876543210");
     await expect(sendTemplate("12", "team_invite", ["A", "B", "C"], config, undefined, fetchMock)).rejects.toThrow(/Invalid phone/);
     await expect(sendTemplate("919876543210", "team_invite", ["A", "", "C"], config, undefined, fetchMock)).rejects.toThrow(/Empty/);
+  });
+});
+
+describe("messageText", () => {
+  it("removes line breaks, tabs, hidden characters and long space runs that WhatsApp refuses", () => {
+    expect(messageText("Sky\nHawks\t  XI\u200B")).toBe("Sky Hawks XI");
+    expect(messageText("     ")).toBe("-");
+  });
+  it("cuts very long values short", () => {
+    expect(messageText("a".repeat(300)).length).toBe(250);
   });
 });

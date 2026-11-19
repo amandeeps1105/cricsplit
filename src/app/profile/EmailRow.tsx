@@ -6,7 +6,15 @@ import { createClient } from "@/lib/supabase/client";
 import { Chip } from "@/components/kit";
 import { ui } from "@/components/ui";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Something that looks like an email, checked without patterns that slow down on long input. */
+function looksLikeEmail(v: string) {
+  if (v.length > 254 || /\s/.test(v)) return false;
+  const at = v.indexOf("@");
+  if (at < 1 || at !== v.lastIndexOf("@")) return false;
+  const domain = v.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && domain.length - dot - 1 >= 2;
+}
 
 /**
  * The email on your login. Google users already have a verified one. Anyone can
@@ -37,7 +45,7 @@ export function EmailRow({
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const next = value.trim().toLowerCase();
-    if (!EMAIL.test(next)) return setError("That email doesn't look right.");
+    if (!looksLikeEmail(next)) return setError("That email doesn't look right.");
     if (next === email) return setError("That's already your email.");
     setBusy(true);
     setError(null);

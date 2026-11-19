@@ -42,6 +42,8 @@ grant execute on function test.login(uuid) to authenticated;
 
 -- Creation starts switched off on a new install; tests switch it on (checked at the end).
 update public.app_settings set on_value = true;
+-- Tests do many things quickly as the same people: lift the per-person limits (one test lowers one again).
+update public.rate_limits set max_count = 100000;
 
 -- ---------------------------------------------------------------------------
 -- Sign-ups (as Supabase Auth would do them)
@@ -1651,6 +1653,52 @@ select test.eq((select count(*) from public.recent_announcements()), 0::bigint, 
 select test.eq((select count(*) from public.my_activity()), 0::bigint, 'activity: nothing when not signed in');
 select test.login(test.id('auth_aman'));
 reset role;
+set role authenticated;
+
+-- Security hardening: clean text, no mixed alphabets, no links in WhatsApp text, limits.
+reset role;
+select test.eq(public.clean_line(E'  Rahul​  \t Sharma\n '), 'Rahul Sharma', 'hidden characters and extra spaces removed');
+select test.eq(public.clean_line('ＡＢＣ XI'), 'ABC XI', 'full-width letters normalised');
+select test.eq(public.clean_multiline(E'Line one\r\n\r\n\r\n\r\nLine two  '), E'Line one\n\nLine two', 'announcement keeps one empty line');
+select test.eq(public.mixed_alphabets('Amandeep Singh'), false, 'normal name is fine');
+select test.eq(public.mixed_alphabets(E'Amаndeep Singh'), true, 'Cyrillic a inside an English name is caught');
+select test.eq(public.mixed_alphabets('अमनदीप Singh'), false, 'Hindi with English is fine');
+select test.eq(public.has_link('Sky Hawks'), false, 'team name without a link');
+select test.eq(public.has_link('Sky Hawks pay at scam-site.com'), true, 'web address caught');
+select test.eq(public.has_link('Send to rahul@okaxis'), true, 'UPI ID caught');
+select test.eq(public.has_link('St. Xavier''s ground'), false, 'abbreviations are fine');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.create_team('Hawks www.win.in')$q$, 'Web links');
+select test.expect_error($q$select public.create_team(E'Skу Hawks')$q$, 'can''t mix alphabets');
+select test.expect_error(format($q$select public.add_player(%L, E'Rahуl', '9187654301')$q$, test.id('team_x')), 'can''t mix alphabets');
+select public.add_player(test.id('team_x'), E'  Same​  Name ', '9187654302');
+reset role;
+select test.eq((select full_name from public.profiles where phone = '919187654302'), 'Same Name', 'player name saved clean');
+select test.eq((select count(*) from public.profiles where full_name = 'Same Name') >= 1, true, 'same names are still allowed');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+-- Limits: lower one, hit it, then lift it again.
+reset role;
+delete from public.rate_events where action = 'create_team';
+update public.rate_limits set max_count = 2 where action = 'create_team';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.create_team('Limit One');
+select public.create_team('Limit Two');
+select test.expect_error($q$select public.create_team('Limit Three')$q$, 'too often');
+select test.login(test.id('auth_aman'));
+select public.create_team('Admin Not Limited');
+select public.create_team('Admin Not Limited 2');
+select public.create_team('Admin Not Limited 3');
+reset role;
+update public.rate_limits set max_count = 100000;
+select test.eq((select count(*) from information_schema.role_table_grants
+                where table_name in ('rate_limits', 'rate_events') and grantee in ('anon', 'authenticated')), 0::bigint, 'limits and events are locked');
+select test.eq((select bool_and(coalesce(reloptions::text, '') like '%security_invoker=true%') from pg_class
+                where relname in ('score_dues', 'score_credits')), true, 'Form views run with the reader''s permissions');
+select test.eq(public.cron_key_ok((select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key')), true, 'right key works');
+select test.eq(public.cron_key_ok('wrong'), false, 'wrong key refused');
 set role authenticated;
 
 -- Second lock: no direct writes to any table, and no reads at all for people not logged in.
