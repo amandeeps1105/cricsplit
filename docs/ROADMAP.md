@@ -18,6 +18,8 @@ The big picture: what's built, what's next, and what's saved for later.
   Not paid for that match. Total dues and payment history stay private.
 - **Security hardening:** clean names and text, no links in WhatsApp text, constant-time secret checks,
   invoker views, per-person limits, a guarded error relay (`docs/SECURITY.md`).
+- **Opening from the Home Screen:** the CricSplit intro plays every time, straight from the phone, while the
+  server wakes up; the iPhone launch screen is its first frame. Admin Speed table times app opens.
 
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.
