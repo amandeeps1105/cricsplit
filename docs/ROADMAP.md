@@ -20,6 +20,7 @@ The big picture: what's built, what's next, and what's saved for later.
   invoker views, per-person limits, a guarded error relay (`docs/SECURITY.md`).
 - **Opening from the Home Screen:** the CricSplit intro plays every time, straight from the phone, while the
   server wakes up; the iPhone launch screen is its first frame. Admin Speed table times app opens.
+- **Tabs without the grey flash:** screens you just opened are kept 30 s; the outline shows only on a real wait.
 
 ### 17 Nov 2026
 - **Announcements** (admin): a title and message on the landing page, players' Home, or both, with an optional end date.
@@ -87,7 +88,6 @@ The big picture: what's built, what's next, and what's saved for later.
 | Warn the captain when removing a player who still owes | Undecided |
 | Refuse account deletion while the player owes (instead of finishing it later) | Undecided |
 | Filter noise out of error alerts | Undecided |
-| Supabase login setting (signing keys) that saves a trip on every tap | Only if the Speed table shows slow screens |
 | Delete a player's photo files from Storage when his account is erased | Earlier |
 | Names in other scripts (e.g. Hindi) print as "?" on the match PDF | Match PDF |
 
