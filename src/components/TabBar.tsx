@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
+import { PageSkeleton } from "./PageSkeleton";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
@@ -41,14 +42,39 @@ function useCanCreateMatch(enabled: boolean, path: string) {
 
 const TABS = [
   { href: "/dashboard", label: "Home", match: (p: string) => p === "/dashboard",
-    icon: <HomeIcon size={23} /> },
+    icon: <HomeIcon size={23} />, outline: <PageSkeleton /> },
   { href: "/teams", label: "Teams", match: (p: string) => p.startsWith("/teams"),
-    icon: <PeopleIcon size={23} /> },
+    icon: <PeopleIcon size={23} />, outline: <PageSkeleton title="Teams" eyebrow="Your squads" hero={false} rows={3} /> },
   { href: "/payments", label: "Payments", match: (p: string) => p.startsWith("/payments"),
-    icon: <WalletIcon size={23} /> },
+    icon: <WalletIcon size={23} />, outline: <PageSkeleton title="Payments" eyebrow="Pay and get paid" /> },
   { href: "/profile", label: "Profile", match: (p: string) => p.startsWith("/profile"),
-    icon: <UserIcon size={23} /> },
+    icon: <UserIcon size={23} />, outline: <PageSkeleton title="Profile" hero={false} rows={4} /> },
 ];
+
+/** How long a tab may take before its outline appears (most arrive well within this). */
+const OUTLINE_AFTER_MS = 350;
+
+/**
+ * After a tab is tapped, the current screen stays until the new one is ready, so
+ * quick switches go straight from screen to screen. Only if the new screen takes
+ * longer than OUTLINE_AFTER_MS does its outline appear, so a slow tap still shows
+ * it was heard.
+ */
+function useSlowTabOutline(path: string) {
+  const [slow, setSlow] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    setSlow(null);
+  }, [path]);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const tapped = (href: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSlow(href), OUTLINE_AFTER_MS);
+  };
+  return { slow, tapped };
+}
 
 /**
  * Bottom navigation on every signed-in screen except step-by-step forms,
@@ -58,12 +84,15 @@ export function TabBar() {
   const path = usePathname() ?? "/";
   const hidden = HIDDEN.some((r) => r.test(path));
   const canCreateMatch = useCanCreateMatch(!hidden, path);
+  const { slow, tapped } = useSlowTabOutline(path);
   if (hidden) return null;
+  const waiting = slow ? TABS.find((t) => t.href === slow) : undefined;
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.match(path);
     return (
       // The four tabs are prepared in the background, so a tap shows them at once (kept up to 30 s; see next.config).
       <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined}
+        onClick={() => { if (!on) tapped(t.href); }}
         className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-muted"}`}>
         {t.icon}
         {t.label}
@@ -72,7 +101,11 @@ export function TabBar() {
     );
   };
   return (
-    // A frosted bar floating just above the bottom edge (and the phone's home bar).
+    <>
+    {waiting && (
+      <div className="fixed inset-0 z-20 overflow-hidden bg-chalk">{waiting.outline}</div>
+    )}
+    {/* A frosted bar floating just above the bottom edge (and the phone's home bar). */}
     <nav aria-label="Main" data-tabbar
       className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
       <div className="pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-lg items-center gap-1 rounded-[1.75rem] border border-card/90 bg-card/85 px-1.5 shadow-[0_20px_40px_-20px_rgb(11_15_20/0.45)] backdrop-blur-xl backdrop-saturate-150">
@@ -88,5 +121,6 @@ export function TabBar() {
         {tab(TABS[3])}
       </div>
     </nav>
+    </>
   );
 }

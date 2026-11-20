@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // A tab prepared in the background (or visited) is shown from memory for up to 30 s, then
     // fetched fresh. Saving anything refreshes it at once. Other screens are always fetched fresh.
-    staleTimes: { dynamic: 0, static: 30 },
+    staleTimes: { dynamic: 30, static: 30 },
   },
   // The match PDF reads the app's font files at run time.
   outputFileTracingIncludes: {

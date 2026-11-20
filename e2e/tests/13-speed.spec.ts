@@ -21,4 +21,37 @@ test.describe("Speed", () => {
     await expect(speed).toContainText("Teams");
     await expect(speed).toContainText(/\d\.\d s/);
   });
+
+  test("going back to a tab you just left is instant: no outline", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto("/dashboard");
+    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    const tabs = page.locator("nav[aria-label='Main']");
+    await tabs.getByRole("link", { name: "Teams", exact: true }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+    // Watch for any outline from here on.
+    await page.evaluate(() => {
+      (window as unknown as { sawOutline: boolean }).sawOutline = false;
+      new MutationObserver(() => {
+        if (document.querySelector("[data-skeleton]")) (window as unknown as { sawOutline: boolean }).sawOutline = true;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    await tabs.getByRole("link", { name: "Home", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { sawOutline: boolean }).sawOutline)).toBe(false);
+  });
+
+  test("a slow tab shows its outline after a moment, then the screen", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto("/dashboard");
+    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    // Make the Payments screen slow to arrive.
+    await page.route(/\/payments(\?|$)/, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+    await page.locator("nav[aria-label='Main']").getByRole("link", { name: "Payments", exact: true }).click();
+    await expect(page.locator("[data-skeleton]")).toBeVisible();
+    await expect(page).toHaveURL(/\/payments$/, { timeout: 15_000 });
+    await expect(page.locator("[data-skeleton]")).toHaveCount(0, { timeout: 15_000 });
+  });
 });
+
