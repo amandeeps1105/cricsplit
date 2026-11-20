@@ -17,8 +17,7 @@ const APP = { name: "CricSplit", tagline: "Split match costs. Settle up fast." }
 
 const [halfA, halfB] = halves(0);
 const [seamA, seamB] = seams(0);
-const letters = [...APP.name].map((ch, i) => `<span style="animation-delay:${850 + i * 85}ms">${ch}</span>`).join("");
-const words = APP.tagline.split(" ").map((w, i) => `<span style="animation-delay:${1600 + i * 140}ms">${w}&nbsp;</span>`).join("");
+const letters = [...APP.name].map((ch, i) => `<span style="animation-delay:${550 + i * 55}ms">${ch}</span>`).join("");
 const ball = "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200' fill='none' stroke='%23fff' stroke-opacity='.15'%3E%3Ccircle cx='100' cy='100' r='96' stroke-width='2'/%3E%3Cpath d='M58 12c30 40 30 136 0 176M142 12c-30 40-30 136 0 176' stroke-width='2'/%3E%3Cpath d='M50 16c30 40 30 128 0 168M150 16c-30 40-30 128 0 168' stroke-width='5' stroke-dasharray='2 9' stroke-linecap='round'/%3E%3C/svg%3E";
 
 const startPage = `<!doctype html>
@@ -46,21 +45,22 @@ const startPage = `<!doctype html>
     background: conic-gradient(from 0deg, #ff8fb8, #ffc978, #7febc4, #8faeff, #c79bff, #ff8fb8); filter: blur(34px); opacity: .72; }
   body::after { content: ""; position: fixed; z-index: -1; inset: 0;
     background: url("data:image/svg+xml,${ball}") right -4.5rem bottom -5rem / 14rem 14rem no-repeat; }
-  /* The ball sits dead centre, as on the launch picture; the name and tagline below it. */
-  .mark { position: fixed; left: 50%; top: 50%; width: 132px; height: 132px; transform: translate(-50%, -50%); }
-  .name { position: fixed; left: 0; right: 0; top: calc(50% + 86px); margin: 0; text-align: center;
-          font-size: 2.4rem; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
+  /* Ball, name and tagline centred together as one block (the launch picture shows
+     the ball in the same spot, with the space for the words still empty). */
+  .stage { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .mark { width: 132px; height: 132px; flex: none; }
+  .name { margin: 20px 0 0; text-align: center; font-size: 2.4rem; font-weight: 600; line-height: 1; letter-spacing: -.03em; }
   .name .word { position: relative; display: inline-block; }
   .name .word > span:not(.underline) { display: inline-block; animation: letter 560ms cubic-bezier(.2, 1.3, .4, 1) both; }
   .underline { position: absolute; left: 0; right: 0; bottom: -.5rem; height: 3px; border-radius: 3px;
                background: linear-gradient(90deg, #ff8fb8, #ffc978, #7febc4, #8faeff); transform-origin: left;
-               animation: sweep 600ms cubic-bezier(.6, 0, .2, 1) 1.9s both; }
-  .tag { position: fixed; left: 0; right: 0; top: calc(50% + 86px + 3.6rem); margin: 0; text-align: center;
-         font-size: 15px; font-weight: 500; color: rgb(255 255 255 / .85); }
-  .tag > span { display: inline-block; animation: word 520ms cubic-bezier(.2, .8, .2, 1) both; }
-  .half-a { animation: half-a 520ms cubic-bezier(.3, 1.3, .5, 1) 150ms both; }
-  .half-b { animation: half-b 520ms cubic-bezier(.3, 1.3, .5, 1) 150ms both; }
-  .line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 380ms ease-out 500ms forwards; }
+               animation: sweep 600ms cubic-bezier(.6, 0, .2, 1) 1.2s both; }
+  /* The tagline arrives as one line, early enough to read before Home opens. */
+  .tag { margin: 22px 0 0; text-align: center; font-size: 15px; font-weight: 500; color: rgb(255 255 255 / .85);
+         animation: word 500ms cubic-bezier(.2, .8, .2, 1) 1.3s both; }
+  .half-a { animation: half-a 520ms cubic-bezier(.3, 1.3, .5, 1) 120ms both; }
+  .half-b { animation: half-b 520ms cubic-bezier(.3, 1.3, .5, 1) 120ms both; }
+  .line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 380ms ease-out 400ms forwards; }
   @keyframes letter { from { opacity: 0; transform: translateY(28px) rotate(8deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
   @keyframes word { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
   @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
@@ -72,25 +72,27 @@ const startPage = `<!doctype html>
   .still *, .still *::before, .still *::after { animation: none !important; }
   @media (prefers-reduced-motion: reduce) {
     .half-a { animation: none; transform: translate(-16px, -16px); } .half-b { animation: none; transform: translate(16px, 16px); }
-    .line { animation: none; stroke-dashoffset: 0; } .name .word > span:not(.underline), .tag > span, .underline { animation: none; }
+    .line { animation: none; stroke-dashoffset: 0; } .name .word > span:not(.underline), .tag, .underline { animation: none; }
   }
 </style>
 </head>
 <body>
+<div class="stage">
 <svg class="mark" viewBox="0 0 512 512" aria-hidden="true">
   <g class="half-a"><path d="${halfA}" fill="#fff"/><path d="${seamA}" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/></g>
   <g class="half-b"><path d="${halfB}" fill="#fff"/><path d="${seamB}" stroke="#0c1016" stroke-opacity=".38" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 20" fill="none"/></g>
   <path class="line" d="M150 362 L362 150" stroke="#fff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round" pathLength="1"/>
 </svg>
 <p class="name" aria-label="${APP.name}"><span class="word" aria-hidden="true">${letters}<span class="underline"></span></span></p>
-<p class="tag" aria-label="${APP.tagline}">${words}</p>
+<p class="tag">${APP.tagline}</p>
+</div>
 <script>
   if (!still) {
-    // Wake the server now, so Home is ready by the time the name has risen; then open it.
+    // Wake the server now, so Home is ready by the time the tagline has been read; then open it.
     // This page stays on screen until Home has arrived.
     try { fetch("/dashboard", { credentials: "same-origin", cache: "no-store" }).catch(function () {}); } catch (e) {}
     var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setTimeout(function () { location.replace("/dashboard"); }, reduce ? 0 : 2100);
+    setTimeout(function () { location.replace("/dashboard"); }, reduce ? 0 : 2700);
   }
 </script>
 </body>
