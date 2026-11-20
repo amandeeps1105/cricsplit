@@ -44,10 +44,14 @@ test.describe("Speed", () => {
 
   test("a slow tab shows its outline after a moment, then the screen", async ({ as }) => {
     const page = await as("rahul");
+    // Make the Payments screen slow to arrive, including its preparation in the background.
+    await page.route(/\/payments(\?|$)/, async (route) => {
+      if (route.request().isNavigationRequest() && !route.request().headers()["rsc"]) return route.continue();
+      await new Promise((r) => setTimeout(r, 2500));
+      await route.continue();
+    });
     await page.goto("/dashboard");
     await expect(page.getByText(/You owe/).first()).toBeVisible();
-    // Make the Payments screen slow to arrive.
-    await page.route(/\/payments(\?|$)/, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
     await page.locator("nav[aria-label='Main']").getByRole("link", { name: "Payments", exact: true }).click();
     await expect(page.locator("[data-skeleton]")).toBeVisible();
     await expect(page).toHaveURL(/\/payments$/, { timeout: 15_000 });
