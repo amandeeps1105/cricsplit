@@ -90,6 +90,7 @@ The big picture: what's built, what's next, and what's saved for later.
 | Filter noise out of error alerts | Undecided |
 | Delete a player's photo files from Storage when his account is erased | Earlier |
 | Names in other scripts (e.g. Hindi) print as "?" on the match PDF | Match PDF |
+| Vercel Web Analytics for visitor counts on the public pages (no cookies; skip admin pages; one line in the Privacy notice; add by hand on Beta, not with "Vercel Agent") | 21 Nov 2026 |
 
 ## Pro version (later)
 
