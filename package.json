@@ -22,7 +22,7 @@
     "@sentry/nextjs": "11.9.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.58.0",
-    "next": "^15.5.28",
+    "next": "^15.5.29",
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
     "react": "^19.1.10",
