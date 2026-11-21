@@ -8,14 +8,14 @@ import { APP } from "@/config/app";
 export const metadata: Metadata = { title: "Terms of Service" };
 
 const OWNER = "Amandeep Singh";
-const UPDATED = "17 November 2026";
+const UPDATED = "21 November 2026";
 
 const sections: { title: string; body: React.ReactNode }[] = [
   {
     title: "Who we are",
     body: (
       <p>
-        {APP.name} ({APP.domain}) is run by {OWNER}, an individual in New Delhi, India. &quot;We&quot; and
+        {APP.name} ({APP.domain}) is run by {OWNER}, trading as {APP.name} (an MSME registered under Udyam), in New Delhi, India. &quot;We&quot; and
         &quot;us&quot; in these terms means {OWNER}. You can reach us at{" "}
         <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a>.
       </p>

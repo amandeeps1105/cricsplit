@@ -8,7 +8,7 @@ import { APP } from "@/config/app";
 export const metadata: Metadata = { title: "Privacy notice" };
 
 const OWNER = "Amandeep Singh";
-const UPDATED = "19 November 2026";
+const UPDATED = "21 November 2026";
 const mail = (label?: string) => (
   <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>{label ?? APP.supportEmail}</a>
 );
@@ -18,7 +18,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     title: "Who we are",
     body: (
       <p>
-        {APP.name} is run by {OWNER}, an individual in New Delhi, India. He decides how your data is used and is
+        {APP.name} is run by {OWNER}, trading as {APP.name} (an MSME registered under Udyam), in New Delhi, India. He decides how your data is used and is
         responsible for it. Contact: {mail()}.
       </p>
     ),
