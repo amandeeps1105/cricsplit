@@ -16,6 +16,9 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const next = safeNext(url.searchParams.get("next"), "/profile");
   const supabase = await createClient();
+  // Was this browser already logged in? A link tapped in a mail app's browser shouldn't leave a
+  // new login behind there: confirming an email is not a way to log in.
+  const { data: before } = await supabase.auth.getUser();
 
   let result: "confirmed" | "half" | "expired" | "failed" = "failed";
   // Supabase's own link style reports back in the address itself.
@@ -35,6 +38,14 @@ export async function GET(request: Request) {
   } else if (code) {
     // Supabase's default email link (works in the same browser only).
     if (!(await supabase.auth.exchangeCodeForSession(code)).error) result = "confirmed";
+  }
+  if (!before.user && result === "confirmed") await supabase.auth.signOut({ scope: "local" });
+  // Email changes thank the person on a page anyone can open (most links are tapped outside the
+  // app, where nobody is logged in). Other links keep going back where they came from.
+  if (type === "email_change" || message || errorCode) {
+    const thanks = new URL("/email-confirmed", url.origin);
+    thanks.searchParams.set("status", result);
+    return NextResponse.redirect(thanks);
   }
   const target = new URL(next, url.origin);
   target.searchParams.set("email", result);

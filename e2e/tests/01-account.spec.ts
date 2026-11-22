@@ -282,8 +282,11 @@ test.describe("Login details: number and email", () => {
 
     // Tapping the link in the email.
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
-    await expect(page).toHaveURL(/\/profile\?email=confirmed/);
-    await expect(page.getByText("Email confirmed.")).toBeVisible();
+    await expect(page).toHaveURL(/\/email-confirmed\?status=confirmed/);
+    await expect(page.getByText("Thank you for confirming")).toBeVisible();
+    await expect(page.getByText(/Your email has been changed/)).toBeVisible();
+    await page.getByRole("link", { name: "Open CricSplit" }).click();
+    await expect(page).toHaveURL(/\/profile$/);
     await expect(page.getByText(email)).toBeVisible();
     await expect(page.getByText("Verified")).toHaveCount(2);
     expect(sqlValue(`select email || '|' || (email_confirmed_at is not null) from auth.users where id = '${me.auth}'`)).toBe(`${email}|true`);
@@ -313,20 +316,29 @@ test.describe("Login details: number and email", () => {
 
     // Supabase's own link style reports the first step in the address.
     await page.goto(`/auth/confirm?message=${encodeURIComponent("Confirmation link accepted. Please proceed to confirm link sent to the other email")}&next=/profile`);
+    await expect(page).toHaveURL(/\/email-confirmed\?status=half/);
     await expect(page.getByText(/One more step/)).toBeVisible();
 
     // The first link: accepted, but the email hasn't changed yet.
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
-    await expect(page).toHaveURL(/\/profile\?email=half/);
-    await expect(page.getByText(/One more step: tap the link in your other inbox/)).toBeVisible();
-    await expect(page.getByText("Email confirmed.")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/email-confirmed\?status=half/);
+    await expect(page.getByText("Thank you for confirming")).toBeVisible();
+    await expect(page.getByText(/One more step: tap the link we sent to your other email/)).toBeVisible();
     expect(sqlValue(`select email from auth.users where id = '${me.auth}'`)).toBe(old);
 
-    // The second link finishes it.
-    await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
-    await expect(page).toHaveURL(/\/profile\?email=confirmed/);
-    await expect(page.getByText("Email confirmed.")).toBeVisible();
+    // The second link finishes it, tapped in a mail app's browser where nobody is logged in:
+    // a thank-you page, no WhatsApp login, and the link doesn't log that browser in.
+    const mailApp = await as(null);
+    await mailApp.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
+    await expect(mailApp).toHaveURL(/\/email-confirmed\?status=confirmed/);
+    await expect(mailApp.getByText(/Your email has been changed/)).toBeVisible();
     expect(sqlValue(`select email from auth.users where id = '${me.auth}'`)).toBe(next);
+    await mailApp.goto("/profile");
+    await expect(mailApp).toHaveURL(/\/login/);
+
+    // Back in the app, Profile shows the new email.
+    await page.goto("/profile");
+    await expect(page.getByText(next)).toBeVisible();
   });
 
   test("an email that's already used, or an expired link, gets a clear message", async ({ as }) => {
@@ -343,7 +355,8 @@ test.describe("Login details: number and email", () => {
     await expect(page.getByText("That email already belongs to another CricSplit account.")).toBeVisible();
 
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
-    await expect(page.getByText(/That link has expired or was replaced/)).toBeVisible();
+    await expect(page).toHaveURL(/\/email-confirmed\?status=expired/);
+    await expect(page.getByText("This link has expired")).toBeVisible();
   });
 
   test("teammates and the captain never see a player's email", async ({ as }) => {
