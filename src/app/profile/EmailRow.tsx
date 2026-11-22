@@ -97,10 +97,15 @@ export function EmailRow({
 
       {pending && !editing && (
         <div className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-3 text-sm text-gold-ink">
-          <p>
-            We sent a link to <b className="normal-case">{pending}</b>. Tap it to confirm (check spam too).
-            {email ? " For your safety, confirm from your current email as well." : ""}
-          </p>
+          {email ? (
+            <p>
+              For your safety we sent <b>two links</b>: one to <b className="normal-case">{pending}</b> and one to your
+              current email, <b className="normal-case">{email}</b>. Tap both to finish (check spam too). Until then your
+              email stays <span className="normal-case">{email}</span>.
+            </p>
+          ) : (
+            <p>We sent a link to <b className="normal-case">{pending}</b>. Tap it to confirm (check spam too).</p>
+          )}
           <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline underline-offset-2">
             {busy ? "Sending…" : "Send the link again"}
           </button>

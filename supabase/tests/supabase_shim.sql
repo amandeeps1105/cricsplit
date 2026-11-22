@@ -15,6 +15,7 @@ create table auth.users (
   phone_confirmed_at timestamptz,
   email_confirmed_at timestamptz,
   email_change text,
+  email_change_confirm_status smallint default 0,
   last_sign_in_at timestamptz default now(),
   raw_user_meta_data jsonb default '{}'::jsonb
 );

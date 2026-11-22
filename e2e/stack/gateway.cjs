@@ -100,8 +100,15 @@ http
       // Email confirmation link (test links carry "e2e-<user id>").
       if (body.token_hash) {
         const m = String(body.token_hash).match(/^e2e-([0-9a-f-]{36})$/);
+        // Like Supabase's "Secure email change": replacing an email that's already confirmed needs
+        // a link from each address. The first one is accepted with a message and no session.
+        const first = m && (await db.query(
+          `update auth.users set email_change_confirm_status = 1
+           where id = $1 and email_change is not null and email is not null and email_confirmed_at is not null
+             and email_change_confirm_status = 0 returning id`, [m[1]])).rows[0]?.id;
+        if (first) return send(res, 200, { msg: "Confirmation link accepted. Please proceed to confirm link sent to the other email", code: 200 });
         const id = m && (await db.query(
-          `update auth.users set email = email_change, email_confirmed_at = now(), email_change = null, last_sign_in_at = now()
+          `update auth.users set email = email_change, email_confirmed_at = now(), email_change = null, email_change_confirm_status = 0, last_sign_in_at = now()
            where id = $1 and email_change is not null returning id`, [m[1]])).rows[0]?.id;
         if (!id) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Email link is invalid or has expired" });
         return send(res, 200, await sessionFor(id));
@@ -124,7 +131,7 @@ http
         const email = String(body.email).toLowerCase();
         const taken = (await db.query("select 1 from auth.users where lower(email) = $1 and id <> $2", [email, id])).rowCount;
         if (taken) return send(res, 422, { code: "email_exists", error_code: "email_exists", msg: "A user with this email address has already been registered" });
-        await db.query("update auth.users set email_change = $1 where id = $2", [email, id]);
+        await db.query("update auth.users set email_change = $1, email_change_confirm_status = 0 where id = $2", [email, id]);
       }
       if (body.phone) {
         return send(res, 200, { ...(await userById(id)), new_phone: body.phone });

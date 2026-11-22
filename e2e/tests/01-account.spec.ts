@@ -289,6 +289,36 @@ test.describe("Login details: number and email", () => {
     expect(sqlValue(`select email || '|' || (email_confirmed_at is not null) from auth.users where id = '${me.auth}'`)).toBe(`${email}|true`);
   });
 
+  test("changing an email that's already confirmed (e.g. Google) needs both links, and says so", async ({ as }) => {
+    const me = newPerson("Email Changer");
+    const old = `google.${uid()}@example.com`;
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    sql(`update auth.users set email = '${old}', email_confirmed_at = now() where id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+
+    const next = `new.${uid()}@example.com`;
+    const emailRow = page.locator("div.p-4").filter({ hasText: /^Email/ });
+    await emailRow.getByRole("button", { name: "Change" }).click();
+    await page.getByLabel("New email").fill(next);
+    await press(page, "Send link");
+    await expect(page.getByText(/we sent two links/i)).toBeVisible();
+    await expect(page.getByText(/Tap both to finish/)).toBeVisible();
+
+    // The first link: accepted, but the email hasn't changed yet.
+    await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
+    await expect(page).toHaveURL(/\/profile\?email=half/);
+    await expect(page.getByText(/One more step: tap the link in your other inbox/)).toBeVisible();
+    await expect(page.getByText("Email confirmed.")).toHaveCount(0);
+    expect(sqlValue(`select email from auth.users where id = '${me.auth}'`)).toBe(old);
+
+    // The second link finishes it.
+    await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
+    await expect(page).toHaveURL(/\/profile\?email=confirmed/);
+    await expect(page.getByText("Email confirmed.")).toBeVisible();
+    expect(sqlValue(`select email from auth.users where id = '${me.auth}'`)).toBe(next);
+  });
+
   test("an email that's already used, or an expired link, gets a clear message", async ({ as }) => {
     const owner = newPerson("Email Owner");
     const taken = `taken.${uid()}@example.com`;

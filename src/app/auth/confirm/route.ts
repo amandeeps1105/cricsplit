@@ -17,14 +17,18 @@ export async function GET(request: Request) {
   const next = safeNext(url.searchParams.get("next"), "/profile");
   const supabase = await createClient();
 
-  let ok = false;
+  let result: "confirmed" | "half" | "failed" = "failed";
   if (tokenHash && type && TYPES.includes(type)) {
-    ok = !(await supabase.auth.verifyOtp({ type, token_hash: tokenHash })).error;
+    const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    // Changing an email that's already confirmed (e.g. a Google login) takes two links: one sent to
+    // the current address and one to the new one. After the first, Supabase accepts it but
+    // changes nothing yet and starts no session, so say there's one more to tap.
+    if (!error) result = type === "email_change" && !data.session ? "half" : "confirmed";
   } else if (code) {
     // Supabase's default email link (works in the same browser only).
-    ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
+    if (!(await supabase.auth.exchangeCodeForSession(code)).error) result = "confirmed";
   }
   const target = new URL(next, url.origin);
-  target.searchParams.set("email", ok ? "confirmed" : "failed");
+  target.searchParams.set("email", result);
   return NextResponse.redirect(target);
 }
