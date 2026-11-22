@@ -8,7 +8,7 @@ import { APP } from "@/config/app";
 export const metadata: Metadata = { title: "Privacy notice" };
 
 const OWNER = "Amandeep Singh";
-const UPDATED = "21 November 2026";
+const UPDATED = "22 November 2026";
 const mail = (label?: string) => (
   <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>{label ?? APP.supportEmail}</a>
 );
@@ -141,6 +141,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <li><strong>Database and hosting providers</strong>: store your data and run the app, in India.</li>
           <li><strong>WhatsApp (Meta)</strong>: delivers login codes and the messages above.</li>
           <li><strong>Google</strong>: only if you choose to sign in with Google.</li>
+          <li><strong>Email providers</strong>: send the link that confirms your email address, and hold the emails you send us.</li>
           <li><strong>An error-reporting service</strong>: tells us when something breaks, with names, numbers and other personal details removed first.</li>
           <li><strong>A code-hosting service</strong>: keeps an encrypted nightly backup of the database for 30 days.</li>
         </ul>

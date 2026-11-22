@@ -108,7 +108,7 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [x] Secrets kept out of the code
 - [x] Patched dependencies
 - [x] Account deletion that protects unpaid dues
-- [ ] Two-factor authentication on GitHub, Vercel, Supabase, Cloudflare, GoDaddy and Meta *(Amandeep)*
+- [ ] Two-factor authentication on GitHub, Vercel, Supabase, Cloudflare, GoDaddy, Hostinger (hello@cricsplit.com inbox), Resend and Meta *(Amandeep)*
 - [ ] Dependabot alerts on the GitHub repo *(Amandeep)*
 
 **While building login and screens**
