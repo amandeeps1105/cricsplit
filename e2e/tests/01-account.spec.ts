@@ -303,7 +303,17 @@ test.describe("Login details: number and email", () => {
     await page.getByLabel("New email").fill(next);
     await press(page, "Send link");
     await expect(page.getByText(/we sent two links/i)).toBeVisible();
-    await expect(page.getByText(/Tap both to finish/)).toBeVisible();
+    await expect(page.getByText(/Tap both within an hour to finish/)).toBeVisible();
+
+    // "Send the links again" really sends: it asks for the same new email again, which starts over.
+    sql(`update auth.users set email_change_confirm_status = 1 where id = '${me.auth}'`);
+    await emailRow.getByRole("button", { name: "Send the links again" }).click();
+    await expect(page.getByText(/Sent again: two new links/)).toBeVisible();
+    expect(sqlValue(`select email_change || '|' || email_change_confirm_status from auth.users where id = '${me.auth}'`)).toBe(`${next}|0`);
+
+    // Supabase's own link style reports the first step in the address.
+    await page.goto(`/auth/confirm?message=${encodeURIComponent("Confirmation link accepted. Please proceed to confirm link sent to the other email")}&next=/profile`);
+    await expect(page.getByText(/One more step/)).toBeVisible();
 
     // The first link: accepted, but the email hasn't changed yet.
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
@@ -333,7 +343,7 @@ test.describe("Login details: number and email", () => {
     await expect(page.getByText("That email already belongs to another CricSplit account.")).toBeVisible();
 
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
-    await expect(page.getByText(/That email link didn't work/)).toBeVisible();
+    await expect(page.getByText(/That link has expired or was replaced/)).toBeVisible();
   });
 
   test("teammates and the captain never see a player's email", async ({ as }) => {

@@ -104,12 +104,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
 
         <SectionTitle>Login details</SectionTitle>
         {emailNotice && (
-          <p className={`${emailNotice === "failed" ? ui.error : ui.success} mb-3`} role={emailNotice === "failed" ? "alert" : "status"}>
+          <p className={`${emailNotice === "confirmed" || emailNotice === "half" ? ui.success : ui.error} mb-3`}
+            role={emailNotice === "confirmed" || emailNotice === "half" ? "status" : "alert"}>
             {emailNotice === "confirmed"
               ? "Email confirmed."
               : emailNotice === "half"
                 ? "That link worked. One more step: tap the link in your other inbox to finish changing your email."
-                : "That email link didn't work. It may have expired; ask for a new one below."}
+                : emailNotice === "expired"
+                  ? "That link has expired or was replaced by a newer one. Ask for new links below and use them within an hour."
+                  : "That email link didn't work. Ask for new links below."}
           </p>
         )}
         <div className={`${ui.card} divide-y divide-line`}>

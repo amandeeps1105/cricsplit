@@ -17,13 +17,21 @@ export async function GET(request: Request) {
   const next = safeNext(url.searchParams.get("next"), "/profile");
   const supabase = await createClient();
 
-  let result: "confirmed" | "half" | "failed" = "failed";
+  let result: "confirmed" | "half" | "expired" | "failed" = "failed";
+  // Supabase's own link style reports back in the address itself.
+  const message = url.searchParams.get("message") ?? "";
+  const errorCode = url.searchParams.get("error_code");
   if (tokenHash && type && TYPES.includes(type)) {
     const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
     // Changing an email that's already confirmed (e.g. a Google login) takes two links: one sent to
     // the current address and one to the new one. After the first, Supabase accepts it but
     // changes nothing yet and starts no session, so say there's one more to tap.
     if (!error) result = type === "email_change" && !data.session ? "half" : "confirmed";
+    else if (error.code === "otp_expired" || error.status === 403) result = "expired";
+  } else if (/confirmation link accepted/i.test(message)) {
+    result = "half";
+  } else if (errorCode) {
+    result = errorCode === "otp_expired" ? "expired" : "failed";
   } else if (code) {
     // Supabase's default email link (works in the same browser only).
     if (!(await supabase.auth.exchangeCodeForSession(code)).error) result = "confirmed";

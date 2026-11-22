@@ -70,10 +70,16 @@ export function EmailRow({
     if (!pending) return;
     setBusy(true);
     setError(null);
-    const { error } = await createClient().auth.resend({ type: "email_change", email: pending, options: { emailRedirectTo: redirect() } });
+    // Asking for the same new email again sends fresh links (to both addresses when two are
+    // needed) and cancels the old ones. Supabase's own "resend" looks the account up by its
+    // current email, so it silently sends nothing for a change, and nothing for a first email.
+    const { error } = await createClient().auth.updateUser({ email: pending }, { emailRedirectTo: redirect() });
     setBusy(false);
     if (error) setError(error.status === 429 ? "Please wait a minute before asking again." : "We couldn't send it. Please try again.");
-    else setNotice("Sent again.");
+    else {
+      setNotice(email ? "Sent again: two new links. Use these; the old ones no longer work." : "Sent again. Use the new link; the old one no longer works.");
+      router.refresh();
+    }
   }
 
   return (
@@ -100,14 +106,14 @@ export function EmailRow({
           {email ? (
             <p>
               For your safety we sent <b>two links</b>: one to <b className="normal-case">{pending}</b> and one to your
-              current email, <b className="normal-case">{email}</b>. Tap both to finish (check spam too). Until then your
-              email stays <span className="normal-case">{email}</span>.
+              current email, <b className="normal-case">{email}</b>. Tap both within an hour to finish (check spam too).
+              Until then your email stays <span className="normal-case">{email}</span>.
             </p>
           ) : (
-            <p>We sent a link to <b className="normal-case">{pending}</b>. Tap it to confirm (check spam too).</p>
+            <p>We sent a link to <b className="normal-case">{pending}</b>. Tap it within an hour to confirm (check spam too).</p>
           )}
           <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline underline-offset-2">
-            {busy ? "Sending…" : "Send the link again"}
+            {busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}
           </button>
           {notice && <span className="ml-2" role="status">{notice}</span>}
         </div>
