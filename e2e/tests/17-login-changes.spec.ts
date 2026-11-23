@@ -140,6 +140,16 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(page.getByText(/You were logged out here because your login details changed/)).toBeVisible();
   });
 
+  test("Help and the privacy notice explain number, email and UPI ID changes", async ({ as }) => {
+    const page = await as(null);
+    await page.goto("/help");
+    await expect(page.getByText("How do I change my number?")).toBeVisible();
+    await expect(page.getByText("Someone changed my number, email or UPI ID. What do I do?")).toBeVisible();
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { name: "Keeping your account safe" })).toBeVisible();
+    await expect(page.getByText(/your old number can't be used on CricSplit for 7 days/)).toBeVisible();
+  });
+
   test("no email yet: the number screen says to add and verify one first", async ({ as }) => {
     const me = newPerson("No Mail");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);

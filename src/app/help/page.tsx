@@ -49,8 +49,20 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: "Your captain and treasurer can see your number, to send you reminders. Teammates can't. UPI IDs are always shown masked, even to the captain and the admin; the full ID only goes into the payment link. Your email is visible only to you.",
   },
   {
-    q: "How do I change my number or delete my account?",
-    a: "Both are on your Profile. Changing your number needs a WhatsApp code sent to the new number. Deleting your account needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. If you sign up again with the same number within 12 months, your past matches and Form come back.",
+    q: "How do I change my number?",
+    a: "First add and confirm an email in Profile (Login details). A new email can be used for this 7 days after you confirm it. Then Profile, Mobile number, Change: enter the new number, open the link we email you and press Confirm, then enter the WhatsApp code sent to the new number. You don't need your old SIM. Afterwards we tell your old and new number and your email, you're logged out on other phones, and your old number can't be used on CricSplit for 7 days. You can change it once a week.",
+  },
+  {
+    q: "How do I change my email or UPI ID?",
+    a: "Both are on your Profile. Changing either needs a WhatsApp code first, so nobody who borrows your phone can redirect your account or your team's money. A new email also needs its link tapped (when you replace one, a link goes to the old and the new address). After a UPI ID change, if you collect for a team, your teammates see a note to check with you before paying for 48 hours.",
+  },
+  {
+    q: "Someone changed my number, email or UPI ID. What do I do?",
+    a: "Email hello@cricsplit.com straight away. You'll have had a WhatsApp message or email about the change. Within 7 days the admin can check it's really you and put your number or email back, which logs out everyone else.",
+  },
+  {
+    q: "How do I delete my account?",
+    a: "Profile, Delete account. It needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. Your number starts fresh if it's used again, unless a team gave up on money you owed in the last 12 months: then that record comes back with it.",
   },
 ];
 

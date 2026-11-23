@@ -135,6 +135,13 @@ note), suspensions and appeals (a suspension never wipes dues), and a privacy no
 
 ## G. Account safety: UPI ID, number and email changes (about 2–2.5 days, owner agreed 23 Nov 2026)
 
+**Status (23 Nov 2026): G1–G5 built and tested on `beta`.** Decisions made while building: removing a saved UPI ID also
+needs the code, and adding one again after removing it counts as a change; case-only UPI changes don't count; adding a
+FIRST email isn't a "change" (no weekly limit, nobody logged out); the number-change email link opens a page with a
+Confirm button (mail scanners open links by themselves); a login that asked for a code but never finished is cleared so
+it can't block a change; tabs whose login was ended elsewhere go to the login page (`/auth/ended`). The server key for
+the email link is `CRON_SECRET`. Migrations: `20261123120000`, `20261123150000`, `20261123170000`, `20261123180000`.
+
 Principle: a change is confirmed by the **other** channel as well as the new one, so someone holding only an unlocked
 phone (which also has its WhatsApp), or only an inbox, can't take an account or redirect money. Every rule is enforced on
 the server (database, or our WhatsApp code sender), not only on the screens. Build in this order: G1, then G2–G4, then G5.

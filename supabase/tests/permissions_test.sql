@@ -2011,4 +2011,90 @@ select test.expect_error($q$select * from public.contact_changes$q$, 'permission
 reset role;
 set role authenticated;
 
+
+-- ---------------------------------------------------------------------------
+-- G5: the rest of the number-change table
+-- ---------------------------------------------------------------------------
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at, raw_user_meta_data) values
+  ('a0000000-0000-0000-0000-0000000000c1', '919123483001', now(), now(), '{"full_name":"Giver Gill"}'),
+  ('a0000000-0000-0000-0000-0000000000c2', '919123483002', now(), now(), '{"full_name":"Clean Chand"}'),
+  ('a0000000-0000-0000-0000-0000000000c3', '919123483003', now(), now(), '{"full_name":"Pending Pal"}'),
+  ('a0000000-0000-0000-0000-0000000000c4', '919123483004', now(), now(), '{"full_name":"Mover Two"}'),
+  ('a0000000-0000-0000-0000-0000000000c5', '919123483005', now(), now(), '{"full_name":"Mover Three"}'),
+  ('a0000000-0000-0000-0000-0000000000c6', '919123483006', now(), now(), '{"full_name":"Held Harry"}');
+insert into test.ids select replace(full_name, ' ', '_'), id from public.profiles
+ where auth_user_id in ('a0000000-0000-0000-0000-0000000000c1', 'a0000000-0000-0000-0000-0000000000c2', 'a0000000-0000-0000-0000-0000000000c3',
+                        'a0000000-0000-0000-0000-0000000000c4', 'a0000000-0000-0000-0000-0000000000c5', 'a0000000-0000-0000-0000-0000000000c6');
+-- Trusted emails for those who'll ask for a change.
+update auth.users set email = 'u' || right(phone, 4) || '@example.com', email_confirmed_at = now()
+ where id in ('a0000000-0000-0000-0000-0000000000c3', 'a0000000-0000-0000-0000-0000000000c4',
+              'a0000000-0000-0000-0000-0000000000c5', 'a0000000-0000-0000-0000-0000000000c6');
+update public.login_security set email_trusted_at = now() - interval '1 minute'
+ where auth_user_id in ('a0000000-0000-0000-0000-0000000000c3', 'a0000000-0000-0000-0000-0000000000c4',
+                        'a0000000-0000-0000-0000-0000000000c5', 'a0000000-0000-0000-0000-0000000000c6');
+
+-- Giver owes, asks to delete, and the captain gives up on the debt: his number is remembered with a Give up.
+set role authenticated;
+select test.login(test.id('auth_aman'));
+do $$
+declare v_team uuid; m uuid; a uuid := public.me(); g uuid;
+begin
+  v_team := public.create_team('Swap XI');
+  g := public.add_player(v_team, 'Giver Gill', '9123483001');
+  m := public.create_match(v_team, current_date - 10, 'Swap Rivals', null, array[a, g]);
+  perform public.save_expense(null, m, 20000, 'ground', '', a, 'all', '[]');
+  perform public.finalize_match(m);
+end $$;
+select test.login('a0000000-0000-0000-0000-0000000000c1');
+select test.eq(public.request_account_deletion(), 'pending', 'Giver owes: deletion waits');
+select test.login(test.id('auth_aman'));
+select public.write_off_dues((select id from public.teams where name = 'Swap XI'), test.id('Giver_Gill'), 'Won''t pay', 'give_up');
+-- Clean Chand deletes owing nothing.
+select test.login('a0000000-0000-0000-0000-0000000000c2');
+select test.eq(public.request_account_deletion(), 'deleted', 'clean delete');
+reset role;
+select test.eq((select count(*) from public.former_numbers where profile_id in (test.id('Giver_Gill'), test.id('Clean_Chand'))), 2::bigint, 'both numbers remembered');
+
+-- Mover Two moves onto Giver's old number: the Give-up record, Form and hold come with it.
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000c4');
+create temp table m2 as select * from public.request_number_change('9123483001', :'server_key');
+reset role;
+select public.confirm_contact_change((select token from m2));
+update auth.users set phone_change = '919123483001' where id = 'a0000000-0000-0000-0000-0000000000c4';
+update auth.users set phone = phone_change, phone_change = '', phone_confirmed_at = now() where id = 'a0000000-0000-0000-0000-0000000000c4';
+select test.eq((select on_hold_until > now() + interval '5 months' from public.profiles where id = test.id('Mover_Two')), true,
+               'after a Give up: the hold carries over');
+select test.eq((select dues_count >= 1 from public.profiles where id = test.id('Mover_Two')), true, 'and the old Form');
+select test.eq((select count(*) from public.profiles where id = test.id('Giver_Gill')), 0::bigint, 'the old record is now his');
+
+-- Mover Three moves onto Clean Chand's old number: a fresh start, the old record stays with the teams.
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000c5');
+create temp table m3 as select * from public.request_number_change('9123483002', :'server_key');
+reset role;
+select public.confirm_contact_change((select token from m3));
+update auth.users set phone_change = '919123483002' where id = 'a0000000-0000-0000-0000-0000000000c5';
+update auth.users set phone = phone_change, phone_change = '', phone_confirmed_at = now() where id = 'a0000000-0000-0000-0000-0000000000c5';
+select test.eq((select phone || '/' || coalesce(on_hold_until::text, 'no hold') from public.profiles where id = test.id('Mover_Three')),
+               '919123483002/no hold', 'clean delete: allowed, nothing pulled in');
+select test.eq((select full_name from public.profiles where id = test.id('Clean_Chand')), 'Former player', 'the clean record stays as it was');
+
+-- An account waiting to be deleted: its number can't be used, and it can't change number itself.
+update public.profiles set deletion_requested_at = now() where id = test.id('Pending_Pal');
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000c6');
+select test.expect_error(format($q$select * from public.request_number_change('9123483003', %L)$q$, :'server_key'), 'can''t be used');
+select test.login('a0000000-0000-0000-0000-0000000000c3');
+select test.expect_error(format($q$select * from public.request_number_change('9123483070', %L)$q$, :'server_key'), 'waiting to be deleted');
+-- Someone on hold can still change number (the hold stays with him).
+reset role;
+update public.profiles set on_hold_until = now() + interval '1 month' where id = test.id('Held_Harry');
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-0000000000c6');
+select test.eq((select count(*) from public.request_number_change('9123483071', :'server_key')), 1::bigint, 'on hold: a change is still allowed');
+reset role;
+set role authenticated;
+
 \echo 'permissions_test.sql: all checks passed'

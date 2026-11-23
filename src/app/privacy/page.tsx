@@ -8,7 +8,7 @@ import { APP } from "@/config/app";
 export const metadata: Metadata = { title: "Privacy notice" };
 
 const OWNER = "Amandeep Singh";
-const UPDATED = "22 November 2026";
+const UPDATED = "23 November 2026";
 const mail = (label?: string) => (
   <a className={`${ui.link} normal-case`} href={`mailto:${APP.supportEmail}`}>{label ?? APP.supportEmail}</a>
 );
@@ -82,7 +82,8 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <li>an invite when a captain adds you to a team;</li>
           <li>when a payment you made is approved;</li>
           <li>reminders when you owe for a finished match (a captain can switch these off for the team);</li>
-          <li>when an extra cost or refund changes what you owe.</li>
+          <li>when an extra cost or refund changes what you owe;</li>
+          <li>when your login number, email or UPI ID is changed, so you can stop it if it wasn&apos;t you (to the old and the new number).</li>
         </ul>
         <p>
           If a captain added you and you haven&apos;t logged in yet, you get only the team invite. Reminders and other
@@ -91,6 +92,32 @@ const sections: { title: string; body: React.ReactNode }[] = [
         <p>
           We never send advertising, and we never share your number with anyone for marketing. We keep a record that a
           message was sent (not its words) for 12 months.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Keeping your account safe",
+    body: (
+      <>
+        <p>
+          A change to how you log in or get paid is confirmed in two ways, so someone who only has your unlocked phone, or
+          only your email, can&apos;t take your account or redirect team money:
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Changing your <strong>UPI ID</strong> needs a WhatsApp code. For 48 hours afterwards, if you collect for a team, your teammates are told to check with you before paying.</li>
+          <li>Adding or changing your <strong>email</strong> needs a WhatsApp code too. A newly added email can be used to change your number 7 days after you confirm it.</li>
+          <li>Changing your <strong>login number</strong> needs a link sent to that email, and a WhatsApp code to the new number.</li>
+        </ul>
+        <p>
+          After a number or email change we tell your old and new number and email (WhatsApp and email), log you out on
+          your other phones, and your old number can&apos;t be used on {APP.name} for 7 days. Each can be changed once a
+          week. If it wasn&apos;t you, email {mail("us")}: within 7 days the admin can check with you and put it back.
+        </p>
+        <p>
+          For this we keep: when your email was confirmed; for 7 days, your previous and new number or email (encrypted, so
+          a change can be undone) and a scrambled fingerprint of your old number (to hold it); and for 30 days, a record that
+          a change was asked for (with only a scrambled code, never the link itself).
         </p>
       </>
     ),
@@ -141,7 +168,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <li><strong>Database and hosting providers</strong>: store your data and run the app, in India.</li>
           <li><strong>WhatsApp (Meta)</strong>: delivers login codes and the messages above.</li>
           <li><strong>Google</strong>: only if you choose to sign in with Google.</li>
-          <li><strong>Email providers</strong>: send the link that confirms your email address, and hold the emails you send us.</li>
+          <li><strong>Email providers</strong>: send the links that confirm your email address or a new number, the account-safety notices above, and hold the emails you send us.</li>
           <li><strong>An error-reporting service</strong>: tells us when something breaks, with names, numbers and other personal details removed first.</li>
           <li><strong>A code-hosting service</strong>: keeps an encrypted nightly backup of the database for 30 days.</li>
         </ul>
@@ -173,11 +200,14 @@ const sections: { title: string; body: React.ReactNode }[] = [
         </li>
         <li>
           A scrambled fingerprint of your number: 12 months after deletion, so a payment record can&apos;t be wiped by
-          deleting and signing up again. It can&apos;t be turned back into your number. If you sign up again with the same
-          number within those 12 months, your past matches and Form come back. If a team gave up on money you owed, that
-          number can&apos;t rejoin for 6 months, unless you settle it with the team.
+          deleting and signing up again. It can&apos;t be turned back into your number. If a team gave up on money you owed
+          and that number is used on {APP.name} again within those 12 months, your past matches, Form and that debt come
+          back, and the number can&apos;t do anything for 6 months unless you settle it with the team. Otherwise the number
+          starts fresh (numbers get passed on to new people); if it&apos;s you and you&apos;d like your history back, email{" "}
+          {mail("us")} and we&apos;ll restore it.
         </li>
-        <li>WhatsApp message records: 12 months.</li>
+        <li>After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.</li>
+        <li>WhatsApp and email message records: 12 months.</li>
         <li>Backups: 30 days.</li>
         <li>Team records (matches, payments, the change log): as long as the team exists.</li>
       </ul>

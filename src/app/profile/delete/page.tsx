@@ -43,9 +43,9 @@ export default async function DeleteAccountPage() {
           </p>
           <p className="font-bold capitalize">What we remember for 12 months</p>
           <p className="text-muted">
-            A scrambled fingerprint of your number, which can&apos;t be turned back into it. If you sign up again with this number
-            within 12 months, your past matches and Form come back. If a team gave up on money you owed, the number can&apos;t
-            rejoin for 6 months unless you settle it.
+            A scrambled fingerprint of your number, which can&apos;t be turned back into it. If a team gave up on money you owed
+            and this number comes back within 12 months, that record and your Form come back with it, and the number can&apos;t
+            do anything for 6 months unless you settle it. Otherwise it starts fresh; email us if you&apos;d like your history back.
           </p>
         </div>
 
