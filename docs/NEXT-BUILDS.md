@@ -307,6 +307,11 @@ The first of several mobile-app sessions. The whole plan (approach, store accoun
   beta.cricsplit.com, the app as a CricSplit Beta build on the phone), then "ship it" merges to `main` like any website
   feature, with that slice's SQL run on Live first. The app itself stays Beta-only (preview builds) until it's complete
   and the Play account exists; only then is the Live app (`com.cricsplit.app`) built for the stores.
+- **Phone builds (owner, 24 Nov 2026):** EAS free-plan builds are too slow to make one per slice. Build slices 3–7 one
+  after another with no phone build in between; each slice's website parts and SQL still go Beta → "ship it" → Live as
+  usual. Claude checks each new screen against the website by rendering the app's screens in a browser
+  (react-native-web) next to the website screenshot, and sends the owner the side-by-side pictures. One preview
+  build at the end, when every slice is done, for the full phone check.
 
 ### Repo layout (decided for this session)
 - The web app **stays where it is** (repo root, deployed by Vercel unchanged). Moving it into `apps/web` (as first sketched
