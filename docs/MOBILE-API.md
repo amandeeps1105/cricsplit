@@ -37,6 +37,9 @@ login), `SpeedCheck` timings (web only).
 | `POST /api/v1/profile` | `{ fullName, upiId, playerTypes }`: save profile, then send any UPI-change notice | `src/lib/server/profile.ts` `saveProfile` (also used by the web's `saveProfile` action) | M1a |
 | `POST /api/v1/teams/players` | `{ teamId, name, phone }` → `{ ok, playerId }`: captain adds a player; WhatsApp invite to unregistered players (once per team) | `src/lib/server/teams.ts` `addPlayer` (also used by the web's `addPlayer` action) | M2 |
 | `POST /api/v1/payments/confirm` | `{ paymentId }` → `{ ok }`: approve a payment; the player is told on WhatsApp | `src/lib/server/payments.ts` `confirmPayment` (also the web's action) | M4 |
+| `POST /api/v1/adjustments` | `{ matchId, kind, amount, category, reason, paidBy, players, confirmBig }` → `{ ok }`: extra cost or refund on an archived match; players told on WhatsApp | `src/lib/server/adjustments.ts` `addAdjustment` (also the web's action) | M5 |
+| `POST /api/v1/adjustments/close` | `{ adjustmentId, how: "cancel" \| "mistake", note }` → `{ ok }` | `closeAdjustment` (also the web's) | M5 |
+| `POST /api/v1/adjustments/settle` | `{ adjustmentId, count, note }` → `{ ok }`: admin only | `settleAdjustment` (also the web's) | M5 |
 | `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
 
 ## Before login (logged out)
@@ -126,12 +129,12 @@ None sends a message (bell items are written by database triggers), so all are d
 | Action | Database | Server-only work | Kind |
 |---|---|---|---|
 | `archiveMatch` | `archive_match` | none | direct |
-| `addAdjustment` | `add_adjustment` | `notifyAmountChanged` (WhatsApp `cricsplit_amount_changed`; `adjustment_message_data`, `log_message`) | **server** |
-| `closeAdjustment` | `correct_adjustment` or `cancel_adjustment` | `notifyAmountChanged` | **server** |
+| `addAdjustment` | `add_adjustment` | `notifyAmountChanged` (WhatsApp `cricsplit_amount_changed`; `adjustment_message_data`, `log_message`) | **server** `POST /api/v1/adjustments` ✅ |
+| `closeAdjustment` | `correct_adjustment` or `cancel_adjustment` | `notifyAmountChanged` | **server** `POST /api/v1/adjustments/close` ✅ |
 | `questionAdjustment` | `question_adjustment` | none | direct |
 | `answerQuestion` | `answer_question` | none | direct |
 | `withdrawQuestion` | `withdraw_question` | none | direct |
-| `settleAdjustment` (admin) | `admin_settle_adjustment` | `notifyAmountChanged` when cancelled | **server** |
+| `settleAdjustment` (admin) | `admin_settle_adjustment` | `notifyAmountChanged` when cancelled | **server** `POST /api/v1/adjustments/settle` ✅ |
 
 ### Notifications
 
@@ -188,6 +191,7 @@ None sends a message (bell items are written by database triggers), so all are d
 | 2 (M2) | Home, Teams, team, team profile / squad, new team, Notifications, Profile | as the website pages above (`mobile/src/lib/data.ts`) | `create_team`, `rename_team`, `set_auto_reminders`, `set_treasurer`, `remove_player`, `transfer_captaincy`, `close_team`, `reopen_team`, `delete_team`, `mark_notifications_read`, `open_notification`, `set_my_avatar` + Storage `avatars`; server: `/api/v1/teams/players`, `/api/v1/profile` |
 | 3 (M3) | "+" chooser, New match, Match, Edit match, Add / Edit cost | `matches`, `match_participants`, `expenses`, `expense_shares`, `team_roster`, `team_match_progress`, `match_adjustment_list`, `match_paid_status`, `match_unpaid` | `create_match`, `update_match`, `set_participants`, `set_participant_waiver`, `save_expense`, `delete_expense`, `finalize_match`, `delete_match`, `reopen_match`, `archive_match`, `set_team_logo` + Storage `team-logos` |
 | 4 (M4) | Payments tab, Pay your dues, a team's Payments | `player_dues`, `payments`, `team_roster`, `team_dues`, `upi_for_payment`, `upi_recently_changed`, `players_owed`, `is_admin` | `claim_payment`, `record_payment`, `restore_payment`, `record_handover`, `settle_write_off`; server: `/api/v1/payments/confirm`, `/api/v1/payments/reject` |
+| 5 (M5) | Adjustments on a match, write-offs on the team profile | `match_adjustment_list`, `is_admin`, `write_off_cover_options` | `question_adjustment`, `answer_question`, `withdraw_question`, `write_off_dues`; server: `/api/v1/adjustments`, `/close`, `/settle` |
 
 Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
 the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`),

@@ -1,10 +1,8 @@
 "use server";
 
-import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { parseRupees } from "@/lib/money/split";
-import { notifyAmountChanged } from "@/lib/notify";
+import * as server from "@/lib/server/adjustments";
 import { friendly, type ActionResult } from "./result";
 
 /**
@@ -29,38 +27,21 @@ export async function archiveMatch(_: ActionResult, form: FormData): Promise<Act
 
 export async function addAdjustment(_: ActionResult, form: FormData): Promise<ActionResult> {
   const match = str(form, "match");
-  const kind = str(form, "kind");
-  const amount = parseRupees(str(form, "amount"));
-  if (kind !== "extra" && kind !== "refund") return { error: "Choose extra cost or refund." };
-  if (!amount || amount <= 0) return { error: "Enter the amount in rupees." };
-  if (amount % 100 !== 0) return { error: "Use whole rupees." };
-  if (str(form, "reason").length < 3) return { error: "Write a reason players will see." };
-  const everyone = str(form, "who") !== "some";
-  const players = everyone ? null : form.getAll("players").map(String);
-  if (players && players.length === 0) return { error: "Tick at least one player." };
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("add_adjustment", {
-    p_match: match, p_kind: kind, p_amount_paise: amount, p_category: str(form, "category") || "other",
-    p_reason: str(form, "reason"), p_paid_by: str(form, "paid_by"), p_players: players, p_confirm_big: str(form, "confirm") === "1",
+  const r = await server.addAdjustment(await createClient(), {
+    matchId: match, kind: str(form, "kind"), amount: str(form, "amount"), category: str(form, "category"), reason: str(form, "reason"),
+    paidBy: str(form, "paid_by"), players: str(form, "who") !== "some" ? null : form.getAll("players").map(String), confirmBig: str(form, "confirm") === "1",
   });
-  if (error) return { error: friendly(error) };
-  if (data) after(() => notifyAmountChanged(supabase, String(data)));
-  refresh(match);
-  return { ok: true };
+  if (r.ok) refresh(match);
+  return r;
 }
 
 /** Before it counts: cancel. After: "This was a mistake" (adds the opposite). */
 export async function closeAdjustment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const id = str(form, "adjustment");
-  const how = str(form, "how");
-  const supabase = await createClient();
-  const { error } = how === "mistake"
-    ? await supabase.rpc("correct_adjustment", { p_adj: id, p_note: str(form, "note") })
-    : await supabase.rpc("cancel_adjustment", { p_adj: id, p_note: str(form, "note") });
-  if (error) return { error: friendly(error) };
-  after(() => notifyAmountChanged(supabase, id));
-  refresh(str(form, "match"));
-  return { ok: true };
+  const r = await server.closeAdjustment(await createClient(), {
+    adjustmentId: str(form, "adjustment"), how: str(form, "how") === "mistake" ? "mistake" : "cancel", note: str(form, "note"),
+  });
+  if (r.ok) refresh(str(form, "match"));
+  return r;
 }
 
 export async function questionAdjustment(_: ActionResult, form: FormData): Promise<ActionResult> {
@@ -89,13 +70,9 @@ export async function withdrawQuestion(_: ActionResult, form: FormData): Promise
 
 /** Admin: settle a questioned extra cost (count it, or cancel it), with a note for the team. */
 export async function settleAdjustment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const id = str(form, "adjustment");
-  const count = str(form, "decision") === "count";
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("admin_settle_adjustment", { p_adj: id, p_count: count, p_note: str(form, "note") });
-  if (error) return { error: friendly(error) };
-  // Players were told when it was added; tell them again only if it's taken back.
-  if (!count) after(() => notifyAmountChanged(supabase, id));
-  refresh(str(form, "match"));
-  return { ok: true };
+  const r = await server.settleAdjustment(await createClient(), {
+    adjustmentId: str(form, "adjustment"), count: str(form, "decision") === "count", note: str(form, "note"),
+  });
+  if (r.ok) refresh(str(form, "match"));
+  return r;
 }

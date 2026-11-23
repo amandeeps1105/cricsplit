@@ -232,8 +232,16 @@ export async function loadSquad(teamId: string) {
   ]);
   const notReceived = new Map<string, number>();
   for (const r of (notReceivedRows ?? []) as { player_id: string }[]) notReceived.set(r.player_id, (notReceived.get(r.player_id) ?? 0) + 1);
+  // Who can cover each write-off: players who played the match(es) still unpaid.
+  const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
+  if (captain) {
+    await Promise.all(leaving.filter((l) => Number(l.owes_paise) > 0).map(async (l) => {
+      const { data } = await supabase.rpc("write_off_cover_options", { p_team: teamId, p_player: l.player_id });
+      coverOptions.set(l.player_id, (data ?? []) as { player_id: string; full_name: string }[]);
+    }));
+  }
   return {
-    team, myId, role, manager, captain, roster: players, notReceived, dues, life,
+    team, myId, role, manager, captain, roster: players, notReceived, dues, life, coverOptions,
     leaving: new Map(leaving.map((l) => [l.player_id, { ...l, owes_paise: Number(l.owes_paise), holds_paise: Number(l.holds_paise) }])),
     former: former.map((f) => ({ ...f, owes_paise: Number(f.owes_paise), owed_paise: Number(f.owed_paise) })),
   };
@@ -340,10 +348,18 @@ export async function loadNewMatch(teamId: string) {
   return { team, access, players: active, lastPlayers, lastLabel: lastRow?.opponent ? `vs ${lastRow.opponent}` : "last match" };
 }
 
+export interface AdjustmentQuestion {
+  id: string; mine: boolean; asker: string; reason: string; answer: string | null; withdrawn: boolean; created_at: string;
+}
 export interface MatchAdjustment {
-  id: string; kind: "extra" | "refund"; amount_paise: number; reason: string; paid_by_name: string;
-  status: "pending" | "questioned" | "counted" | "cancelled" | "corrected"; counts_from: string; corrects: string | null;
-  closed_note: string | null; created_at: string; players: number; my_part: number | null;
+  id: string; kind: "extra" | "refund"; amount_paise: number; category: string; reason: string; paid_by_name: string;
+  status: "pending" | "questioned" | "counted" | "cancelled" | "corrected"; counts_from: string; counted_at: string | null; corrects: string | null;
+  closed_note: string | null; created_at: string; players: number;
+  /** The signed-in player's part, if he shares it. */
+  my_part: number | null;
+  /** Everyone's part: captain, treasurer and admin only. */
+  shares: { name: string; amount_paise: number }[] | null;
+  questions: AdjustmentQuestion[];
 }
 
 /** One match (src/app/matches/[id]/page.tsx and its edit and cost pages). */
@@ -372,14 +388,21 @@ export async function loadMatch(matchId: string) {
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
-  const { data: unpaidRows } = manager && finalized ? await supabase.rpc("match_unpaid", { p_match: matchId }) : { data: [] };
+  const [{ data: unpaidRows }, { data: admin }] = await Promise.all([
+    manager && finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
+  ]);
   const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
     ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
   }));
   return {
     match, team, myId, manager, captain: roleOf(team, myId) === "captain", roster: players,
     participants: (parts ?? []) as MatchParticipant[], expenses, shares,
-    adjustments: ((adj ?? []) as MatchAdjustment[]).map((a) => ({ ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part == null ? null : Number(a.my_part) })),
+    admin: Boolean(admin),
+    adjustments: ((adj ?? []) as MatchAdjustment[]).map((a) => ({
+      ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part == null ? null : Number(a.my_part),
+      shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
+    })),
     myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
     paidStatus: new Map(((paid ?? []) as { player_id: string; status: PaidStatus }[]).map((r) => [r.player_id, r.status])),
     unpaid: ((unpaidRows ?? []) as { full_name: string; left_paise: number; in_review: boolean }[])

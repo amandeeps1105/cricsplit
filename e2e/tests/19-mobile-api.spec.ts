@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, sql, sqlValue, test, tokenFor, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, tokenFor, uid } from "./helpers";
 import { ANON_KEY } from "../stack/keys.mjs";
 
 // The mobile app's API (M1a): /api/v1 routes take the app's Supabase login as
@@ -89,6 +89,30 @@ test.describe("mobile app API", () => {
     const second = claim(30000);
     expect(await (await post("amandeep", "reject", { paymentId: second, reason: "Not in my account" })).json()).toEqual({ ok: true });
     expect(sql(`select status, not_received from payments where id = '${second}'`)).toBe("rejected\tt");
+  });
+
+  test("adjustments from the app: same checks as the website; players are told; taking it back works", async ({ request }) => {
+    const { team, ids } = await makeTeam("kabir", `Adj App ${uid()}`, [{ name: PEOPLE.rahul.name, phone: PEOPLE.rahul.phone }]);
+    const kabir = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
+    const match = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10),
+      p_opponent: "Old Rivals", p_venue: null, p_players: [kabir, ids[PEOPLE.rahul.name]] });
+    await rpc("kabir", "save_expense", { p_expense: null, p_match: match, p_amount_paise: 100000, p_category: "ground", p_description: null, p_paid_by: kabir, p_split_type: "all", p_sharers: [] });
+    await rpc("kabir", "finalize_match", { p_match: match });
+    sql(`update matches set first_finalized_at = now() - interval '20 days', finalized_at = now() - interval '20 days', archived_at = now() where id = '${match}'`);
+    const post = (path: string, data: Record<string, unknown>) =>
+      request.post(`/api/v1/adjustments${path}`, { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor("kabir")}` }, data });
+    const base = { matchId: match, kind: "extra", category: "balls", reason: "Balls, forgot to add", paidBy: kabir, players: null, confirmBig: false };
+
+    expect(await (await post("", { ...base, amount: "12.50" })).json()).toEqual({ error: "Use whole rupees." });
+    expect(await (await post("", { ...base, amount: "400" })).json()).toEqual({ ok: true });
+    const adj = sqlValue(`select id from match_adjustments where match_id = '${match}'`);
+    // Rahul is told (never the captain who added it).
+    await expect.poll(() => sqlValue(`select count(*) from message_log where template = 'amount_changed' and match_id = '${match}'`)).toBe("1");
+
+    // A small extra cost counts straight away, so it can't be cancelled, only taken back.
+    expect((await (await post("/close", { adjustmentId: adj, how: "cancel", note: "Added it twice" })).json()).error).toContain("This was a mistake");
+    expect(await (await post("/close", { adjustmentId: adj, how: "mistake", note: "Added it twice" })).json()).toEqual({ ok: true });
+    expect(sqlValue(`select status from match_adjustments where id = '${adj}'`)).toBe("corrected");
   });
 
   test("admin sets the app versions; anyone can read them", async ({ as, request }) => {

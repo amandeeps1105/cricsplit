@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { maskPhone, shortDate } from "@shared/format";
 import { GRADE_LABELS, type Grade } from "@shared/money/payScore";
 import { formatRupees } from "@shared/money/split";
@@ -13,12 +13,11 @@ import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronDownIcon, WhatsAppIcon } from "@/components/icons";
 import {
   Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, HeroHeader, Row,
-  SectionTitle, SmallButton, SwitchRow, T, TeamBadge,
+  Select, SectionTitle, SmallButton, SwitchRow, T, TeamBadge,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
 import { loadSquad, type DeletionRequest, type RosterRow } from "@/lib/data";
-import { openSite } from "@/lib/links";
 import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -88,6 +87,7 @@ export default function Squad() {
           <PlayerRow key={r.player_id} r={r} first={i === 0} teamId={id} me={d.myId} captain={captain} noTreasurer={!team.treasurer_id}
             held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0} treasurerHolds={treasurerHolds}
             treasurerName={treasurerName} notReceived={d.notReceived.get(r.player_id) ?? 0} leaving={d.leaving.get(r.player_id) ?? null}
+            cover={d.coverOptions.get(r.player_id) ?? []}
             invite={captain && !r.verified && r.phone
               ? waLink(inviteText(CONFIG.site, { name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
             act={act} />
@@ -210,10 +210,12 @@ function AddPlayer({ teamId }: { teamId: string }) {
   );
 }
 
-function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act }: {
+function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act, cover }: {
   r: RosterRow; first: boolean; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null; act: (p: Promise<A.Result>) => Promise<A.Result>;
+  /** Who can cover a write-off of this player's dues. */
+  cover: { player_id: string; full_name: string }[];
 }) {
   const c = useColors();
   const isMe = r.player_id === me;
@@ -240,12 +242,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
         </View>
       }>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
-        <View style={{ paddingLeft: 52, gap: 6 }}>
-          <T style={{ color: c.muted, fontSize: 13 }}>
-            Their account is deleted once they pay. If they won't, you can write off the {formatRupees(leaving.owes_paise)} on the website.
-          </T>
-          <SmallButton title="Write off on the website" onPress={() => openSite(`/teams/${teamId}/players`)} />
-        </View>
+        <WriteOff teamId={teamId} player={r} owes={leaving.owes_paise} cover={cover} me={me} act={act} />
       )}
       {captain && !isMe && (
         <View style={{ paddingLeft: 52, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -275,6 +272,69 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
         </View>
       )}
     </Row>
+  );
+}
+
+/**
+ * A player who asked to delete his account but still owes: the captain writes it off (Forgive or
+ * Give up) and chooses who covers it (the website's write-off form on the team profile).
+ */
+function WriteOff({ teamId, player, owes, cover, me, act }: {
+  teamId: string; player: RosterRow; owes: number; cover: { player_id: string; full_name: string }[]; me: string | null;
+  act: (p: Promise<A.Result>) => Promise<A.Result>;
+}) {
+  const c = useColors();
+  const [kind, setKind] = useState<"forgive" | "give_up" | "">("");
+  const [who, setWho] = useState("team");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const option = (k: "forgive" | "give_up", title: string, hint: string) => (
+    <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ checked: kind === k }} testID={`writeoff-${k}`}
+      style={{ flexDirection: "row", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: kind === k ? c.pitch : c.line, backgroundColor: kind === k ? c.turf : c.card, padding: 12 }}>
+      <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: kind === k ? c.pitch : c.line, alignItems: "center", justifyContent: "center" }}>
+        {kind === k ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.pitch }} /> : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <T style={{ fontFamily: font.bold, fontSize: 14 }}>{title}</T>
+        <T style={{ color: c.muted, fontSize: 12 }}>{hint}</T>
+      </View>
+    </Pressable>
+  );
+  const submit = () => Alert.alert("Write off", "Can't be undone.", [
+    { text: "Cancel", style: "cancel" },
+    { text: "Write off", style: "destructive", onPress: async () => {
+      setError(null);
+      const r = await act(A.writeOffDues({ teamId, playerId: player.player_id, kind, reason, cover: who }));
+      if (r.error) return setError(r.error);
+      Alert.alert("Written off. Their account is now deleted.");
+    } },
+  ]);
+  return (
+    <View style={{ paddingLeft: 52, gap: 10 }} testID="write-off">
+      <T style={{ color: c.muted, fontSize: 12 }}>
+        Their account is deleted once they pay. If they won't, you can write off the {formatRupees(owes)}, and choose who covers it.
+      </T>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Forgive or give up?" style={{ gap: 8 }}>
+        <T style={{ fontFamily: font.semibold, fontSize: 12 }}>Forgive or give up?</T>
+        {option("forgive", "Forgive", "The team lets them off. Doesn't count against their Form.")}
+        {option("give_up", "Give up", "They won't pay. Counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.")}
+      </View>
+      <View style={{ gap: 6 }}>
+        <T style={{ fontFamily: font.semibold, fontSize: 12 }}>Who covers the {formatRupees(owes)}?</T>
+        <Select label={`Who covers the ${formatRupees(owes)}?`} value={who} onChange={setWho} testID="writeoff-cover"
+          options={[{ value: "team", label: "Share with the team" }, ...cover.map((o) => ({ value: `player:${o.player_id}`, label: o.player_id === me ? `${o.full_name} (me)` : o.full_name }))]} />
+        <T style={{ color: c.muted, fontSize: 12 }}>
+          "Share with the team" splits it equally among everyone else who played. It's added to their dues as a separate cost on the match, and doesn't affect anyone's Form.
+        </T>
+      </View>
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        <TextInput value={reason} onChangeText={setReason} maxLength={200} placeholder="Reason, e.g. left the company" placeholderTextColor={c.muted}
+          accessibilityLabel="Reason for writing off" testID="writeoff-reason"
+          style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 14, fontSize: 15, fontFamily: font.medium, color: c.ink }} />
+        <SmallButton title="Write off" onPress={submit} testID="writeoff-send" />
+      </View>
+      {error ? <T style={{ color: c.owe, fontSize: 12 }}>{error}</T> : null}
+    </View>
   );
 }
 

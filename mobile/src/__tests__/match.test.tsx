@@ -8,7 +8,8 @@ import { renderScreen } from "../../test/render";
 
 const mockActions = {
   finalizeMatch: jest.fn(), setWaiver: jest.fn(), deleteMatch: jest.fn(), reopenMatch: jest.fn(), archiveMatch: jest.fn(),
-  saveExpense: jest.fn(), createMatch: jest.fn(),
+  saveExpense: jest.fn(), createMatch: jest.fn(), addAdjustment: jest.fn(), closeAdjustment: jest.fn(), questionAdjustment: jest.fn(),
+  answerQuestion: jest.fn(), withdrawQuestion: jest.fn(), settleAdjustment: jest.fn(),
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 const mockOpenSite = jest.fn();
@@ -92,6 +93,53 @@ describe("Match", () => {
     await user.press(await screen.findByTestId("remind-unpaid"));
     const url = (Linking.openURL as jest.Mock).mock.calls[0][0] as string;
     expect(decodeURIComponent(url)).toContain("Rahul Sharma: ₹1,000");
+  });
+});
+
+const archived = (o: { me: string; manager: boolean }) => {
+  const d = matchData({ ...o, status: "finalized" });
+  return {
+    ...d, admin: false,
+    match: { ...d.match, archived_at: "2026-11-23T10:00:00Z" },
+    adjustments: [{
+      id: "a1", kind: "extra", amount_paise: 60000, category: "balls", reason: "Balls, forgot to add", paid_by_name: "Amandeep Singh", status: "pending",
+      counts_from: "2099-01-01T00:00:00Z", counted_at: null, corrects: null, closed_note: null, created_at: "2026-11-23T10:00:00Z", players: 3,
+      my_part: 20000, shares: o.manager ? [{ name: "Rahul Sharma", amount_paise: 20000 }] : null,
+      questions: o.manager ? [{ id: "q1", mine: false, asker: "Rahul Sharma", reason: "We had balls", answer: null, withdrawn: false, created_at: "2026-11-23T11:00:00Z" }] : [],
+    }],
+  };
+};
+
+describe("Adjustments", () => {
+  it("a player questions an extra cost before it counts", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(archived({ me: "p1", manager: false }));
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByText("Your part: +₹200")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("question-this"));
+    await user.type(screen.getByTestId("note-input"), "We never bought balls");
+    await user.press(screen.getByTestId("note-submit"));
+    expect(mockActions.questionAdjustment).toHaveBeenCalledWith("a1", "We never bought balls");
+  });
+
+  it("the captain answers a question, and checks a big extra cost before adding it", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(archived({ me: "cap", manager: true }));
+    await renderScreen(<MatchScreen />);
+    const adj = await screen.findByTestId("adj-a1");
+    await user.press(within(adj).getByRole("button", { name: "Answer" }));
+    await user.type(within(adj).getByTestId("note-input"), "Two new balls on the day");
+    await user.press(within(adj).getByTestId("note-submit"));
+    expect(mockActions.answerQuestion).toHaveBeenCalledWith("q1", "Two new balls on the day");
+
+    await user.press(screen.getByTestId("add-adjustment"));
+    await user.type(screen.getByTestId("adj-amount"), "6000");
+    await user.type(screen.getByTestId("adj-reason"), "Balls, forgot to add");
+    await user.press(screen.getByTestId("adj-save"));
+    expect(screen.getByText(/Each of 3 players will pay about ₹2,000 more/)).toBeOnTheScreen();
+    expect(mockActions.addAdjustment).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("adj-confirm"));
+    expect(mockActions.addAdjustment).toHaveBeenCalledWith(expect.objectContaining({ matchId: "m1", kind: "extra", amount: "6000", players: null, confirmBig: true, paidBy: "cap" }));
   });
 });
 

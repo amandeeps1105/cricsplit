@@ -6,7 +6,7 @@ import { renderScreen } from "../../test/render";
 
 const mockActions = {
   addPlayer: jest.fn(), setTreasurer: jest.fn(), removePlayer: jest.fn(), transferCaptaincy: jest.fn(), setAutoReminders: jest.fn(),
-  renameTeam: jest.fn(), closeTeam: jest.fn(), reopenTeam: jest.fn(), deleteTeam: jest.fn(),
+  renameTeam: jest.fn(), closeTeam: jest.fn(), reopenTeam: jest.fn(), deleteTeam: jest.fn(), writeOffDues: jest.fn(),
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
@@ -23,7 +23,7 @@ const squad = (role: "captain" | "player") => ({
   myId: role === "captain" ? "me" : "p1", role, manager: role === "captain", captain: role === "captain",
   roster: [player("me", "Amandeep Singh", { role: "captain" }), player("p1", "Rahul Sharma", { pay_grade: "A" }), player("p2", "Dev Patel", { verified: false })],
   notReceived: new Map(), dues: [], life: { finalized: 1, drafts: 1, payments: 0, transfers: 0, unsettled: 0, in_review: 0, holding: 0, closed_at: null },
-  leaving: new Map(), former: [],
+  leaving: new Map(), former: [], coverOptions: new Map(),
 });
 
 beforeEach(() => {
@@ -63,6 +63,25 @@ describe("Team profile (captain)", () => {
     await user.press(within(rahul).getByRole("button", { name: "Remove from team" }));
     expect(mockActions.removePlayer).toHaveBeenCalledWith("t1", "p1");
     expect(screen.getByText("• 1 draft match to finalize or delete")).toBeOnTheScreen();
+  });
+});
+
+describe("Writing off a leaving player's dues", () => {
+  it("chooses Forgive or Give up, who covers it, and a reason", async () => {
+    const user = userEvent.setup();
+    mockSquad.mockResolvedValue({
+      ...squad("captain"),
+      leaving: new Map([["p1", { player_id: "p1", requested_at: "2026-11-20", owes_paise: 50000, holds_paise: 0 }]]),
+      coverOptions: new Map([["p1", [{ player_id: "me", full_name: "Amandeep Singh" }]]]),
+    });
+    await renderScreen(<Squad />);
+    const box = await screen.findByTestId("write-off");
+    await user.press(within(box).getByTestId("writeoff-give_up"));
+    await user.press(within(box).getByTestId("writeoff-cover"));
+    await user.press(within(box).getByText("Amandeep Singh (me)"));
+    await user.type(within(box).getByTestId("writeoff-reason"), "Left the company");
+    await user.press(within(box).getByTestId("writeoff-send"));
+    expect(mockActions.writeOffDues).toHaveBeenCalledWith({ teamId: "t1", playerId: "p1", kind: "give_up", reason: "Left the company", cover: "player:me" });
   });
 });
 

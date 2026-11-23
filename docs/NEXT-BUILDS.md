@@ -524,6 +524,26 @@ Payments match the website screen for screen.
 **Shared with the website:** `shared/payments.ts` (where you stand on the Pay screen, left to pay per team, who owes /
 is owed / holds team money, payment chips, the 7-day undo, the date a recorded payment counts from).
 
+## M5. Mobile app, slice 5: adjustments and write-offs (owner asked 24 Nov 2026)
+
+**Status (24 Nov 2026): built on `beta`; no SQL; no phone build until every slice is done.**
+
+**In the app** (the website's words and rules; the database judges every change):
+1. **Adjustments on an archived match**, in full: the list (extra cost or refund, who shares it, your part, Pending /
+   Counting now / Questioned / Cancelled / Taken back, "Who shares it" for captains), the captain's **Add adjustment**
+   form (extra cost or refund, amount in whole rupees, what it's for, reason, who paid or received it, everyone or some
+   players, and the "more than the whole match cost" check that shows each player's extra first), **Question this**,
+   **Answer**, **Withdraw my question**, **Cancel it**, **This was a mistake**, and the admin's **Settle this**.
+2. Adding, cancelling / taking back and the admin's settle tell players on WhatsApp, so they go through our server:
+   `POST /api/v1/adjustments`, `/api/v1/adjustments/close`, `/api/v1/adjustments/settle` (`src/lib/server/adjustments.ts`,
+   shared with the website's actions). Questions, answers and withdrawing are direct.
+3. **Write-offs** on the team profile: a player who asked to delete his account but still owes; the captain picks
+   Forgive or Give up, who covers it (the team, or a player who played those matches), a reason, and confirms
+   (`write_off_dues`, `write_off_cover_options`).
+
+After this slice the only website links left in the app are Help, Privacy, Terms, Delete account and changing your
+number or email (slice 6), notification items for pages not in the app yet, and the admin's match PDF (slice 7).
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -536,4 +556,4 @@ Open a new session in the CricSplit project and paste one line:
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
-- M5: `Build slice 5 (write-offs, adjustments, questions, history) of the mobile app on beta, like M3/M4: website screens first, then the browser preview.`
+- M6: `Build slice 6 (Help, Delete account, number/email changes, Google sign-in) of the mobile app on beta, like M3-M5.`

@@ -230,6 +230,32 @@ export async function recordHandover(x: { teamId: string; from: string; amount: 
 
 export const settleWriteOff = (paymentId: string, method: "upi" | "cash") => rpc("settle_write_off", { p_payment: paymentId, p_method: method });
 
+// Write-offs (src/lib/actions/teams.ts writeOffDues): direct.
+
+export async function writeOffDues(x: { teamId: string; playerId: string; kind: string; reason: string; cover: string }): Promise<Result> {
+  if (x.kind !== "forgive" && x.kind !== "give_up") return { error: "Choose Forgive or Give up." };
+  if (!x.reason.trim()) return { error: x.kind === "forgive" ? "Give a reason, e.g. “Birthday” or “Hard month”." : "Give a reason, e.g. “Left the company”." };
+  if (x.cover !== "team" && !x.cover.startsWith("player:")) return { error: "Choose who covers it." };
+  return rpc("write_off_dues", {
+    p_team: x.teamId, p_player: x.playerId, p_reason: x.reason.trim(), p_kind: x.kind,
+    p_cover: x.cover === "team" ? "team" : "player", p_bearer: x.cover === "team" ? null : x.cover.slice("player:".length),
+  });
+}
+
+// Adjustments (src/lib/actions/adjustments.ts). Adding, cancelling and settling tell players on WhatsApp, so they go through our server.
+
+async function viaApi(path: `/api/v1/${string}`, body: unknown): Promise<Result> {
+  const r = await api(path, { body });
+  return r.error ? { error: r.error } : { ok: true };
+}
+export const addAdjustment = (x: { matchId: string; kind: "extra" | "refund"; amount: string; category: string; reason: string; paidBy: string; players: string[] | null; confirmBig: boolean }) =>
+  viaApi("/api/v1/adjustments", x);
+export const closeAdjustment = (adjustmentId: string, how: "cancel" | "mistake", note: string) => viaApi("/api/v1/adjustments/close", { adjustmentId, how, note });
+export const settleAdjustment = (adjustmentId: string, count: boolean, note: string) => viaApi("/api/v1/adjustments/settle", { adjustmentId, count, note });
+export const questionAdjustment = (adjustmentId: string, note: string) => rpc("question_adjustment", { p_adj: adjustmentId, p_reason: note.trim() });
+export const answerQuestion = (questionId: string, note: string) => rpc("answer_question", { p_question: questionId, p_answer: note.trim() });
+export const withdrawQuestion = (questionId: string) => rpc("withdraw_question", { p_question: questionId });
+
 export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   const res = await rpc("set_my_avatar", { p_avatar_url: null });
   if (res.error) return res;

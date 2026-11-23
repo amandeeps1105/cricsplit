@@ -23,10 +23,16 @@ const sql = (q) => execFileSync("psql", ["-d", process.env.E2E_DB ?? "cricsplit_
 const people = {
   captain: { sub: "a0000000-0000-0000-0000-000000000001", phone: "919000000001" },
   player: { sub: "a0000000-0000-0000-0000-000000000003", phone: "919000000003" },
+  kabir: { sub: "a0000000-0000-0000-0000-000000000005", phone: "919000000005" },
 };
+// The browser tests may have asked old apps to update; the preview is always "new enough".
+sql("update public.app_config set min_supported_version = '0.0.0', latest_version = '0.0.0'");
 const team = sql("select id from teams where name = 'Office XI'");
 const finalized = sql(`select id from matches where team_id = '${team}' and status = 'finalized' order by match_date desc limit 1`);
 const draft = sql(`select id from matches where team_id = '${team}' and status = 'draft' order by match_date desc limit 1`);
+// An archived match with adjustments (made by the browser tests), if there is one.
+const adjusted = sql(`select m.id from matches m join teams t on t.id = m.team_id join profiles p on p.id = t.captain_id
+  where p.auth_user_id = '${people.kabir.sub}' and exists (select 1 from match_adjustments a where a.match_id = m.id) order by m.created_at desc limit 1`);
 const expense = draft ? sql(`select id from expenses where match_id = '${draft}' limit 1`) : "";
 
 /** id, who, the app's path, the website's path. */
@@ -49,6 +55,7 @@ export const SCREENS = [
   ["payments-tab-captain", "captain", "/payments", "/payments"],
   ["pay", "player", `/team/${team}/pay`, `/teams/${team}/pay`],
   ["pay-collector", "captain", `/team/${team}/pay`, `/teams/${team}/pay`],
+  ["adjustments", "kabir", `/match/${adjusted}`, `/matches/${adjusted}`],
   ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],
 ];
 

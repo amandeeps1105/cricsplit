@@ -7,6 +7,7 @@ import { isArchived } from "@shared/matches";
 import { COST_COLOURS, matchView, PAID_LOOK } from "@shared/match-view";
 import { formatRupees } from "@shared/money/split";
 import { matchReminderText, matchShareText, waLink } from "@shared/share";
+import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
@@ -15,8 +16,7 @@ import {
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
-import { loadMatch, type MatchAdjustment, type MatchData } from "@/lib/data";
-import { openSite } from "@/lib/links";
+import { loadMatch, type MatchData } from "@/lib/data";
 import { keys, refreshMatch, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -230,7 +230,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           })}
         </ListCard>
 
-        {(archived || d.adjustments.length > 0) && <Adjustments items={d.adjustments} captain={captain && archived && !team.closed_at} matchId={id} />}
+        {(archived || d.adjustments.length > 0) && <Adjustments d={d} total={v.total} after={after} />}
 
         {manager && !draft && !archived && (
           <Card style={{ marginTop: 32, padding: 16, gap: 12 }}>
@@ -323,52 +323,29 @@ function Waiver({ matchId, playerId, waived, after }: { matchId: string; playerI
   );
 }
 
-const day = (s: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(s));
-
-/** Extra costs and refunds on an archived match. Adding, questioning and answering come to the app in slice 5. */
-function Adjustments({ items, captain, matchId }: { items: MatchAdjustment[]; captain: boolean; matchId: string }) {
+/** Extra costs and refunds on an archived match: the list, and the captain's form (slice 5). */
+function Adjustments({ d, total, after }: { d: MatchData; total: number; after: () => Promise<unknown> }) {
   const c = useColors();
-  const [now] = useState(() => Date.now());
+  const [open, setOpen] = useState(false);
+  const { team, match } = d;
+  const canAdd = d.captain && isArchived(match) && !team.closed_at;
+  const names = new Map(d.roster.map((r) => [r.player_id, r.full_name]));
+  const players = d.participants.map((p) => ({ player_id: p.player_id, name: names.get(p.player_id) ?? "Former player", waived: p.waived }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <SectionTitle right={captain ? <SmallButton title="Add" icon={<PlusIcon size={16} />} onPress={() => openSite(`/matches/${matchId}`)} /> : undefined}>Adjustments</SectionTitle>
-      {items.length === 0 ? (
+      <SectionTitle right={canAdd && !open ? <SmallButton title="Add adjustment" onPress={() => setOpen(true)} testID="add-adjustment" /> : undefined}>Adjustments</SectionTitle>
+      {open && (
+        <AdjustmentForm matchId={match.id} originalTotal={total} collectorId={team.treasurer_id ?? team.captain_id} players={players} after={after} onClose={() => setOpen(false)}
+          people={d.roster.filter((r) => r.member_status === "active").map((r) => ({ player_id: r.player_id, name: r.full_name }))} />
+      )}
+      {d.adjustments.length === 0 ? (
         <Card style={{ padding: 16 }}>
           <T style={{ color: c.muted, fontSize: 14 }}>
-            {captain ? "Forgot a cost, or got money back? Add it here with a reason. Players are told on WhatsApp." : "None. Extra costs or refunds the captain adds show here."}
+            {d.captain ? "Forgot a cost, or got money back? Add it here with a reason. Players are told on WhatsApp." : "None. Extra costs or refunds the captain adds show here."}
           </T>
         </Card>
-      ) : (
-        <ListCard label="Adjustments">
-          {items.map((a, i) => {
-            const gone = a.status === "cancelled" || a.status === "corrected";
-            const sign = a.kind === "extra" ? "+" : "−";
-            return (
-              <Pressable key={a.id} onPress={() => openSite(`/matches/${matchId}`)} accessibilityRole="button"
-                style={{ flexDirection: "row", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                <View style={{ width: 36, height: 36, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: a.kind === "extra" ? c.ballSoft : c.turf }}>
-                  <Text style={{ color: a.kind === "extra" ? c.owe : c.pitch, fontFamily: font.semibold, fontSize: 18 }}>{sign}</Text>
-                </View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <T style={{ fontFamily: font.semibold, color: gone ? c.muted : c.ink, textDecorationLine: gone ? "line-through" : "none" }}>{a.reason}</T>
-                  <T style={{ color: c.muted, fontSize: 14 }}>
-                    {a.corrects ? "Correction" : a.kind === "extra" ? "Extra cost" : "Refund"} {formatRupees(a.amount_paise)}, shared by {a.players}.{" "}
-                    {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name}. Added {day(a.created_at)}.
-                  </T>
-                  {a.my_part !== null && !gone && <T style={{ fontFamily: font.semibold, fontSize: 14 }}>Your part: {sign}{formatRupees(a.my_part)}</T>}
-                  <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", marginTop: 2 }}>
-                    {a.status === "pending" && <Chip tone="gold">{new Date(a.counts_from).getTime() > now ? "Pending" : "Counting now"}</Chip>}
-                    {a.status === "questioned" && <Chip tone="red">Questioned, paused</Chip>}
-                    {a.status === "cancelled" && <Chip>Cancelled</Chip>}
-                    {a.status === "corrected" && <Chip>Taken back</Chip>}
-                  </View>
-                </View>
-                <ChevronIcon size={18} color={c.muted} />
-              </Pressable>
-            );
-          })}
-        </ListCard>
-      )}
+      ) : <AdjustmentList items={d.adjustments} captain={d.captain} admin={d.admin} after={after} />}
     </>
   );
 }
