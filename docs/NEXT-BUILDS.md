@@ -286,7 +286,8 @@ they open the app, and get WhatsApp for some events. Owner's rules (23 Nov 2026)
 **Status (23 Nov 2026): M1a–M1d built on `beta`** (app in `mobile/`, how to build: `docs/MOBILE-APP.md`). Decisions made
 while building: the font is Urbanist (the website's font now, not Plus Jakarta Sans); link schemes `cricsplit://` (Live) and
 `cricsplitbeta://` (Beta) so both apps can sit side by side; `app_config` also has `update_url` (the button's link).
-Expo project `cricsplit` (owner `cricsplits-team`) linked. Waiting on the owner: the first build from his PC (it creates the signing key).
+Expo project `cricsplit` (owner `cricsplits-team`) linked. **Done 23 Nov 2026:** first preview build installed on the owner's
+OnePlus; login, Welcome (new test number), Home, log out and back in, and reopening the app all checked by the owner.
 
 The first of several mobile-app sessions. The whole plan (approach, store accounts, later slices) is in the project doc
 **CricSplit-MOBILE-PLAN.md**: read it first. Decisions that apply to every mobile session:
