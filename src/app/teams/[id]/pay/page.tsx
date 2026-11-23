@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { UpiApps } from "@/components/UpiApps";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -14,6 +14,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
 import { PayPanel } from "./PayPanel";
+import { UpiChangedWarning } from "./UpiChangedWarning";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay" };
@@ -36,11 +37,12 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
     upiForPayment(supabase, id, collectorOf(team)),
+    upiRecentlyChanged(supabase, id, collectorOf(team)),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
   const payeeId = collectorOf(team);
@@ -66,6 +68,8 @@ export default async function PayPage({
     // The real ID goes only into the payment link, never on screen.
     upiForLink: payeeUpi,
     role: team.treasurer_id ? "Treasurer" : "Captain",
+    // Changed in the last 48 hours: players check before paying (G1).
+    upiChangedAt: iCollect ? null : payeeUpiChangedAt,
   };
   const toPay = Math.max(0, balance - pending);
   // The payment just submitted (newest first), for the receipt.
@@ -172,6 +176,7 @@ export default async function PayPage({
               </p>
               {payee.upiForLink && (
                 <div className="mt-3">
+                  {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
                   <UpiApps compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`}
                     payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` }} />
                 </div>

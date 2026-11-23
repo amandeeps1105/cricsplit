@@ -12,8 +12,8 @@ const RESEND_SECONDS = 30;
 /**
  * Prove it's really you before something sensitive: we send a WhatsApp code to
  * your registered number (the same kind of code as logging in); people who only
- * use Google sign in with Google again. Used before deleting an account and
- * before the admin pages. The database checks how recent the code was.
+ * use Google sign in with Google again. Used before deleting an account,
+ * before the admin pages and before changing a saved UPI ID. The database checks how recent the code was.
  */
 export function ConfirmItsYou({ phone, title, codeLabel, next }: {
   phone: string | null;
@@ -52,8 +52,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
     setResendIn(RESEND_SECONDS);
   }
 
-  async function check(e: React.FormEvent) {
-    e.preventDefault();
+  async function check() {
     if (!phone) return;
     if (!/^[0-9]{6}$/.test(code)) return setError("Enter the 6-digit code from WhatsApp.");
     setBusy(true);
@@ -104,17 +103,20 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
           </button>
         </>
       ) : (
-        <form onSubmit={check} className="space-y-3">
+        // Not a <form>: this can sit inside another form (the Profile details), so Enter
+        // checks the code here instead of submitting the outer form.
+        <div className="space-y-3" role="group" aria-label={title}>
           <label htmlFor="confirm-code" className={ui.label}>{codeLabel}</label>
           <input id="confirm-code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="••••••"
             value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void check(); } }}
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button className={ui.button} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Confirm"}</button>
+          <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Confirm"}</button>
           <button type="button" onClick={send} disabled={busy || resendIn > 0} className="w-full text-sm font-semibold text-pitch disabled:text-muted">
             {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
           </button>
-        </form>
+        </div>
       )}
     </div>
   );

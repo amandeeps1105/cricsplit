@@ -8,6 +8,7 @@ import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
 import { UpiApps } from "@/components/UpiApps";
+import { UpiChangedWarning } from "./UpiChangedWarning";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
 
 export function PayPanel({
@@ -19,7 +20,7 @@ export function PayPanel({
   teamId: string;
   teamName: string;
   owedPaise: number;
-  payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string };
+  payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string; upiChangedAt?: string | null };
 }) {
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [utr, setUtr] = useState("");
@@ -74,6 +75,7 @@ export function PayPanel({
                 <p className="truncate font-semibold">{payee.upiMasked}</p>
               </div>
             </div>
+            {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
             <UpiApps
               payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }}
               onPick={setHow}

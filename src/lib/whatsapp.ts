@@ -101,6 +101,8 @@ export const TEMPLATES = {
   dues_reminder: "cricsplit_dues_reminder",
   team_invite: "cricsplit_team_invite",
   amount_changed: "cricsplit_amount_changed",
+  /** "Your CricSplit <UPI ID / login number / email> was changed on <date>" (G4; owner submits it to Meta). */
+  account_changed: "cricsplit_account_changed",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

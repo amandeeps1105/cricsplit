@@ -44,6 +44,10 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
   if (a.action === "waive") return { text: "Let a player off paying for a match", tone: "gold" };
   if (a.action === "unwaive") return { text: "Asked a player to pay for a match again", tone: "neutral" };
   if (a.action === "adjust_shares") return { text: "Changed who pays how much for a cost", tone: "neutral" };
+  // A player's own UPI ID (confirmed with a WhatsApp code when changed or removed). The IDs aren't logged.
+  if (a.action === "upi_added") return { text: "Added their UPI ID", tone: "neutral" };
+  if (a.action === "upi_changed") return { text: "Changed their UPI ID (confirmed with a WhatsApp code)", tone: "gold" };
+  if (a.action === "upi_removed") return { text: "Removed their UPI ID (confirmed with a WhatsApp code)", tone: "gold" };
 
   switch (a.entity) {
     case "teams": {

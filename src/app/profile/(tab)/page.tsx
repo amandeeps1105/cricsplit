@@ -19,6 +19,7 @@ import { EmailRow } from "../EmailRow";
 import { PlayerTypePicker } from "../PlayerTypePicker";
 import { ProfilePhoto } from "../ProfilePhoto";
 import { ThemeSwitch } from "../ThemeSwitch";
+import { UpiField } from "../UpiField";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
@@ -26,11 +27,14 @@ export const metadata: Metadata = { title: "Profile" };
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
   const { email: emailNotice } = await searchParams;
   const supabase = await createClient();
-  const [profile, { data: isAdmin }, { data: { user } }, { data: streakData }] = await Promise.all([
+  const [profile, { data: isAdmin }, { data: { user } }, { data: streakData }, { data: upiStatus }] = await Promise.all([
     getMyProfile(supabase), supabase.rpc("is_admin_account"), supabase.auth.getUser(),
     // How many matches in a row were paid on time (read-only; 0 before the database has it).
     supabase.rpc("my_on_time_streak"),
+    // Whether changing the UPI ID needs a WhatsApp code, and whether one was just entered.
+    supabase.rpc("my_upi_status"),
   ]);
+  const upi = (upiStatus ?? {}) as { code_needed?: boolean; confirmed?: boolean };
   const streak = typeof streakData === "number" ? streakData : 0;
   if (!profile) redirect("/login");
   // The number you log in with (and whether it's verified) comes from your login itself.
@@ -93,12 +97,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <p className={ui.label}>Player type</p>
             <PlayerTypePicker initial={profile.player_types ?? []} />
           </div>
-          <div>
-            <label htmlFor="upi_id" className={ui.label}>UPI ID <span className="font-normal text-muted">(optional)</span></label>
-            <input id="upi_id" name="upi_id" defaultValue={profile.upi_full ?? ""} placeholder="yourname@okaxis"
-              autoCapitalize="none" autoCorrect="off" spellCheck={false} className={ui.input} />
-            <p className={`${ui.hint} mt-1.5`}>Stored encrypted. Others see it masked ({profile.upi_id ?? "ab••••@okaxis"}); it's only used inside a payment link when your treasurer pays you back.</p>
-          </div>
+          <UpiField saved={profile.upi_full ?? ""} masked={profile.upi_id} phone={phone}
+            codeNeeded={upi.code_needed ?? !!profile.upi_full} confirmed={!!upi.confirmed} />
           <SubmitButton>Save changes</SubmitButton>
         </ActionForm>
 

@@ -296,6 +296,12 @@ export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: str
   return counts;
 }
 
+/** When this player's UPI ID was changed, if in the last 48 hours (only for people who may pay them). */
+export async function upiRecentlyChanged(supabase: SupabaseClient, teamId: string, playerId: string): Promise<string | null> {
+  const { data } = await supabase.rpc("upi_recently_changed", { p_team: teamId, p_player: playerId });
+  return typeof data === "string" ? data : null;
+}
+
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
 export async function upiForPayment(supabase: SupabaseClient, teamId: string, playerId: string): Promise<string | null> {
   const { data } = await supabase.rpc("upi_for_payment", { p_team: teamId, p_player: playerId });

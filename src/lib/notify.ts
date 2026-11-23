@@ -2,6 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { IS_BETA } from "@/config/app";
 import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, type TemplateKind } from "@/lib/whatsapp";
+import { sendAccountNotices } from "@/lib/account-notice";
+import { emailConfigFromEnv } from "@/lib/email";
 
 /**
  * WhatsApp messages from CricSplit: payment approved, team invite, dues reminders.
@@ -11,7 +13,7 @@ import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, ty
 
 type Result = "sent" | "failed" | "skipped";
 type LogArgs = {
-  p_template: TemplateKind; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
+  p_template: Exclude<TemplateKind, "account_changed">; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
   p_amount_paise?: number | null; p_key?: string | null;
 };
 
@@ -119,4 +121,23 @@ export async function runReminders(supabase: SupabaseClient, key?: string) {
     counts[status] += 1;
   }
   return counts;
+}
+
+/**
+ * "Your UPI ID was changed" notices (WhatsApp + email). Right after a change for
+ * the signed-in player; with the daily run's key, anything still waiting.
+ * The WhatsApp part waits for Meta to approve the template
+ * (WHATSAPP_ACCOUNT_NOTICE=on); email needs RESEND_API_KEY.
+ */
+export async function notifyAccountChanges(supabase: SupabaseClient, key?: string) {
+  try {
+    return await sendAccountNotices(supabase, {
+      whatsapp: process.env.WHATSAPP_ACCOUNT_NOTICE === "on" ? messagingConfigFromEnv() : null,
+      email: emailConfigFromEnv(),
+      skipNumber: isBetaTestNumber,
+    }, key);
+  } catch {
+    /* never block the change; the daily run tries again */
+    return { sent: 0, failed: 0, skipped: 0 };
+  }
 }

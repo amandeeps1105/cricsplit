@@ -1,0 +1,78 @@
+import { describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { noticeContent, noticeTime, sendAccountNotices, type Notice } from "./account-notice";
+
+const notice: Notice = {
+  id: 7, player_id: "p1", kind: "upi_changed", created_at: "2026-11-23T03:45:00Z",
+  first_name: "Vikram", phone: "919812345678", email: "vikram@example.com",
+};
+
+/** A fake database: hands out the given notices and records the logs. */
+function fakeDb(notices: Notice[]) {
+  const logs: Record<string, unknown>[] = [];
+  const rpc = vi.fn(async (name: string, args: Record<string, unknown>) => {
+    if (name === "claim_account_notices") return { data: notices, error: null };
+    if (name === "log_account_notice") logs.push(args);
+    return { data: null, error: null };
+  });
+  return { db: { rpc } as unknown as SupabaseClient, logs, rpc };
+}
+
+const wa = { accessToken: "t", phoneNumberId: "123", template: "x", language: "en", apiVersion: "v23.0" };
+const em = { apiKey: "re_test", from: "CricSplit <hello@cricsplit.com>" };
+
+describe("account change notices", () => {
+  it("says what changed and when, in India time, and where to get help", () => {
+    expect(noticeTime(notice.created_at)).toMatch(/23 Nov 2026, 9:15\s?am/i);
+    const c = noticeContent(notice);
+    expect(c.whatsapp).toEqual(["Vikram", "UPI ID", noticeTime(notice.created_at)]);
+    expect(c.subject).toBe("Your CricSplit UPI ID was changed");
+    expect(c.text).toContain("hello@cricsplit.com");
+    expect(noticeContent({ ...notice, kind: "upi_removed", first_name: null }).subject).toBe("Your CricSplit UPI ID was removed");
+    expect(noticeContent({ ...notice, first_name: "  " }).whatsapp[0]).toBe("there");
+  });
+
+  it("sends by WhatsApp and email, and logs each", async () => {
+    const { db, logs } = fakeDb([notice]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    const counts = await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(counts).toEqual({ sent: 2, failed: 0, skipped: 0 });
+    const urls = fetchImpl.mock.calls.map((c) => String((c as unknown[])[0]));
+    expect(urls[0]).toContain("graph.facebook.com/v23.0/123/messages");
+    expect(urls[1]).toBe("https://api.resend.com/emails");
+    const waBody = JSON.parse(String(((fetchImpl.mock.calls[0] as unknown[])[1] as RequestInit).body));
+    expect(waBody.template.name).toBe("cricsplit_account_changed");
+    const emBody = JSON.parse(String(((fetchImpl.mock.calls[1] as unknown[])[1] as RequestInit).body));
+    expect(emBody).toMatchObject({ to: ["vikram@example.com"], subject: "Your CricSplit UPI ID was changed" });
+    expect(logs).toEqual([
+      { p_notice: 7, p_channel: "whatsapp", p_status: "sent", p_detail: null, p_key: null },
+      { p_notice: 7, p_channel: "email", p_status: "sent", p_detail: null, p_key: null },
+    ]);
+  });
+
+  it("skips what isn't set up, test numbers and missing emails, without sending anything", async () => {
+    const { db, logs } = fakeDb([{ ...notice, email: null }]);
+    const fetchImpl = vi.fn();
+    const counts = await sendAccountNotices(db, { whatsapp: null, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(counts).toEqual({ sent: 0, failed: 0, skipped: 2 });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(logs.map((l) => l.p_detail)).toEqual(["WhatsApp notice template isn't on yet", "No confirmed email"]);
+
+    const beta = fakeDb([notice]);
+    await sendAccountNotices(beta.db, { whatsapp: wa, email: null, skipNumber: () => true, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(beta.logs.map((l) => l.p_detail)).toEqual(["Beta test number", "Email isn't set up here"]);
+  });
+
+  it("logs a failure on one channel and still tries the other; the daily run passes its key", async () => {
+    const { db, logs } = fakeDb([notice]);
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: { code: 132001, message: "Template does not exist" } }), { status: 404 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 200 }));
+    const counts = await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch }, "cron-key");
+    expect(counts).toEqual({ sent: 1, failed: 1, skipped: 0 });
+    expect(logs[0]).toMatchObject({ p_channel: "whatsapp", p_status: "failed", p_key: "cron-key" });
+    expect(String(logs[0].p_detail)).toContain("132001");
+    expect(logs[1]).toMatchObject({ p_channel: "email", p_status: "sent", p_key: "cron-key" });
+  });
+});

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { UPI_PATTERN } from "@/lib/profile";
 import { friendly, type ActionResult } from "@/lib/actions/result";
+import { notifyAccountChanges } from "@/lib/notify";
 
 const TYPES = ["batsman", "bowler", "all_rounder", "wicket_keeper"];
 
@@ -18,6 +19,8 @@ export async function saveProfile(_: ActionResult, form: FormData): Promise<Acti
     p_full_name: name, p_upi_id: upi, p_player_types: types,
   });
   if (error) return { error: friendly(error) };
+  // A changed or removed UPI ID: the database queued a notice; send it now.
+  await notifyAccountChanges(supabase);
   return { ok: true };
 }
 

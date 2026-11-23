@@ -13,12 +13,15 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Messages · Admin" };
 
 interface Row {
-  id: number; created_at: string; template: "payment_approved" | "dues_reminder" | "team_invite";
+  id: number; created_at: string; template: keyof typeof WHAT;
   player_name: string; team_name: string | null; stage: number | null; amount_paise: number | null;
   status: "sent" | "failed" | "skipped"; detail: string | null; total: number;
 }
 
-const WHAT = { payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite" } as const;
+const WHAT = {
+  payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite", amount_changed: "Amount changed",
+  account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
+} as const;
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];
 const TONE = { sent: "green", failed: "red", skipped: "neutral" } as const;
 

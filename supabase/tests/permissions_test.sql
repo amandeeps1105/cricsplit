@@ -642,9 +642,121 @@ reset role;
 select test.eq((select count(*) from public.profiles where upi_id is not null and upi_id not like '%••••@%'), 0::bigint, 'no plain UPI IDs left in the table');
 select test.eq((select count(*) from public.profiles where upi_enc is not null and position(convert_to('@', 'UTF8') in upi_enc) > 0 and position(convert_to('okhdfc', 'UTF8') in upi_enc) > 0), 0::bigint, 'stored UPI IDs are encrypted');
 set role authenticated;
+-- G1: changing a saved UPI ID needs a fresh WhatsApp code (10 minutes).
+reset role;
+update auth.users set last_sign_in_at = now() - interval '11 minutes' where id = test.id('auth_vikram');
+set role authenticated;
 select test.login(test.id('auth_vikram'));
+select test.eq(public.my_upi_status(), '{"code_needed": true, "confirmed": false}'::jsonb, 'saved UPI ID: a code is needed');
+select test.expect_error($q$select public.update_my_profile('Vikram', 'vikram.rao@okhdfc')$q$, 'confirm it''s you');
+select test.expect_error($q$select public.update_my_profile('Vikram', '')$q$, 'confirm it''s you');
+select test.eq((select upi_id from public.my_private_details()), 'vikram@okhdfc', 'refused: UPI ID unchanged');
+-- Saving the same ID (any case) or only the name needs no code and changes nothing.
+select public.update_my_profile('Vikram', 'VIKRAM@okhdfc');
+select test.eq((select upi_id from public.my_private_details()), 'vikram@okhdfc', 'same ID in other case: kept as it was');
+reset role;
+select test.eq((select count(*) from public.account_notices where player_id = test.id('Vikram')), 0::bigint, 'no change: no notice');
+select test.eq((select upi_changed_at from public.profiles where id = test.id('Vikram')), null::timestamptz, 'no change: no change time');
+update auth.users set last_sign_in_at = now() - interval '2 minutes' where id = test.id('auth_vikram');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq((public.my_upi_status() ->> 'confirmed')::boolean, true, 'fresh code counts');
 select public.update_my_profile('Vikram', 'vikram.rao@okhdfc');
 select test.eq((select upi_id from public.my_private_details()), 'vikram.rao@okhdfc', 'player reads his own real UPI ID');
+reset role;
+select test.eq((select count(*) from public.account_notices where player_id = test.id('Vikram') and kind = 'upi_changed' and claimed_at is null),
+               1::bigint, 'change queues a notice');
+select test.eq((select count(*) from public.audit_log where actor_id = test.id('Vikram') and action = 'upi_changed' and team_id is null
+                  and details is null), 1::bigint, 'change is in the activity log, with no UPI IDs');
+select test.eq((select upi_changed_at > now() - interval '1 minute' from public.profiles where id = test.id('Vikram')), true, 'change time recorded');
+set role authenticated;
+-- Teammates see the warning on the Pay screen for 48 hours; outsiders don't.
+select test.login(test.id('auth_aman'));
+select test.eq(public.upi_recently_changed(test.id('team_a'), test.id('Vikram')) is not null, true, 'teammate sees the collector''s recent change');
+select test.login(test.id('auth_olivia'));
+select test.eq(public.upi_recently_changed(test.id('team_a'), test.id('Vikram')), null::timestamptz, 'outsider sees nothing');
+reset role;
+update public.profiles set upi_changed_at = now() - interval '49 hours' where id = test.id('Vikram');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq(public.upi_recently_changed(test.id('team_a'), test.id('Vikram')), null::timestamptz, 'warning ends after 48 hours');
+-- Notices: someone else can't take or log Vikram's; he takes his own once; the daily run takes the rest.
+select test.eq((select count(*) from public.claim_account_notices()), 0::bigint, 'Kabir gets no one else''s notices');
+select test.login(test.id('auth_vikram'));
+select test.eq((select kind || '/' || first_name || '/' || phone from public.claim_account_notices()), 'upi_changed/Vikram/919000000002',
+               'his notice, with where to send it');
+select test.eq((select count(*) from public.claim_account_notices()), 0::bigint, 'taken once only');
+reset role;
+set role authenticated;
+-- Only Vikram (or the daily run) can record how his notice went.
+select test.login(test.id('auth_kabir'));
+reset role;
+create temp table notice_v as select max(id) id from public.account_notices where player_id = test.id('Vikram');
+grant select on notice_v to authenticated;
+set role authenticated;
+select test.expect_error(format($q$select public.log_account_notice(%s, 'email', 'sent')$q$, (select id from notice_v)), 'not allowed');
+select test.login(test.id('auth_vikram'));
+select public.log_account_notice((select id from notice_v), 'whatsapp', 'skipped', 'Template not approved yet');
+select public.log_account_notice((select id from notice_v), 'email', 'skipped', 'Email isn''t set up here');
+reset role;
+select test.eq((select string_agg(channel, ',' order by id) from public.message_log where player_id = test.id('Vikram') and template = 'account_changed'),
+               'whatsapp,email', 'notice results logged per channel');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.eq((select count(*) from public.admin_messages() where template = 'account_changed_email'), 1::bigint, 'admin sees email notices');
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select * from public.account_notices$q$, 'permission denied');
+-- Not logged in at all: refused without the daily run's key.
+select set_config('request.jwt.claim.sub', '', false);
+select test.expect_error($q$select * from public.claim_account_notices('wrong')$q$, 'not allowed');
+select test.login(test.id('auth_vikram'));
+-- Removing it also needs the code; adding one again afterwards counts as a change.
+reset role;
+update auth.users set last_sign_in_at = now() - interval '1 hour' where id = test.id('auth_vikram');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.expect_error($q$select public.update_my_profile('Vikram', '')$q$, 'confirm it''s you');
+reset role;
+update auth.users set last_sign_in_at = now() where id = test.id('auth_vikram');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select public.update_my_profile('Vikram', '');
+select test.eq((select upi_id from public.my_private_details()), null::text, 'removed with a fresh code');
+reset role;
+update auth.users set last_sign_in_at = now() - interval '1 hour' where id = test.id('auth_vikram');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select test.eq((public.my_upi_status() ->> 'code_needed')::boolean, true, 'after removing: adding again needs a code');
+select test.expect_error($q$select public.update_my_profile('Vikram', 'thief@ybl')$q$, 'confirm it''s you');
+reset role;
+update auth.users set last_sign_in_at = now() where id = test.id('auth_vikram');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
+select public.update_my_profile('Vikram', 'vikram.rao@okhdfc');
+reset role;
+select test.eq((select string_agg(kind, ',' order by id) from public.account_notices where player_id = test.id('Vikram')),
+               'upi_changed,upi_removed,upi_changed', 'a notice for each change');
+-- The daily run (not logged in, with its key) sends whatever the app didn't.
+select decrypted_secret as cron_key from vault.decrypted_secrets where name = 'cricsplit_cron_key' \gset
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+create temp table cron_taken as select count(*) n from public.claim_account_notices(:'cron_key');
+reset role;
+select test.eq((select n from cron_taken) >= 2, true, 'daily run takes waiting notices');
+select test.eq((select count(*) from public.account_notices where claimed_at is null), 0::bigint, 'nothing left waiting');
+-- A first UPI ID needs no code (a new player who has never had one).
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at, raw_user_meta_data)
+  values ('a0000000-0000-0000-0000-000000000077', '919123400077', now(), now() - interval '1 hour', '{"full_name":"Firsty"}');
+insert into test.ids select 'Firsty', id from public.profiles where auth_user_id = 'a0000000-0000-0000-0000-000000000077';
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-000000000077');
+select test.eq((public.my_upi_status() ->> 'code_needed')::boolean, false, 'first UPI ID: no code needed');
+select public.update_my_profile('Firsty', 'firsty@okaxis');
+reset role;
+select test.eq((select count(*) from public.account_notices where player_id = test.id('Firsty')), 0::bigint, 'first UPI ID: no notice');
+select test.eq((select count(*) from public.audit_log where actor_id = test.id('Firsty') and action = 'upi_added'), 1::bigint, 'first UPI ID: logged');
+set role authenticated;
+select test.login(test.id('auth_vikram'));
 select test.eq((select upi_id from public.team_roster(test.id('team_a')) where player_id = test.id('Vikram')), 'vi••••@okhdfc', 'everyone else sees it masked');
 select test.expect_error($q$select public.update_my_profile('Vikram', 'not a upi')$q$, 'doesn''t look right');
 select test.expect_error($q$select phone from public.profiles limit 1$q$, 'permission denied');
