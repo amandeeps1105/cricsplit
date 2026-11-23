@@ -1,0 +1,50 @@
+# Builds the Android app on Expo's servers (EAS), only when started by hand:
+# GitHub → Actions → "Build Android app" → Run workflow. The build link (an APK to
+# install on phones) appears on expo.dev under the cricsplit project, usually in 10-20 minutes.
+#
+# Needs the repository secret EXPO_TOKEN (expo.dev → Account settings → Access tokens),
+# added by the owner under Settings → Secrets and variables → Actions. Never paste it anywhere else.
+# The very first build must be run once from a computer (it creates the signing key): see docs/MOBILE-APP.md.
+name: Build Android app
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "preview = installable Beta APK; development = dev build for live reloading"
+        type: choice
+        options: [preview, development]
+        default: preview
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check the secret is set
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add EXPO_TOKEN as a repository secret (see the top of this file)."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm ci
+      - name: Start the build on EAS
+        run: eas build --profile ${{ inputs.profile }} --platform android --non-interactive --no-wait

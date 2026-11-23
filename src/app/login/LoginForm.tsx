@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
 import { toE164 } from "@/lib/phone";
-import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
-
-const RESEND_SECONDS = 30;
+import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 
 /** Whether new sign-ups are open (asks nothing about any number). */
 async function signupsOpen() {
@@ -37,19 +35,9 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
     setError(null);
     const { error } = await createClient().auth.signInWithOtp({ phone: target });
     if (error) {
-      // A new number is refused while sign-ups are paused.
-      const paused = error.status !== 429 && !(await signupsOpen());
+      const text = await sendCodeErrorText(error, signupsOpen);
       setBusy(false);
-      setError(
-        error.status === 429
-          ? "Too many attempts. Please wait a few minutes and try again."
-          : paused
-            ? SIGNUPS_PAUSED
-            : /database error/i.test(error.message ?? "")
-              // e.g. a number just moved off an account is held for 7 days.
-              ? "This number can't be used right now. If it was just moved off a CricSplit account, it can be used again 7 days later."
-              : error.message || "We couldn't send your code. Please try again.",
-      );
+      setError(text);
       return false;
     }
     setBusy(false);
@@ -61,7 +49,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
     e.preventDefault();
     const e164 = toE164(phoneInput);
     if (!e164) {
-      setError("Enter your 10-digit mobile number.");
+      setError(LOGIN_TEXT.badNumber);
       return;
     }
     setPhone(e164);
@@ -74,7 +62,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   async function onCodeSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!/^[0-9]{6}$/.test(code)) {
-      setError("Enter the 6-digit code from WhatsApp.");
+      setError(LOGIN_TEXT.badCode);
       return;
     }
     setBusy(true);
@@ -82,7 +70,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
     const { error } = await createClient().auth.verifyOtp({ phone, token: code, type: "sms" });
     if (error) {
       setBusy(false);
-      setError("That code didn't work. Check it, or ask for a new one.");
+      setError(LOGIN_TEXT.wrongCode);
       return;
     }
     router.replace(next);
@@ -145,7 +133,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
         <form onSubmit={onCodeSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="code" className={ui.label}>
-              Enter the code sent to {phone.replace(/^\+91/, "+91 ")}
+              Enter the code sent to {codeScreenNumber(phone)}
             </label>
             <p className={`${ui.hint} -mt-0.5 mb-2`}>
               It&apos;s on WhatsApp from {APP.name} ({APP.whatsappNumber}). Save the number so you always recognise it.

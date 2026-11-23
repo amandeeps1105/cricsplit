@@ -1,0 +1,27 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "APP_VARIANT": "beta" },
+      "android": { "buildType": "apk" },
+      "environment": "development"
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": { "APP_VARIANT": "beta" },
+      "android": { "buildType": "apk" },
+      "environment": "preview",
+      "autoIncrement": true
+    },
+    "production": {
+      "env": { "APP_VARIANT": "live" },
+      "environment": "production",
+      "autoIncrement": true
+    }
+  }
+}

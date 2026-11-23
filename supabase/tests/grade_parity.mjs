@@ -2,7 +2,7 @@
 // (src/lib/money/payScore.ts), and writes SQL that checks the database's
 // pay_grade_calc() gives exactly the same grade, points and stats.
 // Usage: node supabase/tests/grade_parity.mjs > grade_parity.sql
-import { computePayGrade } from "../../src/lib/money/payScore.ts";
+import { computePayGrade } from "../../shared/money/payScore.ts";
 
 const CASES = Number(process.env.PARITY_CASES ?? 2000);
 let seed = 20261108;

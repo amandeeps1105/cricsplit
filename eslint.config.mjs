@@ -28,6 +28,8 @@ const eslintConfig = [
   {
     ignores: [
       "e2e/.run/**",
+      // The mobile app has its own lint (mobile/eslint.config.js).
+      "mobile/**",
       "playwright-report/**",
       "test-results/**",
       "node_modules/**",

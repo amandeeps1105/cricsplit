@@ -1,0 +1,59 @@
+# Login → Welcome → Home → Log out → Log in again, on the Beta app.
+# Run on the phone (USB debugging on):  maestro test maestro/login-welcome-home.yaml
+# Uses a Beta test number (code 123456, see docs/ENVIRONMENTS.md). Pick another with
+#   maestro test -e NUMBER=9000000012 maestro/login-welcome-home.yaml
+# If the number already finished Welcome, that step is skipped.
+appId: com.cricsplit.app.beta
+env:
+  NUMBER: "9000000011"
+---
+- launchApp:
+    clearState: true
+- assertVisible: "Beta: test data only. Real matches go on cricsplit.com"
+- assertVisible: "Log in"
+- tapOn:
+    id: "phone-input"
+- inputText: ${NUMBER}
+- tapOn: "Send code on WhatsApp"
+- assertVisible: "Enter the code sent to +91 ${NUMBER}"
+- tapOn:
+    id: "code-input"
+- inputText: "123456"
+- tapOn:
+    id: "log-in"
+- runFlow:
+    when:
+      visible: "Welcome to CricSplit"
+    commands:
+      - tapOn:
+          id: "name-input"
+      - eraseText: 40
+      - inputText: "Maestro Tester"
+      - hideKeyboard
+      - tapOn:
+          id: "consent"
+      - tapOn:
+          id: "continue"
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 15000
+- assertVisible:
+    id: "grade-badge"
+- assertVisible: "More of CricSplit is coming to the app; use cricsplit.com for everything else."
+# Still logged in after the app is closed and opened again.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "log-out"
+- tapOn:
+    id: "log-out"
+- extendedWaitUntil:
+    visible:
+      id: "login-screen"
+    timeout: 10000

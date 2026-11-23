@@ -1,0 +1,103 @@
+# CricSplit mobile app: how to build, install and test
+
+The app lives in `mobile/` (Expo SDK 58, React Native, Expo Router, TypeScript). It's a second client of the same
+Supabase projects as the website: see `docs/MOBILE-API.md` for what it calls, and the project doc
+**CricSplit-MOBILE-PLAN.md** for the overall plan.
+
+## Two copies of the app
+
+| | Beta | Live |
+|---|---|---|
+| Name on the phone | CricSplit Beta | CricSplit |
+| Package / bundle ID | `com.cricsplit.app.beta` | `com.cricsplit.app` |
+| Database | Beta Supabase | Live Supabase |
+| Website it links to | beta.cricsplit.com | cricsplit.com |
+| Gold "Beta: test data only" strip | yes | no |
+| Link scheme (reserved, not used yet) | `cricsplitbeta://` | `cricsplit://` |
+
+Picked by `APP_VARIANT` (`beta` unless set to `live`) in `mobile/app.config.ts`. Both can be installed side by side.
+Only public values are in the app (the Supabase URL and publishable key). Never put a secret in `mobile/`.
+
+## Build profiles (`mobile/eas.json`)
+
+| Profile | What | Database |
+|---|---|---|
+| `development` | dev build (APK) for live reloading with `npx expo start` | Beta |
+| `preview` | installable APK for testers (internal distribution) | Beta |
+| `production` | Play Store / App Store builds (later, once the store accounts exist) | Live |
+
+Builds run on Expo's servers (no Android Studio, no Mac). The free plan has a monthly build allowance, so builds are
+started by hand, never on every push.
+
+## One-time setup (owner)
+
+1. **Expo account**: `cricsplit` (hello@cricsplit.com). Done.
+2. **Create the project** on expo.dev → Projects → Create a project → name `cricsplit`, owner the `cricsplit`
+   account. Copy its **Project ID** (not a secret) and give it to the session; it goes into `mobile/app.config.ts`.
+3. **First build, once, from your PC** (it creates the Android signing key, which Expo keeps safe):
+   ```sh
+   cd mobile
+   npm ci
+   npx eas-cli@latest login            # your Expo account
+   npx eas-cli@latest build --profile preview --platform android
+   ```
+   Answer **Yes** to "Generate a new Android Keystore?". The build takes 10–20 minutes; the link to the APK appears
+   in the terminal and on expo.dev.
+4. **Builds from GitHub after that** (optional): expo.dev → Account settings → Access tokens → create a token named
+   "GitHub". Add it yourself as the repository secret `EXPO_TOKEN` (GitHub → Settings → Secrets and variables →
+   Actions). Then GitHub → Actions → **Build Android app** → Run workflow. Never paste the token into a chat.
+5. **Sentry (optional)**: on expo.dev → the project → Environment variables, add `EXPO_PUBLIC_SENTRY_DSN` (the same
+   value as the website's `NEXT_PUBLIC_SENTRY_DSN`; plain text, all environments). Without it, the app sends no
+   error alerts. Source maps need `SENTRY_AUTH_TOKEN` (secret) too; later.
+
+The signing key's SHA-256 (expo.dev → project → Credentials → Android) must later go into
+`public/.well-known/assetlinks.json` and the WhatsApp one-tap template, alongside Play's own key.
+
+## Install on the OnePlus
+
+Open the build's link on the phone (or scan its QR code on expo.dev), download the APK, allow "Install unknown apps"
+for the browser when Android asks, and install **CricSplit Beta**. A newer preview build installs over the old one
+(your login stays).
+
+## Asking old apps to update
+
+Admin page → **Mobile app versions**. "Oldest allowed": any app older than this shows only "Please update
+CricSplit" with a button to the update link (for now the latest APK link from expo.dev; later the Play listing).
+The app's own version is `version` in `mobile/app.config.ts` (now 0.1.0). Raise "Oldest allowed" only when an old
+app would break.
+
+## Checks
+
+```sh
+cd mobile
+npm run typecheck && npm run lint && npm test   # also runs the shared/ money, phone and wording tests
+```
+
+GitHub runs these on every push (job `mobile` in `.github/workflows/tests.yml`). The web checks also run the
+`shared/` tests (`npx vitest run`).
+
+### Maestro flows (on the phone, against Beta)
+
+Install Maestro on your PC (maestro.dev; on Windows it runs under WSL or with Java), connect the phone with USB
+debugging on, open CricSplit Beta once, then:
+
+```sh
+cd mobile
+maestro test maestro/login-welcome-home.yaml                          # test number 9000000011, code 123456
+maestro test -e NUMBER=9000000012 maestro/login-welcome-home.yaml     # another test number
+maestro test -e NUMBER=9000000020 maestro/login-on-hold.yaml          # needs a test number that's on hold
+```
+
+Test numbers 919000000011–20 always get the code 123456 on Beta (`docs/ENVIRONMENTS.md`) and are never sent a
+real WhatsApp message.
+
+## Code layout
+
+| Where | What |
+|---|---|
+| `mobile/src/app/` | screens (Expo Router): `login`, `welcome`, `on-hold`, `home`; `_layout.tsx` holds the gates |
+| `mobile/src/lib/session.tsx` | login, profile, hold and app-version state; `gate.ts` picks the screen (same order as the website) |
+| `mobile/src/lib/supabase.ts`, `secure-storage.ts` | Supabase client; the login is kept encrypted, its key in the phone's keystore |
+| `mobile/src/lib/api.ts` | calls to `/api/v1` with the player's login (none used yet in slice 1) |
+| `mobile/src/theme/` | colours from the website's tokens (light and dark), Urbanist font |
+| `shared/` | money maths, phone numbers, profile rules, wording and version checks used by both apps |

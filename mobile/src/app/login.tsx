@@ -1,0 +1,133 @@
+import { useEffect, useRef, useState } from "react";
+import { Platform, Text, View } from "react-native";
+import { APP_INFO } from "@shared/app";
+import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
+import { toE164 } from "@shared/phone";
+import { Body, Button, Card, ErrorText, Eyebrow, Field, Hint, Screen, Title, type TextInputRef } from "@/components/ui";
+import { openSite } from "@/lib/links";
+import { supabase } from "@/lib/supabase";
+import { useColors } from "@/theme/colors";
+import { font } from "@/theme/fonts";
+
+/** Whether new sign-ups are open (asks nothing about any number). */
+async function signupsOpen() {
+  const { data, error } = await supabase.rpc("signups_open");
+  return error ? true : data !== false;
+}
+
+/**
+ * Login with a WhatsApp code: the same steps and words as the website's
+ * LoginForm. Supabase sends the code through our existing WhatsApp hook.
+ * Once the code is right, the layout moves on by itself (Welcome, On hold or Home).
+ */
+export default function Login() {
+  const c = useColors();
+  const [step, setStep] = useState<"phone" | "code">("phone");
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [resendIn, setResendIn] = useState(0);
+  const codeRef = useRef<TextInputRef>(null);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  async function sendCode(target: string) {
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.auth.signInWithOtp({ phone: target });
+    if (e) {
+      const text = await sendCodeErrorText(e, signupsOpen);
+      setBusy(false);
+      setError(text);
+      return false;
+    }
+    setBusy(false);
+    setResendIn(RESEND_SECONDS);
+    return true;
+  }
+
+  async function onSendCode() {
+    const e164 = toE164(phoneInput);
+    if (!e164) {
+      setError(LOGIN_TEXT.badNumber);
+      return;
+    }
+    setPhone(e164);
+    if (await sendCode(e164)) {
+      setCode("");
+      setStep("code");
+      setTimeout(() => codeRef.current?.focus(), 50);
+    }
+  }
+
+  async function onLogIn() {
+    if (!/^[0-9]{6}$/.test(code)) {
+      setError(LOGIN_TEXT.badCode);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    const { error: e } = await supabase.auth.verifyOtp({ phone, token: code, type: "sms" });
+    if (e) {
+      setBusy(false);
+      setError(LOGIN_TEXT.wrongCode);
+    }
+    // Success: the session changes and the layout opens the next screen.
+  }
+
+  return (
+    <Screen testID="login-screen">
+      <View style={{ gap: 6, marginTop: 24 }}>
+        <Eyebrow>No password needed</Eyebrow>
+        <Title>Log in</Title>
+      </View>
+      <Card>
+        {step === "phone" ? (
+          <>
+            <Field label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}
+              keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="98765 43210"
+              editable={!busy} autoFocus returnKeyType="send" onSubmitEditing={onSendCode} testID="phone-input" />
+            <Hint>We'll send a 6-digit code to this number on WhatsApp.</Hint>
+            <ErrorText>{error}</ErrorText>
+            <Button title="Send code on WhatsApp" busyTitle="Sending…" busy={busy} disabled={phoneInput.trim() === ""}
+              onPress={onSendCode} testID="send-code" />
+          </>
+        ) : (
+          <>
+            <Field inputRef={codeRef} label={`Enter the code sent to ${codeScreenNumber(phone)}`} value={code}
+              onChangeText={(t) => setCode(t.replace(/[^0-9]/g, "").slice(0, 6))}
+              keyboardType="number-pad" maxLength={6} placeholder="••••••" editable={!busy}
+              // The phone offers the code from the message (iOS: from Messages; Android: SMS retriever / autofill).
+              textContentType="oneTimeCode" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
+              returnKeyType="done" onSubmitEditing={onLogIn} testID="code-input"
+              style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, fontFamily: font.bold }} />
+            <Hint>
+              It's on WhatsApp from {APP_INFO.name} ({APP_INFO.whatsappNumber}). Save the number so you always recognise it.
+              The code expires in 10 minutes.
+            </Hint>
+            <ErrorText>{error}</ErrorText>
+            <Button title="Log in" busyTitle="Checking…" busy={busy} disabled={code.length !== 6} onPress={onLogIn} testID="log-in" />
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Button variant="link" title="Change number" onPress={() => { setStep("phone"); setError(null); }} testID="change-number" />
+              <Button variant="link" title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} disabled={busy || resendIn > 0}
+                onPress={() => sendCode(phone)} testID="resend-code" />
+            </View>
+          </>
+        )}
+      </Card>
+      <Hint>Your captain may have already added you. Use the same number they have, and your matches will be waiting.</Hint>
+      <Body muted style={{ fontSize: 14 }}>
+        By continuing you agree to our{" "}
+        <Text style={{ color: c.ink, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/terms")}>Terms of Service</Text>
+        {" "}and{" "}
+        <Text style={{ color: c.ink, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>privacy notice</Text>.
+      </Body>
+    </Screen>
+  );
+}

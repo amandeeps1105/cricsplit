@@ -50,6 +50,8 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   (the app calls the database function with the player's login); anything that sends WhatsApp/email or needs a server
   secret goes through `/api/v1/*` (`apiRoute` in `src/lib/server/api.ts`: bearer token, never the service key), sharing
   `src/lib/server/<area>.ts` with the web's server action. `app_config` + `admin_set_app_version` ask old apps to update.
+  The app is `mobile/` (Expo, its own package.json; how to build and install: `docs/MOBILE-APP.md`). Code both apps use
+  lives in `shared/` (no React/Next/Node imports; web imports `@shared/*`, old `src/lib` paths re-export it).
 
 ## Checks (all must pass before pushing)
 
@@ -58,6 +60,7 @@ export PGHOST=localhost PGPORT=54329 PGUSER=postgres POSTGREST_BIN=/var/tmp/e2e/
 npx tsc --noEmit -p . && npm run lint && npx vitest run
 npm run db:test                  # database rules and permissions
 npm run e2e:up && npx playwright test   # browser tests on a phone-sized screen; E2E_SLOW=1 for slow network
+cd mobile && npm run typecheck && npm run lint && npm test   # the mobile app (also runs the shared/ tests)
 ```
 
 After adding a migration: add new function names to the drop list in `supabase/dev/_reset_head.sql`, then run

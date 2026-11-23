@@ -1,0 +1,35 @@
+# Login → On hold, on the Beta app. Needs a Beta test number that is on hold:
+# a captain recorded a "Give up" write-off for it, then the account was deleted and
+# the number logged in again within 6 months (see section A in docs/NEXT-BUILDS.md).
+# Run:  maestro test -e NUMBER=9000000020 maestro/login-on-hold.yaml
+appId: com.cricsplit.app.beta
+env:
+  NUMBER: "9000000020"
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "phone-input"
+- inputText: ${NUMBER}
+- tapOn: "Send code on WhatsApp"
+- tapOn:
+    id: "code-input"
+- inputText: "123456"
+- tapOn:
+    id: "log-in"
+- extendedWaitUntil:
+    visible:
+      id: "on-hold-screen"
+    timeout: 15000
+- assertVisible: "You can't use CricSplit yet"
+- assertVisible:
+    id: "hold-amount"
+- scrollUntilVisible:
+    element:
+      id: "log-out"
+- tapOn:
+    id: "log-out"
+- extendedWaitUntil:
+    visible:
+      id: "login-screen"
+    timeout: 10000

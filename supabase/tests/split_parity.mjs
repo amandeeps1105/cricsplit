@@ -3,7 +3,7 @@
 // compute_split() gives exactly the same shares, or fails in the same cases.
 // Usage: node supabase/tests/split_parity.mjs > parity.sql
 import { randomUUID } from "node:crypto";
-import { allocate } from "../../src/lib/money/split.ts";
+import { allocate } from "../../shared/money/split.ts";
 
 const CASES = Number(process.env.PARITY_CASES ?? 3000);
 

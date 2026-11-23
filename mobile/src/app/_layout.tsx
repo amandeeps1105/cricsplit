@@ -1,0 +1,80 @@
+import { useFonts } from "expo-font";
+import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { useColorScheme, View } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { BetaStrip } from "@/components/ui";
+import { UpdateRequired } from "@/components/UpdateRequired";
+import { initSentry, Sentry } from "@/lib/sentry";
+import { SessionProvider, useAppSession } from "@/lib/session";
+import { useColors } from "@/theme/colors";
+import { FONT_FILES } from "@/theme/fonts";
+
+initSentry();
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/**
+ * Every screen sits behind the same gates as the website: too old an app →
+ * "Please update"; not logged in → Login; on hold → On hold; no consent yet →
+ * Welcome; otherwise Home. Screens that don't apply are taken out of the stack.
+ */
+function Gated() {
+  const { gate } = useAppSession();
+  const router = useRouter();
+  const segments = useSegments();
+  const c = useColors();
+  const scheme = useColorScheme();
+
+  // Move to the right screen whenever the gate changes (login, logout, Welcome done...).
+  useEffect(() => {
+    if (gate === "loading" || gate === "update") return;
+    if (segments[0] !== gate) router.replace(`/${gate}`);
+  }, [gate, segments, router]);
+
+  useEffect(() => {
+    if (gate !== "loading") SplashScreen.hideAsync().catch(() => {});
+  }, [gate]);
+
+  if (gate === "update") return <UpdateRequired />;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.chalk }}>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.chalk }, animation: "fade" }}>
+        <Stack.Protected guard={gate === "login"}>
+          <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate === "on-hold"}>
+          <Stack.Screen name="on-hold" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate === "welcome"}>
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate === "home"}>
+          <Stack.Screen name="home" />
+        </Stack.Protected>
+        <Stack.Screen name="index" />
+      </Stack>
+    </View>
+  );
+}
+
+function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
+  const c = useColors();
+  // Fonts are bundled with the app, so this is a moment; if they ever fail, carry on with the system font.
+  if (!fontsLoaded && !fontError) return null;
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.chalk }}>
+        <BetaStrip />
+        <SessionProvider>
+          <Gated />
+        </SessionProvider>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+export default Sentry.wrap(RootLayout);

@@ -1,0 +1,37 @@
+/** Login wording, the same on the website and in the app. The database and Supabase Auth decide; these explain. */
+
+/** Shown when a number isn't on CricSplit yet and the admin has paused new sign-ups. */
+export const SIGNUPS_PAUSED =
+  "New sign-ups are paused for now. If your captain has added you, use the exact number they added. Otherwise, please try again later.";
+
+export const LOGIN_TEXT = {
+  badNumber: "Enter your 10-digit mobile number.",
+  badCode: "Enter the 6-digit code from WhatsApp.",
+  wrongCode: "That code didn't work. Check it, or ask for a new one.",
+  tooMany: "Too many attempts. Please wait a few minutes and try again.",
+  held: "This number can't be used right now. If it was just moved off a CricSplit account, it can be used again 7 days later.",
+  couldNotSend: "We couldn't send your code. Please try again.",
+} as const;
+
+/** Seconds before "Resend code" works again. */
+export const RESEND_SECONDS = 30;
+
+/**
+ * What to tell someone whose code couldn't be sent. `signupsOpen` is only asked
+ * when the error isn't "too many attempts" (a new number is refused while sign-ups are paused).
+ */
+export async function sendCodeErrorText(
+  error: { status?: number; message?: string },
+  signupsOpen: () => Promise<boolean>,
+): Promise<string> {
+  if (error.status === 429) return LOGIN_TEXT.tooMany;
+  if (!(await signupsOpen())) return SIGNUPS_PAUSED;
+  // e.g. a number just moved off an account is held for 7 days.
+  if (/database error/i.test(error.message ?? "")) return LOGIN_TEXT.held;
+  return error.message || LOGIN_TEXT.couldNotSend;
+}
+
+/** "+919876543210" -> "+91 9876543210" (as the code screen shows it). */
+export function codeScreenNumber(e164: string) {
+  return e164.replace(/^\+91/, "+91 ");
+}
