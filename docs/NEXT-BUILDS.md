@@ -133,6 +133,67 @@ Adjustments after a match is locked (talked through 14 Nov):
 Reports (a player flags a problem with a payment or match), money disputes (raised, reviewed by the admin, resolved with a
 note), suspensions and appeals (a suspension never wipes dues), and a privacy notice update.
 
+## G. Account safety: UPI ID, number and email changes (about 2–2.5 days, owner agreed 23 Nov 2026)
+
+Principle: a change is confirmed by the **other** channel as well as the new one, so someone holding only an unlocked
+phone (which also has its WhatsApp), or only an inbox, can't take an account or redirect money. Every rule is enforced on
+the server (database, or our WhatsApp code sender), not only on the screens. Build in this order: G1, then G2–G4, then G5.
+
+**G1. UPI ID (first: the only case where team money can go to the wrong person)**
+- Changing a saved UPI ID needs a fresh WhatsApp code to the current number (reuse `ConfirmItsYou`; the database checks
+  the code is under 10 minutes old, like delete-account). Adding the first UPI ID doesn't.
+- After a change: WhatsApp and email notice to the player (G4 template). Audit log entry.
+- Pay screen: "UPI ID changed recently, check with your treasurer before paying" for 48 hours after a collector's change.
+
+**G2. Email**
+- States: none / entered but not verified / verified. Verified by Google, or by link before G ships, counts as trusted
+  (decided). A new email added from now on needs a WhatsApp code to the current number, and becomes usable for a number
+  change only **7 days** after it's verified (a thief with the phone also has its WhatsApp; 7 days lets the owner get a
+  duplicate SIM, log in and remove it). Record `email_trusted_at` in our own table.
+- Changing an email: links to the old and new addresses (already live) **plus** a WhatsApp code to the current number.
+- "Cancel change" button for a pending email. Lost the old inbox: email hello@, the admin checks and fixes it.
+
+**G3. Number change**
+- Needs a trusted, verified email (G2): a link to it plus the WhatsApp code to the new number. No email: "Add & verify
+  your email first"; unverified: "Confirm your email first" (resend / cancel). Doesn't need the old number, so a lost
+  SIM is fine.
+- Guard: `src/app/api/auth/send-sms/route.ts` refuses to send a `phone_change` code unless the email link for that
+  exact new number was tapped in the last 15 minutes (a `contact_change_requests` row: user, kind, target, token hash,
+  confirmed_at, expires_at). No code, no change, even through Supabase's API directly.
+- The new number:
+
+  | Case | Result |
+  |---|---|
+  | Same as current | Refused |
+  | Another active account, or one waiting to be deleted | Refused: "This number can't be used" (never says whose) |
+  | Captain-added, never logged in, no matches or money | Allowed; the empty placeholder is removed (he joins no teams) |
+  | Captain-added with matches or dues | Blocked: "This number has team records. Contact us." Admin checks and merges (`merge_profiles`) |
+  | Deleted account, owed nothing, within 12 months | Allowed; old history **not** pulled in (recycled SIMs). Restore on request via the admin |
+  | Deleted after a **Give up**, within 12 months | Allowed; the old Form and the 6-month hold carry over |
+  | Deleted over 12 months ago | Allowed, fresh |
+  | CricSplit's own WhatsApp number | Refused |
+  | Two people claiming the same new number | First to confirm wins; the second gets "can't be used" |
+- Fix the current bug: `handle_auth_user` leaves the **profile** on the old number when the new one belongs to a
+  captain-added profile and the current profile has history. The profile must always follow the login number.
+- The person: deletion pending, must cancel it first; on hold, allowed (hold stays); owes money, allowed (dues stay).
+- **Sign-up rule changed (decided 23 Nov, replaces A.3 for clean deletions):** a new account on a former number only
+  gets the old record back automatically after a **Give up**; a clean delete's history is restored only by the admin on
+  request. Same rule as number changes.
+
+**G4. After any number or email change**
+- Notices to old **and** new, by WhatsApp and email: "Your CricSplit login number/email was changed on <date>. Not you?
+  Email hello@cricsplit.com." WhatsApp needs one new Utility template (owner submits); email by Resend API
+  (`RESEND_API_KEY` in Vercel, owner adds it), plus Supabase's own security notification emails switched on.
+- Sign out every other session. One change of each kind per 7 days. The old number is held for 7 days (no sign-up,
+  no change onto it). Admin **undo** within 7 days, after a check, logged in Activity.
+
+**G5. Privacy, tests, guide**
+- Privacy notice: the 7-day holds, notices, and what carries over after a Give up. Help: "How do I change my number?"
+- Database tests for every row of the G3 table, the 15-minute guard, the 7-day rules and the UPI check; browser tests
+  for each screen state; a test that the WhatsApp sender refuses an unconfirmed `phone_change`.
+- Owner tasks: submit the Meta template; create a Resend API key (sending only) and add it to Vercel; switch on
+  Supabase security notifications (Beta and Live); run the migration on Beta, then Live.
+
 ---
 
 ## Start each session with
@@ -143,3 +204,4 @@ Open a new session in the CricSplit project and paste one line:
 - B: `Build section B of docs/NEXT-BUILDS.md on beta. Ask me the open questions first.`
 - C: `Build section C of docs/NEXT-BUILDS.md on beta.`
 - D: `Build section D of docs/NEXT-BUILDS.md on beta.`
+- G: `Build section G of docs/NEXT-BUILDS.md on beta, starting with G1.`
