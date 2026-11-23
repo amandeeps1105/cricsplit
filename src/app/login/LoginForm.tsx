@@ -45,7 +45,10 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           ? "Too many attempts. Please wait a few minutes and try again."
           : paused
             ? SIGNUPS_PAUSED
-            : error.message || "We couldn't send your code. Please try again.",
+            : /database error/i.test(error.message ?? "")
+              // e.g. a number just moved off an account is held for 7 days.
+              ? "This number can't be used right now. If it was just moved off a CricSplit account, it can be used again 7 days later."
+              : error.message || "We couldn't send your code. Please try again.",
       );
       return false;
     }

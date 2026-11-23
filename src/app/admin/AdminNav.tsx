@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "/admin/matches", label: "Matches" },
   { href: "/admin/activity", label: "Activity" },
   { href: "/admin/messages", label: "Messages" },
+  { href: "/admin/logins", label: "Login changes" },
   { href: "/admin/announcements", label: "Announcements" },
 ];
 

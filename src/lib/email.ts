@@ -6,12 +6,18 @@
 export interface EmailConfig {
   apiKey: string;
   from: string;
+  /** Resend's address; the browser tests point it at their fake. */
+  endpoint?: string;
 }
 
 export function emailConfigFromEnv(): EmailConfig | null {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) return null;
-  return { apiKey, from: process.env.EMAIL_FROM ?? "CricSplit <hello@cricsplit.com>" };
+  return {
+    apiKey,
+    from: process.env.EMAIL_FROM ?? "CricSplit <hello@cricsplit.com>",
+    endpoint: process.env.RESEND_API_URL || undefined,
+  };
 }
 
 export class EmailSendError extends Error {
@@ -30,7 +36,7 @@ export async function sendEmail(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   if (!EMAIL_PATTERN.test(to)) throw new EmailSendError("Invalid email address", 400);
-  const res = await fetchImpl("https://api.resend.com/emails", {
+  const res = await fetchImpl(config.endpoint ?? "https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: config.from, to: [to], subject, text }),

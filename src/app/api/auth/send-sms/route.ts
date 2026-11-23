@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { verifyWebhook, WebhookVerificationError } from "@/lib/auth/webhook";
+import { codeTarget, phoneChangeRefusal, type AllowedCheck, type SmsHookPayload } from "@/lib/auth/phone-change-guard";
 import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
 
 /**
@@ -11,9 +13,21 @@ import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFro
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-interface HookPayload {
-  user?: { phone?: string; new_phone?: string };
-  sms?: { otp?: string; sms_type?: string };
+/**
+ * Asks the database whether a number-change code may go out. The server key
+ * (CRON_SECRET, also kept in Supabase Vault) proves it's us asking.
+ */
+function allowedCheck(): AllowedCheck | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.CRON_SECRET;
+  if (!url || !anon || !key) return null;
+  const db = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  return async (userId, newPhone) => {
+    const { data, error } = await db.rpc("phone_code_allowed", { p_user: userId, p_new_phone: newPhone, p_key: key });
+    if (error) throw new Error(error.message);
+    return data === true;
+  };
 }
 
 function hookError(status: number, message: string) {
@@ -46,16 +60,23 @@ export async function POST(request: Request) {
     throw e;
   }
 
-  let payload: HookPayload;
+  let payload: SmsHookPayload;
   try {
-    payload = JSON.parse(rawBody) as HookPayload;
+    payload = JSON.parse(rawBody) as SmsHookPayload;
   } catch {
     return hookError(400, "Bad request");
   }
   // Adding or changing a number (e.g. on a Google account) sends the code to the
   // new number, which Supabase passes as user.new_phone; a normal login uses user.phone.
-  const phone = payload.user?.new_phone || payload.user?.phone || "";
+  const { phone, change } = codeTarget(payload);
   const otp = payload.sms?.otp ?? "";
+
+  // G3: no code to a new number until the email link for it was tapped.
+  const refusal = await phoneChangeRefusal(payload, change ? allowedCheck() : null);
+  if (refusal) {
+    console.error(`[send-sms] number change refused for ${maskPhone(phone)}`);
+    return hookError(403, refusal);
+  }
 
   try {
     await sendOtpViaWhatsApp(phone, otp, whatsappConfigFromEnv());

@@ -117,3 +117,13 @@ export async function adminEndAnnouncement(_: ActionResult, form: FormData): Pro
   if (result.ok) revalidatePath("/");
   return result;
 }
+
+/** Undo a login number or email change within 7 days, after checking with the player (G4). */
+export async function adminUndoContactChange(_: ActionResult, form: FormData): Promise<ActionResult> {
+  if (form.get("checked") !== "yes") return { error: "Tick the box once you've checked with the player." };
+  const id = Number(str(form, "id"));
+  if (!Number.isInteger(id) || id <= 0) return { error: "Pick a change to undo." };
+  const result = await run("admin_undo_contact_change", { p_id: id });
+  if (result.ok) revalidatePath("/admin/logins");
+  return result;
+}

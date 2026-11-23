@@ -17,7 +17,18 @@ create table auth.users (
   email_change text,
   email_change_confirm_status smallint default 0,
   last_sign_in_at timestamptz default now(),
-  raw_user_meta_data jsonb default '{}'::jsonb
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  -- As in Supabase: a new number waiting for its code, email-change tokens, sign-in provider.
+  phone_change text default '',
+  phone_change_token text default '',
+  email_change_token_new text default '',
+  email_change_token_current text default '',
+  raw_app_meta_data jsonb default '{}'::jsonb
+);
+create table auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz default now()
 );
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(

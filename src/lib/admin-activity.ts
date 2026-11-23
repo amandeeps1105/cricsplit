@@ -37,6 +37,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_post_announcement: `Admin posted an announcement: “${String(d.title ?? "")}”`,
       admin_end_announcement: "Admin took an announcement down",
       admin_set_team_block: d.on ? "Admin let a player start teams again" : "Admin stopped a player starting teams",
+      admin_undo_contact_change: d.kind === "email" ? "Admin undid an email change" : "Admin undid a number change",
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
   }
@@ -48,6 +49,10 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
   if (a.action === "upi_added") return { text: "Added their UPI ID", tone: "neutral" };
   if (a.action === "upi_changed") return { text: "Changed their UPI ID (confirmed with a WhatsApp code)", tone: "gold" };
   if (a.action === "upi_removed") return { text: "Removed their UPI ID (confirmed with a WhatsApp code)", tone: "gold" };
+  // Login changes (G2-G4). The numbers and emails aren't logged.
+  if (a.action === "phone_changed") return { text: "Changed their login number (email link + new-number code)", tone: "gold" };
+  if (a.action === "email_changed") return { text: "Changed their email (WhatsApp code + both email links)", tone: "gold" };
+  if (a.action === "email_added") return { text: "Added an email (WhatsApp code + email link)", tone: "neutral" };
 
   switch (a.entity) {
     case "teams": {

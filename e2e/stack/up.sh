@@ -58,6 +58,11 @@ export NEXT_PUBLIC_APP_URL="http://localhost:$APP_PORT"
 export NEXT_PUBLIC_GOOGLE_LOGIN=off
 export NEXT_PUBLIC_WHATSAPP_OTP=on
 export NEXT_PUBLIC_EMAIL_VERIFY=on
+# Account-safety emails go to the fake gateway (tests read the links there); the
+# server key is the test database's own.
+export RESEND_API_KEY=e2e-only
+export RESEND_API_URL="http://localhost:54321/resend/emails"
+export CRON_SECRET="$(psql -tA -d "$DB" -c "select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'")"
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then
   echo "== building the app (test settings)"

@@ -14,9 +14,9 @@ export default async function VerifyPhonePage({ searchParams }: { searchParams: 
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims?.sub) redirect("/login");
-  // Already verified: only stay here to change the number (from Profile).
-  if (data.claims.phone && !change) redirect(safeNext(next));
-  const changing = !!data.claims.phone;
+  // Already verified: changing a number has its own screen (email link + new-number code).
+  if (data.claims.phone) redirect(change ? "/profile/number" : safeNext(next));
+  const changing = false;
 
   return (
     <>

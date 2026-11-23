@@ -4,7 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Chip } from "@/components/kit";
+import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { ui } from "@/components/ui";
+
+const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /** Something that looks like an email, checked without patterns that slow down on long input. */
 function looksLikeEmail(v: string) {
@@ -20,18 +23,33 @@ function looksLikeEmail(v: string) {
  * The email on your login. Google users already have a verified one. Anyone can
  * add or change it; it only counts once you tap the link we email you. Only you
  * see it, never your captain or teammates.
+ *
+ * G2: adding or changing it needs a WhatsApp code first (the database checks it
+ * too). A new email can be used to change your number 7 days after it's verified.
  */
 export function EmailRow({
   email,
   verified,
   pending,
   canEdit,
+  phone = null,
+  fresh = true,
+  trustedFrom = null,
+  nextAllowed = null,
 }: {
   email: string | null;
   verified: boolean;
   /** An address waiting for its confirmation link to be tapped. */
   pending: string | null;
   canEdit: boolean;
+  /** Your login number, for the WhatsApp code. */
+  phone?: string | null;
+  /** A WhatsApp code (or login) in the last 10 minutes. */
+  fresh?: boolean;
+  /** When this email can be used to change your number. */
+  trustedFrom?: string | null;
+  /** Changed recently: when it can be changed again. */
+  nextAllowed?: string | null;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -56,6 +74,10 @@ export function EmailRow({
         setError("That email already belongs to another CricSplit account.");
       } else if (error.status === 429) {
         setError("Too many emails asked for. Please wait a while and try again.");
+      } else if (error.status && error.status >= 500) {
+        // Refused by the database: the WhatsApp confirmation ran out, most likely.
+        setError("Confirm it's you again with a WhatsApp code, then send the link.");
+        router.refresh();
       } else {
         setError("We couldn't send the email. Please try again.");
       }
@@ -82,8 +104,20 @@ export function EmailRow({
     }
   }
 
+  async function cancelPending() {
+    setBusy(true);
+    setError(null);
+    const { error } = await createClient().rpc("cancel_email_change");
+    setBusy(false);
+    if (error) setError("We couldn't cancel it. Please try again.");
+    else router.refresh();
+  }
+
+  const trustLater = verified && trustedFrom && new Date(trustedFrom) > new Date();
+  const waitUntil = nextAllowed && new Date(nextAllowed) > new Date() ? nextAllowed : null;
+
   return (
-    <div className="p-4">
+    <div className="p-4" id="email">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold capitalize text-muted">Email</p>
@@ -92,8 +126,14 @@ export function EmailRow({
             {email && (verified ? <Chip tone="green">Verified</Chip> : <Chip tone="gold">Not verified</Chip>)}
             {!canEdit && !email && <span className="text-xs text-muted">Adding an email is coming soon.</span>}
           </div>
+          {trustLater && (
+            <p className="mt-1 text-xs text-muted">Can be used to change your number from {when.format(new Date(trustedFrom!))}.</p>
+          )}
+          {!email && !pending && canEdit && (
+            <p className="mt-1 text-xs text-muted">You&apos;ll need it to change your number one day.</p>
+          )}
         </div>
-        {canEdit && !editing && (
+        {canEdit && !editing && !waitUntil && (
           <button type="button" onClick={() => { setEditing(true); setError(null); setNotice(null); }}
             className={`${email ? ui.buttonSmall : ui.buttonSmallPrimary} shrink-0`}>
             {email ? "Change" : "Add & verify"}
@@ -112,14 +152,34 @@ export function EmailRow({
           ) : (
             <p>We sent a link to <b className="normal-case">{pending}</b>. Tap it within an hour to confirm (check spam too).</p>
           )}
-          <button type="button" onClick={resend} disabled={busy} className="mt-2 font-semibold underline underline-offset-2">
-            {busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}
-          </button>
-          {notice && <span className="ml-2" role="status">{notice}</span>}
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            <button type="button" onClick={resend} disabled={busy} className="font-semibold underline underline-offset-2">
+              {busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}
+            </button>
+            <button type="button" onClick={cancelPending} disabled={busy} className="font-semibold underline underline-offset-2">
+              Cancel change
+            </button>
+          </div>
+          {notice && <p className="mt-1" role="status">{notice}</p>}
+          {email && <p className="mt-2 text-xs">Lost access to {email}? Email hello@cricsplit.com and we&apos;ll check and fix it.</p>}
         </div>
       )}
 
-      {editing && (
+      {waitUntil && canEdit && (
+        <p className="mt-2 text-xs text-muted">Changed recently. You can change it again from {when.format(new Date(waitUntil))}.</p>
+      )}
+
+      {editing && !fresh && (
+        <div className="mt-3 space-y-2">
+          <p className="text-sm text-muted">
+            {email ? "Changing" : "Adding"} your email needs a WhatsApp code first, so nobody who borrows your phone can add theirs.
+          </p>
+          <ConfirmItsYou phone={phone} title="Confirm it's you" codeLabel="Enter the code to change your email" next="/profile#email" />
+          <button type="button" className={ui.buttonSmall} onClick={() => setEditing(false)}>Cancel</button>
+        </div>
+      )}
+
+      {editing && fresh && (
         <form onSubmit={save} className="mt-3 space-y-2">
           <label htmlFor="new-email" className={ui.label}>{email ? "New email" : "Your email"}</label>
           <input id="new-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}

@@ -683,7 +683,7 @@ select test.eq(public.upi_recently_changed(test.id('team_a'), test.id('Vikram'))
 -- Notices: someone else can't take or log Vikram's; he takes his own once; the daily run takes the rest.
 select test.eq((select count(*) from public.claim_account_notices()), 0::bigint, 'Kabir gets no one else''s notices');
 select test.login(test.id('auth_vikram'));
-select test.eq((select kind || '/' || first_name || '/' || phone from public.claim_account_notices()), 'upi_changed/Vikram/919000000002',
+select test.eq((select kind || '/' || first_name || '/' || array_to_string(phones, ',') from public.claim_account_notices()), 'upi_changed/Vikram/919000000002',
                'his notice, with where to send it');
 select test.eq((select count(*) from public.claim_account_notices()), 0::bigint, 'taken once only');
 reset role;
@@ -1475,7 +1475,7 @@ select test.eq((select (p ->> 'share_paise') || '/' || (p ->> 'paid_paise') || '
                 from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' = 'Stmt Player'), '50000/30000/20000', 'player share, paid, left');
 select test.eq((select jsonb_array_length(p -> 'paid_on') from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' = 'Stmt Player'), 2, 'both payment dates');
 select test.eq((select (p ->> 'collector')::boolean from stmt, jsonb_array_elements(j -> 'players') p where p ->> 'name' like 'Kabir%'), true, 'collector marked');
-select test.eq((select j::text from stmt) ~ '9123499771|upi|utr', false, 'no numbers in the statement');
+select test.eq((select (j - 'token')::text from stmt) ~ '9123499771|upi|utr', false, 'no numbers in the statement');
 select test.eq((select count(*) from public.audit_log where action = 'admin_match_statement'), 1::bigint, 'logged');
 -- Anyone can check it with the code: summary only.
 set role anon;
@@ -1820,6 +1820,192 @@ select test.eq((select count(*) from information_schema.role_table_grants
                   and privilege_type in ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER')), 0::bigint, 'no direct table writes');
 select test.eq((select count(*) from information_schema.role_table_grants
                 where table_schema = 'public' and grantee = 'anon'), 0::bigint, 'not logged in: no table access');
+set role authenticated;
+
+
+-- ---------------------------------------------------------------------------
+-- G2-G4: email and login number changes
+-- (As Supabase Auth would do them: updates to auth.users run as its own role.)
+-- ---------------------------------------------------------------------------
+reset role;
+select decrypted_secret as server_key from vault.decrypted_secrets where name = 'cricsplit_cron_key' \gset
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at, raw_user_meta_data) values
+  ('a0000000-0000-0000-0000-000000000081', '919123481001', now(), now() - interval '1 hour', '{"full_name":"Zed Mover"}'),
+  ('a0000000-0000-0000-0000-000000000082', '919123481002', now(), now(), '{"full_name":"Yan Rival"}');
+insert into test.ids values ('auth_zed', 'a0000000-0000-0000-0000-000000000081'), ('auth_yan', 'a0000000-0000-0000-0000-000000000082');
+insert into test.ids select 'Zed', id from public.profiles where auth_user_id = test.id('auth_zed');
+insert into test.ids select 'Yan', id from public.profiles where auth_user_id = test.id('auth_yan');
+
+-- G2: adding an email needs a fresh WhatsApp code.
+select test.expect_error(format($q$update auth.users set email_change = 'zed@example.com' where id = %L$q$, test.id('auth_zed')), 'confirm it''s you');
+update auth.users set last_sign_in_at = now() where id = test.id('auth_zed');
+update auth.users set email_change = 'zed@example.com' where id = test.id('auth_zed');
+set role authenticated;
+select test.login(test.id('auth_zed'));
+select test.eq(public.my_number_change() #>> '{email,state}', 'unverified', 'email entered, not verified');
+select test.expect_error(format($q$select * from public.request_number_change('9123481050', %L)$q$, :'server_key'), 'confirm your email first');
+-- Cancel it, then add it again and tap the link.
+select public.cancel_email_change();
+select test.eq(public.my_number_change() #>> '{email,state}', 'none', 'cancelled: no email');
+select test.expect_error(format($q$select * from public.request_number_change('9123481050', %L)$q$, :'server_key'), 'add & verify your email first');
+reset role;
+update auth.users set email_change = 'zed@example.com' where id = test.id('auth_zed');
+update auth.users set email = email_change, email_confirmed_at = now(), email_change = '' where id = test.id('auth_zed');
+select test.eq((select email_trusted_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour'
+                from public.login_security where auth_user_id = test.id('auth_zed')), true, 'link-verified email: trusted after 7 days');
+select test.eq((select kind || ':' || array_to_string(phones, ',') || ':' || array_to_string(emails, ',') from public.account_notices
+                where player_id = test.id('Zed')), 'email_added:919123481001:zed@example.com', 'adding an email: notice to the number and the email');
+select test.eq((select count(*) from public.audit_log where actor_id = test.id('Zed') and action = 'email_added'), 1::bigint, 'email added: logged');
+-- Not trusted yet: no number change.
+set role authenticated;
+select test.login(test.id('auth_zed'));
+select test.expect_error(format($q$select * from public.request_number_change('9123481050', %L)$q$, :'server_key'), 'can be used for this from');
+reset role;
+-- Changing it (a real change, not the first email) is then limited to once per 7 days.
+update auth.users set email_change = 'zed2@example.com' where id = test.id('auth_zed');
+update auth.users set email = email_change, email_confirmed_at = now(), email_change = '' where id = test.id('auth_zed');
+select test.eq((select kind || ':' || array_to_string(emails, ',') from public.account_notices
+                where player_id = test.id('Zed') and kind = 'email_changed'), 'email_changed:zed@example.com,zed2@example.com', 'change: notice to the old and new email');
+select test.expect_error(format($q$update auth.users set email_change = 'zed3@example.com' where id = %L$q$, test.id('auth_zed')), 'change your email again from');
+-- A Google login's email is trusted at once; emails verified before G shipped were trusted by the migration.
+insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data)
+  values ('a0000000-0000-0000-0000-000000000083', 'gina@gmail.com', now(), '{"provider":"google","providers":["google"]}', '{"full_name":"Gina"}');
+select test.eq((select email_trusted_at <= now() from public.login_security where auth_user_id = 'a0000000-0000-0000-0000-000000000083'), true, 'Google email trusted at once');
+
+-- G3: a number change. Zed's email has now been trusted for a while.
+select right(phone, 10) as sunil_phone from public.profiles where full_name = 'Sunil' \gset
+update public.login_security set email_trusted_at = now() - interval '1 minute' where auth_user_id = test.id('auth_zed');
+-- An empty captain-added placeholder for his new number, and one with team records.
+set role authenticated;
+select test.login(test.id('auth_aman'));
+reset role;
+insert into test.ids select 'team_g', public.create_team('Number Movers') from (select set_config('request.jwt.claim.sub', test.id('auth_aman')::text, false)) x;
+set role authenticated;
+select public.add_player(test.id('team_g'), 'Empty Pete', '9123481050');
+select test.login(test.id('auth_zed'));
+-- Without the server's key nobody can make the email link.
+select test.expect_error($q$select * from public.request_number_change('9123481050', 'guess')$q$, 'not allowed');
+select test.expect_error(format($q$select * from public.request_number_change('9123481001', %L)$q$, :'server_key'), 'already your number');
+select test.expect_error(format($q$select * from public.request_number_change('9205701105', %L)$q$, :'server_key'), 'can''t be used');
+select test.expect_error(format($q$select * from public.request_number_change('9000000002', %L)$q$, :'server_key'), 'can''t be used');
+select test.expect_error(format($q$select * from public.request_number_change(%L, %L)$q$, :'sunil_phone', :'server_key'), 'team records');
+-- Asking for the code (Supabase sets phone_change) before the link is tapped: refused.
+reset role;
+select test.expect_error(format($q$update auth.users set phone_change = '919123481050' where id = %L$q$, test.id('auth_zed')), 'tap the link');
+set role authenticated;
+select test.login(test.id('auth_zed'));
+create temp table zed_req as select * from public.request_number_change('9123481050', :'server_key');
+select test.eq((select email || '/' || target || '/' || first_name from zed_req), 'zed2@example.com/919123481050/Zed', 'link goes to his email');
+reset role;
+select test.eq((select count(*) from public.contact_change_requests where token_hash = (select token from zed_req)), 0::bigint, 'only a hash of the token is kept');
+select test.eq(public.phone_code_allowed(test.id('auth_zed'), '919123481050', :'server_key'), false, 'no code before the link is tapped');
+grant select on zed_req to anon;
+set role anon;
+select set_config('request.jwt.claim.sub', '', false);
+create temp table zed_confirm as select public.confirm_contact_change('0000') bad, public.confirm_contact_change((select token from zed_req)) good;
+reset role;
+select test.eq((select bad || '/' || good from zed_confirm), 'invalid/confirmed', 'the email link confirms it (no login needed)');
+select test.eq(public.phone_code_allowed(test.id('auth_zed'), '919123481050', :'server_key'), true, 'link tapped: the code may go');
+select test.eq(public.phone_code_allowed(test.id('auth_zed'), '919123481050', 'guess'), false, 'not without the key');
+select test.eq(public.phone_code_allowed(test.id('auth_zed'), '919123481051', :'server_key'), false, 'only for that exact number');
+select test.eq(public.phone_code_allowed(test.id('auth_yan'), '919123481050', :'server_key'), false, 'only for him');
+-- The link counts for 15 minutes.
+update public.contact_change_requests set confirmed_at = now() - interval '16 minutes' where auth_user_id = test.id('auth_zed');
+select test.eq(public.phone_code_allowed(test.id('auth_zed'), '919123481050', :'server_key'), false, 'link older than 15 minutes');
+select test.expect_error(format($q$update auth.users set phone_change = '919123481050' where id = %L$q$, test.id('auth_zed')), 'tap the link');
+update public.contact_change_requests set confirmed_at = now() - interval '1 minute' where auth_user_id = test.id('auth_zed');
+-- Code sent, then entered: the number changes. An old login elsewhere is signed out.
+insert into auth.sessions (user_id, created_at) values (test.id('auth_zed'), now() - interval '1 day');
+update auth.users set phone_change = '919123481050' where id = test.id('auth_zed');
+update auth.users set phone = phone_change, phone_change = '', phone_confirmed_at = now() where id = test.id('auth_zed');
+select test.eq((select phone from public.profiles where id = test.id('Zed')), '919123481050', 'the profile follows the login number');
+select test.eq((select count(*) from public.profiles where full_name = 'Empty Pete'), 0::bigint, 'empty placeholder removed');
+select test.eq((select count(*) from public.team_members m where m.team_id = test.id('team_g') and m.player_id = test.id('Zed')), 0::bigint, 'he joins no teams');
+select test.eq((select count(*) from auth.sessions where user_id = test.id('auth_zed')), 0::bigint, 'other logins signed out');
+select test.eq((select used_at is not null from public.contact_change_requests where auth_user_id = test.id('auth_zed') order by created_at desc limit 1), true, 'link used once');
+select test.eq((select kind || ':' || array_to_string(phones, ',') || ':' || array_to_string(emails, ',') from public.account_notices
+                where player_id = test.id('Zed') and kind = 'phone_changed'), 'phone_changed:919123481001,919123481050:zed2@example.com',
+               'notice to the old and new number and the email');
+select test.eq((select count(*) from public.audit_log where actor_id = test.id('Zed') and action = 'phone_changed' and details is null), 1::bigint, 'logged, no numbers');
+-- G4: the old number is held for 7 days; one number change per 7 days.
+select test.expect_error($q$insert into auth.users (phone) values ('919123481001')$q$, 'can''t be used yet');
+set role authenticated;
+select test.login(test.id('auth_yan'));
+reset role;
+update public.login_security set email_trusted_at = now() - interval '1 minute' where auth_user_id = test.id('auth_yan');
+update auth.users set email = 'yan@example.com', email_confirmed_at = now() where id = test.id('auth_yan');
+update public.login_security set email_trusted_at = now() - interval '1 minute' where auth_user_id = test.id('auth_yan');
+set role authenticated;
+select test.login(test.id('auth_yan'));
+select test.expect_error(format($q$select * from public.request_number_change('9123481001', %L)$q$, :'server_key'), 'can''t be used');
+select test.login(test.id('auth_zed'));
+select test.expect_error(format($q$select * from public.request_number_change('9123481060', %L)$q$, :'server_key'), 'change your number again from');
+-- Nobody else can make the database change a number without a tapped link (e.g. through Supabase's API).
+reset role;
+select test.expect_error(format($q$update auth.users set phone = '919123481070', phone_confirmed_at = now() where id = %L$q$, test.id('auth_yan')), 'tap the link');
+-- Two people after the same new number: the first to confirm wins.
+set role authenticated;
+select test.login(test.id('auth_yan'));
+create temp table yan_req as select * from public.request_number_change('9123481080', :'server_key');
+select test.login(test.id('auth_aman'));
+reset role;
+update public.login_security set phone_changed_at = null where auth_user_id = test.id('auth_zed');
+set role authenticated;
+select test.login(test.id('auth_zed'));
+create temp table zed_req2 as select * from public.request_number_change('9123481080', :'server_key');
+reset role;
+select public.confirm_contact_change((select token from yan_req)), public.confirm_contact_change((select token from zed_req2));
+update auth.users set phone = '919123481080', phone_confirmed_at = now() where id = test.id('auth_zed');
+select test.expect_error(format($q$update auth.users set phone = '919123481080', phone_confirmed_at = now() where id = %L$q$, test.id('auth_yan')), 'can''t be used');
+select test.eq((select count(*) from public.profiles where auth_user_id = test.id('auth_yan')), 1::bigint, 'Yan still on his own number');
+-- A clean delete's history isn't pulled in when the number comes back (the admin restores it on request).
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at, raw_user_meta_data)
+  values ('a0000000-0000-0000-0000-000000000084', '919123481090', now(), now(), '{"full_name":"Clean Leaver"}');
+insert into test.ids select 'CleanOld', id from public.profiles where auth_user_id = 'a0000000-0000-0000-0000-000000000084';
+set role authenticated;
+select test.login('a0000000-0000-0000-0000-000000000084');
+select test.eq(public.request_account_deletion(), 'deleted', 'clean delete');
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data)
+  values ('a0000000-0000-0000-0000-000000000085', '919123481090', now(), '{"full_name":"New Owner"}');
+select test.eq((select id <> test.id('CleanOld') and full_name = 'New Owner' from public.profiles
+                where auth_user_id = 'a0000000-0000-0000-0000-000000000085'), true, 'clean delete: a fresh start, old history not pulled in');
+select test.eq((select full_name from public.profiles where id = test.id('CleanOld')), 'Former player', 'the old record stays with the teams');
+
+-- G4: the admin sees recent changes (masked) and can undo the latest within 7 days.
+set role authenticated;
+select test.login(test.id('auth_zed'));
+select test.expect_error($q$select * from public.admin_contact_changes()$q$, 'admins only');
+select test.expect_error($q$select public.admin_undo_contact_change(1)$q$, 'admins only');
+select test.login(test.id('auth_aman'));
+select test.eq((select string_agg(kind || ':' || old_masked || '>' || new_masked || ':' || can_undo, ',' order by id)
+                from public.admin_contact_changes() where player_id = test.id('Zed') and kind = 'phone'),
+               'phone:+91 ••••• •1001>+91 ••••• •1050:false,phone:+91 ••••• •1050>+91 ••••• •1080:true', 'admin sees masked changes; only the latest can be undone');
+select test.expect_error(format($q$select public.admin_undo_contact_change(%s)$q$,
+  (select min(id) from public.admin_contact_changes() where player_id = test.id('Zed') and kind = 'phone')), 'undo the newer change first');
+select public.admin_undo_contact_change((select max(id) from public.admin_contact_changes() where player_id = test.id('Zed') and kind = 'phone'));
+reset role;
+select test.eq((select phone from auth.users where id = test.id('auth_zed')) || '/' || (select phone from public.profiles where id = test.id('Zed')),
+               '919123481050/919123481050', 'undone: login and profile back on the previous number');
+select test.eq((select count(*) from public.audit_log where action = 'admin_undo_contact_change'), 1::bigint, 'undo logged in Activity');
+select test.eq((select count(*) from public.held_numbers where fingerprint = public.phone_fingerprint('919123481050')), 0::bigint, 'no hold on the number he''s back on');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select test.expect_error(format($q$select public.admin_undo_contact_change(%s)$q$,
+  (select max(id) from public.admin_contact_changes() where player_id = test.id('Zed') and kind = 'phone')), 'can''t be undone');
+-- The email change can be undone too: the old email is back, trusted again.
+select public.admin_undo_contact_change((select max(id) from public.admin_contact_changes() where player_id = test.id('Zed') and kind = 'email'));
+reset role;
+select test.eq((select email from auth.users where id = test.id('auth_zed')), 'zed@example.com', 'email change undone');
+set role authenticated;
+reset role;
+-- Locked tables.
+set role authenticated;
+select test.expect_error($q$select * from public.contact_change_requests$q$, 'permission denied');
+select test.expect_error($q$select * from public.login_security$q$, 'permission denied');
+select test.expect_error($q$select * from public.held_numbers$q$, 'permission denied');
+select test.expect_error($q$select * from public.contact_changes$q$, 'permission denied');
+reset role;
 set role authenticated;
 
 \echo 'permissions_test.sql: all checks passed'

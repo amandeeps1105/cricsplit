@@ -24,8 +24,8 @@ import { UpiField } from "../UpiField";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
 
-export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ email?: string }> }) {
-  const { email: emailNotice } = await searchParams;
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ email?: string; number?: string }> }) {
+  const { email: emailNotice, number: numberNotice } = await searchParams;
   const supabase = await createClient();
   const [profile, { data: isAdmin }, { data: { user } }, { data: streakData }, { data: upiStatus }] = await Promise.all([
     getMyProfile(supabase), supabase.rpc("is_admin_account"), supabase.auth.getUser(),
@@ -34,6 +34,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     // Whether changing the UPI ID needs a WhatsApp code, and whether one was just entered.
     supabase.rpc("my_upi_status"),
   ]);
+  // When your email can be used to change your number, and when it can next be changed.
+  const { data: emailTrust } = await supabase.rpc("my_email_trust");
+  const trust = (emailTrust ?? {}) as { trusted_from?: string | null; next_allowed?: string | null; fresh?: boolean };
   const upi = (upiStatus ?? {}) as { code_needed?: boolean; confirmed?: boolean };
   const streak = typeof streakData === "number" ? streakData : 0;
   if (!profile) redirect("/login");
@@ -103,6 +106,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         </ActionForm>
 
         <SectionTitle>Login details</SectionTitle>
+        {numberNotice === "changed" && (
+          <p className={`${ui.success} mb-3`} role="status">
+            Number changed. We&apos;ve let your old and new number and your email know, and logged you out everywhere else.
+          </p>
+        )}
         {emailNotice && (
           <p className={`${emailNotice === "confirmed" || emailNotice === "half" ? ui.success : ui.error} mb-3`}
             role={emailNotice === "confirmed" || emailNotice === "half" ? "status" : "alert"}>
@@ -132,12 +140,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               </div>
             </div>
             {PHONE_OTP_LIVE && (
-              <Link href={`/verify-phone?next=/profile${phone ? "&change=1" : ""}`} className={`${phone ? ui.buttonSmall : ui.buttonSmallPrimary} shrink-0`}>
+              <Link href={phone ? "/profile/number" : "/verify-phone?next=/profile"} className={`${phone ? ui.buttonSmall : ui.buttonSmallPrimary} shrink-0`}>
                 {phone ? "Change" : "Add & verify"}
               </Link>
             )}
           </div>
-          <EmailRow email={user?.email || null} verified={!!user?.email_confirmed_at} pending={user?.new_email || null} canEdit={EMAIL_VERIFY_LIVE} />
+          <EmailRow email={user?.email || null} verified={!!user?.email_confirmed_at} pending={user?.new_email || null} canEdit={EMAIL_VERIFY_LIVE}
+            phone={phone} fresh={!!trust.fresh} trustedFrom={trust.trusted_from ?? null} nextAllowed={trust.next_allowed ?? null} />
         </div>
 
         <SectionTitle>Appearance</SectionTitle>

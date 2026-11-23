@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/redirect";
+import { notifyAccountChanges } from "@/lib/notify";
 
 const TYPES: EmailOtpType[] = ["email_change", "email", "signup", "invite", "magiclink", "recovery"];
 
@@ -38,6 +39,11 @@ export async function GET(request: Request) {
   } else if (code) {
     // Supabase's default email link (works in the same browser only).
     if (!(await supabase.auth.exchangeCodeForSession(code)).error) result = "confirmed";
+  }
+  // An email added or changed: tell the number and the old and new email now (G4). The
+  // tapper is often not logged in here, so the server's key sends what's waiting.
+  if (type === "email_change" && result === "confirmed" && process.env.CRON_SECRET) {
+    await notifyAccountChanges(supabase, process.env.CRON_SECRET);
   }
   if (!before.user && result === "confirmed") await supabase.auth.signOut({ scope: "local" });
   // Email changes thank the person on a page anyone can open (most links are tapped outside the

@@ -4,22 +4,26 @@ import { EmailSendError, sendEmail, type EmailConfig } from "./email";
 import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp";
 
 /**
- * "Your CricSplit UPI ID was changed" notices, by WhatsApp and email (G1; G4 adds
- * number and email changes). The database queues one for every change, so it
+ * "Your CricSplit UPI ID / login number / email was changed" notices, by WhatsApp
+ * and email (G1, G4). Number and email changes go to the old and the new places. The database queues one for every change, so it
  * goes out even if the change didn't come through the app. Every attempt is
  * logged per channel; a failure never undoes the change.
  */
 
-export type NoticeKind = "upi_changed" | "upi_removed";
+export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added";
 
+/** A waiting notice and everywhere it goes (for number and email changes: the old and the new). */
 export interface Notice {
   id: number; player_id: string; kind: NoticeKind; created_at: string;
-  first_name: string | null; phone: string | null; email: string | null;
+  first_name: string | null; phones: string[] | null; emails: string[] | null;
 }
 
 const WHAT: Record<NoticeKind, { thing: string; done: string }> = {
   upi_changed: { thing: "UPI ID", done: "changed" },
   upi_removed: { thing: "UPI ID", done: "removed" },
+  phone_changed: { thing: "login number", done: "changed" },
+  email_changed: { thing: "email", done: "changed" },
+  email_added: { thing: "email", done: "added" },
 };
 
 const whenFmt = new Intl.DateTimeFormat("en-IN", {
@@ -72,39 +76,42 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
   const counts = { sent: 0, failed: 0, skipped: 0 };
   const { data, error } = await supabase.rpc("claim_account_notices", { p_key: key ?? null });
   if (error) throw new Error(error.message);
+  const log = (n: Notice, channel: "whatsapp" | "email", status: Status, detail: string | null) => {
+    counts[status] += 1;
+    return supabase.rpc("log_account_notice", {
+      p_notice: n.id, p_channel: channel, p_status: status, p_detail: detail, p_key: key ?? null,
+    });
+  };
   for (const n of (data ?? []) as Notice[]) {
     const words = noticeContent(n);
+    const phones = [...new Set((n.phones ?? []).filter(Boolean))];
+    const emails = [...new Set((n.emails ?? []).filter(Boolean))];
 
-    let wa: Status = "sent";
-    let waDetail: string | null = null;
-    if (!n.phone) [wa, waDetail] = ["skipped", "No number"];
-    else if (!senders.whatsapp) [wa, waDetail] = ["skipped", "WhatsApp notice template isn't on yet"];
-    else if (senders.skipNumber?.(n.phone)) [wa, waDetail] = ["skipped", "Beta test number"];
-    else {
-      try {
-        await sendTemplate(n.phone, "account_changed", words.whatsapp, senders.whatsapp, undefined, senders.fetchImpl);
-      } catch (e) {
-        [wa, waDetail] = ["failed", e instanceof WhatsAppSendError ? e.message : "Could not reach WhatsApp"];
+    if (phones.length === 0) await log(n, "whatsapp", "skipped", "No number");
+    for (const phone of phones) {
+      if (!senders.whatsapp) await log(n, "whatsapp", "skipped", "WhatsApp notice template isn't on yet");
+      else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");
+      else {
+        try {
+          await sendTemplate(phone, "account_changed", words.whatsapp, senders.whatsapp, undefined, senders.fetchImpl);
+          await log(n, "whatsapp", "sent", null);
+        } catch (e) {
+          await log(n, "whatsapp", "failed", e instanceof WhatsAppSendError ? e.message : "Could not reach WhatsApp");
+        }
       }
     }
 
-    let em: Status = "sent";
-    let emDetail: string | null = null;
-    if (!n.email) [em, emDetail] = ["skipped", "No confirmed email"];
-    else if (!senders.email) [em, emDetail] = ["skipped", "Email isn't set up here"];
-    else {
-      try {
-        await sendEmail(n.email, words.subject, words.text, senders.email, senders.fetchImpl);
-      } catch (e) {
-        [em, emDetail] = ["failed", e instanceof EmailSendError ? e.message : "Could not reach the email service"];
+    if (emails.length === 0) await log(n, "email", "skipped", "No confirmed email");
+    for (const email of emails) {
+      if (!senders.email) await log(n, "email", "skipped", "Email isn't set up here");
+      else {
+        try {
+          await sendEmail(email, words.subject, words.text, senders.email, senders.fetchImpl);
+          await log(n, "email", "sent", null);
+        } catch (e) {
+          await log(n, "email", "failed", e instanceof EmailSendError ? e.message : "Could not reach the email service");
+        }
       }
-    }
-
-    for (const [channel, status, detail] of [["whatsapp", wa, waDetail], ["email", em, emDetail]] as const) {
-      counts[status] += 1;
-      await supabase.rpc("log_account_notice", {
-        p_notice: n.id, p_channel: channel, p_status: status, p_detail: detail, p_key: key ?? null,
-      });
     }
   }
   return counts;

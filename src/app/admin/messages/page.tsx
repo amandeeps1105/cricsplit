@@ -58,7 +58,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                     <span className="font-normal text-muted"> to {r.player_name}</span>
                   </p>
                   <p className="truncate text-xs text-muted">
-                    {r.team_name ?? "Team deleted"}
+                    {r.template.startsWith("account_changed") ? "Account safety notice" : r.team_name ?? "Team deleted"}
                     {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}
                     {r.detail ? `. ${r.detail}` : ""}
                   </p>

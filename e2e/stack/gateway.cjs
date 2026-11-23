@@ -23,12 +23,14 @@ function subOf(req) {
 }
 async function userById(id) {
   const u = (await db.query(
-    `select id, coalesce(phone, '') phone, email, phone_confirmed_at, email_confirmed_at, email_change, last_sign_in_at
+    `select id, coalesce(phone, '') phone, email, phone_confirmed_at, email_confirmed_at, nullif(email_change, '') email_change,
+            nullif(phone_change, '') phone_change, last_sign_in_at
      from auth.users where id = $1`, [id])).rows[0];
   if (!u) return null;
   return {
     id: u.id, aud: "authenticated", role: "authenticated", phone: u.phone, email: u.email ?? undefined,
     phone_confirmed_at: u.phone_confirmed_at, email_confirmed_at: u.email_confirmed_at, new_email: u.email_change ?? undefined,
+    new_phone: u.phone_change ?? undefined,
     last_sign_in_at: u.last_sign_in_at, app_metadata: { provider: u.phone ? "phone" : "email" }, user_metadata: {},
     identities: [], created_at: new Date().toISOString(),
   };
@@ -68,9 +70,22 @@ const readBody = (req) =>
     req.on("end", () => resolve(Buffer.concat(chunks)));
   });
 
+// Emails the app "sent" through Resend, newest last (the tests read links from them).
+const emails = [];
+
 http
   .createServer(async (req, res) => {
     if (req.method === "OPTIONS") return send(res, 204);
+
+    if (req.url.startsWith("/resend/emails")) {
+      if (req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        emails.push(body);
+        return send(res, 200, { id: crypto.randomUUID() });
+      }
+      const to = new URL(req.url, "http://x").searchParams.get("to");
+      return send(res, 200, emails.filter((e) => !to || (e.to || []).includes(to)));
+    }
 
     // Who is logged in: read from the database, like Supabase Auth does.
     if (req.url.startsWith("/auth/v1/user") && req.method === "GET") {
@@ -114,6 +129,20 @@ http
         return send(res, 200, await sessionFor(id));
       }
       const phone = String(body.phone || "").replace(/\D/g, "");
+      // Changing to a new number: the code went to the new number (like Supabase, the
+      // database's own rules can still refuse it).
+      if (body.type === "phone_change") {
+        if (body.token !== "123456") return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
+        try {
+          const id = (await db.query(
+            `update auth.users set phone = phone_change, phone_change = '', phone_confirmed_at = now(), last_sign_in_at = now()
+             where phone_change = $1 returning id`, [phone])).rows[0]?.id;
+          if (!id) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
+          return send(res, 200, await sessionFor(id));
+        } catch {
+          return send(res, 500, { code: "unexpected_failure", error_code: "unexpected_failure", msg: "Database error updating user" });
+        }
+      }
       if (body.token !== "123456" || !/^\d{10,15}$/.test(phone)) {
         return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
       }
@@ -131,10 +160,21 @@ http
         const email = String(body.email).toLowerCase();
         const taken = (await db.query("select 1 from auth.users where lower(email) = $1 and id <> $2", [email, id])).rowCount;
         if (taken) return send(res, 422, { code: "email_exists", error_code: "email_exists", msg: "A user with this email address has already been registered" });
-        await db.query("update auth.users set email_change = $1, email_change_confirm_status = 0 where id = $2", [email, id]);
+        try {
+          await db.query("update auth.users set email_change = $1, email_change_confirm_status = 0 where id = $2", [email, id]);
+        } catch {
+          return send(res, 500, { code: "unexpected_failure", error_code: "unexpected_failure", msg: "Error updating user" });
+        }
       }
       if (body.phone) {
-        return send(res, 200, { ...(await userById(id)), new_phone: body.phone });
+        // Asking for a code to a new number. (The real WhatsApp code sender's check is
+        // unit-tested; here the database's own rule refuses it the same way.)
+        try {
+          await db.query("update auth.users set phone_change = $1 where id = $2", [String(body.phone).replace(/\D/g, ""), id]);
+        } catch {
+          return send(res, 500, { code: "unexpected_failure", error_code: "unexpected_failure", msg: "Error sending phone change otp" });
+        }
+        return send(res, 200, await userById(id));
       }
       return send(res, 200, await userById(id));
     }

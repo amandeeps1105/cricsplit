@@ -4,7 +4,7 @@ import { noticeContent, noticeTime, sendAccountNotices, type Notice } from "./ac
 
 const notice: Notice = {
   id: 7, player_id: "p1", kind: "upi_changed", created_at: "2026-11-23T03:45:00Z",
-  first_name: "Vikram", phone: "919812345678", email: "vikram@example.com",
+  first_name: "Vikram", phones: ["919812345678"], emails: ["vikram@example.com"],
 };
 
 /** A fake database: hands out the given notices and records the logs. */
@@ -22,6 +22,17 @@ const wa = { accessToken: "t", phoneNumberId: "123", template: "x", language: "e
 const em = { apiKey: "re_test", from: "CricSplit <hello@cricsplit.com>" };
 
 describe("account change notices", () => {
+  it("a number change goes to the old and the new number, and the email", async () => {
+    const { db, logs } = fakeDb([{ ...notice, kind: "phone_changed", phones: ["919800000001", "919800000002"] }]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    const sentTo = fetchImpl.mock.calls.map((c) => JSON.parse(String(((c as unknown[])[1] as RequestInit).body)).to);
+    expect(sentTo).toEqual(["919800000001", "919800000002", ["vikram@example.com"]]);
+    expect(logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["whatsapp:sent", "whatsapp:sent", "email:sent"]);
+    expect(noticeContent({ ...notice, kind: "phone_changed" }).whatsapp[1]).toBe("login number");
+    expect(noticeContent({ ...notice, kind: "email_added" }).subject).toBe("Your CricSplit email was added");
+  });
+
   it("says what changed and when, in India time, and where to get help", () => {
     expect(noticeTime(notice.created_at)).toMatch(/23 Nov 2026, 9:15\s?am/i);
     const c = noticeContent(notice);
@@ -51,7 +62,7 @@ describe("account change notices", () => {
   });
 
   it("skips what isn't set up, test numbers and missing emails, without sending anything", async () => {
-    const { db, logs } = fakeDb([{ ...notice, email: null }]);
+    const { db, logs } = fakeDb([{ ...notice, emails: [] }]);
     const fetchImpl = vi.fn();
     const counts = await sendAccountNotices(db, { whatsapp: null, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
     expect(counts).toEqual({ sent: 0, failed: 0, skipped: 2 });

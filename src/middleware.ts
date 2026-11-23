@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
 
 /** Pages anyone can open without signing in. */
-const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/email-confirmed"];
+const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/email-confirmed", "/account/confirm-change"];
 /** Pages a signed-in Google user can open before verifying a mobile number. */
-const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/email-confirmed"];
+const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/email-confirmed", "/account/confirm-change"];
 
 export async function middleware(request: NextRequest) {
   // One address for the app: www.cricsplit.com -> cricsplit.com. Logins are
