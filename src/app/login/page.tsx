@@ -21,8 +21,8 @@ function purpose(next: string | undefined) {
   return null;
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string }> }) {
-  const { next, deleted, failed } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string; ended?: string }> }) {
+  const { next, deleted, failed, ended } = await searchParams;
   // Google sign-in came back without a session: refused while sign-ups are paused, or cancelled.
   const googleFailed = failed === "google"
     ? ((await (await createClient()).rpc("signups_open")).data === false ? SIGNUPS_PAUSED : "Google sign-in didn't finish. Please try again.")
@@ -35,6 +35,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
+        {ended && (
+          <p className={`${ui.success} mt-5`} role="status">
+            You were logged out here because your login details changed (or you logged out everywhere). Log in again to carry on.
+          </p>
+        )}
         {deleted && (
           <p className={`${ui.success} mt-5`} role="status">
             Your account has been deleted. Thanks for playing.

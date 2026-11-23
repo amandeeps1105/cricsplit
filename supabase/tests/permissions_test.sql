@@ -1850,7 +1850,9 @@ select test.eq(public.my_number_change() #>> '{email,state}', 'none', 'cancelled
 select test.expect_error(format($q$select * from public.request_number_change('9123481050', %L)$q$, :'server_key'), 'add & verify your email first');
 reset role;
 update auth.users set email_change = 'zed@example.com' where id = test.id('auth_zed');
+insert into auth.sessions (user_id, created_at) values (test.id('auth_zed'), now() - interval '1 day');
 update auth.users set email = email_change, email_confirmed_at = now(), email_change = '' where id = test.id('auth_zed');
+select test.eq((select count(*) from auth.sessions where user_id = test.id('auth_zed')), 1::bigint, 'a first email keeps his other logins');
 select test.eq((select email_trusted_at between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour'
                 from public.login_security where auth_user_id = test.id('auth_zed')), true, 'link-verified email: trusted after 7 days');
 select test.eq((select kind || ':' || array_to_string(phones, ',') || ':' || array_to_string(emails, ',') from public.account_notices
@@ -1864,6 +1866,7 @@ reset role;
 -- Changing it (a real change, not the first email) is then limited to once per 7 days.
 update auth.users set email_change = 'zed2@example.com' where id = test.id('auth_zed');
 update auth.users set email = email_change, email_confirmed_at = now(), email_change = '' where id = test.id('auth_zed');
+select test.eq((select count(*) from auth.sessions where user_id = test.id('auth_zed')), 0::bigint, 'a real email change signs out his other logins');
 select test.eq((select kind || ':' || array_to_string(emails, ',') from public.account_notices
                 where player_id = test.id('Zed') and kind = 'email_changed'), 'email_changed:zed@example.com,zed2@example.com', 'change: notice to the old and new email');
 select test.expect_error(format($q$update auth.users set email_change = 'zed3@example.com' where id = %L$q$, test.id('auth_zed')), 'change your email again from');

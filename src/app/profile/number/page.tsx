@@ -6,6 +6,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/format";
 import { NumberChange, type NumberChangeState } from "./NumberChange";
+import { loginEnded } from "@/lib/auth/ended";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Change your number" };
@@ -18,7 +19,8 @@ const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
  */
 export default async function ChangeNumberPage() {
   const supabase = await createClient();
-  const [{ data: { user } }, { data, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc("my_number_change")]);
+  const [{ data: { user }, error: userError }, { data, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc("my_number_change")]);
+  if (loginEnded(userError)) redirect("/auth/ended");
   if (!user || error) redirect("/login");
   if (!user.phone) redirect("/verify-phone?next=/profile");
   const s = data as NumberChangeState;

@@ -20,6 +20,7 @@ import { PlayerTypePicker } from "../PlayerTypePicker";
 import { ProfilePhoto } from "../ProfilePhoto";
 import { ThemeSwitch } from "../ThemeSwitch";
 import { UpiField } from "../UpiField";
+import { loginEnded } from "@/lib/auth/ended";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
@@ -27,7 +28,7 @@ export const metadata: Metadata = { title: "Profile" };
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ email?: string; number?: string }> }) {
   const { email: emailNotice, number: numberNotice } = await searchParams;
   const supabase = await createClient();
-  const [profile, { data: isAdmin }, { data: { user } }, { data: streakData }, { data: upiStatus }] = await Promise.all([
+  const [profile, { data: isAdmin }, { data: { user }, error: userError }, { data: streakData }, { data: upiStatus }] = await Promise.all([
     getMyProfile(supabase), supabase.rpc("is_admin_account"), supabase.auth.getUser(),
     // How many matches in a row were paid on time (read-only; 0 before the database has it).
     supabase.rpc("my_on_time_streak"),
@@ -38,6 +39,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { data: emailTrust } = await supabase.rpc("my_email_trust");
   const trust = (emailTrust ?? {}) as { trusted_from?: string | null; next_allowed?: string | null; fresh?: boolean };
   const upi = (upiStatus ?? {}) as { code_needed?: boolean; confirmed?: boolean };
+  // Logged out elsewhere (e.g. after a number or email change): clear this tab's login.
+  if (loginEnded(userError)) redirect("/auth/ended");
   const streak = typeof streakData === "number" ? streakData : 0;
   if (!profile) redirect("/login");
   // The number you log in with (and whether it's verified) comes from your login itself.

@@ -118,6 +118,28 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(admin.getByText("Admin undid a number change").first()).toBeVisible();
   });
 
+  test("Supabase's default link opened in a mail app (only a code, not logged in) lands on the thank-you page", async ({ as }) => {
+    const mailApp = await as(null);
+    await mailApp.goto("/auth/confirm?code=not-for-this-browser&next=%2Fprofile");
+    await expect(mailApp).toHaveURL(/\/email-confirmed\?status=confirmed/);
+    await expect(mailApp.getByText("Thank you for confirming")).toBeVisible();
+  });
+
+  test("a tab whose login was ended elsewhere goes to the login page with an explanation, not stuck", async ({ as }) => {
+    const me = newPerson("Ended Elsewhere");
+    sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
+    const page = await as(me);
+    await page.goto("/profile");
+    await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+    // Another device changed the number or email: this login was signed out.
+    sql(`update auth.users set raw_app_meta_data = '{"e2e_ended":"true"}' where id = '${me.auth}'`);
+    await page.goto("/profile");
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto("/auth/ended");
+    await expect(page).toHaveURL(/\/login\?ended=1/);
+    await expect(page.getByText(/You were logged out here because your login details changed/)).toBeVisible();
+  });
+
   test("no email yet: the number screen says to add and verify one first", async ({ as }) => {
     const me = newPerson("No Mail");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);

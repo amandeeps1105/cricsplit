@@ -37,18 +37,21 @@ export async function GET(request: Request) {
   } else if (errorCode) {
     result = errorCode === "otp_expired" ? "expired" : "failed";
   } else if (code) {
-    // Supabase's default email link (works in the same browser only).
-    if (!(await supabase.auth.exchangeCodeForSession(code)).error) result = "confirmed";
+    // Supabase's default email link. Supabase only sends a code back after it has confirmed the
+    // email, so it counts as confirmed even when this browser can't use the code to log in
+    // (the code only logs in the browser that asked for it; links are usually tapped elsewhere).
+    await supabase.auth.exchangeCodeForSession(code).catch(() => null);
+    result = "confirmed";
   }
   // An email added or changed: tell the number and the old and new email now (G4). The
   // tapper is often not logged in here, so the server's key sends what's waiting.
-  if (type === "email_change" && result === "confirmed" && process.env.CRON_SECRET) {
+  if ((type === "email_change" || code) && result === "confirmed" && process.env.CRON_SECRET) {
     await notifyAccountChanges(supabase, process.env.CRON_SECRET);
   }
   if (!before.user && result === "confirmed") await supabase.auth.signOut({ scope: "local" });
   // Email changes thank the person on a page anyone can open (most links are tapped outside the
   // app, where nobody is logged in). Other links keep going back where they came from.
-  if (type === "email_change" || message || errorCode) {
+  if (type === "email_change" || code || message || errorCode) {
     const thanks = new URL("/email-confirmed", url.origin);
     thanks.searchParams.set("status", result);
     return NextResponse.redirect(thanks);

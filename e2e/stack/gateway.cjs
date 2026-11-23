@@ -90,6 +90,10 @@ http
     // Who is logged in: read from the database, like Supabase Auth does.
     if (req.url.startsWith("/auth/v1/user") && req.method === "GET") {
       const id = subOf(req);
+      // A login ended elsewhere (tests flag it), as Supabase answers after its session is deleted.
+      if (id && (await db.query("select 1 from auth.users where id = $1 and raw_app_meta_data ->> 'e2e_ended' = 'true'", [id])).rowCount) {
+        return send(res, 403, { code: "session_not_found", error_code: "session_not_found", msg: "Session from session_id claim in JWT does not exist" });
+      }
       const user = id && (await userById(id));
       return user ? send(res, 200, user) : send(res, 401, { msg: "bad token" });
     }
