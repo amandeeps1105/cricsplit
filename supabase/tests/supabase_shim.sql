@@ -11,10 +11,10 @@ grant usage on schema public to anon, authenticated, service_role;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
   phone text unique,
-  email text,
+  email character varying(255),   -- as in Supabase (not plain text)
   phone_confirmed_at timestamptz,
   email_confirmed_at timestamptz,
-  email_change text,
+  email_change character varying(255),
   email_change_confirm_status smallint default 0,
   last_sign_in_at timestamptz default now(),
   raw_user_meta_data jsonb default '{}'::jsonb,
