@@ -201,6 +201,71 @@ the server (database, or our WhatsApp code sender), not only on the screens. Bui
 - Owner tasks: submit the Meta template; create a Resend API key (sending only) and add it to Vercel; switch on
   Supabase security notifications (Beta and Live); run the migration on Beta, then Live.
 
+## H. Notifications: the bell, and WhatsApp only when it matters (about 1.5–2 days, owner agreed 23 Nov 2026)
+
+Today there is no in-app notification centre and no push; players see a recent-activity list (`my_activity`) only when
+they open the app, and get WhatsApp for some events. Owner's rules (23 Nov 2026):
+- **WhatsApp only for high-priority events.** More messages would irritate players.
+- **Everything else goes to a bell in the app.**
+- **Every event that has a WhatsApp message also gets a bell item** (login codes excepted).
+- **Push notifications later**, with the Play Store / App Store apps: they push the same bell items (see MOBILE-PLAN.md).
+  No web push now.
+
+**H1. The bell**
+- Table `notifications` (id, player_id, kind, team_id, match_id, payment_id, title, body, link, created_at, read_at).
+  RLS: a player reads only his own rows. Written only by database functions/triggers in the **same transaction** as the
+  event, so the bell never misses one even if WhatsApp fails. `mark_notifications_read(ids or all)`.
+- Bell icon in the header on every signed-in screen with an unread count (9+ cap); a list screen, newest first; tap opens
+  `link` and marks it read; "Mark all read". Count refreshes on tab change and when the app comes back to the
+  foreground (no realtime needed).
+- No item for something you did yourself. Nothing private in the text (no phone numbers, UPI IDs, other players' totals).
+  Kept 90 days (nightly cron deletes older rows).
+- Plain text built by the database from cleaned names (`clean_name`/`clean_line`); no links in text.
+
+**H2. Events**
+
+| Event | Who gets it | Bell | WhatsApp |
+|---|---|:-:|---|
+| Added to a team | the player (registered) | ✅ | only the existing invite, for never-logged-in players |
+| Match finalized: your share ₹X | each player with a share > ₹0 | ✅ | no (reminders from day 2 already) |
+| Dues reminder (day 2, day 5, weekly) | player who still owes | ✅ | ✅ existing `cricsplit_dues_reminder` |
+| Your payment is In Review | the player | ✅ | no |
+| Payment waiting for your approval | treasurer (or captain if none) | ✅ | no |
+| Payment approved | the player | ✅ | ✅ existing `cricsplit_payment_approved` |
+| **Payment not received** | the player | ✅ | ✅ **new** `cricsplit_payment_not_received` (H3) |
+| Approved payment reversed ("money never arrived") | the player | ✅ | ✅ same new template |
+| Undo of a Not received / reversal | the player | ✅ | no |
+| Cash or reimbursement recorded for you | the player | ✅ | no |
+| Waived / reduced fee on your share | the player | ✅ | no |
+| Amount changed on a locked match (adjustment) | each player affected | ✅ | ✅ existing `cricsplit_amount_changed` |
+| A player questioned an extra cost / the captain answered | captain / that player | ✅ | no |
+| Write-off recorded for you (Forgive / Give up) | the player | ✅ | no |
+| Made treasurer or captain; treasurer removed | that player | ✅ | no |
+| Removed from a team | the player | ✅ | no |
+| Number, email or UPI ID changed | the player | ✅ | ✅ existing `cricsplit_account_changed` (+ email) |
+| Team closed or reopened | team members | ✅ | no |
+
+**H3. New WhatsApp template: approved by Meta 23 Nov 2026**
+- Name `cricsplit_payment_not_received`, category **Utility**, language English, no header, no footer.
+- Body:
+  > Hi {{1}}, your payment of ₹{{2}} to {{3}} was marked as not received by {{4}}.
+  >
+  > Reason: {{5}}
+  >
+  > This amount is still due. If you did pay, share your UPI reference (UTR) with your treasurer, or pay again in CricSplit.
+- Values: player first name; amount in rupees (e.g. "800"); team name; first name of who marked it; the reason given.
+- Button: URL, text "Open CricSplit", dynamic → `https://cricsplit.com/{{1}}`, value `teams/<team id>/pay`
+  (Meta's sample box needed the full URL: `https://cricsplit.com/teams/123/pay`).
+- Sample values for Meta: Rahul / 800 / Sky Hawks / Amandeep / Not in my bank statement.
+- Sent for "Not received" and for reversing an approved payment as "the money never arrived"; **not** for reversals
+  marked "my mistake". Never block or fail the action if the message fails; log it in `message_log`.
+
+**H4. Tests and privacy**
+- Database tests: each event writes exactly one bell row to the right people, never to the person who acted; RLS stops
+  reading other players' rows; 90-day cleanup. Browser tests: badge count, list, tap-through, mark all read.
+- Tests with the fake WhatsApp sender for the new template (never call Meta from tests).
+- Privacy notice: in-app notifications (what's stored, 90 days) and the new WhatsApp message in the list of messages we send.
+
 ---
 
 ## Start each session with
@@ -212,3 +277,4 @@ Open a new session in the CricSplit project and paste one line:
 - C: `Build section C of docs/NEXT-BUILDS.md on beta.`
 - D: `Build section D of docs/NEXT-BUILDS.md on beta.`
 - G: `Build section G of docs/NEXT-BUILDS.md on beta, starting with G1.`
+- H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
