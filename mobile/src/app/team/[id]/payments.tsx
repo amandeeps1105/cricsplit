@@ -1,0 +1,415 @@
+import { useQuery } from "@tanstack/react-query";
+import { Redirect, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { shortDateTime, todayIST } from "@shared/format";
+import { formatRupees } from "@shared/money/split";
+import { undoable, whoLabel, type PaymentRow } from "@shared/payments";
+import { paymentMethodLabel } from "@shared/upi";
+import { HeaderBell } from "@/components/HeaderBell";
+import { DateField } from "@/components/match-kit";
+import { PayBackList } from "@/components/PayBackList";
+import {
+  Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note,
+  ObsCard, ObsRule, PavilionScreen, SectionTitle, Select, SmallButton, T,
+} from "@/components/pavilion";
+import * as A from "@/lib/actions";
+import { loadTeamPayments, type TeamPaymentsData } from "@/lib/data";
+import { keys, refreshTeam } from "@/lib/query";
+import { obs, useColors } from "@/theme/colors";
+import { font } from "@/theme/fonts";
+
+/** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record cash and refunds, the history. */
+export default function TeamPayments() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const q = useQuery({ queryKey: keys.teamPayments(id), queryFn: () => loadTeamPayments(id) });
+  if (q.data === null) return <Redirect href="/teams" />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  // Players see their own Pay screen instead.
+  if (!q.data.allowed) return <Redirect href={`/team/${id}/pay`} />;
+  return <Payments d={q.data} refetch={() => q.refetch()} />;
+}
+
+function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<unknown> }) {
+  const c = useColors();
+  const { team, adminOnly, collector, myId, holding, owed, holders, cashFrom, owing } = d;
+  const teamId = team.id;
+  const name = new Map(d.roster.map((r) => [r.player_id, r.full_name]));
+  const photo = new Map(d.roster.map((r) => [r.player_id, r.avatar_url]));
+  const pending = d.payments.filter((p) => p.status === "claimed");
+  const history = d.payments.filter((p) => p.status !== "claimed");
+  const collectorName = name.get(collector) ?? "The treasurer";
+  const iCollect = collector === myId;
+  const [now] = useState(() => Date.now());
+  const owedTotal = owed.reduce((s, x) => s - x.net_paise, 0);
+
+  return (
+    <PavilionScreen testID="team-payments-screen" onRefresh={refetch} tabBar="teams">
+      <HeroHeader back eyebrow={team.name} title="Payments" bell={<HeaderBell />} />
+      <Body>
+        <ObsCard>
+          <LabelMono color={obs.muted}>{pending.length > 0 ? `To check · ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</LabelMono>
+          <View style={{ marginTop: 10 }}><HeroAmount paise={pending.reduce((t, p) => t + p.amount_paise, 0)} decimals={false} size={42} color={obs.ink} /></View>
+          <ObsRule />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+            <T style={{ color: obs.muted, fontSize: 14 }}>{iCollect ? "You're" : `${collectorName} is`} holding</T>
+            <T style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 14 }}>{formatRupees(Math.max(0, holding))}</T>
+          </View>
+          <T style={{ color: obs.muted, fontSize: 13, marginTop: 6 }}>
+            {holding > 0
+              ? owed.length > 0 ? "Use it to pay back players who paid upfront, below." : "Team money, kept for the next match's costs."
+              : holding < 0
+                ? `The team still owes ${iCollect ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
+                : "All square."}
+          </T>
+        </ObsCard>
+        <Hint style={{ marginTop: 16 }}>Approve what players say they've paid, and record cash or refunds.</Hint>
+        {adminOnly && (
+          <View style={{ marginTop: 12 }}>
+            <Note>You're viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.</Note>
+          </View>
+        )}
+
+        <SectionTitle right={pending.length > 1 ? <LabelMono>Swipe for the next</LabelMono> : undefined}>
+          <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6 }}>
+            In Review{pending.length > 0 ? <Text style={{ color: c.owe }}>{`  ${pending.length}`}</Text> : null}
+          </Text>
+        </SectionTitle>
+        {pending.length === 0 ? (
+          <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
+        ) : (
+          <Deck items={pending} render={(p, i) => (
+            <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} photo={photo.get(p.player_id) ?? null}
+              notReceived={d.notReceived.get(p.player_id) ?? 0} adminOnly={adminOnly} teamId={teamId} />
+          )} />
+        )}
+
+        {!adminOnly && (
+          <>
+            {holders.length > 0 && (
+              <>
+                <SectionTitle>Team money held by others</SectionTitle>
+                <Hint style={{ marginBottom: 10 }}>
+                  Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back. When you receive it, record it here.
+                </Hint>
+                <View style={{ gap: 10 }}>{holders.map((h) => <Holder key={h.player_id} h={h} photo={photo.get(h.player_id) ?? null} teamId={teamId} />)}</View>
+              </>
+            )}
+
+            {owed.length > 0 && (
+              <>
+                <SectionTitle>Pay players back</SectionTitle>
+                <Hint style={{ marginBottom: 10 }}>
+                  {`The team owes these players for costs they paid upfront. Pay them from the team money${iCollect ? " you're holding" : ` ${collectorName.split(" ")[0]} is holding`}, then mark it paid back.`}
+                  {holding > 0 && holding < owedTotal ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.` : ""}
+                </Hint>
+                <PayBackList teamId={teamId} teamName={team.name} holdingHint={iCollect} upi={d.payBackUpi}
+                  owed={owed.map((x) => ({ player_id: x.player_id, full_name: x.full_name, avatar_url: photo.get(x.player_id) ?? null, owed_paise: -x.net_paise }))} />
+                <OtherRefund teamId={teamId} owed={owed} />
+              </>
+            )}
+
+            <SectionTitle>Record a cash payment</SectionTitle>
+            <RecordCash teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} />
+          </>
+        )}
+
+        <SectionTitle>History</SectionTitle>
+        {history.length === 0 ? <EmptyState title="No payments yet" /> : (
+          <ListCard label="History">
+            {history.map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} teamId={teamId} now={now} />)}
+          </ListCard>
+        )}
+      </Body>
+    </PavilionScreen>
+  );
+}
+
+/** Payments to check, one big card at a time, swiped like a deck. */
+function Deck<T>({ items, render }: { items: T[]; render: (item: T, i: number) => React.ReactNode }) {
+  const { width } = useWindowDimensions();
+  if (items.length === 1) return <>{render(items[0], 0)}</>;
+  const cardW = Math.round((width - 32) * 0.88);
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + 12} decelerationRate="fast"
+      style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 12, paddingBottom: 8 }} accessibilityLabel="Payments to check">
+      {items.map((it, i) => <View key={i} style={{ width: cardW }}>{render(it, i)}</View>)}
+    </ScrollView>
+  );
+}
+
+function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, teamId }: {
+  p: PaymentRow; index: number; total: number; name: string; photo: string | null; notReceived: number; adminOnly: boolean; teamId: string;
+}) {
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  async function approve() {
+    setBusy(true);
+    const r = await A.confirmPayment(p.id);
+    setBusy(false);
+    if (r.error) return Alert.alert("Couldn't do that", r.error);
+    await refreshTeam(teamId);
+  }
+  return (
+    <Card style={{ padding: 16 }} testID={`review-${p.id}`}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Avatar name={name} src={photo} size={44} />
+        <View style={{ flex: 1 }}>
+          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}</T>
+          <T style={{ color: c.muted, fontSize: 12 }}>Paid {shortDateTime(p.paid_at)}</T>
+        </View>
+        {total > 1 && <LabelMono>{index + 1} of {total}</LabelMono>}
+      </View>
+      <View style={{ marginTop: 12, borderRadius: 16, backgroundColor: c.wash, padding: 14 }}>
+        <LabelMono>Look for this in your bank</LabelMono>
+        <View style={{ marginTop: 8, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+          <HeroAmount paise={p.amount_paise} decimals={false} size={35} />
+          <View style={{ alignItems: "flex-end" }}>
+            <T style={{ fontFamily: font.semibold, fontSize: 13 }}>{paymentMethodLabel(p)}</T>
+            {p.utr ? <LabelMono style={{ letterSpacing: 1 }}>UTR {p.utr}</LabelMono> : null}
+          </View>
+        </View>
+      </View>
+      {notReceived > 0 && (
+        <T style={{ marginTop: 8, color: c.owe, fontFamily: font.semibold, fontSize: 12 }}>
+          {notReceived} earlier payment{notReceived === 1 ? "" : "s"} not received
+        </T>
+      )}
+      <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        {!adminOnly && (
+          <Pressable onPress={() => void approve()} disabled={busy} accessibilityRole="button" accessibilityLabel="Approve" testID="approve"
+            style={({ pressed }) => ({ flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15 }}>{busy ? "…" : "Approve"}</Text>
+          </Pressable>
+        )}
+        <Reject paymentId={p.id} teamId={teamId} label="Not received" />
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * "Not received" (In Review) or "Reverse" (approved), with a short reason (RejectControl.tsx).
+ * Reversing a player's own submission asks whether the money never arrived (a late mark) or it was a mistake.
+ */
+function Reject({ paymentId, teamId, label, small, askWhy }: { paymentId: string; teamId: string; label: string; small?: boolean; askWhy?: boolean }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState<"never_arrived" | "mistake" | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!open) {
+    return small ? (
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" hitSlop={8} testID="reverse">
+        <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{label}</Text>
+      </Pressable>
+    ) : <SmallButton title={label} onPress={() => setOpen(true)} testID="not-received" />;
+  }
+  async function send() {
+    if (!reason.trim()) return setError("Add a short reason.");
+    if (askWhy && !why) return setError("Choose why you're reversing it.");
+    setBusy(true);
+    setError(null);
+    const r = await A.rejectPayment(paymentId, reason, askWhy ? why === "never_arrived" : true);
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    setOpen(false);
+    await refreshTeam(teamId);
+  }
+  const option = (v: "never_arrived" | "mistake", title: string, hint: string) => (
+    <Pressable key={v} onPress={() => setWhy(v)} accessibilityRole="radio" accessibilityState={{ checked: why === v }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+      <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: why === v ? c.ink : c.line, alignItems: "center", justifyContent: "center" }}>
+        {why === v ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ink }} /> : null}
+      </View>
+      <T style={{ flex: 1, fontSize: 14 }}><T style={{ fontFamily: font.bold, fontSize: 14 }}>{title}</T> <T style={{ color: c.muted, fontSize: 14 }}>{hint}</T></T>
+    </Pressable>
+  );
+  return (
+    <View style={{ width: "100%", gap: 8 }}>
+      {askWhy && (
+        <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel="Why are you reversing it?">
+          <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12 }}>Why are you reversing it?</T>
+          {option("never_arrived", "The money never arrived.", "Counts as a late mark on their Form.")}
+          {option("mistake", "My mistake (wrong player or amount).", "No effect on their Form.")}
+        </View>
+      )}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+        <TextInput value={reason} onChangeText={setReason} maxLength={200} autoFocus placeholderTextColor={c.muted} testID="reject-reason"
+          placeholder={askWhy ? "Reason, e.g. Approved the wrong player" : "Reason, e.g. Not in my account"}
+          style={{ flex: 1, minWidth: 160, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, fontFamily: font.medium, color: c.ink }} />
+        <SmallButton danger title={label} busy={busy} onPress={() => void send()} testID="reject-send" />
+        <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
+      </View>
+      {label === "Not received" && (
+        <T style={{ color: c.muted, fontSize: 12 }}>The payment is removed and counts as a late mark on their Form. Check your account first. You can undo this for 7 days.</T>
+      )}
+      {error ? <T style={{ color: c.owe, fontSize: 12 }}>{error}</T> : null}
+    </View>
+  );
+}
+
+/** Someone other than the collector holding team money: record what you received from them. */
+function Holder({ h, photo, teamId }: { h: TeamPaymentsData["holders"][number]; photo: string | null; teamId: string }) {
+  const c = useColors();
+  const [part, setPart] = useState(false);
+  const [amount, setAmount] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  async function receive(method: "upi" | "cash", amt: string, key: string) {
+    setBusy(key);
+    const r = await A.recordHandover({ teamId, from: h.player_id, amount: amt, method });
+    setBusy(null);
+    if (r.error) return Alert.alert("Couldn't do that", r.error);
+    Alert.alert("Recorded", `You received ${amt === (h.passOn / 100).toFixed(2) ? formatRupees(h.passOn) : `₹${amt}`} from ${h.full_name.split(" ")[0]}.`);
+    await refreshTeam(teamId);
+  }
+  const full = (h.passOn / 100).toFixed(2);
+  return (
+    <Card style={{ padding: 16 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Avatar name={h.full_name} src={photo} size={38} />
+        <View style={{ flex: 1 }}>
+          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{h.full_name}</T>
+          <T style={{ color: c.muted, fontSize: 12 }}>
+            {h.passOn < h.held_paise ? `Holds ${formatRupees(h.held_paise)}; keeps ${formatRupees(h.held_paise - h.passOn)} the team owes them` : "Holding team money to pass on"}
+          </T>
+        </View>
+        <T style={{ fontFamily: font.bold, fontSize: 20 }}>{formatRupees(h.passOn)}</T>
+      </View>
+      <View style={{ marginTop: 12, paddingLeft: 50, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <SmallButton primary title={`Received ${formatRupees(h.passOn)} by UPI`} busy={busy === "upi"} disabled={!!busy} onPress={() => void receive("upi", full, "upi")} />
+        <SmallButton title="Received in cash" busy={busy === "cash"} disabled={!!busy} onPress={() => void receive("cash", full, "cash")} />
+      </View>
+      <Pressable onPress={() => setPart((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: part }} style={{ marginTop: 8, paddingLeft: 50 }}>
+        <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12 }}>Received only part of it?</Text>
+      </Pressable>
+      {part && (
+        <View style={{ marginTop: 8, paddingLeft: 50, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" accessibilityLabel="Amount received"
+            placeholderTextColor={c.muted} style={{ width: 110, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: c.ink, fontFamily: font.medium }} />
+          <SmallButton title="By UPI" busy={busy === "pupi"} disabled={!!busy} onPress={() => void receive("upi", amount, "pupi")} />
+          <SmallButton title="In cash" busy={busy === "pcash"} disabled={!!busy} onPress={() => void receive("cash", amount, "pcash")} />
+        </View>
+      )}
+    </Card>
+  );
+}
+
+/** "Paid a different amount, or on another day?": record any refund. */
+function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData["owed"] }) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const [player, setPlayer] = useState("");
+  const [amount, setAmount] = useState("");
+  const [method, setMethod] = useState<"upi" | "cash">("upi");
+  const [date, setDate] = useState(todayIST());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function save() {
+    setBusy(true);
+    setError(null);
+    const r = await A.recordPayment({ teamId, playerId: player, direction: "out", method, amount, date });
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    setPlayer("");
+    setAmount("");
+    Alert.alert("Refund recorded.");
+    await refreshTeam(teamId);
+  }
+  return (
+    <Card style={{ marginTop: 10, padding: 16, gap: 12 }}>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+        <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{open ? "▾" : "▸"}  Paid a different amount, or on another day?</Text>
+      </Pressable>
+      {open && (
+        <>
+          <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={player} onChange={setPlayer}
+            options={owed.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}, team owes ${formatRupees(-x.net_paise)}` }))} />
+          <View style={{ flexDirection: "row", gap: 12 }}>
+            <View style={{ flex: 1 }}><Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" /></View>
+            <View style={{ flex: 1, justifyContent: "flex-end" }}>
+              <Select label="Method" value={method} onChange={setMethod} options={[{ value: "upi", label: "UPI" }, { value: "cash", label: "Cash" }]} />
+            </View>
+          </View>
+          <DateField label="Date" value={date} onChange={setDate} />
+          <ErrorText>{error}</ErrorText>
+          <Button title="Record refund" busyTitle="Saving…" busy={busy} onPress={() => void save()} />
+        </>
+      )}
+    </Card>
+  );
+}
+
+function RecordCash({ teamId, cashFrom, owing }: { teamId: string; cashFrom: TeamPaymentsData["cashFrom"]; owing: Set<string> }) {
+  const [player, setPlayer] = useState("");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayIST());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  async function save() {
+    setBusy(true);
+    setError(null);
+    setOk(false);
+    const r = await A.recordPayment({ teamId, playerId: player, direction: "in", method: "cash", amount, date });
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    setPlayer("");
+    setAmount("");
+    setOk(true);
+    await refreshTeam(teamId);
+  }
+  return (
+    <Card style={{ padding: 16, gap: 12 }} testID="record-cash">
+      <Select label="Who paid?" placeholder="Who paid?" value={player} onChange={(v) => { setPlayer(v); setOk(false); }} testID="cash-player"
+        options={cashFrom.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}${owing.has(x.player_id) ? `, owes ${formatRupees(x.net_paise)}` : ""}` }))} />
+      <Field label="Amount" placeholderOnly placeholder="Amount, ₹" value={amount} onChangeText={(t) => { setAmount(t.replace(/[^0-9.]/g, "")); setOk(false); }} keyboardType="decimal-pad" testID="cash-amount" />
+      <DateField label="Date received" value={date} onChange={setDate} />
+      <ErrorText>{error}</ErrorText>
+      {ok && <Note tone="green" role="status">Payment recorded.</Note>}
+      <Button title="Record cash" busyTitle="Saving…" busy={busy} onPress={() => void save()} testID="cash-save" />
+    </Card>
+  );
+}
+
+function HistoryRow({ p, first, name, teamId, now }: { p: PaymentRow; first: boolean; name: string; teamId: string; now: number }) {
+  const c = useColors();
+  const gone = p.status === "rejected";
+  const after = () => refreshTeam(teamId);
+  return (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, opacity: gone ? 0.6 : 1 }}>
+        <View style={{ flex: 1 }}>
+          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}{p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}</T>
+          <T style={{ color: c.muted, fontSize: 12 }}>
+            {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+          </T>
+        </View>
+        <View style={{ alignItems: "flex-end", gap: 4 }}>
+          <T style={{ fontFamily: font.bold, fontSize: 18, textDecorationLine: gone ? "line-through" : "none" }}>{p.direction === "out" ? "−" : ""}{formatRupees(p.amount_paise)}</T>
+          {gone ? <Chip tone={p.method === "write_off" ? "green" : "red"}>{p.method === "write_off" ? "Paid later" : p.not_received ? "Not received" : "Reversed"}</Chip>
+            : p.method === "write_off" ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
+            : <Chip tone="green">Paid</Chip>}
+        </View>
+      </View>
+      {p.status === "confirmed" && p.method !== "write_off" && (
+        <Reject paymentId={p.id} teamId={teamId} label="Reverse" small askWhy={!!p.claimed_by_player && p.direction === "in"} />
+      )}
+      {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
+        <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <T style={{ color: c.muted, fontSize: 12 }}>Paid after all?</T>
+          {(["upi", "cash"] as const).map((m) => (
+            <ConfirmButton key={m} title={m === "upi" ? "Mark paid by UPI" : "Mark paid in cash"} confirmLabel="Mark paid" question="Any hold on the player is lifted."
+              run={async () => { const r = await A.settleWriteOff(p.id, m); if (r.ok) await after(); return r; }} />
+          ))}
+        </View>
+      )}
+      {undoable(p, now) && p.method !== "write_off" && (
+        <View>
+          <ConfirmButton primary title={p.not_received ? "Undo: money did arrive" : "Undo reversal"} confirmLabel="Undo" question="Back to Paid at the original time?"
+            run={async () => { const r = await A.restorePayment(p.id); if (r.ok) await after(); return r; }} />
+        </View>
+      )}
+    </View>
+  );
+}

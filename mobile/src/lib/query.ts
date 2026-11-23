@@ -35,6 +35,9 @@ export const keys = {
   newMatch: (teamId: string) => ["newMatch", teamId] as const,
   chooser: ["chooser"] as const,
   match: (id: string) => ["match", id] as const,
+  paymentsTab: ["paymentsTab"] as const,
+  pay: (teamId: string) => ["pay", teamId] as const,
+  teamPayments: (teamId: string) => ["teamPayments", teamId] as const,
 };
 
 /** After a match changed: the match, its team (and Home, the lists). */
@@ -49,6 +52,10 @@ export function refreshTeam(teamId: string) {
     queryClient.invalidateQueries({ queryKey: keys.squad(teamId) }),
     queryClient.invalidateQueries({ queryKey: keys.teams }),
     queryClient.invalidateQueries({ queryKey: keys.home }),
+    queryClient.invalidateQueries({ queryKey: keys.pay(teamId) }),
+    queryClient.invalidateQueries({ queryKey: keys.teamPayments(teamId) }),
+    queryClient.invalidateQueries({ queryKey: keys.paymentsTab }),
+    queryClient.invalidateQueries({ queryKey: ["match"] }),
     queryClient.invalidateQueries({ queryKey: keys.managesTeam }),
     queryClient.invalidateQueries({ queryKey: keys.chooser }),
   ]);

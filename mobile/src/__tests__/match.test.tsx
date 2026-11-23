@@ -61,7 +61,7 @@ describe("Match", () => {
     expect(within(screen.getByTestId("owes-p1")).getByText("Not paid")).toBeOnTheScreen();
     expect(screen.queryByTestId("finalize")).toBeNull();
     await user.press(screen.getByTestId("match-pay"));
-    expect(mockOpenSite).toHaveBeenCalledWith("/teams/t1/pay");
+    expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
   });
 
   it("a captain finalizes a draft, after a yes", async () => {

@@ -1,0 +1,156 @@
+import { fireEvent, screen, userEvent, within } from "@testing-library/react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Alert } from "react-native";
+import PaymentsTab from "@/app/(tabs)/payments";
+import PayScreen from "@/app/team/[id]/pay";
+import TeamPayments from "@/app/team/[id]/payments";
+import { renderScreen } from "../../test/render";
+
+const mockActions = {
+  claimPayment: jest.fn(), confirmPayment: jest.fn(), rejectPayment: jest.fn(), recordPayment: jest.fn(), restorePayment: jest.fn(),
+  recordHandover: jest.fn(), settleWriteOff: jest.fn(),
+};
+jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
+jest.mock("@/lib/query", () => ({
+  keys: { pay: (id: string) => ["pay", id], teamPayments: (id: string) => ["tp", id], paymentsTab: ["pt"], bell: ["bell"], managesTeam: ["m"] },
+  refreshTeam: jest.fn(),
+}));
+jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+jest.mock("expo-intent-launcher", () => ({ startActivityAsync: jest.fn(() => Promise.resolve()) }));
+const mockLoad = { pay: jest.fn(), team: jest.fn(), tab: jest.fn() };
+jest.mock("@/lib/data", () => ({
+  loadPay: () => mockLoad.pay(), loadTeamPayments: () => mockLoad.team(), loadPaymentsTab: () => mockLoad.tab(),
+  loadBell: () => Promise.resolve(null), loadManagesTeam: () => Promise.resolve(false),
+}));
+
+const team = { id: "t1", name: "Office XI", captain_id: "cap", treasurer_id: null, logo_url: null, closed_at: null };
+const payment = (o: Record<string, unknown>) => ({
+  id: "x", team_id: "t1", player_id: "p1", amount_paise: 50000, direction: "in", method: "upi", write_off_kind: null, pay_app: "gpay",
+  utr: "123456789012", note: null, status: "claimed", paid_at: "2026-11-23T10:00:00Z", rejected_reason: null, rejected_at: null,
+  claimed_by_player: true, not_received: false, ...o,
+});
+const payData = () => ({
+  team, myId: "p1", iCollect: false, owed: [], owedUpi: {},
+  pos: { balance: 110500, holding: 0, heldByMe: 0, passOn: 0, teamOwesMe: 0, toPay: 110500, pending: 0 },
+  payee: { id: "cap", name: "Amandeep Singh", avatar: null, upiMasked: "am•••@okhdfc", upiForLink: "amandeep@okhdfc", role: "Captain", upiChangedAt: null },
+  mine: [] as ReturnType<typeof payment>[],
+});
+
+beforeEach(() => {
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "t1" });
+  for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+  jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => { buttons?.[buttons.length - 1]?.onPress?.(); });
+});
+
+describe("Pay your dues", () => {
+  it("pays by UPI, then submits the UTR for review and shows the receipt", async () => {
+    const user = userEvent.setup();
+    const d = payData();
+    mockLoad.pay.mockResolvedValue(d);
+    await renderScreen(<PayScreen />);
+    expect(await screen.findByText("Left to pay")).toBeOnTheScreen();
+    expect(screen.getByText("am•••@okhdfc")).toBeOnTheScreen();
+    // Not ready until it says how and the 12-digit UTR.
+    expect(screen.getByTestId("submit-payment")).toBeDisabled();
+    await user.press(screen.getByTestId("how-phonepe"));
+    await user.type(screen.getByTestId("utr"), "1234 5678 9012");
+    d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe" })];
+    fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012" });
+    expect(await screen.findByText("Sent for review")).toBeOnTheScreen();
+  });
+
+  it("cash needs no UTR; a part payment says what's left", async () => {
+    const user = userEvent.setup();
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("amount-part"));
+    await user.type(screen.getByTestId("pay-amount-input"), "500");
+    expect(screen.getByText("You'll still owe ₹605 after this.")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("how-cash"));
+    expect(screen.getByTestId("submit-payment")).not.toBeDisabled();
+  });
+
+  it("the collector has nothing to pay", async () => {
+    mockLoad.pay.mockResolvedValue({ ...payData(), iCollect: true, pos: { ...payData().pos, toPay: 0, holding: 250000 } });
+    await renderScreen(<PayScreen />);
+    expect(await screen.findByText("Team money you're holding")).toBeOnTheScreen();
+    expect(screen.queryByTestId("submit-payment")).toBeNull();
+  });
+});
+
+const teamPay = (o: Record<string, unknown> = {}) => ({
+  team, allowed: true, adminOnly: false, myId: "cap", collector: "cap",
+  roster: [{ player_id: "p1", full_name: "Rahul Sharma", avatar_url: null }, { player_id: "p2", full_name: "Dev Patel", avatar_url: null }],
+  payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
+  holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
+  cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
+  notReceived: new Map([["p1", 1]]), payBackUpi: {}, ...o,
+});
+
+describe("A team's Payments", () => {
+  it("approves a payment (through our server, so the player is told)", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    const card = await screen.findByTestId("review-c1");
+    expect(within(card).getByText("1 earlier payment not received")).toBeOnTheScreen();
+    await user.press(within(card).getByTestId("approve"));
+    expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1");
+  });
+
+  it("'Not received' needs a reason", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    const card = await screen.findByTestId("review-c1");
+    await user.press(within(card).getByTestId("not-received"));
+    await user.press(within(card).getByTestId("reject-send"));
+    expect(within(card).getByText("Add a short reason.")).toBeOnTheScreen();
+    await user.type(within(card).getByTestId("reject-reason"), "Not in my account");
+    await user.press(within(card).getByTestId("reject-send"));
+    expect(mockActions.rejectPayment).toHaveBeenCalledWith("c1", "Not in my account", true);
+  });
+
+  it("records cash from a player who owes", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    await user.press(await screen.findByTestId("cash-player"));
+    await user.press(screen.getByText("Dev Patel, owes ₹400"));
+    await user.type(screen.getByTestId("cash-amount"), "400");
+    await user.press(screen.getByTestId("cash-save"));
+    expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400" }));
+    expect(await screen.findByText("Payment recorded.")).toBeOnTheScreen();
+  });
+
+  it("the admin can't approve or record", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ adminOnly: true, myId: "adm" }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByText(/You're viewing as admin/)).toBeOnTheScreen();
+    expect(screen.queryByTestId("approve")).toBeNull();
+    expect(screen.queryByTestId("record-cash")).toBeNull();
+  });
+
+  it("players are sent to their own Pay screen", async () => {
+    mockLoad.team.mockResolvedValue({ team, allowed: false });
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("redirect")).toHaveTextContent("/team/t1/pay");
+  });
+});
+
+describe("The Payments tab", () => {
+  it("shows what's left to pay per team and the teams I collect for", async () => {
+    const user = userEvent.setup();
+    mockLoad.tab.mockResolvedValue({
+      teams: [team], managed: [team], owing: [{ team_id: "t2", team_name: "Weekend Warriors", owe: 70000 }], owe: 70000,
+      toConfirm: new Map([["t1", 2]]), mine: [payment({ status: "confirmed" })],
+    });
+    await renderScreen(<PaymentsTab />);
+    expect(await screen.findByText("2 In Review")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("pay-t2"));
+    expect(router.push).toHaveBeenCalledWith("/team/t2/pay");
+    await user.press(screen.getByTestId("collect-t1"));
+    expect(router.push).toHaveBeenCalledWith("/team/t1/payments");
+  });
+});

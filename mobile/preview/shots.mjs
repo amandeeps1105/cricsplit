@@ -45,6 +45,11 @@ export const SCREENS = [
   ["match-edit", "captain", `/match/${draft}/edit`, `/matches/${draft}/edit`],
   ["cost-new", "captain", `/match/${draft}/cost/new`, `/matches/${draft}/expenses/new`],
   ["cost-edit", "captain", `/match/${draft}/cost/${expense}`, `/matches/${draft}/expenses/${expense}`],
+  ["payments-tab", "player", "/payments", "/payments"],
+  ["payments-tab-captain", "captain", "/payments", "/payments"],
+  ["pay", "player", `/team/${team}/pay`, `/teams/${team}/pay`],
+  ["pay-collector", "captain", `/team/${team}/pay`, `/teams/${team}/pay`],
+  ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],
 ];
 
 // The exported web app, with every path falling back to index.html (one-page app).

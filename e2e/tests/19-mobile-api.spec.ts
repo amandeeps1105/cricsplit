@@ -68,6 +68,29 @@ test.describe("mobile app API", () => {
     expect((await notCaptain.json()).error).not.toMatch(/violates|syntax/);
   });
 
+  test("approving and 'not received' from the app: same rules as the website, and the player is told", async ({ request }) => {
+    const { team } = await makeTeam("amandeep", `Pay XI ${uid()}`, [{ name: "Rahul Sharma", phone: "9000000003" }]);
+    const rahul = sqlValue("select id from public.profiles where auth_user_id = 'a0000000-0000-0000-0000-000000000003'");
+    const claim = (amount: number) => sqlValue(`insert into payments (team_id, player_id, amount_paise, direction, method, pay_app, utr, status, paid_at, created_by, claimed_by_player)
+      values ('${team}', '${rahul}', ${amount}, 'in', 'upi', 'gpay', '${String(Date.now()).slice(-7)}${amount}', 'claimed', now(), '${rahul}', true) returning id`);
+    const post = (who: "amandeep" | "rahul", path: string, data: Record<string, unknown>) =>
+      request.post(`/api/v1/payments/${path}`, { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor(who)}` }, data });
+
+    const first = claim(50000);
+    // A player can't approve his own payment: the database refuses, in plain words.
+    const own = await post("rahul", "confirm", { paymentId: first });
+    expect(own.status()).toBe(400);
+    expect((await own.json()).error).not.toMatch(/violates|syntax|permission denied/);
+
+    expect(await (await post("amandeep", "confirm", { paymentId: first })).json()).toEqual({ ok: true });
+    expect(sqlValue(`select status from payments where id = '${first}'`)).toBe("confirmed");
+    await expect.poll(() => sqlValue(`select count(*) from message_log where template = 'payment_approved' and team_id = '${team}'`)).toBe("1");
+
+    const second = claim(30000);
+    expect(await (await post("amandeep", "reject", { paymentId: second, reason: "Not in my account" })).json()).toEqual({ ok: true });
+    expect(sql(`select status, not_received from payments where id = '${second}'`)).toBe("rejected\tt");
+  });
+
   test("admin sets the app versions; anyone can read them", async ({ as, request }) => {
     const admin = await as("admin");
     await admin.goto("/admin");

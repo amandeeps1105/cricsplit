@@ -10,7 +10,6 @@ import {
   Body, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, Row, SkyPill, T, TeamBadge,
 } from "@/components/pavilion";
 import { loadTeams } from "@/lib/data";
-import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -57,7 +56,7 @@ export default function Teams() {
                   <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
                     <HeroAmount paise={fm.owe > 0 ? fm.owe : fm.holding} size={44} color={obs.ink} />
                     {fm.owe > 0 && (
-                      <Pressable onPress={() => openSite(`/teams/${featured.id}/pay`)} accessibilityRole="button" testID="featured-pay"
+                      <Pressable onPress={() => router.push(`/team/${featured.id}/pay`)} accessibilityRole="button" testID="featured-pay"
                         style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", justifyContent: "center" }}>
                         <Text style={{ color: "#fff", fontFamily: font.semibold, fontSize: 14 }}>Pay now</Text>
                       </Pressable>

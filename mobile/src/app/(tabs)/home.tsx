@@ -20,7 +20,6 @@ import {
   Ring, Row, SectionTitle, Shortcut, SmallButton, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
 import { loadHome, type ActivityRow } from "@/lib/data";
-import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
 import { closeAnnouncement, closedAnnouncement } from "@/lib/seen";
 import { obs, useColors } from "@/theme/colors";
@@ -55,9 +54,9 @@ export default function Home() {
   const d = q.data;
   const fullName = d.profile?.full_name ?? "";
   const s = homeSummary(d.dues, d.teams, d.myId);
-  const payPath = s.owing.length === 1 ? `/teams/${s.owing[0].team_id}/pay` : "/payments";
+  const payPath = s.owing.length === 1 ? `/team/${s.owing[0].team_id}/pay` : "/payments";
   const inReviewTotal = [...d.inReview.values()].reduce((a, b) => a + b, 0);
-  const reviewPath = d.inReview.size === 1 ? `/teams/${[...d.inReview.keys()][0]}/payments` : "/payments";
+  const reviewPath = d.inReview.size === 1 ? `/team/${[...d.inReview.keys()][0]}/payments` : "/payments";
   const next = d.next;
   const nextTeam = next ? d.teams.find((t) => t.id === next.team_id) : undefined;
   const daysAway = next && d.nextIsUpcoming ? Math.round((Date.parse(next.match_date) - Date.parse(todayIST())) / 86400000) : null;
@@ -70,9 +69,9 @@ export default function Home() {
   const money = (p: number) => (hidden ? "••••" : formatRupees(p));
   // Shortcuts under the card: only the ones that do something for this person (max 4, as on the website).
   const shortcuts = [
-    s.owe > 0 && { label: "Pay", icon: <WalletIcon size={22} />, go: () => openSite(payPath) },
-    { label: "History", icon: <HistoryIcon size={22} />, go: () => openSite("/payments") },
-    inReviewTotal > 0 && { label: "Approve", icon: <CheckIcon size={22} />, badge: inReviewTotal, go: () => openSite(reviewPath) },
+    s.owe > 0 && { label: "Pay", icon: <WalletIcon size={22} />, go: () => router.push(payPath as never) },
+    { label: "History", icon: <HistoryIcon size={22} />, go: () => router.push("/payments") },
+    inReviewTotal > 0 && { label: "Approve", icon: <CheckIcon size={22} />, badge: inReviewTotal, go: () => router.push(reviewPath as never) },
     d.managed.length > 0 && { label: "New match", icon: <PlusIcon size={22} />, go: () => router.push("/new") },
     { label: "Teams", icon: <PeopleIcon size={22} />, go: () => router.push("/teams") },
   ].filter(Boolean).slice(0, 4) as { label: string; icon: React.ReactNode; badge?: number; go: () => void }[];
@@ -163,7 +162,7 @@ export default function Home() {
           {s.owe > 0 ? (
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <T numberOfLines={1} style={{ flex: 1, color: obs.muted, fontSize: 13 }}>{s.owing.length === 1 ? `To ${s.owing[0].team_name}` : "All teams in one go"}</T>
-              <Pressable onPress={() => openSite(payPath)} accessibilityRole="button" testID="home-pay"
+              <Pressable onPress={() => router.push(payPath as never)} accessibilityRole="button" testID="home-pay"
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#ffffff", borderRadius: 999, paddingHorizontal: 20, minHeight: 46,
                   transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 6 })}>
                 <T style={{ color: "#0b0f14", fontFamily: font.semibold, fontSize: 15 }}>{hidden ? "Pay now" : `Pay ${formatRupees(s.owe)} now`}</T>
@@ -202,7 +201,7 @@ export default function Home() {
 
         {inReviewTotal > 0 && (
           <GoldCard count={inReviewTotal} title="Payments In Review" text="Check your account and approve, or mark not received."
-            onPress={() => openSite(reviewPath)} testID="in-review-card" />
+            onPress={() => router.push(reviewPath as never)} testID="in-review-card" />
         )}
         {d.questioned.length > 0 && (
           <GoldCard count={d.questioned.length} title="Extra cost questioned"
@@ -319,7 +318,7 @@ function Activity({ rows, money }: { rows: ActivityRow[]; money: (p: number) => 
   }
   return (
     <>
-      <SectionTitle right={<Pressable onPress={() => openSite("/payments")} hitSlop={8}><Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>See all</Text></Pressable>}>Activity</SectionTitle>
+      <SectionTitle right={<Pressable onPress={() => router.push("/payments")} hitSlop={8}><Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>See all</Text></Pressable>}>Activity</SectionTitle>
       <Card style={{ paddingHorizontal: 16 }}>
         {groups.map((g, gi) => (
           <View key={g.key} style={gi ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
@@ -339,15 +338,15 @@ function ActivityItem({ r, first, money }: { r: ActivityRow; first: boolean; mon
     due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · your share`, chip: null, color: c.owe,
       go: () => router.push(r.match_id ? `/match/${r.match_id}` : `/team/${r.team_id}`) },
     in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="gold">In Review</Chip>,
-      color: c.ink, go: () => openSite(`/teams/${r.team_id}/pay`) },
+      color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
     paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="green">Paid</Chip>,
-      color: c.pitch, go: () => openSite(`/teams/${r.team_id}/pay`) },
+      color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
     not_received: { icon: <AlertIcon size={20} />, title: "Marked not received", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
-      chip: <Chip tone="red">Not received</Chip>, color: c.ink, go: () => openSite(`/teams/${r.team_id}/pay`) },
+      chip: <Chip tone="red">Not received</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
     paid_back: { icon: <ArrowDownLeftIcon size={20} />, title: "Paid back to you", sub: r.team_name, chip: <Chip tone="green">Received</Chip>,
-      color: c.pitch, go: () => openSite(`/teams/${r.team_id}/pay`) },
+      color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
     to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
-      chip: <Chip tone="gold">To approve</Chip>, color: c.ink, go: () => openSite(`/teams/${r.team_id}/payments`) },
+      chip: <Chip tone="gold">To approve</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/payments`) },
   }[r.kind];
   return (
     <Pressable onPress={v.go} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 12,

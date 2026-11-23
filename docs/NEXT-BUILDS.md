@@ -497,6 +497,33 @@ Notifications screens as on the website (forms hide it); the team logo can be ad
 (`team-logos` storage + `set_team_logo`); a link the app is opened with (a notification) is no longer lost while
 it starts up.
 
+## M4. Mobile app, slice 4: Pay and Payments (owner asked 24 Nov 2026)
+
+**Status (24 Nov 2026): built on `beta`; no SQL; no phone build until every slice is done.** Checked against the website
+with the browser preview: the Payments tab (player and captain), Pay your dues (player and collector) and a team's
+Payments match the website screen for screen.
+
+**In the app** (the website's words and rules; the database judges every change):
+1. **Payments tab** (now a real tab): what's left to pay with a "Pay <team>" button per team, the teams you collect for
+   with their In Review count, your last payments.
+2. **Pay your dues** (`/team/<id>/pay`): left to pay, who to pay, Full / Part of it, the collector's masked UPI ID,
+   one button per UPI app (Android opens that exact app, so the phone's default UPI app can't take over; iPhone uses
+   each app's link; the last app is remembered; "didn't open?" if it isn't installed), Copy UPI ID without showing it,
+   the 48-hour "UPI ID changed recently" warning, How did you pay + the 12-digit UTR, **slide to submit**
+   (`claim_payment`), the "Sent for review" receipt and "Let them know" on WhatsApp. Team money held by a former
+   treasurer: hand it over by UPI and pay players back.
+3. **A team's Payments** (`/team/<id>/payments`, captain/treasurer; the admin can only mark not received, reverse or
+   undo): payments In Review as a swipeable deck with **Approve** and **Not received** (with a reason), team money held
+   by others (received by UPI / cash / part), pay players back, record a refund or a cash payment, the history with
+   Reverse (asks "never arrived" or "my mistake"), Undo within 7 days and "Paid after all?" for given-up debts.
+4. **Approve** and **Not received / Reverse** go through our server (`POST /api/v1/payments/confirm` and `/reject`,
+   `src/lib/server/payments.ts`, shared with the website's actions) because the player is told on WhatsApp. The rest are
+   direct (`record_payment`, `restore_payment`, `record_handover`, `settle_write_off`).
+5. Pay and Payments open in the app from Home, the team page, Teams, a match and the bell.
+
+**Shared with the website:** `shared/payments.ts` (where you stand on the Pay screen, left to pay per team, who owes /
+is owed / holds team money, payment chips, the 7-day undo, the date a recorded payment counts from).
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -509,4 +536,4 @@ Open a new session in the CricSplit project and paste one line:
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
-- M4: `Build slice 4 (Pay and Payments) of the mobile app on beta, like M3: website screens first, then the browser preview.`
+- M5: `Build slice 5 (write-offs, adjustments, questions, history) of the mobile app on beta, like M3/M4: website screens first, then the browser preview.`

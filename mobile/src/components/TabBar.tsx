@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { loadManagesTeam } from "@/lib/data";
-import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -22,7 +21,7 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   );
 }
 
-export type TabName = "home" | "teams" | "profile";
+export type TabName = "home" | "teams" | "payments" | "profile";
 
 /** The same bar on screens outside the tabs (a team, a match...), as on the website. */
 export function StackTabBar({ current }: { current?: TabName }) {
@@ -56,11 +55,7 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
             <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />
           </Pressable>
         ) : null}
-        <Pressable onPress={() => openSite("/payments")} accessibilityRole="button" accessibilityLabel="Payments" testID="tab-payments" style={styles.item}>
-          <WalletIcon size={23} color={c.muted} />
-          <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 11.5 }}>Payments</Text>
-          <View style={{ width: 4, height: 4 }} />
-        </Pressable>
+        {tab("payments", "Payments", WalletIcon)}
         {tab("profile", "Profile", UserIcon)}
       </View>
     </View>

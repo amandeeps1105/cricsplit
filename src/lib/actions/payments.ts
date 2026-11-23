@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
-import { notifyNotReceived, notifyPaymentApproved } from "@/lib/notify";
+import * as server from "@/lib/server/payments";
+import { recordedAt } from "@shared/payments";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
@@ -41,27 +41,13 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
 }
 
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const supabase = await createClient();
-  const payment = str(form, "payment");
-  const { error } = await supabase.rpc("confirm_payment", { p_payment: payment });
-  if (error) return { error: friendly(error) };
-  // Tell the player on WhatsApp, after the screen has updated.
-  after(() => notifyPaymentApproved(supabase, payment));
-  return { ok: true };
+  return server.confirmPayment(await createClient(), str(form, "payment"));
 }
 
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const supabase = await createClient();
-  const payment = str(form, "payment");
-  const { error } = await supabase.rpc("reject_payment", {
-    p_payment: payment,
-    p_reason: str(form, "reason"),
-    p_never_arrived: str(form, "why") === "never_arrived",
+  return server.rejectPayment(await createClient(), {
+    paymentId: str(form, "payment"), reason: str(form, "reason"), neverArrived: str(form, "why") === "never_arrived",
   });
-  if (error) return { error: friendly(error) };
-  // WhatsApp the player (Not received, or the money never arrived; never "my mistake"), after the screen has updated.
-  after(() => notifyNotReceived(supabase, payment));
-  return { ok: true };
 }
 
 export async function recordPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
@@ -82,7 +68,7 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
     p_direction: direction,
     p_method: method,
     // Midday India time on the chosen date, so the date never shifts.
-    p_paid_at: new Date(`${date}T12:00:00+05:30`) > new Date() ? new Date().toISOString() : `${date}T12:00:00+05:30`,
+    p_paid_at: recordedAt(date),
     p_note: str(form, "note"),
   });
   if (error) return { error: friendly(error) };

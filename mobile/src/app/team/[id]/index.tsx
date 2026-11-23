@@ -16,7 +16,6 @@ import {
 } from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { loadTeam, type RosterRow } from "@/lib/data";
-import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -66,7 +65,7 @@ export default function TeamScreen() {
   const duesShown = d.dues.filter((x) => x.net_paise !== 0 || x.pending_claims_paise > 0).sort((a, b) => b.net_paise - a.net_paise);
   const shortcuts = [
     manager && sum.owing.length > 0 && { label: "Remind", icon: <WhatsAppIcon size={22} />, badge: sum.owing.length, go: () => setTab("dues") },
-    manager && { label: "Approve", icon: <CheckIcon size={22} />, badge: sum.pendingClaims, go: () => openSite(`/teams/${id}/payments`) },
+    manager && { label: "Approve", icon: <CheckIcon size={22} />, badge: sum.pendingClaims, go: () => router.push(`/team/${id}/payments`) },
     role === "captain" && !team.closed_at && { label: "Add player", icon: <AddPersonIcon size={22} />, go: () => router.push(`/team/${id}/squad`) },
     canNewMatch && { label: "New match", icon: <PlusIcon size={22} />, go: () => router.push(`/team/${id}/match/new`) },
   ].filter(Boolean) as { label: string; icon: React.ReactNode; badge?: number; go: () => void }[];
@@ -124,10 +123,10 @@ export default function TeamScreen() {
             <View style={{ flexDirection: "row", gap: 8, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}>
               {me.balance > 0 && (
                 <ObsButton primary={me.toPay > 0} flex={twoButtons} title={me.toPay > 0 ? `Pay ${formatRupees(me.toPay)}` : "Payment sent"}
-                  onPress={() => openSite(`/teams/${id}/pay`)} testID="team-pay" />
+                  onPress={() => router.push(`/team/${id}/pay`)} testID="team-pay" />
               )}
               {manager && (
-                <ObsButton flex={twoButtons} title="Payments" badge={sum.pendingClaims} onPress={() => openSite(`/teams/${id}/payments`)} testID="team-payments" />
+                <ObsButton flex={twoButtons} title="Payments" badge={sum.pendingClaims} onPress={() => router.push(`/team/${id}/payments`)} testID="team-payments" />
               )}
             </View>
           )}
@@ -356,10 +355,10 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first }: {
         </View>
       }>
       {!l.isCollector && l.holder && d.net_paise > 0 && d.player_id !== me && (
-        <View style={{ paddingLeft: 54 }}><SmallButton title="Collect" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
+        <View style={{ paddingLeft: 54 }}><SmallButton title="Collect" onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
       )}
       {!l.isCollector && d.net_paise < 0 && (
-        <View style={{ paddingLeft: 54 }}><SmallButton primary title="Pay back" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
+        <View style={{ paddingLeft: 54 }}><SmallButton primary title="Pay back" onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
       )}
     </Row>
   );

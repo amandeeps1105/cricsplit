@@ -46,11 +46,11 @@ describe("Home", () => {
     expect(screen.getByText("Captain")).toBeOnTheScreen();
   });
 
-  it("Pay opens the team's pay page on the website; a team opens in the app", async () => {
+  it("Pay and a team both open in the app", async () => {
     const user = userEvent.setup();
     await renderScreen(<Home />);
     await user.press(await screen.findByTestId("home-pay"));
-    expect(mockOpenSite).toHaveBeenCalledWith("/teams/t1/pay");
+    expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
     await user.press(screen.getByTestId("home-team-0"));
     expect(router.push).toHaveBeenCalledWith("/team/t1");
   });

@@ -69,7 +69,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
 
   let footer: React.ReactNode = null;
   if (!manager && d.myLeft !== null && d.myLeft > 0 && !draft) {
-    footer = <Button title={`Pay ${formatRupees(d.myLeft)}`} iconAfter={<ArrowIcon size={18} strokeWidth={2.2} color={c.ctaInk} />} onPress={() => openSite(`/teams/${team.id}/pay`)} testID="match-pay" />;
+    footer = <Button title={`Pay ${formatRupees(d.myLeft)}`} iconAfter={<ArrowIcon size={18} strokeWidth={2.2} color={c.ctaInk} />} onPress={() => router.push(`/team/${team.id}/pay`)} testID="match-pay" />;
   } else if (manager && draft) {
     footer = <Finalize matchId={id} teamId={team.id} hasCosts={d.expenses.length > 0} />;
   } else if (manager) {

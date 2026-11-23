@@ -36,6 +36,8 @@ login), `SpeedCheck` timings (web only).
 | `GET /api/v1/me` | `{ playerId }` for this login (checks the token works) | `rpc me` | M1a |
 | `POST /api/v1/profile` | `{ fullName, upiId, playerTypes }`: save profile, then send any UPI-change notice | `src/lib/server/profile.ts` `saveProfile` (also used by the web's `saveProfile` action) | M1a |
 | `POST /api/v1/teams/players` | `{ teamId, name, phone }` → `{ ok, playerId }`: captain adds a player; WhatsApp invite to unregistered players (once per team) | `src/lib/server/teams.ts` `addPlayer` (also used by the web's `addPlayer` action) | M2 |
+| `POST /api/v1/payments/confirm` | `{ paymentId }` → `{ ok }`: approve a payment; the player is told on WhatsApp | `src/lib/server/payments.ts` `confirmPayment` (also the web's action) | M4 |
+| `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
 
 ## Before login (logged out)
 
@@ -112,8 +114,8 @@ None sends a message (bell items are written by database triggers), so all are d
 | Action | Database | Server-only work | Kind |
 |---|---|---|---|
 | `claimPayment` | `claim_payment` (UTR checks `cleanUtr`/`isValidUtr`, `PAY_OPTIONS`: move to `shared/`) | none | direct |
-| `confirmPayment` | `confirm_payment` | `notifyPaymentApproved` (WhatsApp `cricsplit_payment_approved`; `payment_message_data`, `log_message`) | **server** |
-| `rejectPayment` | `reject_payment` | `notifyNotReceived` (WhatsApp `cricsplit_payment_not_received`; `not_received_message_data`, `log_message`) | **server** |
+| `confirmPayment` | `confirm_payment` | `notifyPaymentApproved` (WhatsApp `cricsplit_payment_approved`; `payment_message_data`, `log_message`) | **server** `POST /api/v1/payments/confirm` ✅ |
+| `rejectPayment` | `reject_payment` | `notifyNotReceived` (WhatsApp `cricsplit_payment_not_received`; `not_received_message_data`, `log_message`) | **server** `POST /api/v1/payments/reject` ✅ |
 | `recordPayment` | `record_payment` | none | direct |
 | `restorePayment` | `restore_payment` | none | direct |
 | `recordHandover` | `record_handover` | none | direct |
@@ -185,9 +187,10 @@ None sends a message (bell items are written by database triggers), so all are d
 | 1 (M1) | Login, On hold, Welcome | `signups_open`, `me`, `profiles`, `my_private_details`, `my_hold`, `player_dues`, `app_config` | Supabase Auth OTP; `update_my_profile`, `accept_history_visibility` |
 | 2 (M2) | Home, Teams, team, team profile / squad, new team, Notifications, Profile | as the website pages above (`mobile/src/lib/data.ts`) | `create_team`, `rename_team`, `set_auto_reminders`, `set_treasurer`, `remove_player`, `transfer_captaincy`, `close_team`, `reopen_team`, `delete_team`, `mark_notifications_read`, `open_notification`, `set_my_avatar` + Storage `avatars`; server: `/api/v1/teams/players`, `/api/v1/profile` |
 | 3 (M3) | "+" chooser, New match, Match, Edit match, Add / Edit cost | `matches`, `match_participants`, `expenses`, `expense_shares`, `team_roster`, `team_match_progress`, `match_adjustment_list`, `match_paid_status`, `match_unpaid` | `create_match`, `update_match`, `set_participants`, `set_participant_waiver`, `save_expense`, `delete_expense`, `finalize_match`, `delete_match`, `reopen_match`, `archive_match`, `set_team_logo` + Storage `team-logos` |
+| 4 (M4) | Payments tab, Pay your dues, a team's Payments | `player_dues`, `payments`, `team_roster`, `team_dues`, `upi_for_payment`, `upi_recently_changed`, `players_owed`, `is_admin` | `claim_payment`, `record_payment`, `restore_payment`, `record_handover`, `settle_write_off`; server: `/api/v1/payments/confirm`, `/api/v1/payments/reject` |
 
 Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
-the match screen's sums and the cost pad (`match-view.ts`),
+the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`),
 WhatsApp texts (`share.ts`), payment labels (`upi.ts`), wording (`login.ts`, `welcome.ts`), error text (`errors.ts`).
 
 ## Server-only work today (why a row is "server")

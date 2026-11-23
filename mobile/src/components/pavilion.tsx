@@ -1,9 +1,10 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+  Animated, PanResponder,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -11,7 +12,7 @@ import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors"
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
 import { StackTabBar, type TabName } from "./TabBar";
-import { BackIcon } from "./icons";
+import { ArrowIcon, BackIcon } from "./icons";
 
 /**
  * "Pavilion", the website's design (src/app/globals.css, src/components/kit.tsx and
@@ -667,3 +668,75 @@ const styles = StyleSheet.create({
   tileShadow: { shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
   badgeShadow: { shadowColor: "#101828", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
 });
+
+/**
+ * Slide to submit (the website's SlideSubmit): drag the knob to the end to send, so a
+ * stray tap never submits a payment. Screen readers get a plain "activate" action.
+ */
+export function SlideSubmit({ title, busyTitle, busy, disabled, onSubmit, testID }: {
+  title: string; busyTitle?: string; busy?: boolean; disabled?: boolean; onSubmit: () => void; testID?: string;
+}) {
+  const c = useColors();
+  const [x] = useState(() => new Animated.Value(0));
+  const [width, setWidth] = useState(0);
+  const off = !!(busy || disabled);
+  const max = Math.max(0, width - 64);
+  // Dragging moves the knob without re-rendering, so rebuilding this between gestures is cheap.
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderMove: (_, g) => x.setValue(Math.max(0, Math.min(max, g.dx))),
+    onPanResponderRelease: (_, g) => {
+      if (!off && g.dx >= max * 0.85) {
+        Animated.timing(x, { toValue: max, duration: 120, useNativeDriver: true }).start();
+        onSubmit();
+      } else Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
+  }), [max, off, onSubmit, x]);
+  // Back to the start once it's done (or refused).
+  useEffect(() => { if (!busy) Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(); }, [busy, x]);
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...(off ? {} : pan.panHandlers)} testID={testID}
+      accessible accessibilityRole="button" accessibilityLabel={busy ? busyTitle ?? title : title} accessibilityHint="Slide right to send"
+      accessibilityState={{ disabled: off, busy: !!busy }} accessibilityActions={[{ name: "activate" }]}
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "activate" && !off) onSubmit(); }}
+      style={[{ height: 64, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: off && !busy ? 0.5 : 1 }, styles.buttonShadow]}>
+      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: 52, height: 52, borderRadius: 26, backgroundColor: c.ctaInk, alignItems: "center",
+        justifyContent: "center", transform: [{ translateX: x }] }}>
+        {busy ? <ActivityIndicator color={c.cta} /> : <ArrowIcon size={22} color={c.cta} strokeWidth={2.2} />}
+      </Animated.View>
+      <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15.5, paddingLeft: 48 }}>{busy ? busyTitle ?? title : title}</Text>
+    </View>
+  );
+}
+
+/** A choice from a short list (the website's <select>): tap to open the options below. */
+export function Select<V extends string>({ label, placeholder, value, options, onChange, testID }: {
+  label: string; placeholder?: string; value: V | ""; options: { value: V; label: string }[]; onChange: (v: V) => void; testID?: string;
+}) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  return (
+    <View>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? placeholder ?? "choose"}`}
+        accessibilityState={{ expanded: open }} testID={testID}
+        style={{ minHeight: 54, borderWidth: 1, borderColor: open ? c.ink : c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Text numberOfLines={1} style={{ flex: 1, color: current ? c.ink : c.muted, fontFamily: font.medium, fontSize: 16 }}>{current?.label ?? placeholder ?? label}</Text>
+        <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"
+          style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}><Path d="M6 9l6 6 6-6" /></Svg>
+      </Pressable>
+      {open && (
+        <View style={{ marginTop: 6, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
+          {options.map((o, i) => (
+            <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: o.value === value }}
+              style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: o.value === value ? c.wash : "transparent" }}>
+              <Text style={{ color: c.ink, fontFamily: o.value === value ? font.semibold : font.medium, fontSize: 15 }}>{o.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}

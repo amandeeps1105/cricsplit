@@ -14,16 +14,13 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
 import { PayPanel } from "./PayPanel";
+import { paymentStatus, payPosition } from "@shared/payments";
 import { UpiChangedWarning } from "./UpiChangedWarning";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay" };
 
-function statusOf(p: Payment) {
-  if (p.status === "claimed") return { label: "In Review", tone: "gold" } as const;
-  if (p.status === "confirmed") return { label: "Paid", tone: "green" } as const;
-  return { label: p.not_received ? "Not received" : "Reversed", tone: "red" } as const;
-}
+const statusOf = (p: Payment) => paymentStatus(p);
 
 export default async function PayPage({
   params,
@@ -50,13 +47,7 @@ export default async function PayPage({
   // The collector never pays himself: a positive position is money he's holding.
   // Anyone else pays only their own dues; team money they hold (say as a former
   // treasurer) is handed over or used to pay players back, below.
-  const balance = iCollect ? Math.min(0, net) : ownBalance;
-  const holding = iCollect ? Math.max(0, net) : 0;
-  const heldByMe = iCollect ? 0 : held;
-  // Pass on only what's held beyond what the team owes me; that part is mine to keep.
-  const passOn = Math.min(heldByMe, Math.max(0, net));
-  // What the team still owes me after counting any team money I hold.
-  const teamOwesMe = Math.max(0, -(iCollect ? balance : net));
+  const { holding, heldByMe, passOn, teamOwesMe, toPay } = payPosition({ balance: ownBalance, pending, held, net }, iCollect);
   const owedToOthers = passOn > 0 ? (await getPlayersOwed(supabase, id)).filter((o) => o.player_id !== me && o.player_id !== payeeId) : [];
   const owedUpi = Object.fromEntries(
     await Promise.all(owedToOthers.map(async (o) => [o.player_id, await upiForPayment(supabase, id, o.player_id)] as const)),
@@ -71,7 +62,6 @@ export default async function PayPage({
     // Changed in the last 48 hours: players check before paying (G1).
     upiChangedAt: iCollect ? null : payeeUpiChangedAt,
   };
-  const toPay = Math.max(0, balance - pending);
   // The payment just submitted (newest first), for the receipt.
   const lastClaim = sent ? mine.find((p) => p.status === "claimed" && p.direction === "in") : undefined;
 

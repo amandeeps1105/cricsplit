@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
+import { leftToPay } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -31,13 +32,7 @@ export default async function PaymentsTab() {
   ]);
   const name = new Map(teams.map((t) => [t.id, t.name]));
   const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === me).map((t) => t.id));
-  const rows = ((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[]).map((d) => ({
-    ...d,
-    owe: collects.has(d.team_id) ? 0 : Math.max(0, Number(d.net_paise) - Number(d.pending_claims_paise)),
-    pending: Number(d.pending_claims_paise),
-  }));
-  const owing = rows.filter((r) => r.owe > 0);
-  const owe = owing.reduce((s, r) => s + r.owe, 0);
+  const { owing, owe } = leftToPay((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[], collects);
   const payments = ((pays ?? []) as (Payment & { team_id: string })[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
   const mine = payments.filter((p) => p.player_id === me).slice(0, 15);
   const managedIds = new Set(managed.map((t) => t.id));

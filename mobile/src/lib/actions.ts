@@ -2,6 +2,8 @@ import { File } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import { friendly } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
+import { recordedAt } from "@shared/payments";
+import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
 import { supabase } from "./supabase";
 
@@ -184,6 +186,49 @@ export const finalizeMatch = (matchId: string) => rpc("finalize_match", { p_matc
 export const deleteMatch = (matchId: string) => rpc("delete_match", { p_match: matchId });
 export const reopenMatch = (matchId: string) => rpc("reopen_match", { p_match: matchId });
 export const archiveMatch = (matchId: string) => rpc("archive_match", { p_match: matchId });
+
+// Payments (src/lib/actions/payments.ts). Approving and "not received" tell the player on WhatsApp, so they go through our server.
+
+export async function claimPayment(x: { teamId: string; amount: string; how: string; utr: string }): Promise<Result> {
+  const amount = parseRupees(x.amount);
+  const utr = cleanUtr(x.utr);
+  if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
+  if (!PAY_OPTIONS.some((o) => o.value === x.how)) return { error: "Pick how you paid." };
+  const cash = x.how === "cash";
+  if (!cash && !isValidUtr(utr)) return { error: "Enter the 12-digit UPI reference (UTR). It's in the payment's details in your UPI app." };
+  return rpc("claim_payment", { p_team: x.teamId, p_amount_paise: amount, p_method: cash ? "cash" : "upi", p_app: cash ? null : x.how, p_utr: cash ? null : utr });
+}
+
+export async function confirmPayment(paymentId: string): Promise<Result> {
+  const r = await api("/api/v1/payments/confirm", { body: { paymentId } });
+  return r.error ? { error: r.error } : { ok: true };
+}
+
+export async function rejectPayment(paymentId: string, reason: string, neverArrived: boolean): Promise<Result> {
+  const r = await api("/api/v1/payments/reject", { body: { paymentId, reason, neverArrived } });
+  return r.error ? { error: r.error } : { ok: true };
+}
+
+export async function recordPayment(x: { teamId: string; playerId: string; direction: "in" | "out"; method: "upi" | "cash"; amount: string; date: string; note?: string }): Promise<Result> {
+  const amount = parseRupees(x.amount);
+  if (!x.playerId) return { error: "Choose the player." };
+  if (!amount || amount <= 0) return { error: "Enter the amount." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return { error: "Pick the date." };
+  return rpc("record_payment", {
+    p_team: x.teamId, p_player: x.playerId, p_amount_paise: amount, p_direction: x.direction, p_method: x.method,
+    p_paid_at: recordedAt(x.date), p_note: (x.note ?? "").trim(),
+  });
+}
+
+export const restorePayment = (paymentId: string) => rpc("restore_payment", { p_payment: paymentId });
+
+export async function recordHandover(x: { teamId: string; from: string; amount: string; method: "upi" | "cash" }): Promise<Result> {
+  const amount = parseRupees(x.amount);
+  if (!amount || amount <= 0) return { error: "Enter the amount you received." };
+  return rpc("record_handover", { p_team: x.teamId, p_from: x.from, p_amount_paise: amount, p_method: x.method, p_note: "" });
+}
+
+export const settleWriteOff = (paymentId: string, method: "upi" | "cash") => rpc("settle_write_off", { p_payment: paymentId, p_method: method });
 
 export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   const res = await rpc("set_my_avatar", { p_avatar_url: null });

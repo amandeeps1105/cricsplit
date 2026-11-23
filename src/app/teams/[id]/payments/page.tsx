@@ -13,6 +13,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
 import { PayBackList } from "../PayBackList";
+import { teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -36,30 +37,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const pending = payments.filter((p) => p.status === "claimed");
   const history = payments.filter((p) => p.status !== "claimed");
   const collector = collectorOf(team);
-  const collectorRow = dues.find((d) => d.player_id === collector);
-  const others = dues.filter((d) => d.player_id !== collector);
-  const owing = others.filter((d) => d.net_paise > 0 && d.held_paise === 0).sort((a, b) => b.net_paise - a.net_paise);
-  const owed = others.filter((d) => d.net_paise < 0 && d.held_paise === 0);
-  // "Who paid?" for cash: players owing first, then the rest of the current squad.
-  // People who left (or deleted their account) appear only while they still owe.
-  const cashFrom = [
-    ...owing,
-    ...others.filter((d) => d.member_status === "active" && !owing.includes(d)).sort((a, b) => a.full_name.localeCompare(b.full_name)),
-  ];
-  const holding = collectorRow?.net_paise ?? 0;
-  // People other than the collector still holding team money (e.g. a former treasurer).
-  // They pass on only what they hold beyond what the team owes them (the rest is theirs to keep).
-  const holders = dues
-    .filter((d) => d.player_id !== collector && d.held_paise > 0 && d.net_paise > 0)
-    .map((d) => ({ ...d, passOn: Math.min(d.held_paise, d.net_paise) }));
+  // Who owes, who's owed, who holds team money (shared with the app).
+  const { holding, owing, owed, cashFrom, holders } = teamPaymentsView(dues, collector);
   const collectorName = name.get(collector) ?? "The treasurer";
   // Real UPI IDs of players the team owes, only for the collector, only inside "Pay back" links.
   const payBack =
     collector === me
       ? await Promise.all(owed.map(async (d) => ({ ...d, upi: await upiForPayment(supabase, id, d.player_id) })))
       : [];
-  const undoable = (p: { status: string; rejected_at: string | null }) =>
-    p.status === "rejected" && !!p.rejected_at && Date.now() - new Date(p.rejected_at).getTime() < 7 * 24 * 3600 * 1000;
+  const now = Date.now();
+  const undoable = (p: { status: string; rejected_at: string | null }) => canUndo(p, now);
 
   return (
     <>
@@ -326,8 +313,4 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   );
 }
 
-/** A name for the payment forms: people who left, or deleted their account, are marked. */
-function whoLabel(d: { full_name: string; member_status: "active" | "removed" }) {
-  if (d.member_status === "active") return d.full_name;
-  return d.full_name === "Former player" ? "Former player (account deleted)" : `${d.full_name} (left the team)`;
-}
+
