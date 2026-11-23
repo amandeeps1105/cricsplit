@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { matchView, padPress, perHead, type MatchExpense, type MatchShare } from "./match-view";
+
+const parts = ["a", "b", "c"].map((id) => ({ player_id: id, waived: id === "c", waive_reason: id === "c" ? "MOM" : null }));
+const expenses: MatchExpense[] = [
+  { id: "e1", amount_paise: 300000, category: "ground", description: null, paid_by: "a", split_type: "all" },
+  { id: "e2", amount_paise: 40000, category: "food", description: "Lunch", paid_by: "b", split_type: "selected" },
+  { id: "e3", amount_paise: 5000, category: "other", description: null, paid_by: "a", split_type: "single" },
+  { id: "x", amount_paise: 99900, category: "balls", description: null, paid_by: "a", split_type: "all", adjustment_id: "adj" },
+];
+const shares: MatchShare[] = [
+  { expense_id: "e1", player_id: "a", amount_paise: 150000, adjustment: "none" },
+  { expense_id: "e1", player_id: "b", amount_paise: 150000, adjustment: "none" },
+  { expense_id: "e1", player_id: "c", amount_paise: 0, adjustment: "waived" },
+  { expense_id: "e2", player_id: "b", amount_paise: 40000, adjustment: "fixed", fixed_paise: 40000 },
+  { expense_id: "e3", player_id: "b", amount_paise: 5000, adjustment: "none" },
+];
+
+describe("matchView", () => {
+  const v = matchView({ expenses, shares, participants: parts, me: "b" });
+
+  it("totals the match's own costs, not adjustments", () => {
+    expect(v.total).toBe(345000);
+    expect(v.costs.map((e) => e.id)).toEqual(["e1", "e2", "e3"]);
+    expect(v.byCategory).toEqual([["ground", 300000], ["food", 40000], ["other", 5000]]);
+  });
+
+  it("adds up each player's share and spots reduced fees", () => {
+    expect(v.perPlayer.get("b")).toBe(195000);
+    expect(v.myShare).toBe(195000);
+    expect(v.reduced.has("b")).toBe(true);
+    expect(v.paying).toBe(2);
+  });
+
+  it("explains my share line by line", () => {
+    expect(v.myLines.map((l) => [l.id, l.how])).toEqual([["e1", "÷ 2"], ["e2", "fixed amount"], ["e3", "just you"]]);
+  });
+
+  it("labels each split", () => {
+    const name = (id: string) => ({ b: "Rahul" })[id as "b"] ?? "?";
+    expect(v.splitLabel(expenses[0], name)).toBe("Split among 2");
+    expect(v.splitLabel(expenses[1], name)).toBe("1 of 3 players");
+    expect(v.splitLabel(expenses[2], name)).toBe("Rahul only");
+  });
+
+  it("has no lines for someone who didn't play", () => {
+    expect(matchView({ expenses, shares, participants: parts, me: "z" }).myLines).toEqual([]);
+  });
+});
+
+describe("the amount keypad", () => {
+  it("types rupees and up to two paise digits", () => {
+    let v = "";
+    for (const k of ["0", "1", "2", ".", "5", "0", "9"]) v = padPress(v, k);
+    expect(v).toBe("12.50");
+    expect(padPress("", ".")).toBe("0.");
+    expect(padPress("12.5", ".")).toBe("12.5");
+    expect(padPress("999999", "1")).toBe("999999");
+    expect(padPress("12", "back")).toBe("1");
+  });
+
+  it("shows ₹ each only when everyone paying pays the same rupee", () => {
+    expect(perHead(new Map([["a", 40900], ["b", 40901], ["c", 0]]))).toBe(40900);
+    expect(perHead(new Map([["a", 40000], ["b", 60000]]))).toBeNull();
+    expect(perHead(new Map([["a", 40000]]))).toBeNull();
+  });
+});

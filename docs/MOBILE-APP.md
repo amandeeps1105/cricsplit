@@ -92,6 +92,12 @@ maestro test -e NUMBER=9000000010 maestro/slice2-tour.yaml            # Home, a 
 Test numbers 919000000011–20 always get the code 123456 on Beta (`docs/ENVIRONMENTS.md`) and are never sent a
 real WhatsApp message.
 
+## Checking screens without a phone build
+
+EAS free-plan builds are slow, so screens are checked in a browser first: `mobile/preview/` renders the app with
+react-native-web against the local test copy and puts each screen next to the same website screen
+(`mobile/preview/README.md`). Close to the phone, not exact; one phone build at the end is the final check.
+
 ## Code layout
 
 | Where | What |

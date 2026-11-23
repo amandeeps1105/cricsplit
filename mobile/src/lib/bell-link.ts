@@ -18,6 +18,11 @@ export function bellTarget(link: string | null | undefined): BellTarget {
   if (m) return { app: `/team/${m[1]}` };
   m = new RegExp(`^/teams/(${UUID})/players$`, "i").exec(path);
   if (m) return { app: `/team/${m[1]}/squad` };
+  m = new RegExp(`^/matches/(${UUID})$`, "i").exec(path);
+  if (m) return { app: `/match/${m[1]}` };
+  m = new RegExp(`^/teams/(${UUID})/matches/new$`, "i").exec(path);
+  if (m) return { app: `/team/${m[1]}/match/new` };
+  if (path === "/new") return { app: "/new" };
   return { web: path };
 }
 

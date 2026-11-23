@@ -8,5 +8,7 @@ module.exports = defineConfig([
   { rules: { "react/no-unescaped-entities": "off" } },
   { files: ["test/**", "**/*.test.ts", "**/*.test.tsx"], languageOptions: { globals: { describe: "readonly", it: "readonly", test: "readonly", expect: "readonly", beforeEach: "readonly", afterEach: "readonly", beforeAll: "readonly", afterAll: "readonly", jest: "readonly" } },
     rules: { "@typescript-eslint/no-require-imports": "off" } },
+  // The browser-preview tools run in Node.
+  { files: ["preview/**"], languageOptions: { globals: { Buffer: "readonly", process: "readonly" } } },
   { ignores: ["dist/*", ".expo/*", "node_modules/*"] },
 ]);

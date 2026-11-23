@@ -68,7 +68,7 @@ export default function TeamScreen() {
     manager && sum.owing.length > 0 && { label: "Remind", icon: <WhatsAppIcon size={22} />, badge: sum.owing.length, go: () => setTab("dues") },
     manager && { label: "Approve", icon: <CheckIcon size={22} />, badge: sum.pendingClaims, go: () => openSite(`/teams/${id}/payments`) },
     role === "captain" && !team.closed_at && { label: "Add player", icon: <AddPersonIcon size={22} />, go: () => router.push(`/team/${id}/squad`) },
-    canNewMatch && { label: "New match", icon: <PlusIcon size={22} />, go: () => openSite(`/teams/${id}/matches/new`) },
+    canNewMatch && { label: "New match", icon: <PlusIcon size={22} />, go: () => router.push(`/team/${id}/match/new`) },
   ].filter(Boolean) as { label: string; icon: React.ReactNode; badge?: number; go: () => void }[];
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: "matches", label: "Matches", count: d.matches.length },
@@ -78,7 +78,7 @@ export default function TeamScreen() {
   const twoButtons = me.balance > 0 && manager;
 
   return (
-    <PavilionScreen testID="team-screen" onRefresh={() => q.refetch()} tabBar={false}>
+    <PavilionScreen testID="team-screen" onRefresh={() => q.refetch()} tabBar="teams">
       <HeroHeader back eyebrow={eyebrow} bell={<HeaderBell />}
         right={<SkyPill title="Team profile" onPress={() => router.push(`/team/${id}/squad`)} testID="team-profile" />}
         title={
@@ -143,7 +143,7 @@ export default function TeamScreen() {
 
         {tab === "matches" && (
           <>
-            <SectionTitle right={canNewMatch ? <SmallButton title="New match" icon={<PlusIcon size={16} />} onPress={() => openSite(`/teams/${id}/matches/new`)} /> : undefined}>
+            <SectionTitle right={canNewMatch ? <SmallButton title="New match" icon={<PlusIcon size={16} />} onPress={() => router.push(`/team/${id}/match/new`)} testID="new-match" /> : undefined}>
               Matches
             </SectionTitle>
             {d.matches.length === 0 ? (
@@ -288,7 +288,7 @@ function MatchRow({ r, manager }: {
     amount = <Amt v={formatRupees(share)} color={c.muted} />;
   }
   return (
-    <Pressable onPress={() => openSite(`/matches/${m.id}`)} accessibilityRole="button" testID={`match-${m.id}`}
+    <Pressable onPress={() => router.push(`/match/${m.id}`)} accessibilityRole="button" testID={`match-${m.id}`}
       style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 14, transform: [{ scale: pressed ? 0.99 : 1 }] }, card]}>
       <View style={{ width: 52, paddingVertical: 8, borderRadius: 16, alignItems: "center", backgroundColor: tile[0] }} accessibilityElementsHidden>
         <Text style={{ color: tile[1], fontSize: 22, lineHeight: 24, fontFamily: font.regular }}>{day}</Text>

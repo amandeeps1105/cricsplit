@@ -184,8 +184,10 @@ None sends a message (bell items are written by database triggers), so all are d
 |---|---|---|---|
 | 1 (M1) | Login, On hold, Welcome | `signups_open`, `me`, `profiles`, `my_private_details`, `my_hold`, `player_dues`, `app_config` | Supabase Auth OTP; `update_my_profile`, `accept_history_visibility` |
 | 2 (M2) | Home, Teams, team, team profile / squad, new team, Notifications, Profile | as the website pages above (`mobile/src/lib/data.ts`) | `create_team`, `rename_team`, `set_auto_reminders`, `set_treasurer`, `remove_player`, `transfer_captaincy`, `close_team`, `reopen_team`, `delete_team`, `mark_notifications_read`, `open_notification`, `set_my_avatar` + Storage `avatars`; server: `/api/v1/teams/players`, `/api/v1/profile` |
+| 3 (M3) | "+" chooser, New match, Match, Edit match, Add / Edit cost | `matches`, `match_participants`, `expenses`, `expense_shares`, `team_roster`, `team_match_progress`, `match_adjustment_list`, `match_paid_status`, `match_unpaid` | `create_match`, `update_match`, `set_participants`, `set_participant_waiver`, `save_expense`, `delete_expense`, `finalize_match`, `delete_match`, `reopen_match`, `archive_match`, `set_team_logo` + Storage `team-logos` |
 
 Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
+the match screen's sums and the cost pad (`match-view.ts`),
 WhatsApp texts (`share.ts`), payment labels (`upi.ts`), wording (`login.ts`, `welcome.ts`), error text (`errors.ts`).
 
 ## Server-only work today (why a row is "server")

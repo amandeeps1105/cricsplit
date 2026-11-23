@@ -277,7 +277,7 @@ function Details({ p }: { p: ProfileData }) {
                 onPress={() => { setTypes((v) => (on ? v.filter((x) => x !== t.value) : [...v, t.value])); setSaved(false); }}
                 style={{ width: "48.5%", minHeight: 52, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
                   borderColor: on ? c.ink : c.line, backgroundColor: on ? c.wash : c.card }}>
-                <Text style={{ color: c.ink, fontFamily: on ? font.semibold : font.medium, fontSize: 15 }}>{t.label}</Text>
+                <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14.5, textTransform: "capitalize" }}>{t.label}</Text>
               </Pressable>
             );
           })}

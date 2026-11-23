@@ -1,0 +1,125 @@
+// Side-by-side pictures: the app (rendered in a browser with react-native-web) next to the
+// website, both from the local test copy with made-up players. Never uses real data.
+// How to run: mobile/preview/README.md.
+//   node mobile/preview/shots.mjs [out-dir] [only-these-ids...]
+import { execFileSync } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+import sharp from "sharp";
+import { sign } from "../../e2e/stack/keys.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const WEBAPP = process.env.PREVIEW_DIR ?? "/tmp/webapp";
+const SITE = "http://localhost:3100";
+const APP = "http://localhost:8099";
+const OUT = process.argv[2] ?? "/tmp/preview";
+const ONLY = process.argv.slice(3);
+const W = 412, H = Number(process.env.PREVIEW_HEIGHT ?? 2600);
+const sql = (q) => execFileSync("psql", ["-d", process.env.E2E_DB ?? "cricsplit_e2e", "-Atq", "-c", q]).toString().trim();
+
+const people = {
+  captain: { sub: "a0000000-0000-0000-0000-000000000001", phone: "919000000001" },
+  player: { sub: "a0000000-0000-0000-0000-000000000003", phone: "919000000003" },
+};
+const team = sql("select id from teams where name = 'Office XI'");
+const finalized = sql(`select id from matches where team_id = '${team}' and status = 'finalized' order by match_date desc limit 1`);
+const draft = sql(`select id from matches where team_id = '${team}' and status = 'draft' order by match_date desc limit 1`);
+const expense = draft ? sql(`select id from expenses where match_id = '${draft}' limit 1`) : "";
+
+/** id, who, the app's path, the website's path. */
+export const SCREENS = [
+  ["home", "captain", "/home", "/dashboard"],
+  ["teams", "player", "/teams", "/teams"],
+  ["team", "captain", `/team/${team}`, `/teams/${team}`],
+  ["team-player", "player", `/team/${team}`, `/teams/${team}`],
+  ["squad", "captain", `/team/${team}/squad`, `/teams/${team}/players`],
+  ["notifications", "player", "/notifications", "/notifications"],
+  ["profile", "captain", "/profile", "/profile"],
+  ["match-new", "captain", `/team/${team}/match/new`, `/teams/${team}/matches/new`],
+  ["match-draft", "captain", `/match/${draft}`, `/matches/${draft}`],
+  ["match-final", "captain", `/match/${finalized}`, `/matches/${finalized}`],
+  ["match-player", "player", `/match/${finalized}`, `/matches/${finalized}`],
+  ["match-edit", "captain", `/match/${draft}/edit`, `/matches/${draft}/edit`],
+  ["cost-new", "captain", `/match/${draft}/cost/new`, `/matches/${draft}/expenses/new`],
+  ["cost-edit", "captain", `/match/${draft}/cost/${expense}`, `/matches/${draft}/expenses/${expense}`],
+];
+
+// The exported web app, with every path falling back to index.html (one-page app).
+const types = { ".js": "text/javascript", ".html": "text/html", ".css": "text/css", ".png": "image/png", ".ttf": "font/ttf", ".json": "application/json" };
+const server = http.createServer((req, res) => {
+  let f = path.join(WEBAPP, decodeURIComponent(new URL(req.url, APP).pathname));
+  if (!existsSync(f) || statSync(f).isDirectory()) f = path.join(WEBAPP, "index.html");
+  res.writeHead(200, { "content-type": types[path.extname(f)] ?? "application/octet-stream" });
+  createReadStream(f).pipe(res);
+}).listen(8099);
+
+function session(who) {
+  const p = people[who];
+  const token = sign({ sub: p.sub, role: "authenticated", phone: p.phone, exp: 4102444800 });
+  return { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800,
+    user: { id: p.sub, aud: "authenticated", role: "authenticated", phone: p.phone } };
+}
+
+async function shoot(browser, url, who, scheme, isApp) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: "reduce",
+    isMobile: true, hasTouch: true });
+  const s = session(who);
+  const raw = JSON.stringify(s);
+  await ctx.addInitScript(([raw]) => {
+    try {
+      sessionStorage.setItem("cs-splash-seen", "1");
+      localStorage.setItem("cs-tour-done", "1");
+      localStorage.setItem("sb-localhost-auth-token", raw);
+    } catch { /* ignore */ }
+  }, [raw]);
+  await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(raw).toString("base64url"), domain: "localhost", path: "/" }]);
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto((isApp ? APP : SITE) + url);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(isApp ? 1500 : 500);
+  const png = await page.screenshot({ fullPage: !isApp });
+  if (errors.length) console.log("  errors:", errors.slice(0, 3).join(" | "));
+  await ctx.close();
+  return png;
+}
+
+async function label(png, text) {
+  const img = sharp(png).resize({ width: 600 });
+  const { height } = await img.metadata().then(async () => sharp(await img.toBuffer()).metadata());
+  const body = await img.toBuffer();
+  const svg = Buffer.from(`<svg width="600" height="56"><rect width="600" height="56" fill="#0b0f14"/><text x="20" y="37" font-family="sans-serif" font-size="24" font-weight="700" fill="#fff">${text}</text></svg>`);
+  return sharp({ create: { width: 600, height: height + 56, channels: 3, background: "#fff" } })
+    .composite([{ input: svg, top: 0, left: 0 }, { input: body, top: 56, left: 0 }]).png().toBuffer();
+}
+
+/** Crop the app picture to its content (it's taken on a tall screen). */
+async function trimBottom(png) {
+  return sharp(png).trim({ background: "#f4f5f7", threshold: 6 }).toBuffer().catch(() => png);
+}
+
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+for (const [id, who, appPath, sitePath] of SCREENS) {
+  if (ONLY.length && !ONLY.includes(id)) continue;
+  if (appPath.includes("//") || appPath.endsWith("/")) { console.log("skip", id, "(no test data)"); continue; }
+  for (const scheme of ["light", "dark"]) {
+    if (scheme === "dark" && process.env.PREVIEW_DARK !== "1") continue;
+    const app = await label(await shoot(browser, appPath, who, scheme, true), "App");
+    const site = await label(await shoot(browser, sitePath, who, scheme, false), "Website");
+    const [a, s] = await Promise.all([sharp(app).metadata(), sharp(site).metadata()]);
+    const h = Math.max(a.height, s.height);
+    await sharp({ create: { width: 1240, height: h, channels: 3, background: "#d0d5dd" } })
+      .composite([{ input: app, top: 0, left: 0 }, { input: site, top: 0, left: 640 }])
+      .resize({ width: 1240 }).jpeg({ quality: 82 }).toFile(path.join(OUT, `${id}-${scheme}.jpg`));
+    console.log("saved", id, scheme);
+  }
+}
+await browser.close();
+server.close();
+void trimBottom;
+void here;

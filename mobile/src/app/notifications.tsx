@@ -67,7 +67,7 @@ export default function Notifications() {
   };
 
   return (
-    <PavilionScreen testID="notifications-screen" onRefresh={refresh} skyHeight={260} tabBar={false}>
+    <PavilionScreen testID="notifications-screen" onRefresh={refresh} skyHeight={260} tabBar="none">
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12 }}>
         <BackButton />
         <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4 }}>Notifications</Text>

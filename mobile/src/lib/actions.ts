@@ -1,6 +1,7 @@
 import { File } from "expo-file-system";
 import * as ImageManipulator from "expo-image-manipulator";
 import { friendly } from "@shared/errors";
+import { parseRupees } from "@shared/money/split";
 import { api } from "./api";
 import { supabase } from "./supabase";
 
@@ -109,6 +110,80 @@ export async function uploadAvatar(playerId: string, pickedUri: string, oldUrl: 
     return { error: "The photo couldn't be uploaded. Try another one." };
   }
 }
+
+/** A captain's team logo (TeamLogo.tsx on the website): square, 320 px, into the team's own folder. */
+export async function uploadTeamLogo(teamId: string, pickedUri: string, oldUrl: string | null): Promise<Result> {
+  try {
+    const image = await ImageManipulator.ImageManipulator.manipulate(pickedUri).resize({ width: 320, height: 320 }).renderAsync();
+    const saved = await image.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.85 });
+    const bytes = await new File(saved.uri).arrayBuffer();
+    const path = `${teamId}/logo-${Date.now()}.jpg`;
+    const { error: upErr } = await supabase.storage.from("team-logos").upload(path, bytes, {
+      contentType: "image/jpeg", cacheControl: "31536000", upsert: false,
+    });
+    if (upErr) throw upErr;
+    const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
+    const res = await rpc("set_team_logo", { p_team: teamId, p_logo_url: data.publicUrl });
+    if (res.error) return res;
+    const old = storagePath(oldUrl, "team-logos");
+    if (old) void supabase.storage.from("team-logos").remove([old]);
+    return { ok: true };
+  } catch {
+    return { error: "The logo couldn't be uploaded. Try another image." };
+  }
+}
+
+export async function removeTeamLogo(teamId: string, oldUrl: string | null): Promise<Result> {
+  const res = await rpc("set_team_logo", { p_team: teamId, p_logo_url: null });
+  if (res.error) return res;
+  const old = storagePath(oldUrl, "team-logos");
+  if (old) void supabase.storage.from("team-logos").remove([old]);
+  return { ok: true };
+}
+
+// Matches and costs (src/lib/actions/matches.ts): all direct, the database checks every rule.
+
+export async function createMatch(input: { teamId: string; date: string; opponent: string; venue: string; players: string[] }):
+  Promise<{ error: string } | { matchId: string }> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { error: "Pick the match date." };
+  if (input.players.length === 0) return { error: "Tick at least one player who played." };
+  const { data, error } = await supabase.rpc("create_match", {
+    p_team: input.teamId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players,
+  });
+  return error ? { error: friendly(error) } : { matchId: String(data) };
+}
+
+export async function updateMatch(input: { matchId: string; date: string; opponent: string; venue: string; players: string[] }): Promise<Result> {
+  if (input.players.length === 0) return { error: "At least one player has to have played." };
+  const r = await rpc("update_match", { p_match: input.matchId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim() });
+  if (r.error) return r;
+  return rpc("set_participants", { p_match: input.matchId, p_players: input.players });
+}
+
+export const setWaiver = (matchId: string, playerId: string, waived: boolean, reason = "") =>
+  rpc("set_participant_waiver", { p_match: matchId, p_player: playerId, p_waived: waived, p_reason: reason.trim() });
+
+export interface ExpenseInput {
+  expenseId: string | null; matchId: string; amount: string; category: string; description: string; paidBy: string;
+  splitType: "all" | "selected" | "single";
+  sharers: { player_id: string; adjustment: "none" | "fixed" | "waived" | "charged"; fixed_paise?: number | null; reason?: string }[];
+}
+
+export async function saveExpense(x: ExpenseInput): Promise<Result> {
+  const amount = parseRupees(x.amount);
+  if (!amount || amount <= 0) return { error: "Enter the amount, like 1200." };
+  if (!x.paidBy) return { error: "Choose who paid for this." };
+  return rpc("save_expense", {
+    p_expense: x.expenseId, p_match: x.matchId, p_amount_paise: amount, p_category: x.category, p_description: x.description,
+    p_paid_by: x.paidBy, p_split_type: x.splitType, p_sharers: x.sharers,
+  });
+}
+
+export const deleteExpense = (expenseId: string) => rpc("delete_expense", { p_expense: expenseId });
+export const finalizeMatch = (matchId: string) => rpc("finalize_match", { p_match: matchId });
+export const deleteMatch = (matchId: string) => rpc("delete_match", { p_match: matchId });
+export const reopenMatch = (matchId: string) => rpc("reopen_match", { p_match: matchId });
+export const archiveMatch = (matchId: string) => rpc("archive_match", { p_match: matchId });
 
 export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   const res = await rpc("set_my_avatar", { p_avatar_url: null });

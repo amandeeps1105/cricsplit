@@ -19,6 +19,7 @@ import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
 import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
+import { COST_COLOURS, matchView, PAID_LOOK, type PaidStatus } from "@shared/match-view";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Match" };
@@ -64,36 +65,9 @@ export default async function MatchPage({
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
   const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
-  // The match's own costs (adjustments are listed on their own, below).
-  const costs = expenses.filter((e) => !e.adjustment_id);
-  const total = costs.reduce((s, e) => s + e.amount_paise, 0);
-
-  const perPlayer = new Map<string, number>();
-  for (const s of shares) perPlayer.set(s.player_id, (perPlayer.get(s.player_id) ?? 0) + s.amount_paise);
-  const reduced = new Set(shares.filter((s) => s.adjustment === "fixed").map((s) => s.player_id));
-  const myShare = me ? perPlayer.get(me) : undefined;
-  const sharersOf = (eid: string) => shares.filter((s) => s.expense_id === eid);
-  const paying = participants.filter((p) => !p.waived).length;
-  // "How we got your share": each cost, what it was divided by, and my part of it.
-  const myLines = me && myShare !== undefined
-    ? costs
-        .map((e) => {
-          const mine = shares.find((x) => x.expense_id === e.id && x.player_id === me);
-          if (!mine) return null;
-          // Players only see their own shares, so the divisor is shown only when it's an even split among
-          // everyone who paid (rounding to the paisa allowed); otherwise just "shared".
-          const even = e.split_type === "all" && paying > 0 && Math.abs(mine.amount_paise * paying - e.amount_paise) <= paying;
-          return {
-            id: e.id, label: e.description || CATEGORY_META[e.category].label, category: e.category,
-            amount: e.amount_paise, mine: mine.amount_paise,
-            how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you" : even ? `÷ ${paying}` : "shared",
-          };
-        })
-        .filter((l): l is NonNullable<typeof l> => l !== null)
-    : [];
-  // Where the match money went, for the cost bar (largest first).
-  const byCategory = [...costs.reduce((m, e) => m.set(e.category, (m.get(e.category) ?? 0) + e.amount_paise), new Map<string, number>())]
-    .sort((a, b) => b[1] - a[1]);
+  // Totals, each player's share and "how we got your share" (shared with the app).
+  const { costs, total, perPlayer, reduced, myShare, paying, splitLabel: split, byCategory, myLines: lines } = matchView({ expenses, shares, participants, me });
+  const myLines = lines.map((l) => ({ ...l, label: l.description || CATEGORY_META[l.category].label }));
   const myLeft = progress.get(id)?.my_left_paise ?? null;
 
   const treasurer = roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
@@ -122,12 +96,7 @@ export default async function MatchPage({
         unpaid: unpaid.map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })) })
     : null;
 
-  function splitLabel(e: (typeof expenses)[number]) {
-    const ss = sharersOf(e.id);
-    if (e.split_type === "single") return `${ss[0] ? name(ss[0].player_id) : "One player"} only`;
-    const payingCount = ss.filter((s) => s.amount_paise > 0).length;
-    return e.split_type === "all" ? `Split among ${payingCount}` : `${payingCount} of ${participants.length} players`;
-  }
+  const splitLabel = (e: (typeof expenses)[number]) => split(e, name);
 
   return (
     <>
@@ -416,19 +385,7 @@ export default async function MatchPage({
   );
 }
 
-/** Colours for each cost on the dark card (readable on it in both themes). */
-const COST_COLOURS = ["#ff8fb8", "#ffc978", "#7febc4", "#8faeff", "#c79bff", "#f7a072", "#9be7ff"];
-
-type PaidStatus = "paid" | "review" | "part" | "unpaid" | "collector";
-
 /** Whether this player has paid his share of this match (payments clear the oldest match first). */
 function PaidChip({ status }: { status: PaidStatus }) {
-  const look = {
-    paid: { tone: "green", text: "Paid" },
-    review: { tone: "gold", text: "In Review" },
-    part: { tone: "neutral", text: "Part paid" },
-    unpaid: { tone: "red", text: "Not paid" },
-    collector: { tone: "neutral", text: "Collects" },
-  } as const;
-  return <Chip tone={look[status].tone}>{look[status].text}</Chip>;
+  return <Chip tone={PAID_LOOK[status].tone}>{PAID_LOOK[status].text}</Chip>;
 }

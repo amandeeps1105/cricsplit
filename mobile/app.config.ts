@@ -79,9 +79,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     experiments: { typedRoutes: true },
     extra: {
       variant: VARIANT,
-      site: env.site,
-      supabaseUrl: env.supabaseUrl,
-      supabaseKey: env.supabaseKey,
+      // PREVIEW_* only for the browser preview against the local test copy (mobile/preview/README.md); never in a phone build.
+      site: process.env.PREVIEW_SITE ?? env.site,
+      supabaseUrl: process.env.PREVIEW_SUPABASE_URL ?? env.supabaseUrl,
+      supabaseKey: process.env.PREVIEW_SUPABASE_KEY ?? env.supabaseKey,
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
       eas: { projectId: EAS_PROJECT_ID },
     },

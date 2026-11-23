@@ -4,6 +4,7 @@ import {
   byName, collectorOf, creationAccess, roleOf, toDuesRows, toMyDues, type DuesRow, type MyDues, type Role,
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
+import type { MatchExpense, MatchParticipant, MatchShare, PaidStatus } from "@shared/match-view";
 import { supabase } from "./supabase";
 
 /**
@@ -305,3 +306,83 @@ export async function loadNotifications() {
   ]);
   return { items: (rows ?? []) as NotificationItem[], announcements: ((news ?? []) as NewsItem[]).slice(0, 3) };
 }
+
+// Matches (slice 3)
+
+const MATCH_FULL = "id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at";
+
+/** Whether to show the round "+" (new match): captain or treasurer of an open team (TabBar.tsx on the website). */
+export async function loadManagesTeam() {
+  const [myId, { data }] = await Promise.all([me(), supabase.from("teams").select("captain_id, treasurer_id").is("closed_at", null)]);
+  return !!myId && ((data ?? []) as { captain_id: string; treasurer_id: string | null }[]).some((t) => t.captain_id === myId || t.treasurer_id === myId);
+}
+
+/** The "+" chooser (src/app/new/page.tsx): the teams you run. */
+export async function loadNewMatchChooser() {
+  const myId = await me();
+  const [teams, access] = await Promise.all([myTeams(myId), loadAccess()]);
+  return { managed: teams.filter((t) => !t.closed_at && t.role !== "player"), access };
+}
+
+/** New match (src/app/teams/[id]/matches/new/page.tsx): the squad and who played last time. */
+export async function loadNewMatch(teamId: string) {
+  const [team, access, players, { data: last }] = await Promise.all([
+    teamRow(teamId), loadAccess(), roster(teamId),
+    supabase.from("matches").select("id, opponent, match_date, match_participants(player_id)").eq("team_id", teamId)
+      .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (!team) return null;
+  const active = players.filter((r) => r.member_status === "active");
+  const ids = new Set(active.map((r) => r.player_id));
+  const lastRow = last as { opponent: string | null; match_participants: { player_id: string }[] } | null;
+  const lastPlayers = (lastRow?.match_participants ?? []).map((p) => p.player_id).filter((p) => ids.has(p));
+  return { team, access, players: active, lastPlayers, lastLabel: lastRow?.opponent ? `vs ${lastRow.opponent}` : "last match" };
+}
+
+export interface MatchAdjustment {
+  id: string; kind: "extra" | "refund"; amount_paise: number; reason: string; paid_by_name: string;
+  status: "pending" | "questioned" | "counted" | "cancelled" | "corrected"; counts_from: string; corrects: string | null;
+  closed_note: string | null; created_at: string; players: number; my_part: number | null;
+}
+
+/** One match (src/app/matches/[id]/page.tsx and its edit and cost pages). */
+export async function loadMatch(matchId: string) {
+  const [{ data: m }, myId, { data: parts }, { data: exps }] = await Promise.all([
+    supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle(),
+    me(),
+    supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
+    supabase.from("expenses").select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
+      .eq("match_id", matchId).order("created_at"),
+  ]);
+  const match = m as MatchLite | null;
+  if (!match) return null;
+  const expenses = ((exps ?? []) as MatchExpense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
+  const ids = expenses.map((e) => e.id);
+  const finalized = match.status === "finalized";
+  const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }] = await Promise.all([
+    teamRow(match.team_id),
+    roster(match.team_id),
+    ids.length
+      ? supabase.from("expense_shares").select("expense_id, player_id, amount_paise, adjustment, fixed_paise, adjustment_reason").in("expense_id", ids)
+      : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("match_adjustment_list", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("team_match_progress", { p_team: match.team_id }) : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("match_paid_status", { p_match: matchId }) : Promise.resolve({ data: [] }),
+  ]);
+  if (!team) return null;
+  const manager = roleOf(team, myId) !== "player";
+  const { data: unpaidRows } = manager && finalized ? await supabase.rpc("match_unpaid", { p_match: matchId }) : { data: [] };
+  const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
+    ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
+  }));
+  return {
+    match, team, myId, manager, captain: roleOf(team, myId) === "captain", roster: players,
+    participants: (parts ?? []) as MatchParticipant[], expenses, shares,
+    adjustments: ((adj ?? []) as MatchAdjustment[]).map((a) => ({ ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part == null ? null : Number(a.my_part) })),
+    myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
+    paidStatus: new Map(((paid ?? []) as { player_id: string; status: PaidStatus }[]).map((r) => [r.player_id, r.status])),
+    unpaid: ((unpaidRows ?? []) as { full_name: string; left_paise: number; in_review: boolean }[])
+      .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
+  };
+}
+export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;

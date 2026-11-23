@@ -1,7 +1,11 @@
+import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useQuery } from "@tanstack/react-query";
+import { loadManagesTeam } from "@/lib/data";
 import { openSite } from "@/lib/links";
+import { keys } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
@@ -12,13 +16,28 @@ import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
  * slices 3 and 4 bring them into the app.
  */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
+  return (
+    <FloatingBar current={state.routes[state.index]?.name}
+      go={(name) => { const r = state.routes.find((x) => x.name === name); if (r) navigateToTab(r.key); }} />
+  );
+}
+
+export type TabName = "home" | "teams" | "profile";
+
+/** The same bar on screens outside the tabs (a team, a match...), as on the website. */
+export function StackTabBar({ current }: { current?: TabName }) {
+  return <FloatingBar current={current} go={(name) => router.navigate(`/${name as TabName}`)} />;
+}
+
+function FloatingBar({ current, go }: { current?: string; go: (name: string) => void }) {
   const c = useColors();
+  // The round "+" only for captains and treasurers (as on the website).
+  const { data: manages } = useQuery({ queryKey: keys.managesTeam, queryFn: loadManagesTeam, staleTime: 60_000 });
   const insets = useSafeAreaInsets();
-  const current = state.routes[state.index]?.name;
   const tab = (name: string, label: string, Icon: typeof HomeIcon) => {
     const on = current === name;
     return (
-      <Pressable key={name} onPress={() => { const r = state.routes.find((x) => x.name === name); if (r) navigateToTab(r.key); }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+      <Pressable key={name} onPress={() => go(name)} accessibilityRole="tab" accessibilityState={{ selected: on }}
         accessibilityLabel={label} testID={`tab-${name}`} style={styles.item}>
         <Icon size={23} color={on ? c.ink : c.muted} strokeWidth={on ? 2 : 1.8} />
         <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 11.5 }}>{label}</Text>
@@ -31,10 +50,12 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       <View style={[styles.bar, { backgroundColor: c.dark ? "rgba(16,21,28,0.92)" : "rgba(255,255,255,0.92)", borderColor: c.dark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.9)" }]}>
         {tab("home", "Home", HomeIcon)}
         {tab("teams", "Teams", PeopleIcon)}
-        <Pressable onPress={() => openSite("/new")} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
-          style={({ pressed }) => [styles.plus, { backgroundColor: c.cta, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
-          <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />
-        </Pressable>
+        {manages ? (
+          <Pressable onPress={() => router.push("/new")} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
+            style={({ pressed }) => [styles.plus, { backgroundColor: c.cta, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+            <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => openSite("/payments")} accessibilityRole="button" accessibilityLabel="Payments" testID="tab-payments" style={styles.item}>
           <WalletIcon size={23} color={c.muted} />
           <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 11.5 }}>Payments</Text>

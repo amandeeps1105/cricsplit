@@ -73,7 +73,7 @@ export default function Home() {
     s.owe > 0 && { label: "Pay", icon: <WalletIcon size={22} />, go: () => openSite(payPath) },
     { label: "History", icon: <HistoryIcon size={22} />, go: () => openSite("/payments") },
     inReviewTotal > 0 && { label: "Approve", icon: <CheckIcon size={22} />, badge: inReviewTotal, go: () => openSite(reviewPath) },
-    d.managed.length > 0 && { label: "New match", icon: <PlusIcon size={22} />, go: () => openSite("/new") },
+    d.managed.length > 0 && { label: "New match", icon: <PlusIcon size={22} />, go: () => router.push("/new") },
     { label: "Teams", icon: <PeopleIcon size={22} />, go: () => router.push("/teams") },
   ].filter(Boolean).slice(0, 4) as { label: string; icon: React.ReactNode; badge?: number; go: () => void }[];
 
@@ -207,7 +207,7 @@ export default function Home() {
         {d.questioned.length > 0 && (
           <GoldCard count={d.questioned.length} title="Extra cost questioned"
             text={`${d.questioned[0].team_name}: ${d.questioned[0].reason}. Answer, correct or cancel it.`}
-            onPress={() => openSite(`/matches/${d.questioned[0].match_id}`)} />
+            onPress={() => router.push(`/match/${d.questioned[0].match_id}`)} />
         )}
 
         {next && nextTeam && (
@@ -216,7 +216,7 @@ export default function Home() {
               {d.nextIsUpcoming ? "Next match" : "Last match"}
             </SectionTitle>
             <Card>
-              <Pressable onPress={() => openSite(`/matches/${next.id}`)} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14 }}>
+              <Pressable onPress={() => router.push(`/match/${next.id}`)} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 14 }}>
                 <DateTile iso={next.match_date} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 17 }}>{nextTeam.name} vs {next.opponent ?? "Opponent"}</T>
@@ -337,7 +337,7 @@ function ActivityItem({ r, first, money }: { r: ActivityRow; first: boolean; mon
   const how = r.method ? paymentMethodLabel({ method: r.method, pay_app: r.pay_app }) : "";
   const v = {
     due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · your share`, chip: null, color: c.owe,
-      go: () => (r.match_id ? openSite(`/matches/${r.match_id}`) : router.push(`/team/${r.team_id}`)) },
+      go: () => router.push(r.match_id ? `/match/${r.match_id}` : `/team/${r.team_id}`) },
     in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="gold">In Review</Chip>,
       color: c.ink, go: () => openSite(`/teams/${r.team_id}/pay`) },
     paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="green">Paid</Chip>,

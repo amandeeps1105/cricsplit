@@ -18,7 +18,7 @@ initSentry();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** The first part of the route for every signed-in screen (the gate's "home"). */
-const SIGNED_IN = new Set(["(tabs)", "team", "notifications"]);
+const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new"]);
 
 /**
  * Every screen sits behind the same gates as the website: too old an app →
@@ -52,6 +52,9 @@ function Gated() {
   }, [gate]);
 
   if (gate === "update") return <UpdateRequired />;
+  // Until we know who's here, keep the splash: mounting the screens early would drop a
+  // link the app was opened with (a notification, /team/...) before the gate allows it.
+  if (gate === "loading") return <View style={{ flex: 1, backgroundColor: c.chalk }} />;
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }}>
       <StatusBar style={c.dark ? "light" : "dark"} />
@@ -71,6 +74,12 @@ function Gated() {
           <Stack.Screen name="team/[id]/squad" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="new" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="team/[id]/match/new" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="match/[id]/index" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="match/[id]/edit" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="match/[id]/cost/new" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="match/[id]/cost/[costId]" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
         <Stack.Screen name="index" />
       </Stack>

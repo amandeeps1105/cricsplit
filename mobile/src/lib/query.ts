@@ -31,7 +31,16 @@ export const keys = {
   bell: ["bell"] as const,
   notifications: ["notifications"] as const,
   access: ["access"] as const,
+  managesTeam: ["managesTeam"] as const,
+  newMatch: (teamId: string) => ["newMatch", teamId] as const,
+  chooser: ["chooser"] as const,
+  match: (id: string) => ["match", id] as const,
 };
+
+/** After a match changed: the match, its team (and Home, the lists). */
+export function refreshMatch(matchId: string, teamId: string) {
+  return Promise.all([queryClient.invalidateQueries({ queryKey: keys.match(matchId) }), refreshTeam(teamId)]);
+}
 
 /** After something changed in a team: that team, its squad, the lists and Home. */
 export function refreshTeam(teamId: string) {
@@ -40,5 +49,7 @@ export function refreshTeam(teamId: string) {
     queryClient.invalidateQueries({ queryKey: keys.squad(teamId) }),
     queryClient.invalidateQueries({ queryKey: keys.teams }),
     queryClient.invalidateQueries({ queryKey: keys.home }),
+    queryClient.invalidateQueries({ queryKey: keys.managesTeam }),
+    queryClient.invalidateQueries({ queryKey: keys.chooser }),
   ]);
 }

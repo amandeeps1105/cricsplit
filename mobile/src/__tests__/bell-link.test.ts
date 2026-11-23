@@ -11,7 +11,11 @@ describe("where a bell item opens", () => {
   });
   it("the rest open on the website", () => {
     expect(bellTarget(`/teams/${T}/pay`)).toEqual({ web: `/teams/${T}/pay` });
-    expect(bellTarget(`/matches/${T}`)).toEqual({ web: `/matches/${T}` });
+  });
+  it("matches open in the app (slice 3)", () => {
+    expect(bellTarget(`/matches/${T}`)).toEqual({ app: `/match/${T}` });
+    expect(bellTarget(`/teams/${T}/matches/new`)).toEqual({ app: `/team/${T}/match/new` });
+    expect(bellTarget("/new")).toEqual({ app: "/new" });
   });
   it("never anywhere outside CricSplit", () => {
     expect(bellTarget("https://evil.example")).toEqual({ app: "/notifications" });

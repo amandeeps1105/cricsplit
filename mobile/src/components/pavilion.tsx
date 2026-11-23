@@ -10,6 +10,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-nativ
 import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
+import { StackTabBar, type TabName } from "./TabBar";
 import { BackIcon } from "./icons";
 
 /**
@@ -244,15 +245,22 @@ export function useCountUp(target: number, ms = 700) {
 // Screens
 
 /** A screen with the sky behind its top, pull-to-refresh, and room for the floating tab bar. */
-export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID }: {
-  children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean; testID?: string;
+/**
+ * `tabBar`: true on the tab screens (the tabs layout draws the bar); a tab name ("teams") or
+ * "none" on other screens draws the same bar here, as the website does; false for none (forms).
+ */
+export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer }: {
+  children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean | TabName | "none"; testID?: string;
+  /** A button pinned above the tab bar (`BottomAction`): Finalize, Pay, Create match. */
+  footer?: React.ReactNode;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <ScrollView contentContainerStyle={{ paddingBottom: tabBar ? 140 + insets.bottom : 40 + insets.bottom }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.muted} onRefresh={async () => {
           setRefreshing(true);
           try { await onRefresh(); } finally { setRefreshing(false); }
@@ -260,6 +268,14 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         <Sky height={skyHeight} />
         {children}
       </ScrollView>
+      {footer ? (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom }}>
+          <LinearGradient colors={[c.chalk + "00", c.chalk + "e6", c.chalk]} locations={[0, 0.35, 1]} style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBar ? 8 : 16 }}>
+            {footer}
+          </LinearGradient>
+        </View>
+      ) : null}
+      {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} />}
     </View>
   );
 }
@@ -393,14 +409,16 @@ export function teamInitials(name: string) {
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-export function TeamBadge({ name, logoUrl, size = 46 }: { name: string; logoUrl?: string | null; size?: number }) {
+const BADGE_TONES = { green: ["#0b3e3f", "#15907f"], blue: ["#24324a", "#4e5f7c"], gold: ["#9a3f0c", "#f0a040"] } as const;
+
+export function TeamBadge({ name, logoUrl, size = 46, tone = "green" }: { name: string; logoUrl?: string | null; size?: number; tone?: keyof typeof BADGE_TONES }) {
   const radius = size * 0.32;
   if (logoUrl) {
     return <Image source={{ uri: logoUrl }} accessibilityLabel={`${name} logo`} style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} />;
   }
   return (
     <View style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} accessibilityLabel={name}>
-      <LinearGradient colors={["#0b3e3f", "#15907f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
+      <LinearGradient colors={BADGE_TONES[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
         style={{ flex: 1, borderRadius: radius, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.25)" }}>
         <Text allowFontScaling={false} style={{ color: "#fff", fontFamily: font.bold, fontSize: size * 0.34 }}>{teamInitials(name)}</Text>
       </LinearGradient>
@@ -467,9 +485,11 @@ export function ErrorText({ children }: { children: string | null | undefined })
 // ---------------------------------------------------------------------------
 // Buttons and inputs (ui.button, buttonGhost, buttonSmall...)
 
-export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon }: {
+export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon, iconAfter }: {
   title: string; busyTitle?: string; onPress: () => void; busy?: boolean; disabled?: boolean;
   variant?: "primary" | "ghost" | "whatsapp" | "link"; testID?: string; icon?: React.ReactNode;
+  /** An icon after the words ("Pay ₹1,105 →"). */
+  iconAfter?: React.ReactNode;
 }) {
   const c = useColors();
   const off = disabled || busy;
@@ -489,6 +509,7 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
         variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : styles.buttonShadow]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
       <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
+      {busy ? null : iconAfter}
     </Pressable>
   );
 }
@@ -531,16 +552,18 @@ export function ConfirmButton({ title, confirmLabel, question, run, danger, prim
 
 export type InputRef = React.ComponentRef<typeof TextInput>;
 
-export function Field({ label, prefix, optional, style, inputRef, ...input }: TextInputProps & {
-  label: string; prefix?: string; optional?: boolean; inputRef?: React.Ref<InputRef>;
+/** `placeholderOnly`: no label above, the label is the placeholder (the website's Add a player form). */
+export function Field({ label, prefix, optional, style, inputRef, placeholderOnly, ...input }: TextInputProps & {
+  label: string; prefix?: string; optional?: boolean; inputRef?: React.Ref<InputRef>; placeholderOnly?: boolean;
 }) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
+  if (placeholderOnly && !input.placeholder) input = { ...input, placeholder: label };
   return (
     <View style={{ gap: 6 }}>
-      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>
-        {label}{optional ? <Text style={{ fontFamily: font.regular, textTransform: "none" }}> (optional)</Text> : null}
-      </Text>
+      {!placeholderOnly && <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>
+        {label}{optional ? <Text style={{ fontFamily: font.regular }}> (optional)</Text> : null}
+      </Text>}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {prefix ? (
           <View style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.wash, borderRadius: 16, paddingHorizontal: 14, justifyContent: "center" }}>
@@ -589,7 +612,7 @@ export function Shortcut({ icon, label, onPress, badge, testID }: { icon: React.
         {icon}
         {badge ? <Badge n={badge} ring={c.chalk} style={{ position: "absolute", right: -6, top: -6 }} /> : null}
       </View>
-      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12.5, textTransform: "capitalize" }}>{label}</Text>
+      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12.5 }}>{label}</Text>
     </Pressable>
   );
 }

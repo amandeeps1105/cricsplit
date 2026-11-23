@@ -7,6 +7,7 @@ import { CATEGORY_META, type Category } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@/lib/money/split";
 import { saveExpense, type ExpensePayload } from "@/lib/actions/matches";
+import { padPress, perHead } from "@shared/match-view";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
 type SplitType = "all" | "selected" | "single";
@@ -61,16 +62,7 @@ export function ExpenseEditor({
   // The custom number pad: open for a new cost, closed when editing one (tap the amount to open it).
   const [pad, setPad] = useState(!initial.expenseId);
   const [phoneKeys, setPhoneKeys] = useState(false);
-  function press(k: string) {
-    setAmount((v) => {
-      if (k === "back") return v.slice(0, -1);
-      if (k === ".") return v.includes(".") ? v : (v || "0") + ".";
-      const [r, d] = v.split(".");
-      if (d !== undefined && d.length >= 2) return v;     // paise: two digits at most
-      if (d === undefined && r.replace(/^0+/, "").length >= 6) return v; // up to ₹9,99,999
-      return v === "0" ? k : v + k;
-    });
-  }
+  const press = (k: string) => setAmount((v) => padPress(v, k));
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
 
@@ -97,12 +89,7 @@ export function ExpenseEditor({
   }, [amountPaise, sharerIds.join(","), JSON.stringify(adj), paidBy, splitType, roundingTo]);
 
   // "₹409 each" on the amount card, when everyone paying pays the same (to the rupee).
-  const perHead = (() => {
-    const paying = preview.shares ? [...preview.shares.values()].filter((v) => v > 0) : [];
-    if (paying.length < 2) return null;
-    const lo = Math.min(...paying), hi = Math.max(...paying);
-    return hi - lo < 100 ? Math.round((paying.reduce((t, v) => t + v, 0) / paying.length) / 100) * 100 : null;
-  })();
+  const each = perHead(preview.shares);
 
   function toggle(id: string) {
     if (splitType === "single") {
@@ -152,7 +139,7 @@ export function ExpenseEditor({
       <div className="obs px-5 py-5 ring-white/40 transition focus-within:ring-2" onClick={() => { if (!phoneKeys) setPad(true); }}>
         <div className="flex items-center justify-between">
           <label htmlFor="amount" className="label-mono text-muted">Amount</label>
-          {perHead !== null && <span className="label-mono text-muted">{formatRupees(perHead)} each</span>}
+          {each !== null && <span className="label-mono text-muted">{formatRupees(each)} each</span>}
         </div>
         <div className="mt-2 flex items-baseline gap-1">
           <span className="amount-hero text-[1.9rem] text-muted">₹</span>

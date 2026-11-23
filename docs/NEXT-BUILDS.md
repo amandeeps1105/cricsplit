@@ -467,6 +467,36 @@ changing his UPI ID asks for a WhatsApp code first.
 
 ---
 
+## M3. Mobile app, slice 3: matches and costs (owner asked 24 Nov 2026)
+
+**Status (24 Nov 2026): built on `beta`; no phone build until every slice is done (see M1 "Phone builds").** Checked
+against the website with the browser preview (`mobile/preview/`): new match, match (draft, finalized, as a player),
+edit match, add and edit a cost all match the website screen for screen.
+
+**In the app** (same rules and words as the website; the database judges every change, all "direct" calls):
+1. **The round "+"** (`/new`): only for captains and treasurers, as on the website; one team → straight to New match,
+   more → "Which team played?". Matches paused by the admin → the same "paused" card.
+2. **New match** (`/team/<id>/match/new`): opponent, date (the phone's calendar), ground, who played ("Same as last
+   match", Select all). `create_match`, then straight to the match.
+3. **Match** (`/match/<id>`): the fixture on the sky, the dark card (match cost or your share, "How we got ₹…" for
+   players, the cost bar for captains), costs, "Who owes what" with Paid / Not paid / In Review, waive a fee with a
+   reason (`set_participant_waiver`), Finalize after a yes (`finalize_match`), Delete a draft, Reopen and Archive now
+   (`reopen_match`, `archive_match`), Remind unpaid and Share dues on WhatsApp (the website's texts, `shared/share.ts`),
+   Pay (opens the website's Pay until slice 4). Adjustments show as a list; adding, questioning and answering them
+   still open the website (slice 5). The admin's match PDF stays on the website (slice 7).
+4. **Edit match** and **Add / Edit a cost**: the number pad (or the phone keyboard), category tiles, who paid, Everyone /
+   Some players / One player, reduce / waive / charge anyway per player with the live split preview (`shared/money/split`
+   `allocate`, the database's rules), Delete a cost. `update_match` + `set_participants`, `save_expense`, `delete_expense`.
+5. Matches open in the app from Home (next match, Activity, "Extra cost questioned"), the team page and the bell.
+
+**Shared with the website:** `shared/match-view.ts` (totals, each player's share, "How we got", split labels, the
+pad's typing rules, "₹… each"), used by `src/app/matches/[id]/page.tsx` and `ExpenseEditor.tsx` too.
+
+**Also in this slice (from the side-by-side check of slice 2):** the tab bar now shows on team, squad, match and
+Notifications screens as on the website (forms hide it); the team logo can be added, changed or removed in the app
+(`team-logos` storage + `set_team_logo`); a link the app is opened with (a notification) is no longer lost while
+it starts up.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -479,3 +509,4 @@ Open a new session in the CricSplit project and paste one line:
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
+- M4: `Build slice 4 (Pay and Payments) of the mobile app on beta, like M3: website screens first, then the browser preview.`

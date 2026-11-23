@@ -1,0 +1,149 @@
+import { screen, userEvent, within } from "@testing-library/react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Alert, Linking } from "react-native";
+import MatchScreen from "@/app/match/[id]";
+import NewCost from "@/app/match/[id]/cost/new";
+import NewMatch from "@/app/team/[id]/match/new";
+import { renderScreen } from "../../test/render";
+
+const mockActions = {
+  finalizeMatch: jest.fn(), setWaiver: jest.fn(), deleteMatch: jest.fn(), reopenMatch: jest.fn(), archiveMatch: jest.fn(),
+  saveExpense: jest.fn(), createMatch: jest.fn(),
+};
+jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
+const mockOpenSite = jest.fn();
+jest.mock("@/lib/links", () => ({ openSite: (p: string) => mockOpenSite(p) }));
+jest.mock("@/lib/query", () => ({
+  keys: { match: (id: string) => ["match", id], newMatch: (id: string) => ["newMatch", id], bell: ["bell"], managesTeam: ["m"] },
+  refreshMatch: jest.fn(), refreshTeam: jest.fn(),
+}));
+const mockLoadMatch = jest.fn();
+const mockLoadNewMatch = jest.fn();
+jest.mock("@/lib/data", () => ({
+  loadMatch: () => mockLoadMatch(), loadNewMatch: () => mockLoadNewMatch(), loadBell: () => Promise.resolve(null), loadManagesTeam: () => Promise.resolve(false),
+}));
+
+const person = (id: string, name: string) => ({ player_id: id, full_name: name, avatar_url: null, member_status: "active", verified: true });
+const roster = [person("cap", "Amandeep Singh"), person("p1", "Rahul Sharma"), person("p2", "Dev Patel")];
+const parts = roster.map((r) => ({ player_id: r.player_id, waived: false, waive_reason: null }));
+
+function matchData(o: { me: string; manager: boolean; status: "draft" | "finalized" }) {
+  const finalized = o.status === "finalized";
+  return {
+    match: { id: "m1", team_id: "t1", match_date: "2026-11-21", opponent: "Infosys", venue: "Sector 21", status: o.status,
+      finalized_at: finalized ? "2026-11-21T10:00:00Z" : null, first_finalized_at: finalized ? "2026-11-21T10:00:00Z" : null, archived_at: null },
+    team: { id: "t1", name: "Office XI", captain_id: "cap", treasurer_id: null, logo_url: null, closed_at: null },
+    myId: o.me, manager: o.manager, captain: o.manager, roster, participants: parts,
+    expenses: [{ id: "e1", amount_paise: 300000, category: "ground", description: "Ground fee", paid_by: "cap", split_type: "all", adjustment_id: null }],
+    shares: finalized || o.manager ? roster.map((r) => ({ expense_id: "e1", player_id: r.player_id, amount_paise: 100000, adjustment: "none", fixed_paise: null })) : [],
+    adjustments: [], myLeft: finalized && !o.manager ? 100000 : null,
+    paidStatus: new Map(finalized ? [["p1", "unpaid"], ["cap", "collector"]] : []),
+    unpaid: finalized && o.manager ? [{ name: "Rahul Sharma", leftPaise: 100000 }] : [],
+  };
+}
+
+beforeEach(() => {
+  (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "m1" });
+  for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+  mockOpenSite.mockReset();
+  jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => { buttons?.[buttons.length - 1]?.onPress?.(); });
+  jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+});
+
+describe("Match", () => {
+  it("a player sees his share, how it was worked out, who has paid, and Pay", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "p1", manager: false, status: "finalized" }));
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByText("Your share")).toBeOnTheScreen();
+    expect(screen.getByText(/How we got/)).toBeOnTheScreen();
+    expect(screen.getByText("₹3,000 ÷ 3")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("owes-p1")).getByText("Not paid")).toBeOnTheScreen();
+    expect(screen.queryByTestId("finalize")).toBeNull();
+    await user.press(screen.getByTestId("match-pay"));
+    expect(mockOpenSite).toHaveBeenCalledWith("/teams/t1/pay");
+  });
+
+  it("a captain finalizes a draft, after a yes", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "draft" }));
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByText(/Players don't owe anything until you finalize/)).toBeOnTheScreen();
+    await user.press(screen.getByTestId("finalize"));
+    expect(mockActions.finalizeMatch).toHaveBeenCalledWith("m1");
+    expect(router.setParams).toHaveBeenCalledWith({ finalized: "1" });
+  });
+
+  it("a captain waives a fee with a reason", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "draft" }));
+    await renderScreen(<MatchScreen />);
+    const rahul = await screen.findByTestId("owes-p1");
+    await user.press(within(rahul).getByRole("button", { name: "Waive" }));
+    await user.type(within(rahul).getByPlaceholderText(/Reason/), "Player of the match");
+    await user.press(within(rahul).getByTestId("waive-fee"));
+    expect(mockActions.setWaiver).toHaveBeenCalledWith("m1", "p1", true, "Player of the match");
+  });
+
+  it("after finalizing, the captain reminds only those who haven't paid", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "finalized" }));
+    await renderScreen(<MatchScreen />);
+    await user.press(await screen.findByTestId("remind-unpaid"));
+    const url = (Linking.openURL as jest.Mock).mock.calls[0][0] as string;
+    expect(decodeURIComponent(url)).toContain("Rahul Sharma: ₹1,000");
+  });
+});
+
+describe("Add a cost", () => {
+  it("types the amount on the pad, splits it among everyone and saves", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "cap", manager: true, status: "draft" });
+    mockLoadMatch.mockResolvedValue({ ...d, expenses: [], shares: [] });
+    await renderScreen(<NewCost />);
+    for (const k of ["1", "2", "0", "0"]) await user.press(await screen.findByTestId(`key-${k}`));
+    expect(screen.getByTestId("amount-text")).toHaveTextContent("1200");
+    expect(screen.getByText("₹400 each")).toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Add ₹1,200" }));
+    expect(mockActions.saveExpense).toHaveBeenCalledWith(expect.objectContaining({
+      matchId: "m1", amount: "1200", category: "ground", splitType: "all", paidBy: "cap", sharers: [],
+    }));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it("shows the database's refusal", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "cap", manager: true, status: "draft" });
+    mockLoadMatch.mockResolvedValue({ ...d, expenses: [], shares: [] });
+    mockActions.saveExpense.mockResolvedValueOnce({ error: "This match is finalized." });
+    await renderScreen(<NewCost />);
+    await user.press(await screen.findByTestId("key-5"));
+    await user.press(screen.getByTestId("save-cost"));
+    expect(await screen.findByText("This match is finalized.")).toBeOnTheScreen();
+  });
+
+  it("isn't open to players", async () => {
+    mockLoadMatch.mockResolvedValue(matchData({ me: "p1", manager: false, status: "draft" }));
+    await renderScreen(<NewCost />);
+    expect(await screen.findByTestId("redirect")).toHaveTextContent("/match/m1");
+  });
+});
+
+describe("New match", () => {
+  it("ticks last match's players and creates the match", async () => {
+    const user = userEvent.setup();
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "t1" });
+    mockLoadNewMatch.mockResolvedValue({
+      team: { id: "t1", name: "Office XI", captain_id: "cap", treasurer_id: null, logo_url: null, closed_at: null },
+      access: { canCreateMatch: true, canCreateTeam: true }, players: roster, lastPlayers: ["cap", "p1"], lastLabel: "vs TCS",
+    });
+    mockActions.createMatch.mockResolvedValue({ matchId: "m9" });
+    await renderScreen(<NewMatch />);
+    expect(await screen.findByText("2 players, vs TCS")).toBeOnTheScreen();
+    await user.type(screen.getByLabelText("Opponent"), "Wipro");
+    await user.press(screen.getByTestId("pick-p2"));
+    await user.press(screen.getByTestId("create-match"));
+    expect(mockActions.createMatch).toHaveBeenCalledWith(expect.objectContaining({ teamId: "t1", opponent: "Wipro", players: ["cap", "p1", "p2"] }));
+    expect(router.replace).toHaveBeenCalledWith("/match/m9");
+  });
+});

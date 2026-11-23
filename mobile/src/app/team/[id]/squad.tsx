@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
@@ -55,12 +56,12 @@ export default function Squad() {
   const unregistered = active.filter((r) => !r.verified).length;
 
   return (
-    <PavilionScreen testID="squad-screen" onRefresh={() => q.refetch()} tabBar={false}>
+    <PavilionScreen testID="squad-screen" onRefresh={() => q.refetch()} tabBar="teams">
       <HeroHeader back eyebrow="Team profile" title={team.name} tall={false} bell={<HeaderBell />} />
       <Body>
       <View style={{ gap: 14 }}>
-      <View style={{ alignItems: "center", gap: 8 }}>
-        <TeamBadge name={team.name} logoUrl={team.logo_url} size={96} />
+      <View style={{ alignItems: "center", gap: 10 }}>
+        <TeamLogo teamId={id} name={team.name} logoUrl={team.logo_url} canEdit={captain} />
         <T style={{ color: c.muted, fontSize: 14 }}>
           {active.length} player{active.length === 1 ? "" : "s"}{unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
         </T>
@@ -142,6 +143,44 @@ export default function Squad() {
   );
 }
 
+/** The team's logo, with Add / Change / Remove for the captain (TeamLogo.tsx on the website). */
+function TeamLogo({ teamId, name, logoUrl, canEdit }: { teamId: string; name: string; logoUrl: string | null; canEdit: boolean }) {
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run(p: Promise<A.Result>) {
+    setBusy(true);
+    setError(null);
+    const r = await p;
+    setBusy(false);
+    if (r.error) setError(r.error);
+    else await refreshTeam(teamId);
+  }
+  async function pick() {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
+    if (!res.canceled && res.assets[0]) await run(A.uploadTeamLogo(teamId, res.assets[0].uri, logoUrl));
+  }
+  return (
+    <View style={{ alignItems: "center", gap: 12 }}>
+      <View style={{ opacity: busy ? 0.5 : 1 }}><TeamBadge name={name} logoUrl={logoUrl} size={96} /></View>
+      {canEdit && (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+            <SmallButton primary title={busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"} disabled={busy} onPress={pick} testID="team-logo" />
+            {logoUrl && !busy && (
+              <Pressable onPress={() => void run(A.removeTeamLogo(teamId, logoUrl))} accessibilityRole="button" hitSlop={8}>
+                <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Remove</Text>
+              </Pressable>
+            )}
+          </View>
+          <T style={{ color: c.muted, fontSize: 12 }}>Square images look best. Everyone can see the logo.</T>
+          {error ? <T style={{ color: c.owe, fontSize: 12 }}>{error}</T> : null}
+        </>
+      )}
+    </View>
+  );
+}
+
 function AddPlayer({ teamId }: { teamId: string }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -151,8 +190,8 @@ function AddPlayer({ teamId }: { teamId: string }) {
   return (
     <Card style={{ padding: 18, gap: 12 }} testID="add-player">
       <T style={{ fontFamily: font.semibold, fontSize: 19, textTransform: "capitalize" }}>Add a player</T>
-      <Field label="Name" value={name} onChangeText={(t) => { setName(t); setDone(false); }} maxLength={80} testID="add-name" />
-      <Field label="Mobile number" value={phone} onChangeText={(t) => { setPhone(t); setDone(false); }} keyboardType="phone-pad" testID="add-phone" />
+      <Field label="Name" placeholderOnly value={name} onChangeText={(t) => { setName(t); setDone(false); }} maxLength={80} testID="add-name" />
+      <Field label="Mobile number" placeholderOnly value={phone} onChangeText={(t) => { setPhone(t); setDone(false); }} keyboardType="phone-pad" testID="add-phone" />
       <Hint>New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite from their row below.</Hint>
       <ErrorText>{error}</ErrorText>
       {done && <Note tone="green" role="status">Player added.</Note>}
@@ -217,7 +256,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
                 ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
                 : "You'll collect the money yourself."} testID="remove-treasurer" />
           ) : treasurerHolds > 0 ? (
-            <ConfirmButton title="Make treasurer" confirmLabel="Make treasurer" primary run={() => act(A.setTreasurer(teamId, r.player_id))}
+            <ConfirmButton title="Make treasurer" confirmLabel="Make treasurer" run={() => act(A.setTreasurer(teamId, r.player_id))}
               question={`${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`}
               testID="make-treasurer" />
           ) : (
