@@ -1,10 +1,9 @@
 import { Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
-import { formatRupees } from "@shared/money/split";
-import { Body, Button, Card, Eyebrow, Hint, Screen, Strong, Title } from "@/components/ui";
+import { Button, FormScreen, HeroAmount, HeroHeader, Hint, ObsCard, T } from "@/components/pavilion";
 import { emailSupport } from "@/lib/links";
 import { useAppSession } from "@/lib/session";
-import { useColors } from "@/theme/colors";
+import { obs } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -12,32 +11,30 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long"
 /** A number that left a debt a team gave up on in the last 6 months (same words as the website's /on-hold). */
 export default function OnHold() {
   const { hold, signOut } = useAppSession();
-  const c = useColors();
   if (!hold) return null;
   const team = hold.teams ?? "a team";
   return (
-    <Screen testID="on-hold-screen">
-      <View style={{ gap: 6, marginTop: 24 }}>
-        <Eyebrow>Account on hold</Eyebrow>
-        <Title>You can't use CricSplit yet</Title>
+    <FormScreen testID="on-hold-screen">
+      <HeroHeader eyebrow="Account on hold" title="You can't use CricSplit yet" />
+      <View style={{ paddingHorizontal: 16 }}>
+        <ObsCard>
+          <T style={{ color: obs.muted, fontSize: 14 }}>Unpaid, written off by {team}</T>
+          <View style={{ marginTop: 8 }}><HeroAmount paise={hold.amountPaise} size={42} color={obs.owe} testID="hold-amount" /></View>
+          <T style={{ color: obs.ink, fontSize: 14.5, lineHeight: 21, marginTop: 12 }}>
+            When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
+            <Text style={{ fontFamily: font.bold }}>{dateFmt.format(new Date(hold.onHoldUntil))}</Text>.
+          </T>
+          <T style={{ color: obs.ink, fontSize: 14.5, lineHeight: 21, marginTop: 12 }}>
+            <Text style={{ fontFamily: font.bold }}>Want to use CricSplit sooner?</Text> Pay {hold.teams ?? "the team"} directly and ask the captain or
+            treasurer to mark it as paid. The hold lifts straight away.
+          </T>
+          <Hint style={{ marginTop: 12, color: obs.muted }}>
+            Think this is a mistake? Email{" "}
+            <Text style={{ color: obs.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={emailSupport}>{APP_INFO.supportEmail}</Text>.
+          </Hint>
+          <View style={{ marginTop: 20 }}><Button variant="ghost" title="Log out" onPress={signOut} testID="log-out" /></View>
+        </ObsCard>
       </View>
-      <Card>
-        <Body muted style={{ fontSize: 14 }}>Unpaid, written off by {team}</Body>
-        <Text style={{ color: c.owe, fontFamily: font.heavy, fontSize: 40 }} testID="hold-amount">{formatRupees(hold.amountPaise)}</Text>
-        <Body>
-          When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
-          <Strong>{dateFmt.format(new Date(hold.onHoldUntil))}</Strong>.
-        </Body>
-        <Body>
-          <Strong>Want to use CricSplit sooner?</Strong> Pay {hold.teams ?? "the team"} directly and ask the captain or treasurer to
-          mark it as paid. The hold lifts straight away.
-        </Body>
-        <Hint>
-          Think this is a mistake? Email{" "}
-          <Text style={{ color: c.ink, textDecorationLine: "underline" }} accessibilityRole="link" onPress={emailSupport}>{APP_INFO.supportEmail}</Text>.
-        </Hint>
-        <Button variant="ghost" title="Log out" onPress={signOut} testID="log-out" />
-      </Card>
-    </Screen>
+    </FormScreen>
   );
 }

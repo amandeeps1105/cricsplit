@@ -408,6 +408,14 @@ for a day. `docs/MOBILE-API.md` lists every action as direct or server. cricspli
 while building: the app version is 0.2.0; profile photos come from the photo library only (no camera permission);
 the Payments shortcut and History open the website; the Save button stays off while a UPI change still needs its code.
 
+**Design pass (24 Nov 2026, app 0.3.0):** the owner found the first build plain and asked for the website's exact look.
+Every screen now uses `mobile/src/components/pavilion.tsx`, a port of the website's Pavilion kit: the sky image and
+the obsidian card (glow and ball seam rendered from the website's own CSS), Urbanist plus IBM Plex Mono labels and the
+₹ font, the website's icons (`icons.tsx`, generated from `src/components/icons.tsx`), the floating tab bar with the
+round + button, shortcuts, Matches/Dues/Squad tabs on a team, and Auto/Light/Dark under Profile > Appearance (saved on
+the phone). The old `kit.tsx`/`ui.tsx` and the Ionicons font are gone. **Rule for every later slice:** build each screen
+from the website's screenshot and its component code, with pavilion parts only; no stock or "plain" app styling.
+
 Builds on M1 (read its decisions above). Same rules and words as the website; the database stays the judge. Built on
 `beta`, tested in a CricSplit Beta build on the owner's phone, then shipped like a website feature.
 

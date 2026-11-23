@@ -4,14 +4,14 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { useColorScheme, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { BetaStrip } from "@/components/ui";
+import { BetaStrip } from "@/components/pavilion";
 import { UpdateRequired } from "@/components/UpdateRequired";
 import { queryClient } from "@/lib/query";
 import { initSentry, Sentry } from "@/lib/sentry";
 import { SessionProvider, useAppSession } from "@/lib/session";
-import { useColors } from "@/theme/colors";
+import { ThemeProvider, useColors } from "@/theme/colors";
 import { FONT_FILES } from "@/theme/fonts";
 
 initSentry();
@@ -30,7 +30,6 @@ function Gated() {
   const router = useRouter();
   const segments = useSegments();
   const c = useColors();
-  const scheme = useColorScheme();
 
   // Move to the right screen whenever the gate changes (login, logout, Welcome done...).
   useEffect(() => {
@@ -55,7 +54,7 @@ function Gated() {
   if (gate === "update") return <UpdateRequired />;
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }}>
-      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <StatusBar style={c.dark ? "light" : "dark"} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.chalk }, animation: "fade" }}>
         <Stack.Protected guard={gate === "login"}>
           <Stack.Screen name="login" />
@@ -81,12 +80,22 @@ function Gated() {
 
 function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(FONT_FILES);
-  const c = useColors();
   // Fonts are bundled with the app, so this is a moment; if they ever fail, carry on with the system font.
   if (!fontsLoaded && !fontError) return null;
   return (
     <SafeAreaProvider>
-      <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.chalk }}>
+      <ThemeProvider>
+        <Frame />
+      </ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** The status bar area takes the top of the sky's colour, so the sky runs up to the top edge. */
+function Frame() {
+  const c = useColors();
+  return (
+      <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.sky1 }}>
         <BetaStrip />
         <QueryClientProvider client={queryClient}>
           <SessionProvider>
@@ -94,7 +103,6 @@ function RootLayout() {
           </SessionProvider>
         </QueryClientProvider>
       </SafeAreaView>
-    </SafeAreaProvider>
   );
 }
 

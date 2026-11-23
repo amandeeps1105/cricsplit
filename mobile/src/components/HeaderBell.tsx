@@ -4,7 +4,9 @@ import { badgeText } from "@/lib/bell-link";
 import { loadBell } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { announcementSeenAt } from "@/lib/seen";
-import { IconButton } from "./kit";
+import { useColors } from "@/theme/colors";
+import { BellIcon } from "./icons";
+import { Badge, SkyButton } from "./pavilion";
 
 /** While the app is open, check for new items this often. */
 const REFRESH_MS = 60_000;
@@ -18,12 +20,15 @@ export async function bellCount() {
   return status.unread + (announcement ? 1 : 0);
 }
 
-/** The bell in the header: opens Notifications; refreshed when the app comes to the front and once a minute. */
+/** The frosted bell on the sky: opens Notifications; refreshed when the app comes to the front and once a minute. */
 export function HeaderBell() {
+  const c = useColors();
   const { data: count } = useQuery({ queryKey: keys.bell, queryFn: bellCount, refetchInterval: REFRESH_MS });
   const n = count ?? 0;
   return (
-    <IconButton icon="notifications-outline" label={n > 0 ? `Notifications, ${n} new` : "Notifications"} testID="bell"
-      count={n > 0 ? badgeText(n) : null} onPress={() => router.push("/notifications")} />
+    <SkyButton label={n > 0 ? `Notifications, ${n} new` : "Notifications"} testID="bell" onPress={() => router.push("/notifications")}>
+      <BellIcon size={21} />
+      {n > 0 ? <Badge testID="bell-count" text={badgeText(n)} ring={c.card} style={{ position: "absolute", right: -2, top: -2 }} /> : null}
+    </SkyButton>
   );
 }

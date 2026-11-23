@@ -2,19 +2,20 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { formatRupees } from "@shared/money/split";
 import { ROLE_LABEL, teamsListMoney, type TeamMoney } from "@shared/teams";
 import { HeaderBell } from "@/components/HeaderBell";
 import { TeamAmount } from "@/components/TeamAmount";
+import { ChevronIcon, PlusIcon } from "@/components/icons";
 import {
-  Chip, DarkCard, EmptyState, Icon, Label, ListCard, Loading, RefreshScreen, Row, SmallButton, TeamBadge, TopBar, dark,
-} from "@/components/kit";
+  Body, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, Row, SkyPill, T, TeamBadge,
+} from "@/components/pavilion";
 import { loadTeams } from "@/lib/data";
+import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
-import { useColors } from "@/theme/colors";
+import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
-/** Teams: the team that needs you most on the dark card, the rest below, closed teams folded away. */
+/** Teams (src/app/teams/page.tsx): the team that needs you most on the dark card, the rest below, closed teams folded away. */
 export default function Teams() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.teams, queryFn: loadTeams });
@@ -31,65 +32,68 @@ export default function Teams() {
   const rest = showFeatured ? open.filter((t) => t.id !== featured.id) : open;
 
   return (
-    <RefreshScreen testID="teams-screen" onRefresh={() => q.refetch()} header={
-      <TopBar title="Teams" eyebrow="Your squads" right={
-        <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-          {access.canCreateTeam && <SmallButton title="+ New team" onPress={() => router.push("/team/new")} testID="new-team" />}
-          <HeaderBell />
-        </View>
-      } />
-    }>
-      {teams.length === 0 ? (
-        <EmptyState title="No teams yet">
-          {access.canCreateTeam ? "Create your team, or ask your captain to add your number." : "Your team shows up here once your captain adds your number."}
-        </EmptyState>
-      ) : (
-        <>
-          {showFeatured && featured && fm && (
-            <Pressable onPress={() => router.push(`/team/${featured.id}`)} accessibilityRole="button" testID="featured-team">
-              <DarkCard>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <TeamBadge name={featured.name} logoUrl={featured.logo_url} size={48} />
-                  <View style={{ flex: 1 }}>
-                    <Text numberOfLines={1} style={{ color: dark.text, fontFamily: font.bold, fontSize: 18 }}>{featured.name}</Text>
-                    <Text style={{ color: dark.muted, fontSize: 13 }}>{ROLE_LABEL[featured.role]} · {counts.get(featured.id) ?? 0} players</Text>
+    <PavilionScreen testID="teams-screen" onRefresh={() => q.refetch()}>
+      <HeroHeader eyebrow="Your squads" title="Teams" tall={showFeatured} bell={<HeaderBell />}
+        right={access.canCreateTeam ? <SkyPill title="New team" icon={<PlusIcon size={18} color={c.ink} />} onPress={() => router.push("/team/new")} testID="new-team" /> : undefined} />
+      <Body>
+        {teams.length === 0 ? (
+          <EmptyState title="No teams yet">
+            {access.canCreateTeam ? "Create your team, or ask your captain to add your number." : "Your team shows up here once your captain adds your number."}
+          </EmptyState>
+        ) : (
+          <>
+            {showFeatured && featured && fm && (
+              <Pressable onPress={() => router.push(`/team/${featured.id}`)} accessibilityRole="button" testID="featured-team">
+                <ObsCard>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+                    <TeamBadge name={featured.name} logoUrl={featured.logo_url} size={52} />
+                    <View style={{ flex: 1 }}>
+                      <T numberOfLines={1} style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.3 }}>{featured.name}</T>
+                      <T style={{ color: obs.muted, fontSize: 15 }}>{ROLE_LABEL[featured.role]} · {counts.get(featured.id) ?? 0} players</T>
+                    </View>
+                    <ChevronIcon size={18} color={obs.muted} />
                   </View>
-                  <Icon name="chevron-forward" size={18} color={dark.muted} />
-                </View>
-                <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 10 }}>
-                  <View>
-                    <Label color={dark.muted}>{fm.owe > 0 ? "You owe" : "Team money you hold"}</Label>
-                    <Text style={{ color: dark.text, fontFamily: font.heavy, fontSize: 36 }}>{formatRupees(fm.owe > 0 ? fm.owe : fm.holding)}</Text>
+                  <LabelMono color={obs.muted} style={{ marginTop: 22 }}>{fm.owe > 0 ? "You owe" : "Team money you hold"}</LabelMono>
+                  <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", marginTop: 8 }}>
+                    <HeroAmount paise={fm.owe > 0 ? fm.owe : fm.holding} size={44} color={obs.ink} />
+                    {fm.owe > 0 && (
+                      <Pressable onPress={() => openSite(`/teams/${featured.id}/pay`)} accessibilityRole="button" testID="featured-pay"
+                        style={{ height: 34, paddingHorizontal: 13, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)", justifyContent: "center" }}>
+                        <Text style={{ color: "#fff", fontFamily: font.semibold, fontSize: 14 }}>Pay now</Text>
+                      </Pressable>
+                    )}
                   </View>
-                  {fm.owe > 0 && <Chip tone="gold">Pay now</Chip>}
-                </View>
-              </DarkCard>
-            </Pressable>
-          )}
-          {rest.length > 0 && (
-            <ListCard label="Teams">
-              {rest.map((t, i) => <TeamRow key={t.id} first={i === 0} team={t} players={counts.get(t.id) ?? 0} money={money.get(t.id)} />)}
-            </ListCard>
-          )}
-          {closed.length > 0 && (
-            <>
-              <Pressable onPress={() => setShowClosed((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showClosed }}
-                style={{ marginTop: 10, minHeight: 56, borderRadius: 24, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 16 }}>Closed teams</Text>
-                <Text style={{ color: c.muted, fontFamily: font.semibold }}>{closed.length} {showClosed ? "▾" : "▸"}</Text>
+                </ObsCard>
               </Pressable>
-              {showClosed && (
-                <View style={{ opacity: 0.75 }}>
-                  <ListCard label="Closed teams">
-                    {closed.map((t, i) => <TeamRow key={t.id} first={i === 0} team={t} players={counts.get(t.id) ?? 0} closed />)}
-                  </ListCard>
-                </View>
-              )}
-            </>
-          )}
-        </>
-      )}
-    </RefreshScreen>
+            )}
+            {rest.length > 0 && (
+              <ListCard label="Teams" style={{ marginTop: showFeatured ? 18 : 0 }}>
+                {rest.map((t, i) => <TeamRow key={t.id} first={i === 0} team={t} players={counts.get(t.id) ?? 0} money={money.get(t.id)} />)}
+              </ListCard>
+            )}
+            {closed.length > 0 && (
+              <>
+                <Pressable onPress={() => setShowClosed((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showClosed }} testID="closed-teams"
+                  style={{ marginTop: 14, minHeight: 56, borderRadius: 24, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                  <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 16 }}>Closed teams</Text>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    <Text style={{ color: c.muted, fontFamily: font.semibold }}>{closed.length}</Text>
+                    <View style={{ transform: [{ rotate: showClosed ? "90deg" : "0deg" }] }}><ChevronIcon size={16} color={c.muted} /></View>
+                  </View>
+                </Pressable>
+                {showClosed && (
+                  <View style={{ opacity: 0.75, marginTop: 10 }}>
+                    <ListCard label="Closed teams">
+                      {closed.map((t, i) => <TeamRow key={t.id} first={i === 0} team={t} players={counts.get(t.id) ?? 0} closed />)}
+                    </ListCard>
+                  </View>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Body>
+    </PavilionScreen>
   );
 }
 
@@ -97,13 +101,14 @@ function TeamRow({ team: t, players, money, closed, first }: {
   team: { id: string; name: string; logo_url: string | null; role: "captain" | "treasurer" | "player" };
   players: number; money?: TeamMoney; closed?: boolean; first: boolean;
 }) {
+  const c = useColors();
   return (
     <Row first={first} onPress={() => router.push(`/team/${t.id}`)}
-      left={<TeamBadge name={t.name} logoUrl={t.logo_url} size={44} />}
+      left={<TeamBadge name={t.name} logoUrl={t.logo_url} size={48} />}
       title={t.name}
       subtitle={
-        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <Text style={{ fontSize: 13 }}>{closed ? "Closed" : `${players} players`}</Text>
+        <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+          <T style={{ color: c.muted, fontSize: 15 }}>{closed ? "Closed" : `${players} players`}</T>
           {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
         </View>
       }

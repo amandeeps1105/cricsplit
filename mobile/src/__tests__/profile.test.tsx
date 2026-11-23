@@ -24,7 +24,7 @@ describe("Profile", () => {
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
     expect(await screen.findByText("100% paid on time across 7 matches")).toBeOnTheScreen();
-    expect(screen.getByText("🔥 4 on time in a row")).toBeOnTheScreen();
+    expect(screen.getByText("4 on time in a row")).toBeOnTheScreen();
     expect(screen.getByText("Same day")).toBeOnTheScreen();
   });
 

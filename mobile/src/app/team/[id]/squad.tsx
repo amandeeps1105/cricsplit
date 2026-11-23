@@ -8,11 +8,12 @@ import { formatRupees } from "@shared/money/split";
 import { PLAYER_TYPES } from "@shared/profile";
 import { inviteText, waLink } from "@shared/share";
 import { closeBlockers } from "@shared/teams";
-import { Button, ErrorText, Field, Hint } from "@/components/ui";
+import { HeaderBell } from "@/components/HeaderBell";
+import { ChevronDownIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, Chip, ConfirmButton, EmptyState, Icon, ListCard, Loading, NoteBox, RefreshScreen, Row, SectionTitle, SmallButton, SwitchRow,
-  TeamBadge, TopBar,
-} from "@/components/kit";
+  Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, HeroHeader, Row,
+  SectionTitle, SmallButton, SwitchRow, T, TeamBadge,
+} from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
 import { loadSquad, type DeletionRequest, type RosterRow } from "@/lib/data";
@@ -29,10 +30,10 @@ export default function Squad() {
   const [showFormer, setShowFormer] = useState(false);
   if (q.data === null) {
     return (
-      <View style={{ flex: 1 }}>
-        <TopBar back title="Team profile" />
-        <View style={{ padding: 16 }}><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></View>
-      </View>
+      <PavilionScreen tabBar={false}>
+        <HeroHeader back title="Team profile" tall={false} />
+        <Body><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></Body>
+      </PavilionScreen>
     );
   }
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
@@ -54,27 +55,31 @@ export default function Squad() {
   const unregistered = active.filter((r) => !r.verified).length;
 
   return (
-    <RefreshScreen testID="squad-screen" onRefresh={() => q.refetch()} header={<TopBar back eyebrow="Team profile" title={team.name} />}>
-      <View style={{ alignItems: "center", gap: 6 }}>
-        <TeamBadge name={team.name} logoUrl={team.logo_url} size={84} />
-        <Text style={{ color: c.muted, fontSize: 14 }}>
+    <PavilionScreen testID="squad-screen" onRefresh={() => q.refetch()} tabBar={false}>
+      <HeroHeader back eyebrow="Team profile" title={team.name} tall={false} bell={<HeaderBell />} />
+      <Body>
+      <View style={{ gap: 14 }}>
+      <View style={{ alignItems: "center", gap: 8 }}>
+        <TeamBadge name={team.name} logoUrl={team.logo_url} size={96} />
+        <T style={{ color: c.muted, fontSize: 14 }}>
           {active.length} player{active.length === 1 ? "" : "s"}{unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
-        </Text>
+        </T>
       </View>
 
-      {isNew && <NoteBox tone="gold">Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.</NoteBox>}
+      {isNew && <Note>Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.</Note>}
 
       {captain && team.treasurer_id && (
-        <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 16, gap: 10, borderWidth: 1, borderColor: c.line }}>
-          <Text style={{ color: c.muted, fontSize: 14 }}>{treasurerName ?? "Your treasurer"} collects the money. Prefer to do it yourself as captain & treasurer?</Text>
+        <Card style={{ padding: 16, gap: 12 }}>
+          <T style={{ color: c.muted, fontSize: 14 }}>{treasurerName ?? "Your treasurer"} collects the money. Prefer to do it yourself as captain & treasurer?</T>
           <ConfirmButton title="I'll handle the money myself" confirmLabel="Yes, I'll do it" run={() => act(A.setTreasurer(id, null))}
             question={treasurerHolds > 0
               ? `${treasurerName?.split(" ")[0] ?? "They"} holds ${formatRupees(treasurerHolds)}; it stays with them until they hand it to you.`
               : "You'll collect and approve payments."} />
-        </View>
+        </Card>
       )}
 
       {captain && !team.closed_at && <AddPlayer teamId={id} />}
+      </View>
 
       <SectionTitle>Players</SectionTitle>
       <ListCard label="Players">
@@ -91,9 +96,9 @@ export default function Squad() {
       {d.former.length > 0 && (
         <>
           <Pressable onPress={() => setShowFormer((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showFormer }}
-            style={{ marginTop: 10, minHeight: 52, borderRadius: 20, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ color: c.ink, fontFamily: font.bold, fontSize: 17 }}>Former players <Text style={{ color: c.muted }}>({d.former.length})</Text></Text>
-            <Icon name={showFormer ? "chevron-up" : "chevron-down"} size={18} color={c.muted} />
+            style={{ marginTop: 12, marginBottom: showFormer ? 10 : 0, minHeight: 56, borderRadius: 24, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 17 }}>Former players <Text style={{ color: c.muted, fontFamily: font.regular }}>({d.former.length})</Text></Text>
+            <View style={{ transform: [{ rotate: showFormer ? "180deg" : "0deg" }] }}><ChevronDownIcon size={18} color={c.muted} /></View>
           </Pressable>
           {showFormer && (
             <ListCard label="Former players">
@@ -132,25 +137,25 @@ export default function Squad() {
           {d.life && <Lifecycle teamId={id} teamName={team.name} life={d.life} act={act} />}
         </>
       )}
-    </RefreshScreen>
+      </Body>
+    </PavilionScreen>
   );
 }
 
 function AddPlayer({ teamId }: { teamId: string }) {
-  const c = useColors();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   return (
-    <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 16, gap: 12, borderWidth: 1, borderColor: c.line }} testID="add-player">
-      <Text style={{ color: c.ink, fontFamily: font.bold, fontSize: 18 }}>Add a player</Text>
+    <Card style={{ padding: 18, gap: 12 }} testID="add-player">
+      <T style={{ fontFamily: font.semibold, fontSize: 19, textTransform: "capitalize" }}>Add a player</T>
       <Field label="Name" value={name} onChangeText={(t) => { setName(t); setDone(false); }} maxLength={80} testID="add-name" />
       <Field label="Mobile number" value={phone} onChangeText={(t) => { setPhone(t); setDone(false); }} keyboardType="phone-pad" testID="add-phone" />
       <Hint>New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite from their row below.</Hint>
       <ErrorText>{error}</ErrorText>
-      {done && <Text style={{ color: c.pitch, backgroundColor: c.turf, padding: 12, borderRadius: 16, overflow: "hidden", fontFamily: font.medium }}>Player added.</Text>}
+      {done && <Note tone="green" role="status">Player added.</Note>}
       <Button title="Add to team" busyTitle="Adding…" busy={busy} testID="add-submit" onPress={async () => {
         setBusy(true);
         setError(null);
@@ -162,7 +167,7 @@ function AddPlayer({ teamId }: { teamId: string }) {
         setDone(true);
         await refreshTeam(teamId);
       }} />
-    </View>
+    </Card>
   );
 }
 
@@ -175,7 +180,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
   const isMe = r.player_id === me;
   return (
     <Row first={first} chevron={false} testID={`player-${r.player_id}`} left={<Avatar name={r.full_name} src={r.avatar_url} size={40} />}
-      title={<Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 16 }}>{r.full_name}{isMe ? <Text style={{ color: c.muted, fontFamily: font.regular }}> (you)</Text> : null}</Text>}
+      title={<T style={{ fontFamily: font.semibold, fontSize: 16.5 }}>{r.full_name}{isMe ? <T style={{ color: c.muted, fontFamily: font.regular }}> (you)</T> : null}</T>}
       subtitle={
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
           {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
@@ -192,20 +197,20 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
             </Chip>
           )}
           {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
-          {r.phone && captain ? <Text style={{ color: c.muted, fontSize: 12, alignSelf: "center" }}>{maskPhone(r.phone)}</Text> : null}
+          {r.phone && captain ? <T style={{ color: c.muted, fontSize: 12, alignSelf: "center" }}>{maskPhone(r.phone)}</T> : null}
         </View>
       }>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
         <View style={{ paddingLeft: 52, gap: 6 }}>
-          <Text style={{ color: c.muted, fontSize: 13 }}>
+          <T style={{ color: c.muted, fontSize: 13 }}>
             Their account is deleted once they pay. If they won't, you can write off the {formatRupees(leaving.owes_paise)} on the website.
-          </Text>
+          </T>
           <SmallButton title="Write off on the website" onPress={() => openSite(`/teams/${teamId}/players`)} />
         </View>
       )}
       {captain && !isMe && (
         <View style={{ paddingLeft: 52, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {invite && <SmallButton primary title="Invite on WhatsApp" onPress={() => Linking.openURL(invite)} testID="invite" />}
+          {invite && <SmallButton whatsapp title="Invite on WhatsApp" icon={<WhatsAppIcon size={16} color="#fff" />} onPress={() => Linking.openURL(invite)} testID="invite" />}
           {r.role === "treasurer" ? (
             <ConfirmButton title="Remove as treasurer" confirmLabel="Remove" run={() => act(A.setTreasurer(teamId, null))}
               question={held > 0
@@ -247,15 +252,14 @@ function MakeTreasurer({ onPress }: { onPress: () => Promise<A.Result> }) {
 }
 
 function Rename({ teamId, current }: { teamId: string; current: string }) {
-  const c = useColors();
   const [name, setName] = useState(current);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok?: boolean; error?: string } | null>(null);
   return (
-    <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 14, gap: 10, borderWidth: 1, borderColor: c.line }}>
+    <Card style={{ padding: 14, gap: 10 }}>
       <Field label="Team name" value={name} onChangeText={(t) => { setName(t); setMsg(null); }} maxLength={60} testID="rename" />
       <ErrorText>{msg?.error}</ErrorText>
-      {msg?.ok && <Text style={{ color: c.pitch, fontFamily: font.medium }}>Saved.</Text>}
+      {msg?.ok && <Note tone="green" role="status">Saved.</Note>}
       <SmallButton title="Save" busy={busy} disabled={name.trim() === current} onPress={async () => {
         setBusy(true);
         const r = await A.renameTeam(teamId, name);
@@ -263,7 +267,7 @@ function Rename({ teamId, current }: { teamId: string; current: string }) {
         setMsg(r);
         if (r.ok) await refreshTeam(teamId);
       }} />
-    </View>
+    </Card>
   );
 }
 
@@ -280,18 +284,18 @@ function Lifecycle({ teamId, teamName, life, act }: {
   return (
     <>
       <SectionTitle>{closed ? "Closed team" : canDelete ? "Delete team" : "Close team"}</SectionTitle>
-      <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 16, gap: 10, borderWidth: 1, borderColor: c.line }}>
+      <Card style={{ padding: 16, gap: 12 }}>
         {closed ? (
           <>
-            <Text style={{ color: c.muted, fontSize: 14 }}>{teamName} is closed. Reopen it to add matches and players again.</Text>
+            <T style={{ color: c.muted, fontSize: 14 }}>{teamName} is closed. Reopen it to add matches and players again.</T>
             <ConfirmButton title="Reopen team" confirmLabel="Reopen" primary question="You can add matches and players again." run={() => act(A.reopenTeam(teamId))} testID="reopen-team" />
           </>
         ) : canDelete ? (
           <>
-            <Text style={{ color: c.muted, fontSize: 14 }}>
+            <T style={{ color: c.muted, fontSize: 14 }}>
               No matches have been finalized and no money has moved, so you can delete {teamName} completely. Players are removed from it and draft
               matches are deleted.
-            </Text>
+            </T>
             <ConfirmButton title="Delete team" confirmLabel="Delete for good" danger question="This can't be undone." testID="delete-team"
               run={async () => {
                 const r = await act(A.deleteTeam(teamId));
@@ -301,14 +305,14 @@ function Lifecycle({ teamId, teamName, life, act }: {
           </>
         ) : (
           <>
-            <Text style={{ color: c.muted, fontSize: 14 }}>
+            <T style={{ color: c.muted, fontSize: 14 }}>
               {teamName} has match and payment history, so it can't be deleted: everyone's Form depends on it. Once everyone is settled you can close it.
               It moves to Closed teams, history stays, and no new matches can be added.
-            </Text>
+            </T>
             {blockers.length > 0 ? (
               <View style={{ backgroundColor: c.wash, borderRadius: 16, padding: 12, gap: 4 }}>
-                <Text style={{ color: c.ink, fontFamily: font.semibold }}>Before you can close it:</Text>
-                {blockers.map((b) => <Text key={b} style={{ color: c.muted, fontSize: 14 }}>• {b}</Text>)}
+                <T style={{ color: c.ink, fontFamily: font.semibold }}>Before you can close it:</T>
+                {blockers.map((b) => <T key={b} style={{ color: c.muted, fontSize: 14 }}>• {b}</T>)}
               </View>
             ) : (
               <ConfirmButton title="Close team" confirmLabel="Close team" question="You can reopen it later."
@@ -316,7 +320,7 @@ function Lifecycle({ teamId, teamName, life, act }: {
             )}
           </>
         )}
-      </View>
+      </Card>
     </>
   );
 }

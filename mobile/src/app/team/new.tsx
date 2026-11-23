@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
-import { Body, Button, Card, ErrorText, Field, Hint, Screen } from "@/components/ui";
-import { Loading, TopBar } from "@/components/kit";
+import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen, T } from "@/components/pavilion";
 import { createTeam } from "@/lib/actions";
 import { loadAccess } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
@@ -34,19 +32,19 @@ export default function NewTeam() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
-      <TopBar back eyebrow="New team" title="Start a team" />
-      <Screen testID="new-team-screen">
+    <PavilionScreen tabBar={false} testID="new-team-screen">
+      <HeroHeader back eyebrow="New team" title="Start a team" tall={false} />
+      <Body style={{ gap: 14 }}>
         {!access.data.canCreateTeam ? (
-          <Card>
+          <Card style={{ padding: 18, gap: 14 }}>
             {access.data.teamsOpen && access.data.teamsBlocked ? (
               <>
-                <Body style={{ fontFamily: font.bold }}>You can't start new teams</Body>
+                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>You can't start new teams</T>
                 <Hint>The admin has turned this off for your account. Your teams and matches work as before.</Hint>
               </>
             ) : (
               <>
-                <Body style={{ fontFamily: font.bold }}>New teams are paused for now</Body>
+                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>New teams are paused for now</T>
                 <Hint>CricSplit is being tested with one team before it opens to everyone. Starting a team opens soon.</Hint>
               </>
             )}
@@ -55,14 +53,14 @@ export default function NewTeam() {
         ) : (
           <>
             <Hint>You'll be the captain. Next, you'll add your squad by mobile number.</Hint>
-            <Card>
+            <Card style={{ padding: 18, gap: 14 }}>
               <Field label="Team name" value={name} onChangeText={setName} placeholder="Office XI" maxLength={60} autoFocus testID="team-name" />
               <ErrorText>{error}</ErrorText>
               <Button title="Create team" busyTitle="Creating…" busy={busy} disabled={!name.trim()} onPress={create} testID="create-team" />
             </Card>
           </>
         )}
-      </Screen>
-    </View>
+      </Body>
+    </PavilionScreen>
   );
 }

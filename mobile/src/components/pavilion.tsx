@@ -1,0 +1,646 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
+  type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
+import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors";
+import { font } from "@/theme/fonts";
+import { IS_BETA } from "@/lib/config";
+import { BackIcon } from "./icons";
+
+/**
+ * "Pavilion", the website's design (src/app/globals.css, src/components/kit.tsx and
+ * ui.ts) for the app: a morning sky at the top of each screen, white cards for
+ * reading, and one dark obsidian card per screen for the number that matters, with a
+ * colour glow in its corner. Labels are small mono capitals like a bank receipt;
+ * amounts are light Urbanist with a small ₹ and faded paise.
+ */
+
+const SKY = { light: require("../../assets/sky-light.png"), dark: require("../../assets/sky-dark.png") };
+const GLOW = require("../../assets/obs-glow.png");
+
+// ---------------------------------------------------------------------------
+// Text
+
+/** Text in Urbanist; any ₹ inside is drawn with the website's ₹ font (Urbanist has none). */
+export function T({ children, style, ...rest }: TextProps & { children?: React.ReactNode }) {
+  const c = useColors();
+  return (
+    <Text {...rest} style={[{ color: c.ink, fontFamily: font.regular, fontSize: 16 }, style]}>
+      {withRupee(children)}
+    </Text>
+  );
+}
+
+function withRupee(children: React.ReactNode): React.ReactNode {
+  if (typeof children === "string" && children.includes("₹")) {
+    return children.split("₹").flatMap((part, i) => (i === 0 ? [part] : [<Text key={i} style={{ fontFamily: font.rupee }}>₹</Text>, part]));
+  }
+  if (Array.isArray(children)) return children.map((ch, i) => (typeof ch === "string" ? <Text key={`r${i}`}>{withRupee(ch)}</Text> : ch));
+  return children;
+}
+
+/** Small receipt-style label (`label-mono`). */
+export function LabelMono({ children, color, style }: { children: React.ReactNode; color?: string; style?: StyleProp<TextStyle> }) {
+  const c = useColors();
+  return (
+    <Text style={[{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: color ?? c.muted }, style]}>
+      {children}
+    </Text>
+  );
+}
+
+/** A rupee amount in the hero style: light digits, small raised ₹, faded paise (`HeroAmount`). */
+export function HeroAmount({ paise, size = 44, decimals = true, color, hidden, testID }: {
+  paise: number; size?: number; decimals?: boolean; color?: string; hidden?: boolean; testID?: string;
+}) {
+  const c = useColors();
+  const ink = color ?? c.ink;
+  const neg = paise < 0;
+  const abs = Math.abs(Math.round(paise));
+  const rupees = Math.floor(abs / 100).toLocaleString("en-IN");
+  const rest = String(abs % 100).padStart(2, "0");
+  const label = `${neg ? "minus " : ""}₹${rupees}${decimals ? `.${rest}` : ""}`;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "flex-start" }} accessible accessibilityLabel={hidden ? "Amount hidden" : label} testID={testID}>
+      <Text style={{ color: ink, fontFamily: font.rupee, fontSize: size * 0.56, marginTop: size * 0.12, marginRight: size * 0.1 }}>{neg ? "−₹" : "₹"}</Text>
+      <Text style={{ color: ink, fontFamily: font.light, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.045 }}>
+        {hidden ? "••••" : rupees}
+        {decimals && !hidden ? <Text style={{ opacity: 0.42 }}>.{rest}</Text> : null}
+      </Text>
+    </View>
+  );
+}
+
+/** An amount in a list (`numerals`): ₹ from its own font, tabular digits. */
+export function Amount({ text, color, size = 17, weight = font.semibold }: { text: string; color?: string; size?: number; weight?: string }) {
+  const c = useColors();
+  return <T style={{ color: color ?? c.ink, fontFamily: weight, fontSize: size, letterSpacing: -size * 0.02, fontVariant: ["tabular-nums"] }}>{text}</T>;
+}
+
+// ---------------------------------------------------------------------------
+// Sky, header and obsidian card
+
+export function Sky({ height }: { height: number }) {
+  const c = useColors();
+  return <Image source={c.dark ? SKY.dark : SKY.light} resizeMode="stretch" style={{ position: "absolute", top: 0, left: 0, right: 0, height }} />;
+}
+
+/** A round frosted button on the sky (back, bell). */
+export function SkyButton({ onPress, label, children, testID }: { onPress: () => void; label: string; children: React.ReactNode; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} testID={testID}
+      style={({ pressed }) => [styles.skyBtn, { backgroundColor: c.dark ? "rgba(16,21,28,0.8)" : "rgba(255,255,255,0.8)",
+        borderColor: c.dark ? "rgba(16,21,28,0.9)" : "rgba(255,255,255,0.9)", transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+/** A frosted pill on the sky (Team profile, Edit). */
+export function SkyPill({ title, onPress, testID, icon }: { title: string; onPress: () => void; testID?: string; icon?: React.ReactNode }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} testID={testID}
+      style={({ pressed }) => [styles.skyPill, { backgroundColor: c.dark ? "rgba(16,21,28,0.8)" : "rgba(255,255,255,0.8)",
+        borderColor: c.dark ? "rgba(16,21,28,0.9)" : "rgba(255,255,255,0.9)", transform: [{ scale: pressed ? 0.95 : 1 }] }, icon ? { flexDirection: "row", gap: 6, alignItems: "center" } : null]}>
+      {icon}
+      <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function BackButton() {
+  return (
+    <SkyButton label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/home"))} testID="back">
+      <BackIcon size={22} />
+    </SkyButton>
+  );
+}
+
+/**
+ * The sky header (`HeroHeader`): back button, bell and actions on the right, a mono
+ * eyebrow and a big title. `tall` leaves room for the obsidian card to overlap it.
+ */
+export function HeroHeader({ back, eyebrow, title, right, tall = true, bell }: {
+  back?: boolean; eyebrow?: React.ReactNode; title: React.ReactNode; right?: React.ReactNode; tall?: boolean; bell?: React.ReactNode;
+}) {
+  const c = useColors();
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: tall ? 96 : 24 }}>
+      <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        {back ? <BackButton /> : <View />}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{bell}{right}</View>
+      </View>
+      <View style={{ marginTop: 8 }}>
+        {eyebrow ? <LabelMono color={c.dark ? "rgba(242,244,247,0.7)" : "rgba(11,15,20,0.7)"}>{eyebrow}</LabelMono> : null}
+        {typeof title === "string"
+          ? <Text accessibilityRole="header" style={[styles.h1, { color: c.ink, marginTop: 4 }]}>{title}</Text>
+          : <View style={{ marginTop: 4 }}>{title}</View>}
+      </View>
+    </View>
+  );
+}
+
+/** The obsidian card (`.obs`): dark gradient, colour glow top-right, a faint ball seam bottom-right. */
+export function ObsCard({ children, overlap = true, style, padded = true, testID }: {
+  children: React.ReactNode; overlap?: boolean; style?: StyleProp<ViewStyle>; padded?: boolean; testID?: string;
+}) {
+  const c = useColors();
+  return (
+    <View testID={testID} style={[styles.obsShadow, overlap && { marginTop: -80 }, style]}>
+      <View style={[styles.obs]}>
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+          <Defs>
+            <RadialGradient id="obs" cx="0" cy="0" rx="1.3" ry="1" fx="0" fy="0" gradientUnits="objectBoundingBox">
+              <Stop offset="0" stopColor={c.obs2} />
+              <Stop offset="0.62" stopColor={c.obs1} />
+            </RadialGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#obs)" />
+        </Svg>
+        <Image source={GLOW} style={{ position: "absolute", width: 400, height: 400, right: -168, top: -184 }} />
+        <Seam />
+        <OnObsidian>
+          <View style={padded ? { padding: 20 } : undefined}>{children}</View>
+        </OnObsidian>
+      </View>
+    </View>
+  );
+}
+
+/** The faint ball (circle, seams, stitches) in the obsidian card's bottom-right corner. */
+function Seam() {
+  return (
+    <Svg width={224} height={224} viewBox="0 0 200 200" fill="none" stroke="#fff" strokeOpacity={0.15}
+      style={{ position: "absolute", right: -72, bottom: -80 }} pointerEvents="none">
+      <Circle cx="100" cy="100" r="96" strokeWidth="2" />
+      <Path d="M58 12c30 40 30 136 0 176M142 12c-30 40-30 136 0 176" strokeWidth="2" />
+      <Path d="M50 16c30 40 30 128 0 168M150 16c-30 40-30 128 0 168" strokeWidth="5" strokeDasharray="2 9" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** A thin divider inside the obsidian card. */
+export const ObsRule = () => <View style={{ height: 1, backgroundColor: "rgba(255,255,255,0.1)", marginVertical: 16 }} />;
+
+/** A small frosted chip on the obsidian card. */
+export function ObsChip({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={{ height: 30, paddingHorizontal: 11, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.1)", borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
+      {typeof children === "string" ? <T style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{children}</T> : children}
+    </View>
+  );
+}
+
+/** A ring that fills to `pct` (the "Collected" ring, the settled ring round the avatar). */
+export function Ring({ pct, size, width, color, track, children }: {
+  pct: number; size: number; width: number; color: string; track: string; children?: React.ReactNode;
+}) {
+  const r = (size - width) / 2;
+  const len = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track} strokeWidth={width} fill="none" />
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={width} fill="none" strokeLinecap="butt"
+          strokeDasharray={`${(len * Math.max(0, Math.min(100, pct))) / 100} ${len}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** Counts up to the amount when it first shows (`CountUp`), then holds still. */
+export function useCountUp(target: number, ms = 700) {
+  const [v, setV] = useState(0);
+  const animated = useRef(false);
+  useEffect(() => {
+    let raf = 0;
+    // State changes only in frame callbacks: the first non-zero amount counts up, later ones jump.
+    if (animated.current || target === 0) {
+      raf = requestAnimationFrame(() => setV(target));
+      return () => cancelAnimationFrame(raf);
+    }
+    animated.current = true;
+    const t0 = Date.now();
+    const tick = () => {
+      const k = Math.min(1, (Date.now() - t0) / ms);
+      setV(Math.round(target * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return v;
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+
+/** A screen with the sky behind its top, pull-to-refresh, and room for the floating tab bar. */
+export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID }: {
+  children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean; testID?: string;
+}) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  const [refreshing, setRefreshing] = useState(false);
+  return (
+    <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
+      <ScrollView contentContainerStyle={{ paddingBottom: tabBar ? 140 + insets.bottom : 40 + insets.bottom }} keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.muted} onRefresh={async () => {
+          setRefreshing(true);
+          try { await onRefresh(); } finally { setRefreshing(false); }
+        }} /> : undefined}>
+        <Sky height={skyHeight} />
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The page body under the header: 16 px sides, as `ui.page` / `ui.pageHero`. */
+export const Body = ({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) =>
+  <View style={[{ paddingHorizontal: 16 }, style]}>{children}</View>;
+
+export function Loading({ error, onRetry }: { error?: unknown; onRetry?: () => void }) {
+  const c = useColors();
+  return (
+    <View style={{ flex: 1, backgroundColor: c.chalk }}>
+      <Sky height={260} />
+      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 }}>
+        {error ? (
+          <>
+            <T style={{ fontFamily: font.semibold, textAlign: "center" }}>Couldn't load this. Check your internet connection.</T>
+            {onRetry && <SmallButton title="Try again" onPress={onRetry} />}
+          </>
+        ) : <ActivityIndicator color={c.muted} accessibilityLabel="Loading" />}
+      </View>
+    </View>
+  );
+}
+
+/** "Beta: test data only" strip at the very top of every Beta screen (as on beta.cricsplit.com). */
+export function BetaStrip() {
+  if (!IS_BETA) return null;
+  return (
+    <View style={{ backgroundColor: BETA_STRIP.background, paddingVertical: 4, paddingHorizontal: 12 }}>
+      <Text style={{ color: BETA_STRIP.text, fontFamily: font.bold, fontSize: 12, textAlign: "center" }}>Beta: test data only. Real matches go on cricsplit.com</Text>
+    </View>
+  );
+}
+
+/** A full-screen form page (login, welcome): sky, safe area, scroll, keyboard. */
+export function FormScreen({ children, testID }: { children: React.ReactNode; testID?: string }) {
+  const c = useColors();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={["left", "right", "bottom"]} testID={testID}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
+        <Sky height={300} />
+        {children}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cards, chips, avatars
+
+/** A white card (`ui.card`): rounded, hairline border, soft shadow. */
+export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const c = useColors();
+  return <View testID={testID} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }, style]}>{children}</View>;
+}
+
+/** A card holding rows divided by lines (`ui.card divide-y`). */
+export function ListCard({ children, label, style }: { children: React.ReactNode; label?: string; style?: StyleProp<ViewStyle> }) {
+  return <Card style={[{ overflow: "hidden" }, style]}><View accessibilityLabel={label}>{children}</View></Card>;
+}
+
+/** One row of a list card: left, title and subtitle, right, chevron; optional content below. */
+export function Row({ left, title, subtitle, right, onPress, chevron = !!onPress, first, testID, children, tint }: {
+  left?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; right?: React.ReactNode; onPress?: () => void;
+  chevron?: boolean; first?: boolean; testID?: string; children?: React.ReactNode; tint?: string;
+}) {
+  const c = useColors();
+  const body = (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 13, minHeight: 64, gap: 10, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.line, backgroundColor: tint }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        {left}
+        <View style={{ flex: 1, gap: 3 }}>
+          {typeof title === "string" ? <T numberOfLines={2} style={{ fontFamily: font.semibold, fontSize: 16 }}>{title}</T> : title}
+          {typeof subtitle === "string" ? <T numberOfLines={2} style={{ color: c.muted, fontSize: 13.5 }}>{subtitle}</T> : subtitle}
+        </View>
+        {right}
+        {chevron && <ChevronRight />}
+      </View>
+      {children}
+    </View>
+  );
+  if (!onPress) return <View testID={testID}>{body}</View>;
+  return <Pressable onPress={onPress} accessibilityRole="button" testID={testID} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>{body}</Pressable>;
+}
+
+export function ChevronRight({ color }: { color?: string }) {
+  const c = useColors();
+  return (
+    <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={color ?? c.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <Path d="M9 6l6 6-6 6" />
+    </Svg>
+  );
+}
+
+export type Tone = "neutral" | "green" | "gold" | "red";
+export function tone(c: ReturnType<typeof useColors>, t: Tone) {
+  return { neutral: [c.wash, c.muted], green: [c.turf, c.pitch], gold: [c.goldSoft, c.goldInk], red: [c.ballSoft, c.owe] }[t];
+}
+
+export function Chip({ children, tone: t = "neutral" }: { children: React.ReactNode; tone?: Tone }) {
+  const c = useColors();
+  const [bg, fg] = tone(c, t);
+  return (
+    <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2.5, alignSelf: "flex-start" }}>
+      <T style={{ color: fg, fontFamily: font.bold, fontSize: 12, textTransform: "capitalize" }}>{children}</T>
+    </View>
+  );
+}
+
+export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
+  const c = useColors();
+  if (src) return <Image source={{ uri: src }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.wash }} />;
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+  const [bg, fg] = c.av[[...name].reduce((s, ch) => s + ch.charCodeAt(0), 0) % c.av.length];
+  return (
+    <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
+      <Text allowFontScaling={false} style={{ color: fg, fontFamily: font.bold, fontSize: size * 0.38 }}>{initials}</Text>
+    </View>
+  );
+}
+
+/** "Office XI" -> "OX", "TCS" -> "TCS", "Weekend Warriors" -> "WW" (website's teamInitials). */
+export function teamInitials(name: string) {
+  const words = name.replace(/[^A-Za-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) {
+    const w = words[0];
+    return /^[A-Z0-9]{2,4}$/.test(w) ? w : w.slice(0, 2).toUpperCase();
+  }
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+export function TeamBadge({ name, logoUrl, size = 46 }: { name: string; logoUrl?: string | null; size?: number }) {
+  const radius = size * 0.32;
+  if (logoUrl) {
+    return <Image source={{ uri: logoUrl }} accessibilityLabel={`${name} logo`} style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} />;
+  }
+  return (
+    <View style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} accessibilityLabel={name}>
+      <LinearGradient colors={["#0b3e3f", "#15907f"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
+        style={{ flex: 1, borderRadius: radius, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.25)" }}>
+        <Text allowFontScaling={false} style={{ color: "#fff", fontFamily: font.bold, fontSize: size * 0.34 }}>{teamInitials(name)}</Text>
+      </LinearGradient>
+    </View>
+  );
+}
+
+/** Form (A+ to E) as a letter disc; "New" when there's no history yet. */
+export function GradeBadge({ grade, size = 28 }: { grade: string | null; size?: number }) {
+  const c = useColors();
+  const g = grade ? GRADE_COLORS[grade] : null;
+  return (
+    <View accessibilityRole="image" accessibilityLabel={grade ? `Form ${grade}` : "New, no history yet"} testID="grade-badge"
+      style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: g?.bg ?? c.wash }}>
+      <Text allowFontScaling={false} style={{ color: g?.fg ?? c.muted, fontFamily: font.bold, fontSize: size * (!grade ? 0.3 : grade === "A+" ? 0.38 : 0.48) }}>{grade ?? "New"}</Text>
+    </View>
+  );
+}
+
+export function SectionTitle({ children, right, first }: { children: React.ReactNode; right?: React.ReactNode; first?: boolean }) {
+  const c = useColors();
+  return (
+    <View style={{ marginTop: first ? 8 : 32, marginBottom: 12, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+      {typeof children === "string"
+        ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6, textTransform: "capitalize" }}>{children}</Text>
+        : children}
+      {right}
+    </View>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ borderRadius: 24, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: c.dark ? "rgba(16,21,28,0.6)" : "rgba(255,255,255,0.6)", paddingHorizontal: 20, paddingVertical: 34, alignItems: "center" }}>
+      <T style={{ fontFamily: font.semibold, textTransform: "capitalize", textAlign: "center" }}>{title}</T>
+      {children ? <T style={{ marginTop: 4, color: c.muted, fontSize: 14, textAlign: "center", maxWidth: 300 }}>{children}</T> : null}
+    </View>
+  );
+}
+
+/** Coloured message boxes (`ui.error`, `ui.success`, gold notes). */
+export function Note({ children, tone: t = "gold", onPress, testID, role }: {
+  children: React.ReactNode; tone?: Tone; onPress?: () => void; testID?: string; role?: "alert" | "status";
+}) {
+  const c = useColors();
+  const [bg, fg] = tone(c, t);
+  const inner = (
+    <View style={{ backgroundColor: bg, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 10 }}>
+      <View style={{ flex: 1 }}>{typeof children === "string" ? <T style={{ color: fg, fontFamily: font.medium, fontSize: 14.5, lineHeight: 20 }}>{children}</T> : children}</View>
+      {onPress ? <ChevronRight color={fg} /> : null}
+    </View>
+  );
+  return onPress
+    ? <Pressable onPress={onPress} accessibilityRole="button" testID={testID}>{inner}</Pressable>
+    : <View testID={testID} accessibilityRole={role === "alert" ? "alert" : undefined} accessibilityLiveRegion="polite">{inner}</View>;
+}
+
+export function ErrorText({ children }: { children: string | null | undefined }) {
+  if (!children) return null;
+  return <Note tone="red" role="alert" testID="form-error">{children}</Note>;
+}
+
+// ---------------------------------------------------------------------------
+// Buttons and inputs (ui.button, buttonGhost, buttonSmall...)
+
+export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon }: {
+  title: string; busyTitle?: string; onPress: () => void; busy?: boolean; disabled?: boolean;
+  variant?: "primary" | "ghost" | "whatsapp" | "link"; testID?: string; icon?: React.ReactNode;
+}) {
+  const c = useColors();
+  const off = disabled || busy;
+  const label = busy && busyTitle ? busyTitle : title;
+  if (variant === "link") {
+    return (
+      <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off }} hitSlop={10} testID={testID} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Text style={{ color: off ? c.muted : c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize", textDecorationLine: off ? "none" : "underline", textDecorationColor: c.line }}>{label}</Text>
+      </Pressable>
+    );
+  }
+  const bg = variant === "primary" ? c.cta : variant === "whatsapp" ? "#0a7a4d" : c.card;
+  const fg = variant === "primary" ? c.ctaInk : variant === "whatsapp" ? "#fff" : c.ink;
+  return (
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
+      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : styles.buttonShadow]}>
+      {busy ? <ActivityIndicator color={fg} /> : icon}
+      <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function SmallButton({ title, onPress, primary, danger, whatsapp, disabled, busy, testID, icon }: {
+  title: string; onPress: () => void; primary?: boolean; danger?: boolean; whatsapp?: boolean; disabled?: boolean; busy?: boolean; testID?: string; icon?: React.ReactNode;
+}) {
+  const c = useColors();
+  const off = disabled || busy;
+  const bg = whatsapp ? "#0a7a4d" : danger ? c.ball : primary ? c.cta : c.card;
+  const fg = whatsapp || danger ? "#fff" : primary ? c.ctaInk : c.ink;
+  return (
+    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
+      style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
+        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+      {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
+      <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+/** Asks first (`ConfirmSubmit`), then runs and shows any error. */
+export function ConfirmButton({ title, confirmLabel, question, run, danger, primary, testID }: {
+  title: string; confirmLabel: string; question: string; run: () => Promise<{ error?: string }>; danger?: boolean; primary?: boolean; testID?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <SmallButton title={title} primary={primary} busy={busy} testID={testID} onPress={() =>
+      Alert.alert(title, question, [
+        { text: "Cancel", style: "cancel" },
+        { text: confirmLabel, style: danger ? "destructive" : "default", onPress: async () => {
+          setBusy(true);
+          const r = await run();
+          setBusy(false);
+          if (r.error) Alert.alert("Couldn't do that", r.error);
+        } },
+      ])} />
+  );
+}
+
+export type InputRef = React.ComponentRef<typeof TextInput>;
+
+export function Field({ label, prefix, optional, style, inputRef, ...input }: TextInputProps & {
+  label: string; prefix?: string; optional?: boolean; inputRef?: React.Ref<InputRef>;
+}) {
+  const c = useColors();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>
+        {label}{optional ? <Text style={{ fontFamily: font.regular, textTransform: "none" }}> (optional)</Text> : null}
+      </Text>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        {prefix ? (
+          <View style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.wash, borderRadius: 16, paddingHorizontal: 14, justifyContent: "center" }}>
+            <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 16 }}>{prefix}</Text>
+          </View>
+        ) : null}
+        <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} {...input}
+          onFocus={(e) => { setFocused(true); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
+          style={[{ flex: 1, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.card, borderRadius: 16,
+            paddingHorizontal: 16, fontSize: 16, fontFamily: font.medium, color: c.ink }, style]} />
+      </View>
+    </View>
+  );
+}
+
+export function Hint({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
+  const c = useColors();
+  return <T style={[{ color: c.muted, fontSize: 14, lineHeight: 20 }, style]}>{children}</T>;
+}
+
+/** On/off switch row (the website's switch buttons). */
+export function SwitchRow({ title, hint, value, onChange, testID }: {
+  title: string; hint: string; value: boolean; onChange: (on: boolean) => Promise<void>; testID?: string;
+}) {
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T style={{ fontFamily: font.semibold }}>{title}</T>
+        <T style={{ color: c.muted, fontSize: 12.5, lineHeight: 17 }}>{hint}</T>
+      </View>
+      <Switch value={value} disabled={busy} accessibilityLabel={title} testID={testID} trackColor={{ true: c.pitch, false: c.line }} thumbColor="#ffffff"
+        onValueChange={async (on) => { setBusy(true); try { await onChange(on); } finally { setBusy(false); } }} />
+    </View>
+  );
+}
+
+/** A shortcut tile under the obsidian card: rounded square icon, label, red count. */
+export function Shortcut({ icon, label, onPress, badge, testID }: { icon: React.ReactNode; label: string; onPress: () => void; badge?: number; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={badge ? `${label}, ${badge}` : label} testID={testID}
+      style={({ pressed }) => ({ width: 76, alignItems: "center", gap: 8, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+      <View style={[{ width: 56, height: 56, borderRadius: 20, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, alignItems: "center", justifyContent: "center" }, styles.tileShadow]}>
+        {icon}
+        {badge ? <Badge n={badge} ring={c.chalk} style={{ position: "absolute", right: -6, top: -6 }} /> : null}
+      </View>
+      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12.5, textTransform: "capitalize" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The red count bubble (bell, shortcuts, tabs). */
+export function Badge({ n, text, ring, style, testID }: { n?: number; text?: string; ring: string; style?: StyleProp<ViewStyle>; testID?: string }) {
+  return (
+    <View testID={testID} style={[{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: "#c9392d", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: ring }, style]}>
+      <Text allowFontScaling={false} style={{ color: "#fff", fontFamily: font.bold, fontSize: 10.5 }}>{text ?? n}</Text>
+    </View>
+  );
+}
+
+/** Segmented tabs (Matches / Dues / Squad on a team). */
+export function Segments<K extends string>({ items, value, onChange }: { items: { id: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void }) {
+  const c = useColors();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", backgroundColor: c.wash, borderRadius: 20, padding: 5, gap: 4 }}>
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <Pressable key={it.id} onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`segment-${it.id}`}
+            style={[{ flex: 1, minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
+              on && [{ backgroundColor: c.card }, styles.tileShadow]]}>
+            <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 15.5, textTransform: "capitalize" }}>{it.label}</Text>
+            {it.count !== undefined ? <Text style={{ color: c.muted, fontFamily: font.mono, fontSize: 11 }}>{it.count}</Text> : null}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small round icon well (lists, Activity). */
+export function IconWell({ children, bg, size = 44, radius = 16 }: { children: React.ReactNode; bg?: string; size?: number; radius?: number }) {
+  const c = useColors();
+  return <View style={{ width: size, height: size, borderRadius: radius, backgroundColor: bg ?? c.wash, alignItems: "center", justifyContent: "center" }}>{children}</View>;
+}
+
+const styles = StyleSheet.create({
+  h1: { fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9 },
+  skyBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1,
+    shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  skyPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1,
+    shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  obsShadow: { borderRadius: 28, shadowColor: "#101828", shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 24 }, elevation: 10 },
+  obs: { borderRadius: 28, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
+  card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: "#101828", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  button: { minHeight: 56, borderRadius: 999, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  buttonShadow: { shadowColor: "#0b0f14", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
+  tileShadow: { shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },
+  badgeShadow: { shadowColor: "#101828", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+});

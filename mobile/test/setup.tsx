@@ -10,7 +10,6 @@ jest.mock("expo-router", () => {
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-file-system", () => ({ File: jest.fn() }));
 jest.mock("expo-image-manipulator", () => ({ ImageManipulator: { manipulate: jest.fn() }, SaveFormat: { JPEG: "jpeg" } }));
-jest.mock("@expo/vector-icons/Ionicons", () => {
-  const { Text } = require("react-native");
-  return function Ionicons({ name }: { name: string }) { return <Text>{`[${name}]`}</Text>; };
-});
+
+// Safe areas: the library's own test values (no native module in jest).
+jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);

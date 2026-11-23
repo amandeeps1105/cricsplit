@@ -1,4 +1,4 @@
-import { screen, userEvent } from "@testing-library/react-native";
+import { screen, waitFor, userEvent } from "@testing-library/react-native";
 import { router } from "expo-router";
 import Home from "@/app/(tabs)/home";
 import { renderScreen } from "../../test/render";
@@ -37,10 +37,11 @@ beforeEach(() => {
 describe("Home", () => {
   it("shows what I owe (not the team money I hold), my teams and the bell count", async () => {
     await renderScreen(<Home />);
-    expect(await screen.findByTestId("home-owe")).toHaveTextContent("₹450");
+    await screen.findByTestId("home-owe");
+    await waitFor(() => expect(screen.getByTestId("home-owe")).toHaveTextContent("₹450.00"));
     expect(screen.getByText("You're holding ₹300 of team money.")).toBeOnTheScreen();
     expect(screen.getByText("55% settled")).toBeOnTheScreen();
-    expect(screen.getByTestId("bell-count")).toHaveTextContent("2");
+    expect(await screen.findByTestId("bell-count")).toHaveTextContent("2");
     expect(screen.getByText("Sky Hawks")).toBeOnTheScreen();
     expect(screen.getByText("Captain")).toBeOnTheScreen();
   });
@@ -56,6 +57,6 @@ describe("Home", () => {
 
   it("captains see payments waiting for approval", async () => {
     await renderScreen(<Home />);
-    expect(await screen.findByText("2 Payments In Review")).toBeOnTheScreen();
+    expect(await screen.findByTestId("in-review-card")).toHaveTextContent(/^2Payments In Review/);
   });
 });

@@ -3,7 +3,7 @@ import { Platform, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 import { toE164 } from "@shared/phone";
-import { Body, Button, Card, ErrorText, Eyebrow, Field, Hint, Screen, Title, type TextInputRef } from "@/components/ui";
+import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
 import { openSite } from "@/lib/links";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -29,7 +29,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
-  const codeRef = useRef<TextInputRef>(null);
+  const codeRef = useRef<InputRef>(null);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -82,12 +82,10 @@ export default function Login() {
   }
 
   return (
-    <Screen testID="login-screen">
-      <View style={{ gap: 6, marginTop: 24 }}>
-        <Eyebrow>No password needed</Eyebrow>
-        <Title>Log in</Title>
-      </View>
-      <Card>
+    <FormScreen testID="login-screen">
+      <HeroHeader eyebrow="No password needed" title="Log in" tall={false} />
+      <View style={{ paddingHorizontal: 16, gap: 20 }}>
+      <Card style={{ padding: 20, gap: 16 }}>
         {step === "phone" ? (
           <>
             <Field label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}
@@ -106,7 +104,7 @@ export default function Login() {
               // The phone offers the code from the message (iOS: from Messages; Android: SMS retriever / autofill).
               textContentType="oneTimeCode" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
               returnKeyType="done" onSubmitEditing={onLogIn} testID="code-input"
-              style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, fontFamily: font.bold }} />
+              style={{ textAlign: "center", fontSize: 26, letterSpacing: 12, fontFamily: font.medium }} />
             <Hint>
               It's on WhatsApp from {APP_INFO.name} ({APP_INFO.whatsappNumber}). Save the number so you always recognise it.
               The code expires in 10 minutes.
@@ -122,12 +120,13 @@ export default function Login() {
         )}
       </Card>
       <Hint>Your captain may have already added you. Use the same number they have, and your matches will be waiting.</Hint>
-      <Body muted style={{ fontSize: 14 }}>
+      <T style={{ color: c.muted, fontSize: 14, lineHeight: 21 }}>
         By continuing you agree to our{" "}
-        <Text style={{ color: c.ink, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/terms")}>Terms of Service</Text>
+        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => openSite("/terms")}>Terms of Service</Text>
         {" "}and{" "}
-        <Text style={{ color: c.ink, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>privacy notice</Text>.
-      </Body>
-    </Screen>
+        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>privacy notice</Text>.
+      </T>
+      </View>
+    </FormScreen>
   );
 }

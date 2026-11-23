@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
-import { Body, Button, Card, ErrorText, Eyebrow, Field, Hint, Notice, Screen, Strong, Title } from "@/components/ui";
+import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, Note, T } from "@/components/pavilion";
 import { openSite } from "@/lib/links";
 import { useAppSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
@@ -47,14 +48,12 @@ export default function Welcome() {
   }
 
   return (
-    <Screen testID="welcome-screen">
-      <View style={{ gap: 6, marginTop: 24 }}>
-        <Eyebrow>One quick step</Eyebrow>
-        <Title>Welcome to CricSplit</Title>
-      </View>
-      <Card>
+    <FormScreen testID="welcome-screen">
+      <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit" />
+      <View style={{ paddingHorizontal: 16 }}>
+      <Card style={{ marginTop: -80, padding: 20, gap: 20, borderRadius: 28 }}>
         {addedByCaptain && (
-          <Notice>Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.</Notice>
+          <Note tone="green">Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.</Note>
         )}
         <Field label="Your name" value={name} onChangeText={setName} maxLength={80} autoComplete="name"
           textContentType="name" testID="name-input" />
@@ -67,19 +66,20 @@ export default function Welcome() {
           testID="consent" style={{ flexDirection: "row", gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 16, padding: 14 }}>
           <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: consent ? c.cta : c.faint,
             backgroundColor: consent ? c.cta : "transparent", alignItems: "center", justifyContent: "center", marginTop: 2 }}>
-            {consent ? <Text style={{ color: c.ctaInk, fontFamily: font.heavy, fontSize: 14 }}>✓</Text> : null}
+            {consent ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={c.ctaInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12.5l4.5 4.5L19 7" /></Svg> : null}
           </View>
-          <Body style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>
-            I understand that my <Strong>payment history is visible to captains and treasurers</Strong> of teams I play for, and
-            my <Strong>Form rating is public</Strong> to other CricSplit players. My phone number and UPI ID are never public.{" "}
-            <Text style={{ textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>
+          <T style={{ flex: 1, fontSize: 14.5, lineHeight: 21 }}>
+            I understand that my <Text style={{ fontFamily: font.bold }}>payment history is visible to captains and treasurers</Text> of teams I play for, and
+            my <Text style={{ fontFamily: font.bold }}>Form rating is public</Text> to other CricSplit players. My phone number and UPI ID are never public.{" "}
+            <Text style={{ fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>
               Read the privacy notice
             </Text>.
-          </Body>
+          </T>
         </Pressable>
         <ErrorText>{error}</ErrorText>
         <Button title="Continue" busyTitle="Saving…" busy={busy} onPress={onContinue} testID="continue" />
       </Card>
-    </Screen>
+      </View>
+    </FormScreen>
   );
 }

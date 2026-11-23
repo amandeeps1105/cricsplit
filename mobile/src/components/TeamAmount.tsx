@@ -1,14 +1,14 @@
 import { Text } from "react-native";
 import { formatRupees } from "@shared/money/split";
-import { Chip } from "./kit";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Amount, Chip } from "./pavilion";
 
-/** What a team row shows on the right: you owe (red), owed to you (green), team money you hold, or Settled. */
+/** What a team row shows on the right (website's TeamAmount): you owe, owed to you, team money you hold, or Settled. */
 export function TeamAmount({ owe, owedToMe, holding }: { owe: number; owedToMe: number; holding: number }) {
   const c = useColors();
-  if (owe > 0) return <Text style={{ color: c.owe, fontFamily: font.bold, fontSize: 17 }}>{formatRupees(owe)}</Text>;
-  if (owedToMe > 0) return <Text style={{ color: c.pitch, fontFamily: font.bold, fontSize: 17 }}>+{formatRupees(owedToMe)}</Text>;
-  if (holding > 0) return <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12, textAlign: "right" }}>Holding{"\n"}{formatRupees(holding)}</Text>;
+  if (owe > 0) return <Amount text={formatRupees(owe)} color={c.owe} />;
+  if (owedToMe > 0) return <Amount text={`+${formatRupees(owedToMe)}`} color={c.pitch} />;
+  if (holding > 0) return <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12, textAlign: "right" }}>Holding{"\n"}<Text style={{ fontFamily: font.rupee }}>₹</Text>{formatRupees(holding).slice(1)}</Text>;
   return <Chip tone="green">Settled</Chip>;
 }

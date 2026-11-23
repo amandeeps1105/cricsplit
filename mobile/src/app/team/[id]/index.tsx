@@ -2,44 +2,51 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { matchTitle, shortDate } from "@shared/format";
-import { isArchived, matchStage, stageTag, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
+import { isArchived, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
 import { reminderText, waLink } from "@shared/share";
 import { collectSummary, duesRowLabel, myTeamPosition, type DuesRow } from "@shared/teams";
+import { HeaderBell } from "@/components/HeaderBell";
+import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, Chip, DarkCard, EmptyState, Icon, Label, ListCard, Loading, NoteBox, RefreshScreen, Row, SectionTitle, SmallButton, TeamBadge,
-  TopBar, dark,
-} from "@/components/kit";
+  Amount, Avatar, Badge, Body, Card, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen, Row,
+  SectionTitle, Segments, Shortcut, SkyPill, SmallButton, T, TeamBadge, useCountUp,
+} from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { loadTeam, type RosterRow } from "@/lib/data";
 import { openSite } from "@/lib/links";
 import { keys } from "@/lib/query";
-import { useColors } from "@/theme/colors";
+import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
 const SHOW_SETTLED = 3;
+type Tab = "matches" | "dues" | "squad";
 
-/** One team (src/app/teams/[id]/page.tsx): the dark card, matches, dues for captains/treasurers, and the squad. */
+/** One team (src/app/teams/[id]/page.tsx): the dark card, shortcuts, then Matches / Dues / Squad. */
 export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
   const q = useQuery({ queryKey: keys.team(id), queryFn: () => loadTeam(id) });
+  const [tab, setTab] = useState<Tab>("matches");
   const [moreSettled, setMoreSettled] = useState(false);
-  if (q.data === null) {
+  const d = q.data;
+  const manager = !!d?.manager;
+  const sum = d ? collectSummary(d.dues, d.collector) : null;
+  const me = d ? myTeamPosition(d.myRow, d.myId === d.collector) : null;
+  const shown = useCountUp(d && sum && me ? (manager ? sum.toCollect : me.holding || Math.abs(me.balance)) : 0);
+
+  if (d === null) {
     return (
-      <View style={{ flex: 1 }}>
-        <TopBar back title="Team" />
-        <View style={{ padding: 16 }}><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></View>
-      </View>
+      <PavilionScreen tabBar={false}>
+        <HeroHeader back title="Team" tall={false} />
+        <Body><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></Body>
+      </PavilionScreen>
     );
   }
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
-  const d = q.data;
-  const { team, role, manager } = d;
-  const iCollect = d.myId === d.collector;
-  const me = myTeamPosition(d.myRow, iCollect);
-  const sum = collectSummary(d.dues, d.collector);
+  if (!d || !sum || !me) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  const { team, role } = d;
   const byId = new Map(d.roster.map((r) => [r.player_id, r]));
   const active = d.roster.filter((r) => r.member_status === "active");
   const unregistered = active.filter((r) => !r.verified).length;
@@ -48,6 +55,7 @@ export default function TeamScreen() {
     : role === "captain" && !team.treasurer_id
       ? "You're captain & treasurer"
       : role !== "player" ? `You're ${role}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
+  const canNewMatch = manager && !team.closed_at && d.access.canCreateMatch;
 
   const rows = d.matches.map((m) => {
     const p = d.progress.get(m.id);
@@ -56,151 +64,223 @@ export default function TeamScreen() {
   const open = rows.filter((r) => r.stage !== "settled");
   const done = rows.filter((r) => r.stage === "settled");
   const duesShown = d.dues.filter((x) => x.net_paise !== 0 || x.pending_claims_paise > 0).sort((a, b) => b.net_paise - a.net_paise);
+  const shortcuts = [
+    manager && sum.owing.length > 0 && { label: "Remind", icon: <WhatsAppIcon size={22} />, badge: sum.owing.length, go: () => setTab("dues") },
+    manager && { label: "Approve", icon: <CheckIcon size={22} />, badge: sum.pendingClaims, go: () => openSite(`/teams/${id}/payments`) },
+    role === "captain" && !team.closed_at && { label: "Add player", icon: <AddPersonIcon size={22} />, go: () => router.push(`/team/${id}/squad`) },
+    canNewMatch && { label: "New match", icon: <PlusIcon size={22} />, go: () => openSite(`/teams/${id}/matches/new`) },
+  ].filter(Boolean) as { label: string; icon: React.ReactNode; badge?: number; go: () => void }[];
+  const tabs: { id: Tab; label: string; count: number }[] = [
+    { id: "matches", label: "Matches", count: d.matches.length },
+    ...(manager ? [{ id: "dues" as const, label: "Dues", count: sum.owing.length }] : []),
+    { id: "squad", label: "Squad", count: active.length },
+  ];
+  const twoButtons = me.balance > 0 && manager;
 
   return (
-    <RefreshScreen testID="team-screen" onRefresh={() => q.refetch()} header={
-      <TopBar back eyebrow={eyebrow} title={team.name}
-        right={<SmallButton title="Team profile" onPress={() => router.push(`/team/${id}/squad`)} testID="team-profile" />} />
-    }>
-      {team.closed_at && (
-        <NoteBox tone="gold">This team is closed: everything was settled and its history is kept. The captain can reopen it from the team profile.</NoteBox>
-      )}
-
-      <DarkCard>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          {manager ? (
-            <View accessibilityRole="image" accessibilityLabel={`${sum.collectedPct}% collected`}
-              style={{ width: 84, height: 84, borderRadius: 42, borderWidth: 6, borderColor: sum.collectedPct >= 100 ? "#fff" : "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: dark.text, fontFamily: font.heavy, fontSize: 22 }}>{sum.collectedPct}%</Text>
-              <Text style={{ color: dark.muted, fontSize: 9, fontFamily: font.semibold }}>COLLECTED</Text>
-            </View>
-          ) : (
-            <TeamBadge name={team.name} logoUrl={team.logo_url} size={56} />
-          )}
-          <View style={{ flex: 1 }}>
-            <Label color={dark.muted}>
-              {manager ? "Still to collect" : me.holding > 0 ? "Team money you're holding" : me.balance > 0 ? "You owe this team" : me.balance < 0 ? "Team owes you" : "You owe nothing"}
-            </Label>
-            <Text testID="team-amount" style={{ color: (manager ? sum.toCollect : me.balance) > 0 ? dark.text : dark.green, fontFamily: font.heavy, fontSize: manager ? 34 : 40 }}>
-              {formatRupees(manager ? sum.toCollect : me.holding || Math.abs(me.balance))}
-            </Text>
-            <Text style={{ color: dark.muted, fontSize: 13 }}>
-              {d.matches.length} match{d.matches.length === 1 ? "" : "es"}
-              {sum.inReviewPaise > 0 && manager ? <Text style={{ color: dark.gold }}> · {formatRupees(sum.inReviewPaise)} In Review</Text> : null}
-            </Text>
+    <PavilionScreen testID="team-screen" onRefresh={() => q.refetch()} tabBar={false}>
+      <HeroHeader back eyebrow={eyebrow} bell={<HeaderBell />}
+        right={<SkyPill title="Team profile" onPress={() => router.push(`/team/${id}/squad`)} testID="team-profile" />}
+        title={
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <TeamBadge name={team.name} logoUrl={team.logo_url} size={44} />
+            <Text accessibilityRole="header" numberOfLines={2} style={{ flex: 1, color: c.ink, fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9 }}>{team.name}</Text>
           </View>
-        </View>
-        {manager && (
-          <Text style={{ color: dark.muted, fontSize: 14 }}>
-            {sum.owing.length > 0 ? `${sum.owing.length} player${sum.owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
-            {me.balance > 0 ? `. Your own share: ${formatRupees(me.toPay)}` : ""}
-          </Text>
+        } />
+      <Body>
+        {team.closed_at && (
+          <View style={{ marginTop: -64, marginBottom: 80 }}>
+            <Note>This team is closed: everything was settled and its history is kept. The captain can reopen it from the team profile.</Note>
+          </View>
         )}
-        {(me.balance > 0 || manager) && (
-          <View style={{ flexDirection: "row", gap: 8, borderTopWidth: 1, borderTopColor: dark.line, paddingTop: 12 }}>
-            {me.balance > 0 && (
-              <DarkButton primary={me.toPay > 0} title={me.toPay > 0 ? `Pay ${formatRupees(me.toPay)}` : "Payment sent"}
-                onPress={() => openSite(`/teams/${id}/pay`)} testID="team-pay" />
-            )}
+        <ObsCard testID="team-card">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             {manager && (
-              <DarkButton title={sum.pendingClaims > 0 ? `Payments (${sum.pendingClaims})` : "Payments"} onPress={() => openSite(`/teams/${id}/payments`)} />
+              <View accessibilityRole="image" accessibilityLabel={`${sum.collectedPct}% collected`}>
+                <CollectedRing pct={sum.collectedPct} />
+              </View>
             )}
+            <View style={{ flex: 1 }}>
+              <LabelMono color={obs.muted}>
+                {manager ? "Still to collect" : me.holding > 0 ? "Team money you're holding" : me.balance > 0 ? "You owe this team" : me.balance < 0 ? "Team owes you" : "You owe nothing"}
+              </LabelMono>
+              <View style={{ marginTop: 8 }}>
+                <HeroAmount paise={shown} size={manager ? 37 : 45} decimals={!manager} testID="team-amount"
+                  color={(manager ? sum.toCollect : me.balance) > 0 ? obs.ink : obs.pitch} />
+              </View>
+              <T style={{ color: obs.muted, fontSize: 13, marginTop: 6 }}>
+                {d.matches.length} match{d.matches.length === 1 ? "" : "es"}
+                {sum.inReviewPaise > 0 && manager ? <T style={{ color: obs.goldInk, fontSize: 13 }}> · {formatRupees(sum.inReviewPaise)} In Review</T> : null}
+              </T>
+            </View>
+          </View>
+          {manager && (
+            <T style={{ color: obs.muted, fontSize: 14, marginTop: 16 }}>
+              {sum.owing.length > 0 ? `${sum.owing.length} player${sum.owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
+              {me.balance > 0 ? `. Your own share: ${formatRupees(me.toPay)}` : ""}
+            </T>
+          )}
+          {(me.balance > 0 || manager) && (
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}>
+              {me.balance > 0 && (
+                <ObsButton primary={me.toPay > 0} flex={twoButtons} title={me.toPay > 0 ? `Pay ${formatRupees(me.toPay)}` : "Payment sent"}
+                  onPress={() => openSite(`/teams/${id}/pay`)} testID="team-pay" />
+              )}
+              {manager && (
+                <ObsButton flex={twoButtons} title="Payments" badge={sum.pendingClaims} onPress={() => openSite(`/teams/${id}/payments`)} testID="team-payments" />
+              )}
+            </View>
+          )}
+        </ObsCard>
+
+        {shortcuts.length > 0 && (
+          <View accessibilityLabel="Team shortcuts" style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 22 }}>
+            {shortcuts.map((x) => <Shortcut key={x.label} icon={x.icon} label={x.label} badge={x.badge} onPress={x.go} testID={`shortcut-${x.label}`} />)}
           </View>
         )}
-      </DarkCard>
 
-      <SectionTitle right={manager && !team.closed_at && d.access.canCreateMatch
-        ? <SmallButton title="+ New match" onPress={() => openSite(`/teams/${id}/matches/new`)} /> : undefined}>Matches</SectionTitle>
-      {d.matches.length === 0 ? (
-        <EmptyState title="No matches yet">
-          {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
-        </EmptyState>
-      ) : (
-        <>
-          {open.length > 0 && <ListCard label={manager ? "Open matches" : "Matches to pay for"}>{open.map((r, i) => <MatchRow key={r.m.id} r={r} manager={manager} first={i === 0} />)}</ListCard>}
-          {done.length > 0 && (
-            <>
-              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, marginTop: 4 }}>{manager ? "Settled" : "Paid & done"}</Text>
-              <ListCard label={manager ? "Settled matches" : "Paid matches"}>
-                {(moreSettled ? done : done.slice(0, SHOW_SETTLED)).map((r, i) => <MatchRow key={r.m.id} r={r} manager={manager} first={i === 0} />)}
-              </ListCard>
-              {done.length > SHOW_SETTLED && (
-                <Pressable onPress={() => setMoreSettled((v) => !v)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center" }}>
-                  <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline" }}>
-                    {moreSettled ? "Show fewer" : `Show ${done.length - SHOW_SETTLED} more ${manager ? "settled" : "paid"} match${done.length - SHOW_SETTLED === 1 ? "" : "es"}`}
-                  </Text>
-                </Pressable>
-              )}
-            </>
-          )}
-        </>
-      )}
+        {tabs.length > 1 && <View style={{ marginTop: 24 }}><Segments items={tabs} value={tab} onChange={setTab} /></View>}
 
-      {manager && (
-        <>
-          <SectionTitle>Dues</SectionTitle>
-          {d.dues.every((x) => x.owed_paise === 0 && x.net_paise === 0) ? (
-            <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
-          ) : duesShown.length === 0 ? (
-            <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
-          ) : (
-            <ListCard label="Dues">
-              {duesShown.map((x, i) => <DuesItem key={x.player_id} d={x} r={byId.get(x.player_id)} collector={d.collector} teamName={team.name}
-                teamId={id} me={d.myId} first={i === 0} />)}
-            </ListCard>
-          )}
-        </>
-      )}
-
-      <SectionTitle>Squad</SectionTitle>
-      <ListCard>
-        <Row first onPress={() => router.push(`/team/${id}/squad`)} testID="squad-card"
-          title={`${active.length} player${active.length === 1 ? "" : "s"}`}
-          subtitle={
-            <View style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row" }}>
-                {active.slice(0, 5).map((r, i) => (
-                  <View key={r.player_id} style={{ marginLeft: i ? -6 : 0, borderRadius: 18, borderWidth: 2, borderColor: c.card }}>
-                    <Avatar name={r.full_name} src={r.avatar_url} size={32} />
-                  </View>
-                ))}
-                {active.length > 5 && <Text style={{ marginLeft: 6, alignSelf: "center", color: c.muted, fontFamily: font.bold }}>+{active.length - 5}</Text>}
+        {tab === "matches" && (
+          <>
+            <SectionTitle right={canNewMatch ? <SmallButton title="New match" icon={<PlusIcon size={16} />} onPress={() => openSite(`/teams/${id}/matches/new`)} /> : undefined}>
+              Matches
+            </SectionTitle>
+            {d.matches.length === 0 ? (
+              <EmptyState title="No matches yet">
+                {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
+              </EmptyState>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {open.length > 0 && <View accessibilityLabel={manager ? "Open matches" : "Matches to pay for"} style={{ gap: 10 }}>{open.map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}</View>}
+                {done.length > 0 && (
+                  <>
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4, paddingTop: open.length ? 8 : 0 }}>
+                      <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{manager ? "Settled" : "Paid & done"}</T>
+                      <View style={{ flex: 1, height: 1, backgroundColor: c.line }} />
+                    </View>
+                    {(moreSettled ? done : done.slice(0, SHOW_SETTLED)).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
+                    {done.length > SHOW_SETTLED && (
+                      <Pressable onPress={() => setMoreSettled((v) => !v)} accessibilityRole="button" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}>
+                        <T style={{ fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>
+                          {moreSettled ? "Show fewer" : `Show ${done.length - SHOW_SETTLED} more ${manager ? "settled" : "paid"} match${done.length - SHOW_SETTLED === 1 ? "" : "es"}`}
+                        </T>
+                      </Pressable>
+                    )}
+                  </>
+                )}
               </View>
-              {unregistered > 0 && <Text style={{ color: c.muted, fontSize: 12 }}>{active.length - unregistered} registered, {unregistered} not yet</Text>}
-            </View>
-          }
-          right={<Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{role === "captain" ? "View & Manage" : "View Squad"}</Text>} />
-      </ListCard>
-    </RefreshScreen>
+            )}
+          </>
+        )}
+
+        {tab === "dues" && manager && (
+          <>
+            <SectionTitle>Dues</SectionTitle>
+            {d.dues.every((x) => x.owed_paise === 0 && x.net_paise === 0) ? (
+              <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
+            ) : duesShown.length === 0 ? (
+              <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
+            ) : (
+              <ListCard label="Dues">
+                {duesShown.map((x, i) => <DuesItem key={x.player_id} d={x} r={byId.get(x.player_id)} collector={d.collector} teamName={team.name}
+                  teamId={id} me={d.myId} first={i === 0} />)}
+              </ListCard>
+            )}
+          </>
+        )}
+
+        {(tab === "squad" || tabs.length === 1) && (
+          <>
+            <SectionTitle>Squad</SectionTitle>
+            <Card>
+              <Pressable onPress={() => router.push(`/team/${id}/squad`)} accessibilityRole="button" testID="squad-card"
+                accessibilityLabel={role === "captain" ? "View and manage squad" : "View squad"}
+                style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 16 }}>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontFamily: font.semibold, fontSize: 18 }}>{active.length} player{active.length === 1 ? "" : "s"}</T>
+                  <View style={{ flexDirection: "row", marginTop: 8 }}>
+                    {active.slice(0, 5).map((r, i) => (
+                      <View key={r.player_id} style={{ marginLeft: i ? -6 : 0, borderRadius: 19, borderWidth: 2, borderColor: c.card }}>
+                        <Avatar name={r.full_name} src={r.avatar_url} size={34} />
+                      </View>
+                    ))}
+                    {active.length > 5 && (
+                      <View style={{ marginLeft: -6, height: 38, minWidth: 38, paddingHorizontal: 6, borderRadius: 19, borderWidth: 2, borderColor: c.card, backgroundColor: c.wash, alignItems: "center", justifyContent: "center" }}>
+                        <Text style={{ color: c.muted, fontFamily: font.bold, fontSize: 12 }}>+{active.length - 5}</Text>
+                      </View>
+                    )}
+                  </View>
+                  {unregistered > 0 && <T style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>{active.length - unregistered} registered, {unregistered} not yet</T>}
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 10 }}>
+                  <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{role === "captain" ? "View & Manage" : "View Squad"}</Text>
+                  <ChevronIcon size={16} color={c.muted} />
+                </View>
+              </Pressable>
+            </Card>
+          </>
+        )}
+      </Body>
+    </PavilionScreen>
   );
 }
 
-function DarkButton({ title, onPress, primary, testID }: { title: string; onPress: () => void; primary?: boolean; testID?: string }) {
+/** The white "Collected" ring on the dark card. */
+function CollectedRing({ pct }: { pct: number }) {
+  const size = 88, w = 6, r = (size - w) / 2, len = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+      <Svg width={size} height={size} style={{ position: "absolute" }}>
+        <Path d={`M ${size / 2} ${w / 2} a ${r} ${r} 0 1 1 0 ${2 * r} a ${r} ${r} 0 1 1 0 ${-2 * r}`} stroke="rgba(255,255,255,0.14)" strokeWidth={w} fill="none" />
+        <Path d={`M ${size / 2} ${w / 2} a ${r} ${r} 0 1 1 0 ${2 * r} a ${r} ${r} 0 1 1 0 ${-2 * r}`} stroke="#fff" strokeWidth={w} fill="none"
+          strokeDasharray={`${(len * Math.max(0, Math.min(100, pct))) / 100} ${len}`} />
+      </Svg>
+      <Text style={{ color: obs.ink, fontFamily: font.light, fontSize: 26, letterSpacing: -0.8 }}>{pct}<Text style={{ fontSize: 14, opacity: 0.7 }}>%</Text></Text>
+      <LabelMono color={obs.muted} style={{ fontSize: 9 }}>Collected</LabelMono>
+    </View>
+  );
+}
+
+function ObsButton({ title, onPress, primary, flex, badge, testID }: { title: string; onPress: () => void; primary?: boolean; flex?: boolean; badge?: number; testID?: string }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" testID={testID}
-      style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 999, alignItems: "center", justifyContent: "center",
-        backgroundColor: primary ? "#f2f4f7" : "rgba(255,255,255,0.08)", borderWidth: primary ? 0 : 1, borderColor: dark.line, opacity: pressed ? 0.85 : 1 })}>
-      <Text style={{ color: primary ? "#0b0f14" : dark.text, fontFamily: font.bold, fontSize: 15 }}>{title}</Text>
+      style={({ pressed }) => ({ flex: 1, minHeight: 50, borderRadius: 999, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center",
+        backgroundColor: primary ? "#f2f4f7" : "rgba(255,255,255,0.08)", borderWidth: primary ? 0 : 1, borderColor: "rgba(255,255,255,0.1)",
+        transform: [{ scale: pressed ? 0.98 : 1 }], maxWidth: flex ? undefined : "100%" })}>
+      <T style={{ color: primary ? "#0b0f14" : obs.ink, fontFamily: font.semibold, fontSize: 16 }}>{title}</T>
+      {badge ? <Badge n={badge} ring="transparent" style={{ position: "relative", top: 0, right: 0 }} /> : null}
     </Pressable>
   );
 }
 
-function MatchRow({ r, manager, first }: {
-  r: { m: MatchLite; stage: Stage; total: number; p: MatchProgress | undefined; share: number | undefined }; manager: boolean; first: boolean;
+function MatchRow({ r, manager }: {
+  r: { m: MatchLite; stage: Stage; total: number; p: MatchProgress | undefined; share: number | undefined }; manager: boolean;
 }) {
   const c = useColors();
   const { m, stage, total, p, share } = r;
   const [day, mon] = shortDate(m.match_date).split(" ");
-  const tag = stageTag(stage, manager, share !== undefined, isArchived(m));
+  const card = {
+    draft: { borderWidth: 1.5, borderStyle: "dashed" as const, borderColor: c.line, backgroundColor: c.dark ? "rgba(16,21,28,0.6)" : "rgba(255,255,255,0.6)" },
+    collecting: { borderWidth: 1, borderColor: c.line, backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 2 },
+    review: { borderWidth: 1, borderColor: c.goldLine, backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 2 },
+    settled: { borderWidth: 1, borderColor: c.line, backgroundColor: c.dark ? "rgba(16,21,28,0.7)" : "rgba(255,255,255,0.7)" },
+  }[stage];
+  const tile = { draft: [c.wash, c.muted], collecting: [c.cta, c.ctaInk], review: [c.goldSoft, c.goldInk], settled: [c.turf, c.pitch] }[stage];
+  const tag = {
+    draft: <Chip>Draft</Chip>,
+    collecting: <Chip tone="gold">{manager ? "Collecting" : "To pay"}</Chip>,
+    review: <Chip tone="gold">In Review</Chip>,
+    settled: share === undefined && !manager ? <Chip>Didn&apos;t play</Chip> : isArchived(m) ? <Chip>Archived</Chip> : <Chip tone="green">{manager ? "Settled" : "Paid"}</Chip>,
+  }[stage];
   const left = p ? p.due_paise - p.paid_paise : 0;
   const myLeft = p?.my_left_paise ?? 0;
   const myShare = p?.my_share_paise ?? share ?? 0;
-  const tile = { draft: [c.wash, c.muted], collecting: [c.cta, c.ctaInk], review: [c.goldSoft, c.goldInk], settled: [c.turf, c.pitch] }[stage];
   let amount: React.ReactNode = null;
   if (manager) {
     if (stage === "collecting") amount = <Amt v={formatRupees(left)} color={c.owe} sub="to collect" />;
-    else if (stage === "draft" && total === 0) amount = <Text style={{ color: c.muted, fontSize: 12 }}>No costs yet</Text>;
-    else amount = <Amt v={formatRupees(total)} color={c.ink} sub={stage === "draft" ? "so far" : undefined} />;
+    else if (stage === "draft" && total === 0) amount = <T style={{ color: c.muted, fontSize: 12 }}>No costs yet</T>;
+    else amount = <Amt v={formatRupees(total)} color={stage === "settled" ? c.muted : c.ink} sub={stage === "draft" ? "so far" : undefined} />;
   } else if (stage === "collecting" || stage === "review") {
     amount = <Amt v={formatRupees(myLeft)} color={stage === "review" ? c.goldInk : c.owe}
       sub={myLeft < myShare ? `${formatRupees(myShare - myLeft)} of ${formatRupees(myShare)} paid` : stage === "review" ? "In Review" : "You owe"} />;
@@ -208,26 +288,35 @@ function MatchRow({ r, manager, first }: {
     amount = <Amt v={formatRupees(share)} color={c.muted} />;
   }
   return (
-    <Row first={first} onPress={() => openSite(`/matches/${m.id}`)} testID={`match-${m.id}`}
-      left={
-        <View style={{ width: 52, paddingVertical: 8, borderRadius: 16, alignItems: "center", backgroundColor: tile[0] }} accessibilityElementsHidden>
-          <Text style={{ color: tile[1], fontSize: 21, fontFamily: font.regular }}>{day}</Text>
-          <Text style={{ color: tile[1], fontSize: 10, fontFamily: font.semibold, opacity: 0.8 }}>{mon?.toUpperCase()}</Text>
-        </View>
-      }
-      title={matchTitle(m)}
-      subtitle={
-        <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
-            <Chip tone={tag.tone === "muted" ? "neutral" : tag.tone}>{tag.text}</Chip>
-            {m.venue ? <Text numberOfLines={1} style={{ color: c.muted, fontSize: 13, flexShrink: 1 }}>{m.venue}</Text> : null}
+    <Pressable onPress={() => openSite(`/matches/${m.id}`)} accessibilityRole="button" testID={`match-${m.id}`}
+      style={({ pressed }) => [{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 24, paddingHorizontal: 14, paddingVertical: 14, transform: [{ scale: pressed ? 0.99 : 1 }] }, card]}>
+      <View style={{ width: 52, paddingVertical: 8, borderRadius: 16, alignItems: "center", backgroundColor: tile[0] }} accessibilityElementsHidden>
+        <Text style={{ color: tile[1], fontSize: 22, lineHeight: 24, fontFamily: font.regular }}>{day}</Text>
+        <LabelMono color={tile[1]} style={{ fontSize: 10, opacity: 0.8, marginTop: 2 }}>{mon}</LabelMono>
+        {stage === "settled" && (
+          <View style={{ position: "absolute", right: -6, top: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: c.pitch, borderWidth: 2, borderColor: c.card, alignItems: "center", justifyContent: "center" }}>
+            <CheckIcon size={11} color={c.card} strokeWidth={2.4} />
           </View>
-          {manager && stage === "collecting" && p && p.players_due > 0 && (
-            <Text style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold }}>{p.players_paid} of {p.players_due} paid, {formatRupees(total)} total</Text>
-          )}
+        )}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 17, opacity: stage === "settled" ? 0.8 : 1 }}>{matchTitle(m)}</T>
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", marginTop: 3 }}>
+          {tag}
+          {m.venue ? <T numberOfLines={1} style={{ color: c.muted, fontSize: 14, flexShrink: 1 }}>{m.venue}</T> : null}
         </View>
-      }
-      right={amount} />
+        {manager && stage === "collecting" && p && p.players_due > 0 && (
+          <View style={{ marginTop: 8 }}>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: c.wash, overflow: "hidden" }}>
+              <View style={{ height: "100%", borderRadius: 3, backgroundColor: c.ink, width: `${Math.round((p.paid_paise / Math.max(1, p.due_paise)) * 100)}%` }} />
+            </View>
+            <T style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold, marginTop: 4 }}>{p.players_paid} of {p.players_due} paid, {formatRupees(total)} total</T>
+          </View>
+        )}
+      </View>
+      {amount}
+      <ChevronIcon size={18} color={c.muted} />
+    </Pressable>
   );
 }
 
@@ -235,8 +324,8 @@ function Amt({ v, color, sub }: { v: string; color: string; sub?: string }) {
   const c = useColors();
   return (
     <View style={{ alignItems: "flex-end" }}>
-      <Text style={{ color, fontFamily: font.bold, fontSize: 16 }}>{v}</Text>
-      {sub ? <Text style={{ color: c.muted, fontSize: 12 }}>{sub}</Text> : null}
+      <Amount text={v} color={color} size={17} />
+      {sub ? <T style={{ color: c.muted, fontSize: 12 }}>{sub}</T> : null}
     </View>
   );
 }
@@ -252,25 +341,25 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first }: {
     : null;
   const color = l.owes ? c.owe : (l.isCollector || l.holder) && d.net_paise > 0 ? c.ink : c.pitch;
   return (
-    <Row first={first} chevron={false} left={<Avatar name={d.full_name} src={r?.avatar_url} size={40} />}
+    <Row first={first} chevron={false} left={<Avatar name={d.full_name} src={r?.avatar_url} size={42} />}
       title={d.full_name}
       subtitle={l.kind === "in_review" ? `${formatRupees(d.pending_claims_paise)} In Review` : l.text}
       right={
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Text style={{ color, fontFamily: font.bold, fontSize: 16 }}>{formatRupees(Math.abs(d.net_paise))}</Text>
+          <Amount text={formatRupees(Math.abs(d.net_paise))} color={color} size={17} />
           {remind && (
             <Pressable onPress={() => Linking.openURL(remind)} accessibilityRole="button" accessibilityLabel={`Remind ${d.full_name} on WhatsApp`} hitSlop={6}
               style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.turf, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="logo-whatsapp" size={20} color={c.pitch} />
+              <WhatsAppIcon size={20} color={c.pitch} />
             </Pressable>
           )}
         </View>
       }>
       {!l.isCollector && l.holder && d.net_paise > 0 && d.player_id !== me && (
-        <View style={{ paddingLeft: 52 }}><SmallButton title="Collect" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
+        <View style={{ paddingLeft: 54 }}><SmallButton title="Collect" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
       )}
       {!l.isCollector && d.net_paise < 0 && (
-        <View style={{ paddingLeft: 52 }}><SmallButton primary title="Pay back" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
+        <View style={{ paddingLeft: 54 }}><SmallButton primary title="Pay back" onPress={() => openSite(`/teams/${teamId}/payments`)} /></View>
       )}
     </Row>
   );

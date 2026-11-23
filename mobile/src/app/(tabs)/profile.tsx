@@ -6,16 +6,20 @@ import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
 import { PLAYER_TYPES, playerTypesLabel, UPI_PATTERN } from "@shared/profile";
-import { Button, ErrorText, Field, GradeBadge, Hint } from "@/components/ui";
+import { HeaderBell } from "@/components/HeaderBell";
 import {
-  Avatar, Chip, DarkCard, Icon, Label, ListCard, Loading, RefreshScreen, Row, SectionTitle, SmallButton, TopBar, dark, type IconName,
-} from "@/components/kit";
+  CameraIcon, DocIcon, FlameIcon, HelpIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, TrashIcon,
+} from "@/components/icons";
+import {
+  Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, LabelMono, ListCard, Loading, Note, ObsCard, ObsChip,
+  PavilionScreen, Row, SectionTitle, SmallButton, T,
+} from "@/components/pavilion";
 import { checkConfirmCode, removeAvatar, saveProfile, sendConfirmCode, uploadAvatar } from "@/lib/actions";
 import { loadProfile, type ProfileData } from "@/lib/data";
 import { emailSupport, openSite } from "@/lib/links";
 import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
-import { useColors } from "@/theme/colors";
+import { obs, useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
 /** Average days to pay, in words for the Form card. */
@@ -27,7 +31,7 @@ function payTime(days: number | null) {
   return `${r} day${r === 1 ? "" : "s"}`;
 }
 
-/** Profile (src/app/profile/(tab)/page.tsx): your Form, details, login and help. */
+/** Profile (src/app/profile/(tab)/page.tsx): your Form, details, login, appearance and help. */
 export default function Profile() {
   const c = useColors();
   const { signOut } = useAppSession();
@@ -37,99 +41,147 @@ export default function Profile() {
   const grade = p.pay_grade as Grade | null;
 
   return (
-    <RefreshScreen testID="profile-screen" onRefresh={() => q.refetch()} header={<TopBar title="Profile" eyebrow="Your Form and details" />}>
-      <DarkCard>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <Photo p={p} />
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={{ color: dark.text, fontFamily: font.bold, fontSize: 21 }}>{p.full_name}</Text>
-            <Text style={{ color: dark.muted, fontSize: 13 }}>{playerTypesLabel(p.player_types) || "Player"}</Text>
+    <PavilionScreen testID="profile-screen" onRefresh={() => q.refetch()}>
+      <HeroHeader eyebrow="Your Form and details" title="Profile" bell={<HeaderBell />} />
+      <Body>
+        <ObsCard testID="form-card">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            <Photo p={p} />
+            <View style={{ flex: 1 }}>
+              <T numberOfLines={1} style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 22, letterSpacing: -0.4 }}>{p.full_name}</T>
+              <T style={{ color: obs.muted, fontSize: 14 }}>{playerTypesLabel(p.player_types) || "Player"}</T>
+            </View>
           </View>
-        </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: 10 }}>
-          <View style={{ flex: 1 }}>
-            <Label color={dark.muted}>Form</Label>
-            <Text style={{ color: dark.text }}>
-              {grade ? <Text style={{ fontFamily: font.heavy, fontSize: 52 }}>{grade} </Text> : null}
-              <Text style={{ fontFamily: font.medium, fontSize: 18 }}>{grade ? GRADE_LABELS[grade] : "New, no history yet"}</Text>
-            </Text>
+          <LabelMono color={obs.muted} style={{ marginTop: 22 }}>Form</LabelMono>
+          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
+            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, flexShrink: 1 }}>
+              {grade ? <Text style={{ color: obs.ink, fontFamily: font.light, fontSize: 60, lineHeight: 64, letterSpacing: -2 }}>{grade}</Text> : null}
+              <T style={{ color: obs.ink, fontFamily: font.medium, fontSize: 19 }}>{grade ? GRADE_LABELS[grade] : "New, no history yet"}</T>
+            </View>
+            {p.streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{p.streak} on time in a row</T></ObsChip>}
           </View>
-          {p.streak >= 2 && <Chip tone="gold">🔥 {p.streak} on time in a row</Chip>}
-        </View>
-        <Text style={{ color: dark.muted, fontSize: 13 }}>
-          {grade
-            ? p.dues_count < PROVISIONAL_BELOW
-              ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
-              : `${p.on_time_pct ?? 0}% paid on time across ${p.dues_count} matches`
-            : "Rated after your first match"}
-        </Text>
-        {p.dues_count > 0 && (
-          <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: dark.line, paddingTop: 12, marginTop: 4 }}>
-            {[["Matches", String(p.dues_count)], ["On time", `${p.on_time_pct ?? 0}%`], ["Usual pay time", payTime(p.avg_days_to_pay)]].map(([k, v]) => (
-              <View key={k} style={{ flex: 1 }}>
-                <Text style={{ color: dark.muted, fontSize: 10, fontFamily: font.semibold }}>{k.toUpperCase()}</Text>
-                <Text style={{ color: dark.text, fontSize: 20, fontFamily: font.regular, marginTop: 4 }}>{v}</Text>
+          <T style={{ color: obs.muted, fontSize: 14, marginTop: 4 }}>
+            {grade
+              ? p.dues_count < PROVISIONAL_BELOW
+                ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
+                : `${p.on_time_pct ?? 0}% paid on time across ${p.dues_count} matches`
+              : "Rated after your first match"}
+          </T>
+          {p.dues_count > 0 && (
+            <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)", paddingTop: 16, marginTop: 18 }}>
+              {[["Matches", String(p.dues_count)], ["On time", `${p.on_time_pct ?? 0}%`], ["Usual pay time", payTime(p.avg_days_to_pay)]].map(([k, v], i) => (
+                <View key={k} style={{ flex: 1, alignItems: i === 0 ? "flex-start" : i === 1 ? "center" : "flex-end" }}>
+                  <LabelMono color={obs.muted} style={{ fontSize: 10 }}>{k}</LabelMono>
+                  <Text style={{ color: obs.ink, fontSize: 22, fontFamily: font.light, letterSpacing: -0.5, marginTop: 6 }}>{v}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+        </ObsCard>
+
+        <Card style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between" }}>
+          {GRADES.map((g) => (
+            <View key={g} style={{ opacity: g === grade ? 1 : 0.45, transform: [{ scale: g === grade ? 1.1 : 1 }] }}>
+              <GradeBadge grade={g} size={32} />
+            </View>
+          ))}
+        </Card>
+
+        <SectionTitle>Your details</SectionTitle>
+        <Details p={p} />
+
+        <SectionTitle>Login details</SectionTitle>
+        <ListCard>
+          <Row first chevron={false} title={<LabelMini>Mobile number</LabelMini>}
+            subtitle={
+              <View style={{ gap: 6 }}>
+                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>{p.phone ? formatPhone(p.phone.replace(/\D/g, "")) : "Not added yet"}</T>
+                {p.phone ? <Chip tone="green">Verified</Chip> : null}
+                <T style={{ color: c.muted, fontSize: 12.5 }}>Log in with a WhatsApp code. Others see it masked.</T>
               </View>
-            ))}
-          </View>
-        )}
-      </DarkCard>
+            }
+            right={<SmallButton title="Change" onPress={() => openSite("/profile/number")} />} />
+          <Row chevron={false} title={<LabelMini>Email</LabelMini>}
+            subtitle={
+              <View style={{ gap: 6 }}>
+                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>{p.email ?? "Not added yet"}</T>
+                {p.email ? <Chip tone={p.email_confirmed ? "green" : "gold"}>{p.email_confirmed ? "Verified" : "Not confirmed yet"}</Chip> : null}
+                {!p.email && <T style={{ color: c.muted, fontSize: 12.5 }}>You'll need it to change your number one day.</T>}
+              </View>
+            }
+            right={<SmallButton primary={!p.email} title={p.email ? "Change" : "Add & verify"} onPress={() => openSite("/profile")} />} />
+        </ListCard>
 
-      <SectionTitle>Your details</SectionTitle>
-      <Details p={p} />
+        <SectionTitle>Appearance</SectionTitle>
+        <Appearance />
 
-      <SectionTitle>Login details</SectionTitle>
-      <ListCard>
-        <Row first title="Mobile number" subtitle={p.phone ? `${formatPhone(p.phone.replace(/\D/g, ""))} · Log in with a WhatsApp code. Others see it masked.` : "Not added yet"}
-          right={<SmallButton title="Change" onPress={() => openSite("/profile/number")} />} chevron={false} />
-        <Row title="Email" subtitle={p.email ? `${p.email}${p.email_confirmed ? " · Verified" : " · Not confirmed yet"}` : "Not added yet"}
-          right={<SmallButton title={p.email ? "Change" : "Add"} onPress={() => openSite("/profile")} />} chevron={false} />
-      </ListCard>
-      <Hint>Number and email changes are done on the website for now (they need an email link as well as a WhatsApp code).</Hint>
+        <SectionTitle>What Form means</SectionTitle>
+        <ListCard label="What Form means">
+          {GRADES.map((g, i) => (
+            <Row key={g} first={i === 0} tint={g === grade ? c.wash : undefined} left={<GradeBadge grade={g} size={30} />}
+              title={<T style={{ fontFamily: font.semibold, fontSize: 16 }}>{GRADE_LABELS[g]}{g === grade ? <T style={{ color: c.muted, fontSize: 12 }}>  (you)</T> : null}</T>}
+              right={<T numberOfLines={2} style={{ color: c.muted, fontSize: 13, textAlign: "right", maxWidth: 170 }}>{GRADE_HINTS[g]}</T>} />
+          ))}
+        </ListCard>
+        <Hint style={{ marginTop: 10 }}>
+          Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it's In Review. A payment
+          marked "not received" counts as late. Recent matches count most, so you can always improve.
+        </Hint>
 
-      <SectionTitle>What Form means</SectionTitle>
-      <ListCard label="What Form means">
-        {GRADES.map((g, i) => (
-          <Row key={g} first={i === 0} left={<GradeBadge grade={g} size={32} />}
-            title={<Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 16 }}>{GRADE_LABELS[g]}{g === grade ? <Text style={{ color: c.muted, fontSize: 12 }}> (you)</Text> : null}</Text>}
-            subtitle={GRADE_HINTS[g]} />
-        ))}
-      </ListCard>
-      <Hint>
-        Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it's In Review. A payment
-        marked "not received" counts as late. Recent matches count most, so you can always improve.
-      </Hint>
-
-      <SectionTitle>Help & account</SectionTitle>
-      <ListCard>
-        <LinkRow first icon="help-circle-outline" title="Help & FAQs" onPress={() => openSite("/help")} />
-        <LinkRow icon="mail-outline" title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
-        <LinkRow icon="shield-checkmark-outline" title="Privacy notice" onPress={() => openSite("/privacy")} />
-        <LinkRow icon="document-text-outline" title="Terms of Service" onPress={() => openSite("/terms")} />
-        <Pressable onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
-          { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
-        ])} accessibilityRole="button" testID="log-out"
-          style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 16, borderTopWidth: 1, borderTopColor: c.line }}>
-          <View style={{ width: 40, height: 40, borderRadius: 16, backgroundColor: c.ballSoft, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="log-out-outline" size={19} color={c.owe} />
-          </View>
-          <Text style={{ color: c.owe, fontFamily: font.semibold, fontSize: 16 }}>Log out</Text>
-        </Pressable>
-        <LinkRow icon="trash-outline" title={p.deletion_requested_at ? "Account deletion requested" : "Delete account"} muted
-          onPress={() => openSite("/profile/delete")} />
-      </ListCard>
-    </RefreshScreen>
+        <SectionTitle>Help & account</SectionTitle>
+        <ListCard>
+          <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => openSite("/help")} />
+          <LinkRow icon={<MailIcon size={19} />} title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
+          <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => openSite("/privacy")} />
+          <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => openSite("/terms")} />
+          <Row title={<T style={{ color: c.owe, fontFamily: font.semibold, fontSize: 16 }}>Log out</T>} testID="log-out" chevron={false}
+            left={<IconWell bg={c.ballSoft}><LogoutIcon size={19} color={c.owe} /></IconWell>}
+            onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
+              { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
+            ])} />
+          <Row onPress={() => openSite("/profile/delete")} left={<View style={{ width: 44, alignItems: "center" }}><TrashIcon size={18} color={c.muted} /></View>}
+            title={<T style={{ color: c.muted, fontFamily: font.medium, fontSize: 15 }}>{p.deletion_requested_at ? "Account deletion requested" : "Delete account"}</T>} />
+        </ListCard>
+      </Body>
+    </PavilionScreen>
   );
 }
 
-function LinkRow({ icon, title, subtitle, onPress, first, muted }: {
-  icon: IconName; title: string; subtitle?: string; onPress: () => void; first?: boolean; muted?: boolean;
-}) {
+function LabelMini({ children }: { children: string }) {
   const c = useColors();
+  return <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12.5, textTransform: "capitalize" }}>{children}</Text>;
+}
+
+function LinkRow({ icon, title, subtitle, onPress, first }: { icon: React.ReactNode; title: string; subtitle?: string; onPress: () => void; first?: boolean }) {
+  return <Row first={first} onPress={onPress} title={title} subtitle={subtitle} left={<IconWell>{icon}</IconWell>} />;
+}
+
+/** Auto / Light / Dark (the website's Appearance card), saved on this phone. */
+function Appearance() {
+  const c = useColors();
+  const { mode, setMode } = useTheme();
+  const items: { id: ThemeMode; label: string; icon: (color: string) => React.ReactNode }[] = [
+    { id: "auto", label: "Auto", icon: (k) => <PhoneIcon size={17} color={k} /> },
+    { id: "light", label: "Light", icon: (k) => <SunIcon size={17} color={k} /> },
+    { id: "dark", label: "Dark", icon: (k) => <MoonIcon size={17} color={k} /> },
+  ];
   return (
-    <Row first={first} onPress={onPress} title={<Text style={{ color: muted ? c.muted : c.ink, fontFamily: font.semibold, fontSize: 16 }}>{title}</Text>}
-      subtitle={subtitle}
-      left={<View style={{ width: 40, height: 40, borderRadius: 16, backgroundColor: c.wash, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={19} /></View>} />
+    <Card style={{ padding: 14, gap: 10 }} testID="appearance">
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", backgroundColor: c.wash, borderRadius: 18, padding: 4, gap: 4 }}>
+        {items.map((it) => {
+          const on = mode === it.id;
+          return (
+            <Pressable key={it.id} onPress={() => setMode(it.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`theme-${it.id}`}
+              style={[{ flex: 1, minHeight: 46, borderRadius: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+                on && { backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 }]}>
+              {it.icon(on ? c.ink : c.muted)}
+              <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 15 }}>{it.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <T style={{ color: c.muted, fontSize: 12.5 }}>{mode === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
+    </Card>
   );
 }
 
@@ -166,9 +218,9 @@ function Photo({ p }: { p: ProfileData }) {
   return (
     <Pressable onPress={choose} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"}
       testID="photo" style={{ opacity: busy ? 0.5 : 1 }}>
-      <Avatar name={p.full_name} src={p.avatar_url} size={72} />
-      <View style={{ position: "absolute", right: -4, bottom: -4, width: 32, height: 32, borderRadius: 16, backgroundColor: "#f2f4f7", alignItems: "center", justifyContent: "center" }}>
-        <Icon name="camera-outline" size={16} color="#0b0f14" />
+      <Avatar name={p.full_name} src={p.avatar_url} size={76} />
+      <View style={{ position: "absolute", right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, backgroundColor: "#0b0f14", borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+        <CameraIcon size={15} color="#fff" />
       </View>
     </Pressable>
   );
@@ -213,23 +265,24 @@ function Details({ p }: { p: ProfileData }) {
   }
 
   return (
-    <View style={{ backgroundColor: c.card, borderRadius: 24, padding: 16, gap: 14, borderWidth: 1, borderColor: c.line }} testID="details">
+    <Card style={{ padding: 18, gap: 16 }} testID="details">
       <Field label="Name" value={name} onChangeText={(t) => { setName(t); setSaved(false); }} maxLength={80} testID="profile-name" />
       <View style={{ gap: 8 }}>
-        <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Player type</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+        <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>Player type</Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>
           {PLAYER_TYPES.map((t) => {
             const on = types.includes(t.value);
             return (
               <Pressable key={t.value} accessibilityRole="checkbox" accessibilityState={{ checked: on }} testID={`type-${t.value}`}
                 onPress={() => { setTypes((v) => (on ? v.filter((x) => x !== t.value) : [...v, t.value])); setSaved(false); }}
-                style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 999, justifyContent: "center", borderWidth: 1,
-                  borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : c.card }}>
-                <Text style={{ color: on ? c.ctaInk : c.ink, fontFamily: font.semibold }}>{t.label}</Text>
+                style={{ width: "48.5%", minHeight: 52, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
+                  borderColor: on ? c.ink : c.line, backgroundColor: on ? c.wash : c.card }}>
+                <Text style={{ color: c.ink, fontFamily: on ? font.semibold : font.medium, fontSize: 15 }}>{t.label}</Text>
               </Pressable>
             );
           })}
         </View>
+        <Hint>Pick all that apply.</Hint>
       </View>
       <View style={{ gap: 6 }}>
         <Field label="UPI ID" optional value={upi} onChangeText={(t) => { setUpi(t); setSaved(false); }} placeholder="yourname@okaxis"
@@ -240,23 +293,18 @@ function Details({ p }: { p: ProfileData }) {
       </View>
       {changing && (
         <View style={{ gap: 10 }}>
-          <Text accessibilityRole="text" style={{ color: c.goldInk, backgroundColor: c.goldSoft, padding: 12, borderRadius: 16, overflow: "hidden", fontSize: 14, lineHeight: 20 }}>
-            {upi.trim() ? "Changing" : "Removing"} your UPI ID needs a WhatsApp code, so no one else can send your team's money somewhere else. We'll also let you
-            know on WhatsApp and by email.
-          </Text>
+          <Note>{`${upi.trim() ? "Changing" : "Removing"} your UPI ID needs a WhatsApp code, so no one else can send your team's money somewhere else. We'll also let you know on WhatsApp and by email.`}</Note>
           {confirmed ? (
-            <Text style={{ color: c.pitch, backgroundColor: c.turf, padding: 12, borderRadius: 16, overflow: "hidden", fontFamily: font.medium }} testID="confirmed">
-              Confirmed it's you. Save within 10 minutes.
-            </Text>
+            <Note tone="green" testID="confirmed">Confirmed it's you. Save within 10 minutes.</Note>
           ) : (
             <ConfirmItsYou phone={p.phone} onConfirmed={() => setConfirmed(true)} />
           )}
         </View>
       )}
       <ErrorText>{error}</ErrorText>
-      {saved && <Text style={{ color: c.pitch, backgroundColor: c.turf, padding: 12, borderRadius: 16, overflow: "hidden", fontFamily: font.medium }}>Saved.</Text>}
+      {saved && <Note tone="green" role="status">Saved.</Note>}
       <Button title="Save changes" busyTitle="Saving…" busy={busy} disabled={changing && !confirmed} onPress={save} testID="profile-save" />
-    </View>
+    </Card>
   );
 }
 
@@ -299,7 +347,7 @@ function ConfirmItsYou({ phone, onConfirmed }: { phone: string | null; onConfirm
   }
   return (
     <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 20, padding: 14, gap: 10 }} testID="confirm-its-you">
-      <Text style={{ color: c.ink, fontFamily: font.bold, fontSize: 16 }}>Confirm it's you</Text>
+      <T style={{ fontFamily: font.semibold, fontSize: 16 }}>Confirm it's you</T>
       {!sent ? (
         <>
           <Hint>
