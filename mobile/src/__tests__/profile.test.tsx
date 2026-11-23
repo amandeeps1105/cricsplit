@@ -1,0 +1,69 @@
+import { screen, userEvent } from "@testing-library/react-native";
+import Profile from "@/app/(tabs)/profile";
+import { renderScreen } from "../../test/render";
+
+const mockActions = { saveProfile: jest.fn(), sendConfirmCode: jest.fn(), checkConfirmCode: jest.fn(), uploadAvatar: jest.fn(), removeAvatar: jest.fn() };
+jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
+jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
+jest.mock("@/lib/session", () => ({ useAppSession: () => ({ signOut: jest.fn(), refresh: jest.fn(async () => {}) }) }));
+const mockProfile = jest.fn();
+jest.mock("@/lib/data", () => ({ loadProfile: () => mockProfile() }));
+
+const profile = (upi: string | null) => ({
+  id: "me", full_name: "Amandeep Singh", avatar_url: null, player_types: ["bowler"], pay_grade: "A+", dues_count: 7, on_time_pct: 100,
+  avg_days_to_pay: 0.4, deletion_requested_at: null, upi_full: upi, upi_masked: upi ? "am••••@okaxis" : null, phone: "919205701105",
+  email: null, email_confirmed: false, streak: 4, upi: { code_needed: !!upi, confirmed: false },
+});
+
+beforeEach(() => {
+  for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+});
+
+describe("Profile", () => {
+  it("shows the Form card", async () => {
+    mockProfile.mockResolvedValue(profile(null));
+    await renderScreen(<Profile />);
+    expect(await screen.findByText("100% paid on time across 7 matches")).toBeOnTheScreen();
+    expect(screen.getByText("🔥 4 on time in a row")).toBeOnTheScreen();
+    expect(screen.getByText("Same day")).toBeOnTheScreen();
+  });
+
+  it("a first UPI ID saves straight away, through our server", async () => {
+    const user = userEvent.setup();
+    mockProfile.mockResolvedValue(profile(null));
+    await renderScreen(<Profile />);
+    await user.type(await screen.findByLabelText("UPI ID"), "aman@okaxis");
+    expect(screen.queryByTestId("confirm-its-you")).not.toBeOnTheScreen();
+    await user.press(screen.getByRole("button", { name: "Save changes" }));
+    expect(mockActions.saveProfile).toHaveBeenCalledWith({ fullName: "Amandeep Singh", upiId: "aman@okaxis", playerTypes: ["bowler"] });
+    expect(await screen.findByText("Saved.")).toBeOnTheScreen();
+  });
+
+  it("changing a saved UPI ID needs a WhatsApp code first", async () => {
+    const user = userEvent.setup();
+    mockProfile.mockResolvedValue(profile("aman@okaxis"));
+    await renderScreen(<Profile />);
+    const field = await screen.findByLabelText("UPI ID");
+    await user.clear(field);
+    await user.type(field, "other@okicici");
+    expect(screen.getByText(/Changing your UPI ID needs a WhatsApp code/)).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await user.press(screen.getByRole("button", { name: "Send code on WhatsApp" }));
+    expect(mockActions.sendConfirmCode).toHaveBeenCalledWith("919205701105");
+    await user.type(await screen.findByLabelText("Enter the code to change your UPI ID"), "123456");
+    await user.press(screen.getByRole("button", { name: "Confirm" }));
+    expect(mockActions.checkConfirmCode).toHaveBeenCalledWith("919205701105", "123456");
+    expect(await screen.findByText("Confirmed it's you. Save within 10 minutes.")).toBeOnTheScreen();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+  });
+
+  it("a case-only change isn't a change", async () => {
+    const user = userEvent.setup();
+    mockProfile.mockResolvedValue(profile("aman@okaxis"));
+    await renderScreen(<Profile />);
+    const field = await screen.findByLabelText("UPI ID");
+    await user.clear(field);
+    await user.type(field, "Aman@OKAXIS");
+    expect(screen.queryByTestId("confirm-its-you")).not.toBeOnTheScreen();
+  });
+});

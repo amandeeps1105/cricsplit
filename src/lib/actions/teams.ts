@@ -1,7 +1,6 @@
 "use server";
 
-import { after } from "next/server";
-import { notifyInvite } from "@/lib/notify";
+import { addPlayer as addPlayerFor } from "@/lib/server/teams";
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -30,17 +29,10 @@ export async function renameTeam(_: ActionResult, form: FormData): Promise<Actio
 }
 
 export async function addPlayer(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const team = str(form, "team");
-  const name = str(form, "name");
-  const phone = str(form, "phone");
-  if (!name) return { error: "Enter the player's name." };
-  if (!phone) return { error: "Enter the player's mobile number." };
   const supabase = await createClient();
-  const { data: player, error } = await supabase.rpc("add_player", { p_team: team, p_full_name: name, p_phone: phone });
-  if (error) return { error: friendly(error) };
-  // Invite them on WhatsApp if they aren't registered yet (once per team).
-  if (player) after(() => notifyInvite(supabase, team, String(player)));
-  return { ok: true };
+  // The checks, messages and WhatsApp invite live in src/lib/server/teams.ts (shared with the app's API).
+  const { error } = await addPlayerFor(supabase, { teamId: str(form, "team"), name: str(form, "name"), phone: str(form, "phone") });
+  return error ? { error } : { ok: true };
 }
 
 /** Captain or treasurer: automatic WhatsApp reminders on or off for the team. */

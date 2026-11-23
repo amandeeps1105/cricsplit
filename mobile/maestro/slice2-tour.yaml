@@ -1,0 +1,73 @@
+# Slice 2 on the Beta app: Home → a team → its squad → Notifications → Profile.
+# Log in first (maestro/login-welcome-home.yaml stops logged out, so run this one on its own
+# after logging in by hand, or with a number whose Welcome is already done):
+#   maestro test -e NUMBER=9000000010 maestro/slice2-tour.yaml
+appId: com.cricsplit.app.beta
+env:
+  NUMBER: "9000000010"
+---
+- launchApp:
+    clearState: true
+- tapOn:
+    id: "phone-input"
+- inputText: ${NUMBER}
+- tapOn: "Send code on WhatsApp"
+- tapOn:
+    id: "code-input"
+- inputText: "123456"
+- tapOn:
+    id: "log-in"
+- extendedWaitUntil:
+    visible:
+      id: "home-screen"
+    timeout: 15000
+- assertVisible:
+    id: "home-owe"
+# Teams tab, then the first team and its squad.
+- tapOn:
+    id: "tab-teams"
+- assertVisible:
+    id: "teams-screen"
+- runFlow:
+    when:
+      visible:
+        id: "featured-team"
+    commands:
+      - tapOn:
+          id: "featured-team"
+- runFlow:
+    when:
+      notVisible:
+        id: "team-screen"
+    commands:
+      - tapOn:
+          id: "tab-home"
+      - scrollUntilVisible:
+          element:
+            id: "home-team-0"
+      - tapOn:
+          id: "home-team-0"
+- extendedWaitUntil:
+    visible:
+      id: "team-screen"
+    timeout: 10000
+- tapOn:
+    id: "team-profile"
+- assertVisible:
+    id: "squad-screen"
+- back
+- back
+# The bell.
+- tapOn:
+    id: "tab-home"
+- tapOn:
+    id: "bell"
+- assertVisible:
+    id: "notifications-screen"
+- back
+# Profile.
+- tapOn:
+    id: "tab-profile"
+- assertVisible:
+    id: "profile-screen"
+- assertVisible: "What Form means"

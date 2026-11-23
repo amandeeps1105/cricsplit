@@ -1,4 +1,4 @@
-import { expect, newPerson, sql, sqlValue, test, tokenFor, uid } from "./helpers";
+import { expect, makeTeam, newPerson, sql, sqlValue, test, tokenFor, uid } from "./helpers";
 import { ANON_KEY } from "../stack/keys.mjs";
 
 // The mobile app's API (M1a): /api/v1 routes take the app's Supabase login as
@@ -46,6 +46,26 @@ test.describe("mobile app API", () => {
     expect(await ok.json()).toEqual({ ok: true });
     expect(sql(`select full_name, array_to_string(player_types, ',') from public.profiles where auth_user_id = '${p.auth}'`))
       .toBe("Asha Verma\tbowler");
+  });
+
+  test("captain adds a player from the app: same checks, and the WhatsApp invite is logged once", async ({ request }) => {
+    const { team } = await makeTeam("amandeep", `App XI ${uid()}`);
+    const phone = "98" + String(Date.now()).slice(-8);
+    const add = (who: "amandeep" | "rahul", data: Record<string, string>) =>
+      request.post("/api/v1/teams/players", { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor(who)}` }, data });
+
+    expect(await (await add("amandeep", { teamId: team, name: "", phone })).json()).toEqual({ error: "Enter the player's name." });
+    const ok = await add("amandeep", { teamId: team, name: "Dev Patel", phone });
+    expect(ok.status()).toBe(200);
+    const body = await ok.json();
+    expect(body.ok).toBe(true);
+    expect(sqlValue(`select full_name from public.profiles where id = '${body.playerId}'`)).toBe("Dev Patel");
+    await expect.poll(() => sqlValue(`select count(*) from message_log where template = 'team_invite' and team_id = '${team}'`)).toBe("1");
+
+    // Not the captain: the database refuses, with its own words.
+    const notCaptain = await add("rahul", { teamId: team, name: "Someone", phone: "9812345678" });
+    expect(notCaptain.status()).toBe(400);
+    expect((await notCaptain.json()).error).not.toMatch(/violates|syntax/);
   });
 
   test("admin sets the app versions; anyone can read them", async ({ as, request }) => {

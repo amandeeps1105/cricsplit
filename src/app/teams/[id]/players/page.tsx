@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
+import { closeBlockers } from "@shared/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
@@ -185,11 +186,7 @@ export default async function PlayersPage({
             {life && (
               <TeamLifecyclePanel teamId={id} teamName={team.name} closed={!!life.closed_at}
                 canDelete={life.finalized === 0 && life.payments === 0 && life.transfers === 0}
-                blockers={[
-                  life.drafts > 0 && `${life.drafts} draft match${life.drafts === 1 ? "" : "es"} to finalize or delete`,
-                  life.in_review > 0 && `${life.in_review} payment${life.in_review === 1 ? "" : "s"} In Review`,
-                  life.unsettled > 0 && `${life.unsettled} player${life.unsettled === 1 ? "" : "s"} not settled (owing, owed, or holding team money)`,
-                ].filter((b): b is string => !!b)} />
+                blockers={closeBlockers(life)} />
             )}
           </>
         )}

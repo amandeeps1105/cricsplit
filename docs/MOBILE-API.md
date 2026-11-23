@@ -35,6 +35,7 @@ login), `SpeedCheck` timings (web only).
 |---|---|---|---|
 | `GET /api/v1/me` | `{ playerId }` for this login (checks the token works) | `rpc me` | M1a |
 | `POST /api/v1/profile` | `{ fullName, upiId, playerTypes }`: save profile, then send any UPI-change notice | `src/lib/server/profile.ts` `saveProfile` (also used by the web's `saveProfile` action) | M1a |
+| `POST /api/v1/teams/players` | `{ teamId, name, phone }` → `{ ok, playerId }`: captain adds a player; WhatsApp invite to unregistered players (once per team) | `src/lib/server/teams.ts` `addPlayer` (also used by the web's `addPlayer` action) | M2 |
 
 ## Before login (logged out)
 
@@ -81,7 +82,7 @@ login), `SpeedCheck` timings (web only).
 |---|---|---|---|
 | `createTeam` | `create_team` | none | direct |
 | `renameTeam` | `rename_team` | none | direct |
-| `addPlayer` | `add_player` | `notifyInvite` (WhatsApp `cricsplit_team_invite` for players never logged in; `invite_message_data`, `log_message`) | **server** |
+| `addPlayer` | `add_player` | `notifyInvite` (WhatsApp `cricsplit_team_invite` for players never logged in; `invite_message_data`, `log_message`) | **server** `POST /api/v1/teams/players` ✅ |
 | `setAutoReminders` | `set_auto_reminders` | none | direct |
 | `setTreasurer` | `set_treasurer` | none | direct |
 | `removePlayer` | `remove_player` | none | direct |
@@ -176,6 +177,16 @@ None sends a message (bell items are written by database triggers), so all are d
 | Notifications (`notifications`) | `notifications`, `recent_announcements` | 2 |
 | Help, Privacy, Terms, Licences | none (static text; the app opens Privacy and Terms on the website) | 1/6 |
 | Admin pages (`admin/*`) | `admin_check`, `admin_overview`, `admin_attention`, `admin_weekly_money`, `admin_nav_timings`, `admin_players`, `admin_find_players`, `admin_possible_duplicates`, `admin_blocked_from_teams`, `admin_team_list`, `team_roster`, `admin_matches`, `teams`, `admin_activity`, `admin_announcements`, `admin_messages`, `admin_contact_changes`, `app_config` | 7 |
+
+## What's in the app so far
+
+| Slice | Screens | Reads | Changes |
+|---|---|---|---|
+| 1 (M1) | Login, On hold, Welcome | `signups_open`, `me`, `profiles`, `my_private_details`, `my_hold`, `player_dues`, `app_config` | Supabase Auth OTP; `update_my_profile`, `accept_history_visibility` |
+| 2 (M2) | Home, Teams, team, team profile / squad, new team, Notifications, Profile | as the website pages above (`mobile/src/lib/data.ts`) | `create_team`, `rename_team`, `set_auto_reminders`, `set_treasurer`, `remove_player`, `transfer_captaincy`, `close_team`, `reopen_team`, `delete_team`, `mark_notifications_read`, `open_notification`, `set_my_avatar` + Storage `avatars`; server: `/api/v1/teams/players`, `/api/v1/profile` |
+
+Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
+WhatsApp texts (`share.ts`), payment labels (`upi.ts`), wording (`login.ts`, `welcome.ts`), error text (`errors.ts`).
 
 ## Server-only work today (why a row is "server")
 

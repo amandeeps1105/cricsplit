@@ -402,6 +402,56 @@ The owner installs "CricSplit Beta" on his phone from an EAS link, logs in with 
 test player, sees the placeholder Home with his Form, logs out and back in, and is still logged in after closing the app
 for a day. `docs/MOBILE-API.md` lists every action as direct or server. cricsplit.com is unchanged.
 
+## M2. Mobile app, slice 2: Home, Teams, the bell, Profile (about 3–4 days, owner asked 23 Nov 2026)
+
+**Status (23 Nov 2026): built on `beta`; waiting for the owner's phone check (a new preview build).** Decisions made
+while building: the app version is 0.2.0; profile photos come from the photo library only (no camera permission);
+the Payments shortcut and History open the website; the Save button stays off while a UPI change still needs its code.
+
+Builds on M1 (read its decisions above). Same rules and words as the website; the database stays the judge. Built on
+`beta`, tested in a CricSplit Beta build on the owner's phone, then shipped like a website feature.
+
+**In the app**
+1. **Tab bar**: Home, Teams, Profile (Payments joins in slice 4). The bell sits in the Home and Teams headers.
+2. **Home** (like `src/app/dashboard/page.tsx`): greeting, Form badge and avatar; the dark card (what you owe, the split
+   across teams, % settled, In Review note, team money you hold or are owed); the announcement (closing it is kept on
+   the phone); "Payments In Review" and "Extra cost questioned" cards for captains/treasurers; next/last match; Activity
+   (`my_activity`); My teams. Things later slices bring to the app (Pay, approving, a match) open the website for now.
+3. **Teams**: the list (featured team, team cards, closed teams), **New team** (`create_team`, only when
+   `getCreationAccess` allows), and a **team screen**: the dark card (still to collect + % collected for
+   captains/treasurers; your balance otherwise), Matches (read-only list; tapping opens the match on the website),
+   Dues for captains/treasurers with "Remind on WhatsApp" (wa.me, same text as the website), and the squad.
+4. **Team profile / squad** (like `src/app/teams/[id]/players/page.tsx`): players with their chips (role, registered or
+   not, player types, Form, "holds team money", deletion requested, not-received count); former players. Captain:
+   **Add a player** (server: `POST /api/v1/teams/players`, which also sends the WhatsApp invite like the website),
+   Invite on WhatsApp, Make / remove treasurer, "I'll handle the money myself", Make captain, Remove from team, rename,
+   close / reopen / delete. Captains and treasurers: the automatic reminders switch. **Write-offs stay on the website**
+   until slice 5 (a link there). Team logo shows; changing it stays on the website for now.
+5. **The bell**: count (`my_bell_status`, unread + 1 for an announcement this phone hasn't seen; 9+ cap), refreshed when
+   the app comes to the front, on pull-to-refresh and once a minute while open. **Notifications** screen: New / Earlier /
+   From CricSplit, Mark all read; tapping marks it read (`open_notification`) and opens the app screen for Home, a team,
+   a team's squad, Profile or Notifications, otherwise the page on the website.
+6. **Profile**: photo (pick, crop square, shrink, upload to the `avatars` bucket, `set_my_avatar`; remove), name, player
+   types, UPI ID (changing or removing a saved one asks for a fresh WhatsApp code first, as on the website; the database
+   checks it), saved through `POST /api/v1/profile` so the change notices go out; the Form card (grade, label, matches,
+   on time, usual pay time, streak) and "What Form means"; login number (own) and email (read-only, changes on the
+   website); Help, Support email, Privacy, Terms, Delete account (website); Log out.
+
+**Shared code**: the money positions (what you owe / hold / are owed per team; collector), roles, creation access,
+WhatsApp reminder and invite texts and payment method labels move to `shared/`, and the website uses them too.
+
+**Data**: TanStack Query for screen data (refetch when the app returns to the front; pull-to-refresh everywhere; a change
+refreshes the screens it affects). No offline cache yet.
+
+**Tests**: unit tests for the shared positions and texts (run by both apps), the bell link mapping, and screen tests for
+Home, a team, the squad's captain actions and Profile's UPI code step; API route tests (401, add player, invite sent
+once); Maestro: login → Home → a team → squad → Profile → Notifications.
+
+**Done when** the owner, on his phone: sees Home matching the website's numbers for his Beta account, opens a team and
+its squad, adds a test player (the invite shows in Admin → Messages as skipped for a test number), makes and removes a
+treasurer, toggles reminders, opens Notifications from the bell and taps an item, changes his name and photo, and
+changing his UPI ID asks for a WhatsApp code first.
+
 ---
 
 ## Start each session with
@@ -415,3 +465,4 @@ Open a new session in the CricSplit project and paste one line:
 - G: `Build section G of docs/NEXT-BUILDS.md on beta, starting with G1.`
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
+- M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`

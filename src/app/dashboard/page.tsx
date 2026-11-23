@@ -18,19 +18,11 @@ import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
+import { homeSummary, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home" };
 
-interface TeamDues {
-  team_id: string;
-  team_name: string;
-  member_status: "active" | "removed";
-  owed_paise: number;
-  paid_in_paise: number;
-  net_paise: number;
-  pending_claims_paise: number;
-}
 
 const MATCH_COLS = "id, team_id, match_date, opponent, venue, status, finalized_at";
 
@@ -81,35 +73,10 @@ export default async function HomePage() {
   const inReviewTotal = [...inReview.values()].reduce((a, b) => a + b, 0);
   const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
 
-  // If I collect a team's money, a positive position is money I'm holding, not a debt.
-  const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === profile.id).map((t) => t.id));
-  const rows = ((data ?? []) as TeamDues[]).map((t) => {
-    const net = Number(t.net_paise);
-    const mine = collects.has(t.team_id);
-    return {
-      ...t,
-      role: teams.find((x) => x.id === t.team_id)?.role ?? "player",
-      owe: mine ? 0 : Math.max(0, net),
-      owedToMe: Math.max(0, -net),
-      holding: mine ? Math.max(0, net) : 0,
-      owedTotal: Number(t.owed_paise),
-      paidTotal: Number(t.paid_in_paise),
-      pending: Number(t.pending_claims_paise),
-    };
-  });
-  const owe = rows.reduce((s, t) => s + t.owe, 0);
-  const myInReview = rows.reduce((s, t) => s + (collects.has(t.team_id) ? 0 : t.pending), 0);
-  const owing = rows.filter((t) => t.owe > 0);
-  const playerRows = rows.filter((t) => !collects.has(t.team_id));
-  const owedAll = playerRows.reduce((s, t) => s + t.owedTotal, 0);
-  const paidAll = playerRows.reduce((s, t) => s + t.paidTotal, 0);
-  const settledPct = owedAll > 0 ? Math.min(100, Math.round((100 * paidAll) / owedAll)) : 100;
-  const holding = rows.reduce((s, t) => s + t.holding, 0);
-  const owedToMe = rows.reduce((s, t) => s + t.owedToMe, 0);
+  // If I collect a team's money, a positive position is money I'm holding, not a debt (shared with the app).
+  const { owe, myInReview, owing, owedAll, paidAll, settledPct, holding, owedToMe, active } =
+    homeSummary(toMyDues(data), teams, profile.id);
   const payHref = owing.length === 1 ? `/teams/${owing[0].team_id}/pay` : "/payments";
-  const closedIds = new Set(teams.filter((t) => t.closed_at).map((t) => t.id));
-  // Closed teams are settled; they live under Teams > Closed teams.
-  const active = rows.filter((t) => t.member_status === "active" && !closedIds.has(t.team_id));
 
   const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as Match | undefined;
   const nextTeam = next ? teams.find((t) => t.id === next.team_id) : undefined;

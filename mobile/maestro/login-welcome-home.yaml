@@ -39,8 +39,7 @@ env:
       id: "home-screen"
     timeout: 15000
 - assertVisible:
-    id: "grade-badge"
-- assertVisible: "More of CricSplit is coming to the app; use cricsplit.com for everything else."
+    id: "home-owe"
 # Still logged in after the app is closed and opened again.
 - stopApp
 - launchApp
@@ -48,11 +47,14 @@ env:
     visible:
       id: "home-screen"
     timeout: 15000
+- tapOn:
+    id: "tab-profile"
 - scrollUntilVisible:
     element:
       id: "log-out"
 - tapOn:
     id: "log-out"
+- tapOn: "Log out"
 - extendedWaitUntil:
     visible:
       id: "login-screen"

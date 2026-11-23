@@ -1,3 +1,4 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -7,6 +8,7 @@ import { useColorScheme, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { BetaStrip } from "@/components/ui";
 import { UpdateRequired } from "@/components/UpdateRequired";
+import { queryClient } from "@/lib/query";
 import { initSentry, Sentry } from "@/lib/sentry";
 import { SessionProvider, useAppSession } from "@/lib/session";
 import { useColors } from "@/theme/colors";
@@ -14,6 +16,9 @@ import { FONT_FILES } from "@/theme/fonts";
 
 initSentry();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+/** The first part of the route for every signed-in screen (the gate's "home"). */
+const SIGNED_IN = new Set(["(tabs)", "team", "notifications"]);
 
 /**
  * Every screen sits behind the same gates as the website: too old an app →
@@ -30,8 +35,18 @@ function Gated() {
   // Move to the right screen whenever the gate changes (login, logout, Welcome done...).
   useEffect(() => {
     if (gate === "loading" || gate === "update") return;
-    if (segments[0] !== gate) router.replace(`/${gate}`);
+    const here = segments[0] as string | undefined;
+    if (gate === "home") {
+      if (!here || !SIGNED_IN.has(here)) router.replace("/home");
+    } else if (here !== gate) {
+      router.replace(`/${gate}`);
+    }
   }, [gate, segments, router]);
+
+  // Logged out (or someone else logged in): forget the last player's screens.
+  useEffect(() => {
+    if (gate === "login") queryClient.clear();
+  }, [gate]);
 
   useEffect(() => {
     if (gate !== "loading") SplashScreen.hideAsync().catch(() => {});
@@ -52,7 +67,11 @@ function Gated() {
           <Stack.Screen name="welcome" />
         </Stack.Protected>
         <Stack.Protected guard={gate === "home"}>
-          <Stack.Screen name="home" />
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="team/[id]/index" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="team/[id]/squad" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="team/new" options={{ animation: "slide_from_bottom" }} />
+          <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
         <Stack.Screen name="index" />
       </Stack>
@@ -69,9 +88,11 @@ function RootLayout() {
     <SafeAreaProvider>
       <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.chalk }}>
         <BetaStrip />
-        <SessionProvider>
-          <Gated />
-        </SessionProvider>
+        <QueryClientProvider client={queryClient}>
+          <SessionProvider>
+            <Gated />
+          </SessionProvider>
+        </QueryClientProvider>
       </SafeAreaView>
     </SafeAreaProvider>
   );

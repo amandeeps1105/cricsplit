@@ -39,7 +39,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: env.name,
     slug: "cricsplit",
     owner: "cricsplits-team",
-    version: "0.1.0",
+    version: "0.2.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     // Deep links are reserved, not wired yet. Separate schemes so Beta and Live can sit side by side.
@@ -59,14 +59,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         backgroundImage: "./assets/android-icon-background.png",
         monochromeImage: "./assets/android-icon-monochrome.png",
       },
-      // Only what the app needs: the internet (added by default). No contacts, camera or location yet.
-      blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW"],
+      // Only what the app needs: the internet (added by default). No contacts, camera, microphone or location.
+      blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.CAMERA"],
     },
     plugins: [
       "expo-router",
       "expo-secure-store",
       "expo-font",
       "expo-web-browser",
+      // Profile photos come from the photo library only (no camera or microphone).
+      ["expo-image-picker", { photosPermission: "CricSplit uses your photos so you can choose a profile picture.", cameraPermission: false, microphonePermission: false }],
       [
         "expo-splash-screen",
         { image: "./assets/splash-icon.png", imageWidth: 140, backgroundColor: "#0c1016", resizeMode: "contain" },

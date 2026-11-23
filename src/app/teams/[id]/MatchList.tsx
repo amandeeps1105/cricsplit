@@ -3,8 +3,8 @@ import { ChevronIcon } from "@/components/icons";
 import { isArchived, type Match, type MatchProgress } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { matchTitle, shortDate } from "@/lib/format";
+import { matchStage, type Stage } from "@shared/matches";
 
-type Stage = "draft" | "collecting" | "review" | "settled";
 
 interface Row {
   m: Match;
@@ -31,11 +31,7 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
 }) {
   const rows: Row[] = matches.map((m) => {
     const p = progress.get(m.id);
-    let stage: Stage;
-    if (m.status === "draft") stage = "draft";
-    else if (manager) stage = p && p.paid_paise < p.due_paise ? "collecting" : "settled";
-    else if (p?.my_left_paise && p.my_left_paise > 0) stage = p.my_in_review ? "review" : "collecting";
-    else stage = "settled";
+    const stage = matchStage(m, manager, p);
     return { m, stage, total: totals.get(m.id) ?? 0, p, share: mine.get(m.id) };
   });
   const open = rows.filter((r) => r.stage !== "settled");

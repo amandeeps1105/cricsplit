@@ -7,6 +7,7 @@ import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams } from "@/lib/data";
+import { teamsListMoney, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams" };
@@ -22,17 +23,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
     supabase.rpc("player_dues"),
   ]);
   // Per team: what you owe, or the team money you hold if you collect for it.
-  const money = new Map<string, { owe: number; holding: number; owedToMe: number }>();
-  for (const d of (dues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]) {
-    const team = teams.find((t) => t.id === d.team_id);
-    const collects = !!team && (team.treasurer_id ?? team.captain_id) === me;
-    const net = Number(d.net_paise);
-    money.set(d.team_id, {
-      owe: collects ? 0 : Math.max(0, net - Number(d.pending_claims_paise)),
-      holding: collects ? Math.max(0, net) : 0,
-      owedToMe: Math.max(0, -net),
-    });
-  }
+  const money = teamsListMoney(toMyDues(dues), teams, me);
   const open = teams.filter((t) => !t.closed_at);
   // The team that needs you most goes on the dark card: the most owed, else the most held.
   const featured = [...open].sort((a, b) =>

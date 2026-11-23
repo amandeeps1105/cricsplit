@@ -63,7 +63,7 @@ for the browser when Android asks, and install **CricSplit Beta**. A newer previ
 
 Admin page → **Mobile app versions**. "Oldest allowed": any app older than this shows only "Please update
 CricSplit" with a button to the update link (for now the latest APK link from expo.dev; later the Play listing).
-The app's own version is `version` in `mobile/app.config.ts` (now 0.1.0). Raise "Oldest allowed" only when an old
+The app's own version is `version` in `mobile/app.config.ts` (0.2.0 from slice 2). Raise "Oldest allowed" only when an old
 app would break.
 
 ## Checks
@@ -86,6 +86,7 @@ cd mobile
 maestro test maestro/login-welcome-home.yaml                          # test number 9000000011, code 123456
 maestro test -e NUMBER=9000000012 maestro/login-welcome-home.yaml     # another test number
 maestro test -e NUMBER=9000000020 maestro/login-on-hold.yaml          # needs a test number that's on hold
+maestro test -e NUMBER=9000000010 maestro/slice2-tour.yaml            # Home, a team, its squad, the bell, Profile
 ```
 
 Test numbers 919000000011–20 always get the code 123456 on Beta (`docs/ENVIRONMENTS.md`) and are never sent a
@@ -95,9 +96,10 @@ real WhatsApp message.
 
 | Where | What |
 |---|---|
-| `mobile/src/app/` | screens (Expo Router): `login`, `welcome`, `on-hold`, `home`; `_layout.tsx` holds the gates |
+| `mobile/src/app/` | screens (Expo Router): `login`, `welcome`, `on-hold`; signed in: `(tabs)/home`, `(tabs)/teams`, `(tabs)/profile`, `team/[id]`, `team/[id]/squad`, `team/new`, `notifications`; `_layout.tsx` holds the gates |
+| `mobile/src/lib/data.ts`, `actions.ts`, `query.ts` | the reads (same database functions as the website's pages), the changes, and the screen data cache (TanStack Query) |
 | `mobile/src/lib/session.tsx` | login, profile, hold and app-version state; `gate.ts` picks the screen (same order as the website) |
 | `mobile/src/lib/supabase.ts`, `secure-storage.ts` | Supabase client; the login is kept encrypted, its key in the phone's keystore |
-| `mobile/src/lib/api.ts` | calls to `/api/v1` with the player's login (none used yet in slice 1) |
+| `mobile/src/lib/api.ts` | calls to `/api/v1` with the player's login (add player, save profile) |
 | `mobile/src/theme/` | colours from the website's tokens (light and dark), Urbanist font |
 | `shared/` | money maths, phone numbers, profile rules, wording and version checks used by both apps |

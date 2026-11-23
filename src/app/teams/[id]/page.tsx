@@ -12,6 +12,7 @@ import {
   canManage, collectorOf, getCreationAccess, getMatchProgress, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
+import { collectSummary, myTeamPosition } from "@shared/teams";
 import { reminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
@@ -47,26 +48,14 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
   const iCollect = me === collector;
-  // For the collector, a positive net means team money in hand, not a debt.
-  const myNet = Number(myRow?.net_paise ?? 0);
-  const myBalance = iCollect ? Math.min(0, myNet) : myNet;
-  const myHolding = iCollect ? Math.max(0, myNet) : 0;
-  // What's left after payments In Review.
-  const myToPay = Math.max(0, myBalance - Number(myRow?.pending_claims_paise ?? 0));
-
-  const others = dues.filter((d) => d.player_id !== collector);
-  const toCollect = others.reduce((s, d) => s + Math.max(0, d.net_paise), 0);
-  const owing = others.filter((d) => d.net_paise > 0);
+  // For the collector, a positive net means team money in hand, not a debt (shared with the app).
+  const { balance: myBalance, holding: myHolding, toPay: myToPay } = myTeamPosition(myRow, iCollect);
+  const { toCollect, owing, collectedPct, inReviewPaise, pendingClaims } = collectSummary(dues, collector);
   const active = roster
     .filter((r) => r.member_status === "active");
   const myRole = roleOf(team, me);
-  const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
   const byId = new Map(roster.map((r) => [r.player_id, r]));
   const unregistered = active.filter((r) => !r.verified).length;
-  // Share of what players have ever owed that is already collected (for the ring on the dark card).
-  const owedEver = others.reduce((s, d) => s + Math.max(0, d.owed_paise), 0);
-  const collectedPct = owedEver > 0 ? Math.max(0, Math.min(100, Math.round((100 * (owedEver - toCollect)) / owedEver))) : 100;
-  const inReviewPaise = others.reduce((s, d) => s + d.pending_claims_paise, 0);
   // Round shortcuts under the dark card, for the jobs done most on this team.
   const shortcuts = [
     manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },

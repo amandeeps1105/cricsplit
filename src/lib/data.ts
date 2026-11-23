@@ -4,7 +4,11 @@ import type { Category } from "@/components/icons";
 import type { Grade } from "@/lib/money/payScore";
 import type { PlayerType } from "@/lib/profile";
 
-export type Role = "captain" | "treasurer" | "player";
+import { toProgressMap, type MatchProgress } from "@shared/matches";
+import { byName, canManage, collectorOf, creationAccess, roleOf, toDuesRows, type DuesRow, type Role } from "@shared/teams";
+
+export { byName, canManage, collectorOf, roleOf, type DuesRow, type Role };
+export type { MatchProgress };
 export type SplitType = "all" | "selected" | "single";
 export type ShareAdjustment = "none" | "fixed" | "waived" | "charged";
 
@@ -76,26 +80,7 @@ export interface Share {
   adjustment_reason: string | null;
 }
 
-export interface DuesRow {
-  player_id: string;
-  full_name: string;
-  member_status: "active" | "removed";
-  verified: boolean;
-  owed_paise: number;
-  paid_in_paise: number;
-  written_off_paise: number;
-  pending_claims_paise: number;
-  balance_paise: number;
-  /** Team money held by the collector (treasurer, or captain if none). 0 for everyone else. */
-  held_paise: number;
-  /** balance + held: the person's real position. */
-  net_paise: number;
-}
 
-/** A to Z by name, ignoring case and accents. */
-export function byName(a: string, b: string) {
-  return a.localeCompare(b, "en-IN", { sensitivity: "base" });
-}
 
 export async function getMe(supabase: SupabaseClient): Promise<string | null> {
   const { data } = await supabase.rpc("me");
@@ -175,23 +160,11 @@ export async function getMySharesByMatch(supabase: SupabaseClient, me: string, m
   return totals;
 }
 
-export interface MatchProgress {
-  due_paise: number; paid_paise: number; players_due: number; players_paid: number;
-  my_share_paise: number | null; my_left_paise: number | null; my_in_review: boolean;
-}
 
 /** Per match: how much of the players' dues is paid (payments clear each player's oldest match first). */
 export async function getMatchProgress(supabase: SupabaseClient, teamId: string) {
   const { data } = await supabase.rpc("team_match_progress", { p_team: teamId });
-  const map = new Map<string, MatchProgress>();
-  for (const r of (data ?? []) as (MatchProgress & { match_id: string })[]) {
-    map.set(r.match_id, {
-      due_paise: Number(r.due_paise), paid_paise: Number(r.paid_paise), players_due: r.players_due, players_paid: r.players_paid,
-      my_share_paise: r.my_share_paise === null ? null : Number(r.my_share_paise),
-      my_left_paise: r.my_left_paise === null ? null : Number(r.my_left_paise), my_in_review: r.my_in_review,
-    });
-  }
-  return map;
+  return toProgressMap(data);
 }
 
 export async function getMatchTotals(supabase: SupabaseClient, matchIds: string[]) {
@@ -207,33 +180,11 @@ export async function getMatchTotals(supabase: SupabaseClient, matchIds: string[
 export async function getTeamDues(supabase: SupabaseClient, teamId: string): Promise<DuesRow[]> {
   const { data, error } = await supabase.rpc("team_dues", { p_team: teamId });
   if (error) return [];
-  return ((data ?? []) as DuesRow[]).map((d) => ({
-    ...d,
-    owed_paise: Number(d.owed_paise),
-    paid_in_paise: Number(d.paid_in_paise),
-    written_off_paise: Number(d.written_off_paise),
-    pending_claims_paise: Number(d.pending_claims_paise),
-    balance_paise: Number(d.balance_paise),
-    held_paise: Number(d.held_paise),
-    net_paise: Number(d.net_paise),
-  }));
+  return toDuesRows(data);
 }
 
-/** Who collects the team's money: the treasurer, or the captain if there's no treasurer. */
-export function collectorOf(team: Team) {
-  return team.treasurer_id ?? team.captain_id;
-}
 
-export function roleOf(team: Team, playerId: string | null): Role {
-  if (!playerId) return "player";
-  if (team.captain_id === playerId) return "captain";
-  if (team.treasurer_id === playerId) return "treasurer";
-  return "player";
-}
 
-export function canManage(team: Team, playerId: string | null) {
-  return roleOf(team, playerId) !== "player";
-}
 
 export interface Payment {
   id: string;
@@ -377,28 +328,10 @@ export async function getCreationAccess(supabase: SupabaseClient) {
     supabase.rpc("is_admin_account"),
     supabase.rpc("can_i_create_teams"),
   ]);
-  const on = new Map(((rows ?? []) as { key: string; on_value: boolean }[]).map((r) => [r.key, r.on_value]));
-  const teamsOpen = on.get("teams_open") ?? true;
-  const matchesOpen = on.get("matches_open") ?? true;
-  /** The admin has stopped this player starting teams. */
-  const teamsBlocked = !admin && mayStart === false;
-  return {
-    admin: Boolean(admin),
-    teamsOpen,
-    matchesOpen,
-    signupsOpen: on.get("signups_open") ?? true,
-    teamsBlocked,
-    canCreateTeam: Boolean(admin) || (teamsOpen && !teamsBlocked),
-    canCreateMatch: Boolean(admin) || matchesOpen,
-  };
+  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], Boolean(admin), (mayStart as boolean | null) ?? null);
 }
 
-/** Archived: locked for good (14 days after first finalizing, or early by the captain). */
-export function isArchived(m: Pick<Match, "status" | "archived_at" | "first_finalized_at" | "finalized_at">) {
-  if (m.archived_at) return true;
-  const first = m.first_finalized_at ?? m.finalized_at;
-  return m.status === "finalized" && !!first && Date.now() - new Date(first).getTime() >= 14 * 24 * 3600 * 1000;
-}
+export { isArchived } from "@shared/matches";
 
 export interface AdjustmentQuestion {
   id: string; mine: boolean; asker: string; reason: string; answer: string | null; withdrawn: boolean; created_at: string;

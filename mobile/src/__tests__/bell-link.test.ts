@@ -1,0 +1,25 @@
+import { badgeText, bellTarget } from "@/lib/bell-link";
+
+const T = "0b5e3f1a-1111-4222-8333-944455556666";
+
+describe("where a bell item opens", () => {
+  it("screens already in the app open there", () => {
+    expect(bellTarget("/dashboard")).toEqual({ app: "/home" });
+    expect(bellTarget(`/teams/${T}`)).toEqual({ app: `/team/${T}` });
+    expect(bellTarget(`/teams/${T}/players`)).toEqual({ app: `/team/${T}/squad` });
+    expect(bellTarget("/profile")).toEqual({ app: "/profile" });
+  });
+  it("the rest open on the website", () => {
+    expect(bellTarget(`/teams/${T}/pay`)).toEqual({ web: `/teams/${T}/pay` });
+    expect(bellTarget(`/matches/${T}`)).toEqual({ web: `/matches/${T}` });
+  });
+  it("never anywhere outside CricSplit", () => {
+    expect(bellTarget("https://evil.example")).toEqual({ app: "/notifications" });
+    expect(bellTarget("//evil.example")).toEqual({ app: "/notifications" });
+    expect(bellTarget(null)).toEqual({ app: "/notifications" });
+  });
+  it("count stops at 9+", () => {
+    expect(badgeText(3)).toBe("3");
+    expect(badgeText(12)).toBe("9+");
+  });
+});
