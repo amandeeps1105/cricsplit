@@ -29,8 +29,8 @@ const ENV = {
   },
 } as const;
 
-/** The Expo project (expo.dev → CricSplit account → cricsplit project → Project ID). */
-const EAS_PROJECT_ID = process.env.EAS_PROJECT_ID ?? "";
+/** The Expo project: expo.dev → cricsplits-team → cricsplit → Project details (not a secret). */
+const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = ENV[VARIANT];
@@ -38,7 +38,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: env.name,
     slug: "cricsplit",
-    owner: "cricsplit",
+    owner: "cricsplits-team",
     version: "0.1.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
@@ -81,7 +81,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       supabaseUrl: env.supabaseUrl,
       supabaseKey: env.supabaseKey,
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
-      ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
+      eas: { projectId: EAS_PROJECT_ID },
     },
   };
 };

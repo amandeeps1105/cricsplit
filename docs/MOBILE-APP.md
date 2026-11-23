@@ -31,9 +31,9 @@ started by hand, never on every push.
 
 ## One-time setup (owner)
 
-1. **Expo account**: `cricsplit` (hello@cricsplit.com). Done.
-2. **Create the project** on expo.dev → Projects → Create a project → name `cricsplit`, owner the `cricsplit`
-   account. Copy its **Project ID** (not a secret) and give it to the session; it goes into `mobile/app.config.ts`.
+1. **Expo account**: `cricsplit` (hello@cricsplit.com), with the team `cricsplits-team`. Done.
+2. **Project** `cricsplit`, owned by `cricsplits-team`, ID `464e2d9f-e247-48b7-b279-b4ac1bea96cb` (in
+   `mobile/app.config.ts`). Done 23 Nov 2026.
 3. **First build, once, from your PC** (it creates the Android signing key, which Expo keeps safe):
    ```sh
    cd mobile
