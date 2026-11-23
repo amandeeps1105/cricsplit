@@ -303,6 +303,10 @@ The first of several mobile-app sessions. The whole plan (approach, store accoun
 - **The owner's PC is Windows with 8 GB RAM: no Android emulator.** He tests on his phone; builds run in the cloud (EAS).
 - Work on `beta` as always. The web app must keep passing every check; nothing in this session may change how
   cricsplit.com behaves.
+- **Shipping (owner, 23 Nov 2026):** same rhythm as the website. Each slice is built and tested on `beta` (website parts on
+  beta.cricsplit.com, the app as a CricSplit Beta build on the phone), then "ship it" merges to `main` like any website
+  feature, with that slice's SQL run on Live first. The app itself stays Beta-only (preview builds) until it's complete
+  and the Play account exists; only then is the Live app (`com.cricsplit.app`) built for the stores.
 
 ### Repo layout (decided for this session)
 - The web app **stays where it is** (repo root, deployed by Vercel unchanged). Moving it into `apps/web` (as first sketched
