@@ -150,3 +150,25 @@ DPDP gives people the right to have their data erased. Deleting an account must 
 **Write-offs** are kept as a record ("written off: left the company"). They clear the balance but **never count as a payment** for the Form. The written-off amount is a loss to the team: whoever paid upfront for that expense is still owed it.
 
 Database functions: `request_account_deletion`, `cancel_account_deletion`, `write_off_dues`, `admin_request_deletion`. Tested in `supabase/tests/permissions_test.sql`.
+
+## 8. Account safety: UPI ID, email and number changes (live 23 Nov 2026)
+
+A change is confirmed by the **other** channel as well as the new one, so someone with only an unlocked phone (which also
+has its WhatsApp) or only an inbox can't take an account or redirect money. Every rule is in the database, mostly in
+triggers on Supabase's own `auth.users`, so it holds even when Supabase is called directly.
+
+| Change | Needs | After |
+|---|---|---|
+| UPI ID (saved one changed or removed; re-adding after removing counts) | WhatsApp code or login in the last 10 min | Notice (WhatsApp + email), activity log (no IDs), "check before paying" on Pay for 48 h if he collects |
+| Email added or changed | WhatsApp code in the last 10 min; the link (a change: links to old and new) | Trusted 7 days after verifying (Google: at once). A change: notices to both emails + number, other logins out, once per 7 days. A first email is not a change |
+| Login number | Trusted email: a one-time link (server-made with `CRON_SECRET`; only a hash stored; the page needs a Confirm press because mail scanners open links), then a code to the new number within 15 min | Notices to old + new number and email, other logins out, old number held 7 days (no sign-up, no move onto it), once per 7 days, admin undo 7 days |
+
+- The WhatsApp code sender (`/api/auth/send-sms`) refuses a number-change code unless that exact number's link was confirmed
+  in the last 15 minutes, and refuses if it can't check (fails closed). The `auth.users` trigger refuses the change itself the same way.
+- Which new numbers are allowed: `check_new_number()` (own, another account, an account waiting for deletion, a held number and
+  CricSplit's own number are refused; an empty captain-added placeholder is removed; one with team records is blocked).
+- Kept: email verified/trusted dates (`login_security`); change requests 30 days (token hash only); previous and new number/email
+  encrypted 7 days for the undo (`contact_changes`), then wiped; held numbers as fingerprints 7 days; queued notices hold
+  addresses only until sent.
+- Tables `login_security`, `contact_change_requests`, `held_numbers`, `contact_changes`, `account_notices` have no access for
+  players; only security-definer functions use them. Tested in `supabase/tests/permissions_test.sql` and `e2e/tests/16-*.spec.ts`, `17-*.spec.ts`.

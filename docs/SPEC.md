@@ -37,6 +37,11 @@ V1 is a personal tool for Amandeep's teams. The aim is to keep it small and get 
 - Google login is a backup. A Google user who later verifies a phone number is moved onto the captain-created profile for that number, but only if their Google profile has no teams or money recorded yet. Otherwise an admin merges the two.
 - In the team profile each player shows **Registered** (has logged in) or **Not registered yet** (added by the captain, never logged in). For a player not registered yet, the captain gets an **Invite on WhatsApp** button that opens WhatsApp with a ready invite to that number.
 - At first login, the player accepts: *"Your payment history is visible to captains and treasurers of teams you join."*
+- **Account safety (section G, live 23 Nov 2026):** a change is confirmed by the other channel too. Changing or removing a
+  saved UPI ID, and adding or changing an email, need a WhatsApp code (last 10 minutes). A number change needs an email
+  that's trusted (Google, verified before 23 Nov, or 7 days after verifying): a one-time link to it (Confirm button) then a
+  code to the new number within 15 minutes. After a number/email change: notices to old and new (WhatsApp + email), other
+  logins signed out, the old number held 7 days, once per 7 days, admin undo within 7 days. Rules: SECURITY.md §8.
 
 ## 3. Roles and permissions
 
@@ -78,6 +83,9 @@ Rules:
 
 ## 4a. Deleting an account and writing off dues
 
+- **Coming back on a former number (decided 23 Nov 2026, replaces the earlier rule):** the old record, Form and hold come
+  back automatically only after a **Give up**. After a clean delete the number starts fresh; the admin restores the
+  history if the player asks (`admin_merge_players`).
 - **Deleting an account:** a player can delete his account. If he owes nothing, his personal details are erased at once and he appears as "Former player". If he still owes money, deletion waits until his dues are paid or written off. Full rules are in [SECURITY.md](SECURITY.md#7-account-deletion-decided).
 - **Write-offs:** a captain can **write off** what a player owes, with a reason. It clears the balance, stays on record, and never counts as a payment for the Form.
 

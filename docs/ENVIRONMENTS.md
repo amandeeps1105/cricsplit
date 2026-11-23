@@ -29,12 +29,22 @@ Beta shows a gold "Beta: test data only" strip on every screen and is hidden fro
 2. SQL Editor → New query → paste all of `supabase/beta/beta_setup.sql` → Run. Expect "Success. No rows returned".
 3. Authentication → Sign In / Providers:
    - **Phone**: on.
-   - **Google**: off. **Email**: may stay as default.
+   - **Google**: off. **Email**: on, with **Secure email change** on (a change sends links to the old and new address).
    - Optional, to log in as test players: under Phone, **Test phone numbers and OTPs**:
      `919000000011=123456,919000000012=123456` (and so on up to `919000000020`).
 4. Authentication → URL Configuration: Site URL `https://beta.cricsplit.com`; Redirect URLs `https://beta.cricsplit.com/**`.
 5. Authentication → Hooks → **Send SMS hook** → HTTPS → URL `https://beta.cricsplit.com/api/auth/send-sms` → generate a secret → copy it (it starts with `v1,whsec_`) straight into Vercel as `SEND_SMS_HOOK_SECRET` (below).
 6. Project Settings → API: copy the **Project URL** and the **anon / publishable key** for Vercel.
+7. Emails (same as Live; added 23 Nov for section G):
+   - Authentication → Emails → **SMTP Settings**: custom SMTP through Resend — host `smtp.resend.com`, port `465`,
+     user `resend`, password = the Resend key "Supabase Beta" (sending only), sender `noreply@cricsplit.com`, name `CricSplit`.
+     (Live uses the key "Supabase Integration"; the app itself uses "CricSplit app (Vercel)".)
+   - **Templates → Change email address**: subject `Confirm your new email address`, body as on Live:
+     `<h2>Confirm your email</h2><p>Tap the link below to add this email to your CricSplit account.</p><p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/profile">Confirm my email</a></p><p>If you didn't ask for this, you can ignore this email.</p>`
+     (Supabase's default link only works in the browser that asked; the app copes, but this one works anywhere.)
+   - Switch on the **security notification** emails for email and phone changes (Live too).
+8. Project Settings → Vault: the migrations create `cricsplit_cron_key`. Copy its value into Vercel as `CRON_SECRET` (below).
+   Each project has its own: Beta's goes to Preview/`beta`, Live's to Production.
 
 ### Vercel (project cricsplit)
 1. Settings → Domains → Add `beta.cricsplit.com` → connect it to **Preview**, Git branch **`beta`**. Add the DNS record Vercel shows where cricsplit.com's DNS is managed (usually a `CNAME beta → cname.vercel-dns.com`).
@@ -53,10 +63,16 @@ Beta shows a gold "Beta: test data only" strip on every screen and is hidden fro
 | `WHATSAPP_OTP_TEMPLATE` | `cricsplit_login` |
 | `NEXT_PUBLIC_WHATSAPP_OTP` | `on` |
 | `NEXT_PUBLIC_GOOGLE_LOGIN` | `off` |
-| `NEXT_PUBLIC_EMAIL_VERIFY` | `off` |
+| `NEXT_PUBLIC_EMAIL_VERIFY` | `on` (shows the Email row in Profile) |
 | `NEXT_PUBLIC_SENTRY_DSN` | same as Live |
+| `CRON_SECRET` | Beta's Vault secret `cricsplit_cron_key` (Sensitive). Also the server key for number-change email links and the WhatsApp code sender's check |
+| `RESEND_API_KEY` | Resend key "CricSplit app (Vercel)", sending only (Sensitive). Also set for Production |
+| `WHATSAPP_ACCOUNT_NOTICE` | `on` (Meta approved `cricsplit_account_changed`, 23 Nov). Also set for Production |
 
-4. Deployments → the latest `beta` deployment → Redeploy.
+Optional: `EMAIL_FROM` (default `CricSplit <hello@cricsplit.com>`).
+
+4. Deployments → the latest `beta` deployment → Redeploy. Pick the one labelled branch **`beta`** (Preview); a redeploy of a
+   `main` deployment doesn't change beta.cricsplit.com. Settings starting `NEXT_PUBLIC_` only apply after a redeploy.
 
 ### First login and test data
 1. Open beta.cricsplit.com, log in with your own number (the WhatsApp code arrives as usual), finish the welcome step.

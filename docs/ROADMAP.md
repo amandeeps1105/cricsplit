@@ -8,6 +8,13 @@ The big picture: what's built, what's next, and what's saved for later.
 
 ## Built
 
+### 23 Nov 2026
+- **Account safety (section G):** changing or removing a saved UPI ID, and adding or changing an email, need a WhatsApp
+  code; a number change needs a link to a trusted email plus a code to the new number. Notices by WhatsApp
+  (`cricsplit_account_changed`) and email (Resend), other logins signed out, old number held 7 days, once a week,
+  admin Login changes page with undo. "Check before paying" on Pay for 48 hours after a collector's UPI change.
+  Privacy notice and Help updated. Returning numbers bring the record back only after a Give up.
+
 ### 19 Nov 2026
 - **Privacy notice rewritten** for India's DPDP law: who runs it, legal basis, every WhatsApp message we send, the
   companies that help run CricSplit, cookies, how long data is kept, breach notice, rights and grievance officer.
@@ -52,7 +59,7 @@ The big picture: what's built, what's next, and what's saved for later.
 - **WhatsApp messages:** payment approved, team invite, automatic dues reminders (days 2 and 5, then weekly up to 3 more), message log for the admin.
 - **Write-offs:** Forgive or Give up, and the captain chooses who covers it (one player who played, or the whole team).
   Given-up players are on hold for 6 months; deleted numbers are remembered (as a fingerprint) for 12 months, and a
-  returning player gets his history back.
+  returning player gets his history back (since 23 Nov: automatically only after a Give up; otherwise on request).
 
 ### 9 to 11 Nov 2026
 - Live (cricsplit.com) and Beta (beta.cricsplit.com) as separate copies, each with its own database.

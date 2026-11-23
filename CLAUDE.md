@@ -35,6 +35,12 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;
   merge to `main` only when he says "ship it". See `docs/ENVIRONMENTS.md`.
 - Privacy: phone numbers and UPI IDs always masked (admin too); emails visible only to the player; never ask him to paste secrets.
+- Account safety (section G, live 23 Nov 2026; rules in `docs/SECURITY.md` §8): triggers on `auth.users`
+  (`guard_contact_change`, `after_email_change`, `guard_signup`, `handle_auth_user`) guard number/email changes. Anything that
+  touches `auth.users` must keep them working; the admin undo bypasses them with `cricsplit.admin_undo`. `CRON_SECRET` is
+  also the server key for number-change links and the code sender's check. Notices: `src/lib/account-notice.ts` (queue in
+  `account_notices`). Real Supabase types differ from plain text (e.g. `auth.users.email` is varchar(255)): cast to `text`
+  when returning them; the test shim (`supabase/tests/supabase_shim.sql`) mirrors the real types.
 
 ## Checks (all must pass before pushing)
 
