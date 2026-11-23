@@ -36,6 +36,40 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
   }
 }
 
+/**
+ * One list. New (unread) items stand out: tinted, bold, coloured icon, red dot. Read ones
+ * fade: grey icon, normal weight, lighter text.
+ */
+function List({ items, label }: { items: Item[]; label: string }) {
+  return (
+    <ul className={`${ui.card} divide-y divide-line overflow-hidden`} aria-label={label}>
+      {items.map((n) => {
+        const read = !!n.read_at;
+        const { icon, tone } = look(n.kind);
+        return (
+          <li key={n.id}>
+            {/* A plain link (no prefetch): opening it marks the item read. */}
+            <a href={`/notifications/${n.id}`} data-testid="notification" data-read={read ? "1" : "0"}
+              className={`flex gap-3 px-4 py-3.5 transition active:bg-wash ${read ? "" : "bg-gold-soft/50"}`}>
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${read ? "bg-wash text-muted/60" : tone}`}>{icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className={`min-w-0 ${read ? "font-normal text-muted" : "font-bold text-ink"}`}>
+                    {!read && <span className="sr-only">New: </span>}{n.title}
+                  </span>
+                  <span className={`label-mono shrink-0 text-[10px] ${read ? "text-muted/60" : "text-muted"}`}>{shortDateTime(n.created_at)}</span>
+                </span>
+                {n.body && <span className={`mt-0.5 block text-sm leading-relaxed ${read ? "text-muted/70" : "text-ink/80"}`}>{n.body}</span>}
+              </span>
+              {!read && <span aria-hidden className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-ball" />}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default async function NotificationsPage() {
   const supabase = await createClient();
   const [{ data: rows }, { data: news }] = await Promise.all([
@@ -45,7 +79,9 @@ export default async function NotificationsPage() {
   ]);
   const items = (rows ?? []) as Item[];
   const announcements = ((news ?? []) as Announcement[]).slice(0, 3);
-  const unread = items.filter((n) => !n.read_at).length;
+  const fresh = items.filter((n) => !n.read_at);
+  const earlier = items.filter((n) => n.read_at);
+  const unread = fresh.length;
 
   return (
     <>
@@ -62,31 +98,17 @@ export default async function NotificationsPage() {
           </EmptyState>
         ) : (
           <>
-            {items.length > 0 && (
-              <ul className={`${ui.card} divide-y divide-line overflow-hidden`} aria-label="Your notifications">
-                {items.map((n) => {
-                  const { icon, tone } = look(n.kind);
-                  return (
-                    <li key={n.id}>
-                      {/* A plain link (no prefetch): opening it marks the item read. */}
-                      <a href={`/notifications/${n.id}`} data-testid="notification"
-                        className={`flex gap-3 px-4 py-3.5 transition active:bg-wash ${n.read_at ? "" : "bg-gold-soft/40"}`}>
-                        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${tone}`}>{icon}</span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className={`min-w-0 ${n.read_at ? "font-medium" : "font-semibold"}`}>
-                              {!n.read_at && <span className="sr-only">Unread: </span>}{n.title}
-                            </span>
-                            <span className="label-mono shrink-0 text-[10px] text-muted">{shortDateTime(n.created_at)}</span>
-                          </span>
-                          {n.body && <span className="mt-0.5 block text-sm leading-relaxed text-muted">{n.body}</span>}
-                        </span>
-                        {!n.read_at && <span aria-hidden className="mt-2 h-2 w-2 shrink-0 rounded-full bg-ball" />}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
+            {fresh.length > 0 && (
+              <section aria-labelledby="new-title">
+                <SectionTitle><span id="new-title">New</span></SectionTitle>
+                <List items={fresh} label="New notifications" />
+              </section>
+            )}
+            {earlier.length > 0 && (
+              <section aria-labelledby="earlier-title" className={fresh.length > 0 ? "mt-6" : ""}>
+                <SectionTitle><span id="earlier-title">Earlier</span></SectionTitle>
+                <List items={earlier} label="Earlier notifications" />
+              </section>
             )}
             {announcements.length > 0 && (
               <section className="mt-6">

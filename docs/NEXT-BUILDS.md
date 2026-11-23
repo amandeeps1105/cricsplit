@@ -212,6 +212,9 @@ player even when he made the change (security notice); only registered players g
 written once per stage when the reminder is logged; `payments.reject_kind` records not_received / never_arrived /
 mistake, and only the first two send `cricsplit_payment_not_received`; the old Home-only announcements bell is replaced
 by the header bell, and announcements are listed on the Notifications screen.
+Owner feedback (23 Nov, built): the bell always shows a number, never a dot (an announcement this phone hasn't seen adds
+1; opening Notifications clears it); the count also refreshes once a minute while the app is open; the list is split
+into "New" (tinted, bold, red dot) and "Earlier" (read: faded, grey icon).
 
 Before this, there was no in-app notification centre and no push; players see a recent-activity list (`my_activity`) only when
 they open the app, and get WhatsApp for some events. Owner's rules (23 Nov 2026):

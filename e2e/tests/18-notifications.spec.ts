@@ -1,4 +1,8 @@
+import type { Page } from "@playwright/test";
 import { expect, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+
+/** Announcements from other tests count as "seen" on this phone, so counts here are notifications only. */
+const announcementsSeen = (page: Page) => page.addInitScript(() => { try { localStorage.setItem("cs-bell-seen", "2999-01-01T00:00:00Z"); } catch {} });
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -27,15 +31,16 @@ test.describe("Notifications", () => {
   test("the bell shows the unread count; tapping an item opens it and marks it read; Mark all read clears it", async ({ as }) => {
     const { player } = await setUp();
     const page = await as(player);
+    await announcementsSeen(page);
     await page.goto("/dashboard");
     // Added to the team, match costs, payment approved.
-    const bell = page.getByRole("link", { name: "Notifications, 3 unread" });
+    const bell = page.getByRole("link", { name: "Notifications, 3 new" });
     await expect(bell).toBeVisible();
     await expect(page.getByTestId("bell-count")).toHaveText("3");
 
     // The bell is on other screens too.
     await page.goto("/payments");
-    await expect(page.getByRole("link", { name: /^Notifications, 3 unread$/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Notifications, 3 new$/ })).toBeVisible();
 
     await page.getByRole("link", { name: /^Notifications/ }).click();
     await expect(page).toHaveURL(/\/notifications$/);
@@ -50,11 +55,20 @@ test.describe("Notifications", () => {
     // Tap: opens what it's about and counts as read.
     await items.first().click();
     await expect(page).toHaveURL(/\/payments$/);
-    await expect(page.getByRole("link", { name: "Notifications, 2 unread" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Notifications, 2 new" })).toBeVisible();
 
+    // Read ones move to Earlier and fade; new ones stay at the top.
     await page.goto("/notifications");
+    await expect(page.getByRole("list", { name: "New notifications" }).getByTestId("notification")).toHaveCount(2);
+    const earlier = page.getByRole("list", { name: "Earlier notifications" }).getByTestId("notification");
+    await expect(earlier).toHaveCount(1);
+    await expect(earlier.first()).toContainText("Payment approved");
+    await expect(earlier.first()).toHaveAttribute("data-read", "1");
+
     await press(page, "Mark all read");
     await expect(page.getByRole("button", { name: "Mark all read" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "New notifications" })).toHaveCount(0);
+    await expect(page.getByRole("list", { name: "Earlier notifications" }).getByTestId("notification")).toHaveCount(3);
     await page.goto("/dashboard");
     await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
     await expect(page.getByTestId("bell-count")).toHaveCount(0);
@@ -65,9 +79,10 @@ test.describe("Notifications", () => {
     sql(`insert into notifications (player_id, kind, title, body, link)
          select '${playerId}', 'team_reopened', 'Test ' || g, '', '/teams' from generate_series(1, 9) g`);
     const page = await as(player);
+    await announcementsSeen(page);
     await page.goto("/teams");
     await expect(page.getByTestId("bell-count")).toHaveText("9+");
-    await expect(page.getByRole("link", { name: "Notifications, 12 unread" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Notifications, 12 new" })).toBeVisible();
 
     // The captain tries to open one of hers: he's sent to his own list, and it stays unread.
     const hers = sqlValue(`select id from notifications where player_id = '${playerId}' limit 1`);
@@ -91,11 +106,31 @@ test.describe("Notifications", () => {
       .toBe("skipped|WhatsApp isn't set up here");
 
     const page = await as(player);
+    await announcementsSeen(page);
     await page.goto("/notifications");
     const item = page.getByTestId("notification").first();
     await expect(item).toContainText("Payment not received");
     await expect(item).toContainText("Reason: Not in my bank statement. This amount is still due.");
     await item.click();
     await expect(page).toHaveURL(new RegExp(`/teams/${team}/pay$`));
+  });
+
+  test("an announcement this phone hasn't seen adds 1 to the number (never a dot); opening Notifications clears it", async ({ as }) => {
+    const { player } = await setUp();
+    const title = "Bell news " + uid();
+    sql(`insert into announcements (title, body, place) values ('${title}', 'Nets on Friday.', 'home')`);
+    try {
+      const page = await as(player);   // a fresh phone: hasn't seen it
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("bell-count")).toHaveText("4");
+      await expect(page.getByRole("link", { name: "Notifications, 4 new" })).toBeVisible();
+      await page.getByRole("link", { name: /^Notifications/ }).click();
+      await expect(page.getByText(title)).toBeVisible();
+      await expect.poll(() => page.evaluate(() => localStorage.getItem("cs-bell-seen"))).not.toBeNull();
+      await page.goto("/dashboard");
+      await expect(page.getByTestId("bell-count")).toHaveText("3");
+    } finally {
+      sql(`delete from announcements where title = '${title}'`);
+    }
   });
 });

@@ -15,14 +15,17 @@ export const BELL_REFRESH = "cs-bell-refresh";
 /** Screens where the bell would get in the way: signing in, the welcome step, the list itself. */
 const HIDDEN = [/^\/$/, /^\/login/, /^\/welcome/, /^\/verify-phone/, /^\/auth\//, /^\/check\//, /^\/notifications/];
 
-type Status = { unread: number; announcement: boolean };
+type Status = { count: number };
+/** While the app is open, check for new ones this often (only when it's on screen). */
+const REFRESH_MS = 60_000;
 // Kept between screens so the badge shows at once while it refreshes.
 let last: Status | null = null;
 
 /**
- * The bell in the header of every signed-in screen: unread count (9+ cap), or a dot for a
- * new announcement. Refreshes on each screen change and when the app comes back to the
- * foreground; no live connection needed. Signed out, it shows nothing.
+ * The bell in the header of every signed-in screen: how many unread notifications, plus 1
+ * for an announcement this phone hasn't seen yet (9+ cap). Always a number, never a dot.
+ * Refreshes on each screen change, when the app comes back to the foreground, and once a
+ * minute while it's on screen; no live connection needed. Signed out, it shows nothing.
  */
 export function HeaderBell() {
   const path = usePathname();
@@ -41,34 +44,35 @@ export function HeaderBell() {
       let seen: string | null = null;
       try { seen = localStorage.getItem(ANNOUNCEMENT_SEEN); } catch { /* private window */ }
       const newest = row.newest_announcement;
-      last = { unread: Number(row.unread) || 0, announcement: !!newest && (!seen || Date.parse(newest) > Date.parse(seen)) };
+      const announcement = !!newest && (!seen || Date.parse(newest) > Date.parse(seen));
+      last = { count: (Number(row.unread) || 0) + (announcement ? 1 : 0) };
       setStatus(last);
     };
     load();
     const onVisible = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener(BELL_REFRESH, load);
+    const timer = setInterval(() => { if (document.visibilityState === "visible") load(); }, REFRESH_MS);
     return () => {
       live = false;
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener(BELL_REFRESH, load);
     };
   }, [hidden, path]);
 
   if (hidden || !status) return null;
-  const { unread, announcement } = status;
-  const label = unread > 0 ? `Notifications, ${unread} unread` : announcement ? "Notifications, new announcement" : "Notifications";
+  const { count } = status;
   return (
-    <Link href="/notifications" prefetch={false} className="sky-btn relative" aria-label={label} data-testid="bell">
+    <Link href="/notifications" prefetch={false} className="sky-btn relative" data-testid="bell"
+      aria-label={count > 0 ? `Notifications, ${count} new` : "Notifications"}>
       <BellIcon size={21} />
-      {unread > 0 ? (
+      {count > 0 && (
         <span aria-hidden data-testid="bell-count"
           className="absolute right-1 top-1 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-ball px-1 text-[10px] font-bold leading-none text-white ring-2 ring-card">
-          {badgeText(unread)}
+          {badgeText(count)}
         </span>
-      ) : announcement ? (
-        <span aria-hidden className="absolute right-[0.7rem] top-[0.65rem] h-2 w-2 rounded-full bg-ball ring-2 ring-card" />
-      ) : null}
+      )}
     </Link>
   );
 }
