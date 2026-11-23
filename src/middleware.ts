@@ -80,8 +80,9 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Everything except static files, images and the Supabase auth hook endpoint.
+  // Everything except static files, images, the Supabase auth hook endpoint, the cron runs and the
+  // mobile app's API (/api/v1 checks its own "Authorization: Bearer" login; cookies play no part).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/v1|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

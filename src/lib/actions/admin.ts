@@ -127,3 +127,18 @@ export async function adminUndoContactChange(_: ActionResult, form: FormData): P
   if (result.ok) revalidatePath("/admin/logins");
   return result;
 }
+
+/** Mobile app versions (M1a.4): the oldest app allowed, the newest, and what the "Please update" screen says. */
+export async function adminSetAppVersion(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const platform = str(form, "platform");
+  if (platform !== "android" && platform !== "ios") return { error: "Choose Android or iPhone." };
+  const min = str(form, "min");
+  const latest = str(form, "latest");
+  const pattern = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+  if (!pattern.test(min) || !pattern.test(latest)) return { error: "Write versions like 1.2.0." };
+  const url = str(form, "url");
+  if (url && !/^https:\/\/\S+$/.test(url)) return { error: "The update link must start with https://." };
+  return run("admin_set_app_version", {
+    p_platform: platform, p_min: min, p_latest: latest, p_message: str(form, "message") || null, p_url: url || null,
+  });
+}

@@ -46,6 +46,10 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   also the server key for number-change links and the code sender's check. Notices: `src/lib/account-notice.ts` (queue in
   `account_notices`). Real Supabase types differ from plain text (e.g. `auth.users.email` is varchar(255)): cast to `text`
   when returning them; the test shim (`supabase/tests/supabase_shim.sql`) mirrors the real types.
+- Mobile app (M1, `docs/MOBILE-API.md`): the app is a second client of the same Supabase. Most actions are "direct"
+  (the app calls the database function with the player's login); anything that sends WhatsApp/email or needs a server
+  secret goes through `/api/v1/*` (`apiRoute` in `src/lib/server/api.ts`: bearer token, never the service key), sharing
+  `src/lib/server/<area>.ts` with the web's server action. `app_config` + `admin_set_app_version` ask old apps to update.
 
 ## Checks (all must pass before pushing)
 

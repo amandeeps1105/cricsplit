@@ -14,6 +14,7 @@ import { HeroAmount } from "@/components/kit";
 import { AlertIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
 import { TestErrorButtons } from "./TestErrorButtons";
 import { AppSwitches } from "./AppSwitches";
+import { AppVersions, type AppVersionRow } from "./AppVersions";
 import { getCreationAccess } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
@@ -39,10 +40,11 @@ function attentionHref(a: AdminAttention) {
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, attention, access, { data: speedRows }, { data: weekRows }] = await Promise.all([
+  const [o, attention, access, { data: speedRows }, { data: weekRows }, { data: versionRows }] = await Promise.all([
     getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
     // The chart on the dark card: money per week (empty until the database has it).
     supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
+    supabase.from("app_config").select("platform, min_supported_version, latest_version, update_message, update_url"),
   ]);
   const weeks = ((weekRows ?? []) as WeekRow[]).map((w) => ({ ...w, collected_paise: Number(w.collected_paise), dues_paise: Number(w.dues_paise) }));
   const speed = (speedRows ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[];
@@ -118,6 +120,9 @@ export default async function AdminOverviewPage() {
 
       <SectionTitle>App switches</SectionTitle>
       <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} />
+
+      <SectionTitle>Mobile app versions</SectionTitle>
+      <AppVersions rows={(versionRows ?? []) as AppVersionRow[]} />
 
       <SectionTitle>Speed on your phone</SectionTitle>
       <section aria-label="Speed on your phone" className={`${ui.card} p-4`}>

@@ -16,7 +16,7 @@ drop policy if exists "avatars: owner deletes" on storage.objects;
 drop policy if exists "avatars: admin deletes" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -37,7 +37,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -8561,6 +8561,84 @@ exception when others then
   raise notice 'Notification clean-up not scheduled (pg_cron unavailable): %', sqlerrm;
 end
 $do$;
+
+-- Mobile app versions (M1a.4). One row per platform. The app reads its row when it
+-- starts (even before anyone logs in): below min_supported_version it shows only
+-- "Please update CricSplit" with a button to update_url. Only the admin changes
+-- the rows, through admin_set_app_version (logged in Activity).
+-- Database changes must stay backward-compatible with the oldest supported app;
+-- raise min_supported_version only when an old app would break.
+
+-- "1.4.10" -> {1,4,10}, so versions compare as numbers (1.10.0 is newer than 1.9.0).
+create function public.version_parts(p text) returns int[]
+language sql immutable parallel safe set search_path = public as $$
+  select string_to_array(p, '.')::int[]
+$$;
+
+create table public.app_config (
+  platform              text primary key check (platform in ('android', 'ios')),
+  min_supported_version text not null default '0.0.0' check (min_supported_version ~ '^\d{1,4}\.\d{1,4}\.\d{1,4}$'),
+  latest_version        text not null default '0.0.0' check (latest_version ~ '^\d{1,4}\.\d{1,4}\.\d{1,4}$'),
+  update_message        text check (update_message is null or char_length(update_message) between 3 and 200),
+  update_url            text check (update_url is null or (update_url ~ '^https://[^\s]+$' and char_length(update_url) <= 500)),
+  updated_at            timestamptz not null default now(),
+  updated_by            uuid references public.profiles (id) on delete set null,
+  check (public.version_parts(min_supported_version) <= public.version_parts(latest_version))
+);
+insert into public.app_config (platform) values ('android'), ('ios');
+
+alter table public.app_config enable row level security;
+-- Anyone may read it, even logged out: an old app must be told to update before login.
+create policy app_config_read on public.app_config for select to anon, authenticated using (true);
+revoke all on public.app_config from anon, authenticated;
+grant select (platform, min_supported_version, latest_version, update_message, update_url, updated_at)
+  on public.app_config to anon, authenticated;
+
+-- Is this app version too old to use? (Also usable by the API routes.)
+create function public.app_update_required(p_platform text, p_version text) returns boolean
+language sql stable security definer set search_path = public as $$
+  select case
+    when p_version is null or p_version !~ '^\d{1,4}\.\d{1,4}\.\d{1,4}$' then true
+    else coalesce((select public.version_parts(p_version) < public.version_parts(min_supported_version)
+                     from public.app_config where platform = p_platform), false)
+  end
+$$;
+revoke execute on function public.app_update_required(text, text) from public;
+grant execute on function public.app_update_required(text, text) to anon, authenticated;
+
+create function public.admin_set_app_version(
+  p_platform text, p_min text, p_latest text, p_message text, p_url text
+) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  v_message text := nullif(public.clean_line(coalesce(p_message, '')), '');
+  v_url text := nullif(btrim(coalesce(p_url, '')), '');
+  v_pattern constant text := '^\d{1,4}\.\d{1,4}\.\d{1,4}$';
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_platform is null or p_platform not in ('android', 'ios') then raise exception 'Choose Android or iPhone'; end if;
+  if coalesce(p_min, '') !~ v_pattern or coalesce(p_latest, '') !~ v_pattern then
+    raise exception 'Write versions like 1.2.0';
+  end if;
+  if public.version_parts(p_min) > public.version_parts(p_latest) then
+    raise exception 'The oldest allowed version can''t be newer than the latest version';
+  end if;
+  if v_message is not null and char_length(v_message) not between 3 and 200 then
+    raise exception 'Keep the update message between 3 and 200 characters';
+  end if;
+  if v_url is not null and (v_url !~ '^https://[^\s]+$' or char_length(v_url) > 500) then
+    raise exception 'The update link must start with https://';
+  end if;
+  update public.app_config
+     set min_supported_version = p_min, latest_version = p_latest, update_message = v_message,
+         update_url = v_url, updated_at = now(), updated_by = public.me()
+   where platform = p_platform;
+  perform public.admin_log(null, 'admin_set_app_version', 'app_config', null,
+    jsonb_build_object('platform', p_platform, 'min', p_min, 'latest', p_latest));
+end;
+$$;
+revoke execute on function public.admin_set_app_version(text, text, text, text, text) from public, anon;
+grant execute on function public.admin_set_app_version(text, text, text, text, text) to authenticated;
 
 
 -- ----------------------------------------------------------------------------

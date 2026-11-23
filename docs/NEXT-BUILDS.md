@@ -281,6 +281,119 @@ they open the app, and get WhatsApp for some events. Owner's rules (23 Nov 2026)
 
 ---
 
+## M1. Mobile app, part 1: backend prep, Expo setup and login (about 3–4 days, owner agreed 23 Nov 2026)
+
+The first of several mobile-app sessions. The whole plan (approach, store accounts, later slices) is in the project doc
+**CricSplit-MOBILE-PLAN.md**: read it first. Decisions that apply to every mobile session:
+- **Expo / React Native, one app for Android and iPhone.** TypeScript, Expo Router, the latest stable Expo SDK.
+- **The app is a second client of the same backend.** Same Supabase projects (Beta and Live), same rules in the database,
+  same WhatsApp login. No business rule is written twice: the database stays the judge, and the money maths is shared code.
+- **Everything in the web app will be in the mobile app** (built slice by slice; admin last). WhatsApp only for
+  high-priority messages, the bell for the rest; push notifications come later and push the same bell items.
+- **Package names:** `com.cricsplit.app` (Live) and `com.cricsplit.app.beta` (Beta). Never change them.
+- **No Play or Apple account yet** (the Play organisation account waits for the D-U-N-S number). Android testing uses
+  installable builds from EAS (internal distribution), installed straight onto the owner's OnePlus Nord CE3 Lite and
+  teammates' phones. iPhone testing waits for the Apple account; until then, iPhone is only checked in Expo Go.
+- **The owner's PC is Windows with 8 GB RAM: no Android emulator.** He tests on his phone; builds run in the cloud (EAS).
+- Work on `beta` as always. The web app must keep passing every check; nothing in this session may change how
+  cricsplit.com behaves.
+
+### Repo layout (decided for this session)
+- The web app **stays where it is** (repo root, deployed by Vercel unchanged). Moving it into `apps/web` (as first sketched
+  in MOBILE-PLAN.md) is deferred: it would touch Vercel, CI and every import for no gain yet.
+- New `mobile/`: the Expo app, its own `package.json` and lockfile.
+- New `shared/`: plain TypeScript with no React, Next or Node imports. Move into it: `src/lib/money/split.ts`,
+  `src/lib/money/payScore.ts`, `src/lib/money/balance.ts` (and their tests), `src/lib/phone.ts`, the parts of
+  `src/lib/format.ts` and `src/lib/profile.ts` (`UPI_PATTERN`) that both apps need, and `src/config/app.ts` values both use.
+  The web app imports them through a `@shared/*` path alias; the mobile app through Metro `watchFolders` and the same alias.
+  Existing web imports keep working (re-export from the old paths if that keeps the change small).
+- The shared tests run in the web checks (`npx vitest run`) and in the mobile checks.
+
+### M1a. Backend prep (web repo, on `beta`)
+1. **API inventory**: write `docs/MOBILE-API.md` listing every server action (`src/lib/actions/*`, `src/app/**/actions.ts`)
+   and every page data loader, and for each: the database functions/tables it uses, and anything that must run on the
+   server (today: the WhatsApp and email sends in `src/lib/notify.ts`, `src/lib/account-notice.ts`, `src/lib/email.ts`,
+   the reminders runner, Sentry). Mark each **direct** (the app can call the database function itself, with the player's
+   login) or **server** (needs an `/api/v1` route). This is the map every later mobile slice follows.
+2. **Shared server logic**: for the "server" ones, move each action's body into `src/lib/server/<area>.ts` as a function
+   that takes a Supabase client. The server action and the new API route both call it, so the rules and messages are
+   identical. Do this only for what slice 1 needs now, plus the pattern; later slices move the rest.
+3. **`/api/v1` routes**: `Authorization: Bearer <access token>` from the app's Supabase login. Build a Supabase client from
+   that token (never the service key), confirm the user with `getClaims`, reject anything else with 401. JSON in and out,
+   the same friendly error texts as the web. Header `X-CricSplit-App: <version> (<platform>)` recorded for logs. The
+   middleware runs on `/api` too (it only skips `api/auth/send-sms` and `api/cron`) and would send a cookie-less request to
+   `/login`: add `api/v1` to its matcher exclusions. Rate limits stay in the database.
+4. **Minimum app version**: table `app_config` (one row per platform: `min_supported_version`, `latest_version`,
+   `update_message`), readable by anyone (even logged out), writable only by the admin (a database function, logged in
+   Activity). Admin page: a small "Mobile app versions" card. This is how an old app is asked to update.
+5. Migration rules as usual: new function names in `supabase/dev/_reset_head.sql`, rebuild `build_reset.sh` and
+   `supabase/beta/build.sh`, database tests for `app_config` (anyone reads, only admin writes). Send the owner the SQL
+   file (Beta first, then Live).
+
+### M1b. Expo setup (`mobile/`)
+- Expo Router, TypeScript strict, ESLint. `app.config.ts` with two variants from `APP_VARIANT`: **beta**
+  (`com.cricsplit.app.beta`, name "CricSplit Beta", Beta Supabase URL/key, the gold "Beta: test data only" strip on every
+  screen) and **live** (`com.cricsplit.app`, "CricSplit", Live Supabase). Only the public URL and anon/publishable key go
+  in the app; never a secret.
+- `eas.json` profiles: `development` (dev client, Beta), `preview` (installable APK, internal distribution, Beta),
+  `production` (later, Play/App Store, Live). EAS manages the Android signing key; record in `docs/MOBILE-API.md` that the
+  key's SHA-256 must later be added to `assetlinks.json` and the WhatsApp one-tap template alongside Play's own key.
+- Supabase JS with `auth.storage` kept safely on the phone: the Supabase React Native pattern (session encrypted with a
+  key held in `expo-secure-store`), `autoRefreshToken` started and stopped with the app's foreground/background state,
+  `detectSessionInUrl: false`. A login lasts until the player logs out, as on the web.
+- Look and feel: a theme file built from the colour tokens in `src/app/globals.css` (light and dark, following the phone's
+  setting), Plus Jakarta Sans via `expo-font`, the CricSplit logo and splash. Large touch targets, works with large
+  phone font sizes and TalkBack.
+- Sentry for React Native with the same project, tagged `mobile-beta` / `mobile-live`, no personal data in events.
+- On start, read `app_config`: below `min_supported_version` → a full-screen "Please update CricSplit" with a button
+  (Play link later; for now the latest APK link), and nothing else works.
+
+### M1c. Slice 1 screens: login to an empty Home (Beta)
+Same rules and wording as the web; the database is the judge.
+1. **Login**: mobile number (10 digits assumes +91, `toE164` from `shared/`), "Send code" → `signInWithOtp({ phone })`
+   (the existing Supabase hook sends the WhatsApp code, nothing new server-side). Code screen: "Enter the code sent to
+   +91 …", the note that it comes on WhatsApp from CricSplit's number, 6-digit input with the phone's one-time-code
+   autofill hints, resend timer, "Change number". Same error texts as `src/app/login/LoginForm.tsx` (too many attempts,
+   sign-ups paused via `signups_open`, number on a 7-day hold). Links to the Terms and Privacy notice open in the
+   phone's browser. No Google sign-in in this slice (it needs the final signing keys; later slice).
+2. **After login, the same gates as the web** (`src/middleware.ts`, `src/app/dashboard/page.tsx`): on hold (`my_hold`)
+   → an on-hold screen with the same text as `/on-hold`; consent not given yet (`history_consent_at`) → Welcome.
+3. **Welcome**: name, UPI ID (optional, `UPI_PATTERN` from `shared/`), the consent line, then `update_my_profile` and
+   `accept_history_visibility` (both direct; same checks and messages as `src/app/welcome/actions.ts`).
+4. **Home (placeholder)**: "Hi <first name>", Form badge, "More of CricSplit is coming to the app; use cricsplit.com for
+   everything else" with a button that opens the website. Log out. (Real Home, teams and the bell are slice 2.)
+5. **Deep links** reserved but not wired yet: scheme `cricsplit://`; App Links for `https://cricsplit.com/...` come with
+   the Play account.
+
+### M1d. Tests and checks
+- Web: every existing check still passes (typecheck, lint, vitest, `db:test`, Playwright). New API route tests (401
+  without a token, works with a real Beta-shaped login on the e2e stack).
+- Shared: the money and phone tests run from `shared/`.
+- Mobile: `npx tsc --noEmit`, lint, unit tests (jest-expo) for the login form states and the gate logic. Maestro flows
+  in `mobile/maestro/` for login → welcome → home and login → on-hold, using Beta test numbers (`919000000011`–`…20`,
+  code `123456`, see `docs/ENVIRONMENTS.md`). The owner runs Maestro on his phone; CI runs the rest.
+- CI (GitHub Actions): a mobile job (typecheck, lint, unit tests). EAS builds are started by hand (`eas build --profile
+  preview --platform android`) so they don't use the free build allowance on every push.
+
+### Owner tasks (before or during the session)
+1. Create a free Expo account at expo.dev (use hello@cricsplit.com) and tell the session the account name. Never paste
+   tokens or passwords into the chat: if CI needs `EXPO_TOKEN`, add it yourself under GitHub → Settings → Secrets.
+2. Run the `app_config` migration on Beta (later on Live, when the app goes to the store).
+3. On the OnePlus: allow installing apps from your browser when the APK link asks, install "CricSplit Beta", and try
+   login with your own number and with a test number.
+
+### Out of scope for M1 (later slices, in this order)
+Slice 2: Home, Teams, the bell, Profile. Slice 3: Matches and costs. Slice 4: Pay and Payments. Slice 5: write-offs,
+adjustments, questions, history. Slice 6: reports/disputes (section F, once built on the web), Help, Delete account,
+Google sign-in. Slice 7: Admin. Then: WhatsApp one-tap autofill, App Links, push notifications, store builds.
+
+### Done when
+The owner installs "CricSplit Beta" on his phone from an EAS link, logs in with a WhatsApp code, completes Welcome as a new
+test player, sees the placeholder Home with his Form, logs out and back in, and is still logged in after closing the app
+for a day. `docs/MOBILE-API.md` lists every action as direct or server. cricsplit.com is unchanged.
+
+---
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -291,3 +404,4 @@ Open a new session in the CricSplit project and paste one line:
 - D: `Build section D of docs/NEXT-BUILDS.md on beta.`
 - G: `Build section G of docs/NEXT-BUILDS.md on beta, starting with G1.`
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
+- M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`

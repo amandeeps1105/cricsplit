@@ -37,6 +37,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_post_announcement: `Admin posted an announcement: “${String(d.title ?? "")}”`,
       admin_end_announcement: "Admin took an announcement down",
       admin_set_team_block: d.on ? "Admin let a player start teams again" : "Admin stopped a player starting teams",
+      admin_set_app_version: `Admin set the ${d.platform === "ios" ? "iPhone" : "Android"} app versions (oldest allowed ${String(d.min ?? "")}, latest ${String(d.latest ?? "")})`,
       admin_undo_contact_change: d.kind === "email" ? "Admin undid an email change" : "Admin undid a number change",
     };
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
