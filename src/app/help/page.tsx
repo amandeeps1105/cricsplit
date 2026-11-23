@@ -45,6 +45,10 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: "If a player can't or won't pay, the captain can write off what they owe and choose who covers it: one player who played that match, or the whole team, shared equally. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
   },
   {
+    q: "What's the bell at the top?",
+    a: "Your notifications: match costs, payments approved or not received, reminders, changes to what you owe, team news and changes to your account. The number shows how many you haven't opened. Tap one to go straight to it, or Mark all read. They're kept for 90 days. WhatsApp messages are only for the important ones: payment approved or not received, reminders, amount changes and account changes.",
+  },
+  {
     q: "Who can see my number and UPI ID?",
     a: "Your captain and treasurer can see your number, to send you reminders. Teammates can't. UPI IDs are always shown masked, even to the captain and the admin; the full ID only goes into the payment link. Your email is visible only to you.",
   },

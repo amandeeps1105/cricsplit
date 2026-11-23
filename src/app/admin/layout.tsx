@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeaderBell } from "@/components/HeaderBell";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/icons";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
@@ -31,6 +32,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <BackIcon size={22} />
             </Link>
             <h1 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight">Admin</h1>
+            <span className="ml-auto"><HeaderBell /></span>
           </div>
           <p className="mt-1 text-sm text-ink/70">
             {open ? <>Every player, team and match on CricSplit. Unlocked until {time(check.fresh_until!)}.</> : "Locked. Confirm it's you to open it."}

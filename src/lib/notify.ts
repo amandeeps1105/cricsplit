@@ -4,9 +4,10 @@ import { IS_BETA } from "@/config/app";
 import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, type TemplateKind } from "@/lib/whatsapp";
 import { sendAccountNotices } from "@/lib/account-notice";
 import { emailConfigFromEnv } from "@/lib/email";
+import { sendNotReceived } from "@/lib/not-received";
 
 /**
- * WhatsApp messages from CricSplit: payment approved, team invite, dues reminders.
+ * WhatsApp messages from CricSplit: payment approved, payment not received, team invite, dues reminders.
  * Every attempt is logged (sent, failed or skipped) and never stops the action it
  * belongs to. The message text and full number are never logged.
  */
@@ -59,6 +60,15 @@ export async function notifyPaymentApproved(supabase: SupabaseClient, paymentId:
       { p_template: "payment_approved", p_player: d.player_id, p_team: d.team_id, p_amount_paise: Number(d.amount_paise) });
   } catch {
     /* never block the approval */
+  }
+}
+
+/** After a payment is marked Not received, or reversed because the money never arrived. */
+export async function notifyNotReceived(supabase: SupabaseClient, paymentId: string) {
+  try {
+    await sendNotReceived(supabase, paymentId, { whatsapp: messagingConfigFromEnv(), skipNumber: isBetaTestNumber });
+  } catch {
+    /* never block marking it */
   }
 }
 

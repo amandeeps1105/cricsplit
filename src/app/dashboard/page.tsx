@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, SectionTitle, TeamBadge
 import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon, HistoryIcon, PeopleIcon, PlusIcon, WalletIcon } from "@/components/icons";
 import { CountUp } from "@/components/CountUp";
 import { BrandMark } from "@/components/Brand";
-import { Bell, type BellItem } from "@/components/Bell";
+import { HeaderBell } from "@/components/HeaderBell";
 import { HideAmounts } from "@/components/HideAmounts";
 import { Activity, type ActivityRow } from "./Activity";
 import { ui } from "@/components/ui";
@@ -48,7 +48,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: bellRows }, { data: activityRows }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -63,8 +63,7 @@ export default async function HomePage() {
     supabase.rpc("my_questioned_adjustments"),
     // The admin's announcement, if one is showing.
     supabase.rpc("current_announcement", { p_place: "home" }),
-    // The bell (recent announcements) and the Activity list. Both read-only; empty until the database has them.
-    supabase.rpc("recent_announcements"),
+    // The Activity list (read-only). The bell in the header loads its own count.
     supabase.rpc("my_activity", { p_limit: 6 }),
   ]);
   const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
@@ -140,7 +139,7 @@ export default async function HomePage() {
               <BrandMark size={24} variant="glyph" /> CricSplit
             </span>
             <span className="flex items-center gap-2">
-              <Bell items={(bellRows ?? []) as BellItem[]} />
+              <HeaderBell />
               <Link href="/profile" aria-label={`Your profile. Form: ${profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "new, no history yet"}. ${settledPct}% settled`} className="relative grid h-12 w-12 place-items-center rounded-full transition active:scale-95"
                 style={{ background: `conic-gradient(var(--color-pitch) 0 ${settledPct}%, var(--color-line) ${settledPct}% 100%)` }}>
                 <span className="grid h-[2.6rem] w-[2.6rem] place-items-center rounded-full bg-chalk">

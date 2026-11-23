@@ -35,6 +35,11 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;
   merge to `main` only when he says "ship it". See `docs/ENVIRONMENTS.md`.
 - Privacy: phone numbers and UPI IDs always masked (admin too); emails visible only to the player; never ask him to paste secrets.
+- Notifications (section H, `20261123200000_notifications.sql`): the bell. Items are written only by `notify()`, called
+  from triggers on the event tables (same transaction), never for the person who acted (account changes excepted), only
+  for registered players, kept 90 days. `HeaderBell` sits in `TopBar`/`HeroHeader` (plus Home, match and admin headers);
+  list at `/notifications`, tap-through `/notifications/<id>` marks read. New event → add it to a trigger and a test in
+  `supabase/tests/notifications_test.sql`. WhatsApp only for high-priority events.
 - Account safety (section G, live 23 Nov 2026; rules in `docs/SECURITY.md` §8): triggers on `auth.users`
   (`guard_contact_change`, `after_email_change`, `guard_signup`, `handle_auth_user`) guard number/email changes. Anything that
   touches `auth.users` must keep them working; the admin undo bypasses them with `cricsplit.admin_undo`. `CRON_SECRET` is

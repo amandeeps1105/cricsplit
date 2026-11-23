@@ -203,7 +203,17 @@ the server (database, or our WhatsApp code sender), not only on the screens. Bui
 
 ## H. Notifications: the bell, and WhatsApp only when it matters (about 1.5–2 days, owner agreed 23 Nov 2026)
 
-Today there is no in-app notification centre and no push; players see a recent-activity list (`my_activity`) only when
+**Status (23 Nov 2026): H1–H4 built and tested on `beta`, not shipped to Live yet.** Migration `20261123200000`.
+Decisions made while building: bell items are written by triggers on the tables themselves (payments, matches,
+team_members, teams, match_adjustments, adjustment_questions, account_notices), so every path that changes them is covered;
+waived/reduced fees are told once, when the match is finalized (not on every draft edit); "Your payment is In Review"
+is never sent, because only the player himself submits it (no item for your own action); account-change items go to the
+player even when he made the change (security notice); only registered players get items; a dues-reminder item is
+written once per stage when the reminder is logged; `payments.reject_kind` records not_received / never_arrived /
+mistake, and only the first two send `cricsplit_payment_not_received`; the old Home-only announcements bell is replaced
+by the header bell, and announcements are listed on the Notifications screen.
+
+Before this, there was no in-app notification centre and no push; players see a recent-activity list (`my_activity`) only when
 they open the app, and get WhatsApp for some events. Owner's rules (23 Nov 2026):
 - **WhatsApp only for high-priority events.** More messages would irritate players.
 - **Everything else goes to a bell in the app.**

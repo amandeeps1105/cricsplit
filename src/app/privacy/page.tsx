@@ -73,6 +73,23 @@ const sections: { title: string; body: React.ReactNode }[] = [
     ),
   },
   {
+    title: "Notifications in the app",
+    body: (
+      <>
+        <p>
+          The bell at the top of the app lists what happened in your teams: match costs, payments, reminders, changes to
+          what you owe, team news and changes to your account. Only you can see your notifications. Each one keeps a short
+          line of text (team, match, amount, reason), when it happened and whether you&apos;ve opened it. Never your number,
+          UPI ID or other players&apos; totals.
+        </p>
+        <p>
+          We keep them for 90 days, and delete them when you delete your account. There are no push notifications for now.
+          WhatsApp is only for the important ones, below.
+        </p>
+      </>
+    ),
+  },
+  {
     title: "WhatsApp messages",
     body: (
       <>
@@ -81,6 +98,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
           <li>your login code;</li>
           <li>an invite when a captain adds you to a team;</li>
           <li>when a payment you made is approved;</li>
+          <li>when a payment you made is marked as not received, or the money never arrived, with the reason given;</li>
           <li>reminders when you owe for a finished match (a captain can switch these off for the team);</li>
           <li>when an extra cost or refund changes what you owe;</li>
           <li>when your login number, email or UPI ID is changed, so you can stop it if it wasn&apos;t you (to the old and the new number).</li>
@@ -207,6 +225,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
           {mail("us")} and we&apos;ll restore it.
         </li>
         <li>After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.</li>
+        <li>Notifications in the app: 90 days.</li>
         <li>WhatsApp and email message records: 12 months.</li>
         <li>Backups: 30 days.</li>
         <li>Team records (matches, payments, the change log): as long as the team exists.</li>

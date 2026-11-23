@@ -1,0 +1,101 @@
+import { expect, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+
+const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+const today = () => new Date().toISOString().slice(0, 10);
+const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
+
+/** A fresh captain and player (so counts start at zero), a finalized match, and the player's payment approved. */
+async function setUp() {
+  const cap = newPerson("Bell Captain");
+  const player = newPerson("Bella Player");
+  sql(`update profiles set history_consent_at = now() where auth_user_id in ('${cap.auth}', '${player.auth}')`);
+  await rpc(cap, "update_my_profile", { p_full_name: "Bell Captain", p_upi_id: "bellcap@okaxis" });
+  const team = await rpc<string>(cap, "create_team", { p_name: "Bell Team " + uid() });
+  const playerId = await rpc<string>(cap, "add_player", { p_team: team, p_full_name: "Bella Player", p_phone: player.phone.replace(/^91/, "") });
+  const capId = pid(cap.auth);
+  const m = await rpc<string>(cap, "create_match", {
+    p_team: team, p_match_date: today(), p_opponent: "Ring XI", p_venue: null, p_players: [capId, playerId],
+  });
+  await rpc(cap, "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: capId, p_split_type: "all", p_sharers: [] });
+  await rpc(cap, "finalize_match", { p_match: m });
+  const pay = await rpc<string>(player, "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "upi", p_app: "gpay", p_utr: utr() });
+  await rpc(cap, "confirm_payment", { p_payment: pay });
+  return { cap, player, playerId, team };
+}
+
+test.describe("Notifications", () => {
+  test("the bell shows the unread count; tapping an item opens it and marks it read; Mark all read clears it", async ({ as }) => {
+    const { player } = await setUp();
+    const page = await as(player);
+    await page.goto("/dashboard");
+    // Added to the team, match costs, payment approved.
+    const bell = page.getByRole("link", { name: "Notifications, 3 unread" });
+    await expect(bell).toBeVisible();
+    await expect(page.getByTestId("bell-count")).toHaveText("3");
+
+    // The bell is on other screens too.
+    await page.goto("/payments");
+    await expect(page.getByRole("link", { name: /^Notifications, 3 unread$/ })).toBeVisible();
+
+    await page.getByRole("link", { name: /^Notifications/ }).click();
+    await expect(page).toHaveURL(/\/notifications$/);
+    const items = page.getByTestId("notification");
+    await expect(items).toHaveCount(3);
+    // Newest first.
+    await expect(items.first()).toContainText("Payment approved");
+    await expect(items.first()).toContainText("₹300 to Bell Team");
+    await expect(items.nth(1)).toContainText("your share is ₹300");
+    await expect(items.nth(2)).toContainText("Bell added you to the team.");
+
+    // Tap: opens what it's about and counts as read.
+    await items.first().click();
+    await expect(page).toHaveURL(/\/payments$/);
+    await expect(page.getByRole("link", { name: "Notifications, 2 unread" })).toBeVisible();
+
+    await page.goto("/notifications");
+    await press(page, "Mark all read");
+    await expect(page.getByRole("button", { name: "Mark all read" })).toHaveCount(0);
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "Notifications", exact: true })).toBeVisible();
+    await expect(page.getByTestId("bell-count")).toHaveCount(0);
+  });
+
+  test("the count stops at 9+, and someone else's item doesn't open", async ({ as }) => {
+    const { player, playerId, cap } = await setUp();
+    sql(`insert into notifications (player_id, kind, title, body, link)
+         select '${playerId}', 'team_reopened', 'Test ' || g, '', '/teams' from generate_series(1, 9) g`);
+    const page = await as(player);
+    await page.goto("/teams");
+    await expect(page.getByTestId("bell-count")).toHaveText("9+");
+    await expect(page.getByRole("link", { name: "Notifications, 12 unread" })).toBeVisible();
+
+    // The captain tries to open one of hers: he's sent to his own list, and it stays unread.
+    const hers = sqlValue(`select id from notifications where player_id = '${playerId}' limit 1`);
+    const other = await as(cap);
+    await other.goto(`/notifications/${hers}`);
+    await expect(other).toHaveURL(/\/notifications$/);
+    expect(sqlValue(`select read_at is null from notifications where id = '${hers}'`)).toBe("t");
+  });
+
+  test("Not received: the player gets a bell item and the WhatsApp message is queued", async ({ as }) => {
+    const { cap, player, team } = await setUp();
+    await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 10000, p_method: "upi", p_app: "gpay", p_utr: utr() });
+    const capPage = await as(cap);
+    await capPage.goto(`/teams/${team}/payments`);
+    await capPage.getByRole("button", { name: "Not received" }).click();
+    await capPage.getByPlaceholder(/Reason/).fill("Not in my bank statement");
+    await press(capPage, "Not received");
+    // WhatsApp isn't set up in tests: logged as skipped, nothing sent.
+    await expect.poll(() => sqlValue(`select status || '|' || coalesce(detail, '') from message_log
+                                        where template = 'payment_not_received' and team_id = '${team}' order by id desc limit 1`))
+      .toBe("skipped|WhatsApp isn't set up here");
+
+    const page = await as(player);
+    await page.goto("/notifications");
+    const item = page.getByTestId("notification").first();
+    await expect(item).toContainText("Payment not received");
+    await expect(item).toContainText("Reason: Not in my bank statement. This amount is still due.");
+    await item.click();
+    await expect(page).toHaveURL(new RegExp(`/teams/${team}/pay$`));
+  });
+});

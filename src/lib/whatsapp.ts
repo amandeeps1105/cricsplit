@@ -103,6 +103,8 @@ export const TEMPLATES = {
   amount_changed: "cricsplit_amount_changed",
   /** "Your CricSplit <UPI ID / login number / email> was changed on <date>" (G4; owner submits it to Meta). */
   account_changed: "cricsplit_account_changed",
+  /** "Your payment of ₹{{2}} to {{3}} was marked as not received by {{4}}. Reason: {{5}}" (H3, approved 23 Nov 2026). */
+  payment_not_received: "cricsplit_payment_not_received",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

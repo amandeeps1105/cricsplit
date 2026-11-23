@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Tip } from "@/components/Tip";
 import Link from "next/link";
+import { HeaderBell } from "@/components/HeaderBell";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
@@ -135,7 +136,10 @@ export default async function MatchPage({
         <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex min-h-12 items-center justify-between gap-3">
             <Link href={`/teams/${team.id}`} aria-label="Back" className="sky-btn -ml-1"><BackIcon size={22} /></Link>
-            {editable ? <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link> : <span />}
+            <span className="flex items-center gap-2">
+              <HeaderBell />
+              {editable && <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link>}
+            </span>
           </div>
           <p className="label-mono mt-2 text-center text-ink/70">{longDate(match.match_date)}{match.venue ? ` · ${match.venue}` : ""}</p>
           <div className="mt-4 flex items-start justify-between gap-2">

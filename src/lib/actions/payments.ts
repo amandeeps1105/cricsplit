@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { notifyPaymentApproved } from "@/lib/notify";
+import { notifyNotReceived, notifyPaymentApproved } from "@/lib/notify";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
@@ -52,12 +52,15 @@ export async function confirmPayment(_: ActionResult, form: FormData): Promise<A
 
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   const supabase = await createClient();
+  const payment = str(form, "payment");
   const { error } = await supabase.rpc("reject_payment", {
-    p_payment: str(form, "payment"),
+    p_payment: payment,
     p_reason: str(form, "reason"),
     p_never_arrived: str(form, "why") === "never_arrived",
   });
   if (error) return { error: friendly(error) };
+  // WhatsApp the player (Not received, or the money never arrived; never "my mistake"), after the screen has updated.
+  after(() => notifyNotReceived(supabase, payment));
   return { ok: true };
 }
 

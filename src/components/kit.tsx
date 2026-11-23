@@ -1,6 +1,7 @@
 import { BackButton } from "./BackButton";
 import Link from "next/link";
 import { BackIcon } from "./icons";
+import { HeaderBell } from "./HeaderBell";
 
 /** Sticky top bar with an optional back link and a right-hand action. */
 export function TopBar({
@@ -31,6 +32,7 @@ export function TopBar({
           <span className="w-2" />
         )}
         <p className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold capitalize">{title}</p>
+        <HeaderBell />
         {action}
       </div>
     </header>
@@ -172,7 +174,10 @@ export function HeroHeader({
               <BackIcon size={22} />
             </Link>
           ) : <span />}
-          {action}
+          <span className="flex items-center gap-2">
+            <HeaderBell />
+            {action}
+          </span>
         </div>
         <div className="mt-2">
           {eyebrow && <p className="label-mono text-ink/70">{eyebrow}</p>}
