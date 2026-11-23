@@ -135,7 +135,7 @@ note), suspensions and appeals (a suspension never wipes dues), and a privacy no
 
 ## G. Account safety: UPI ID, number and email changes (about 2–2.5 days, owner agreed 23 Nov 2026)
 
-**Status (23 Nov 2026): G1–G5 built and tested on `beta`.** Decisions made while building: removing a saved UPI ID also
+**Status (23 Nov 2026): G1–G5 built, tested on `beta` and shipped to Live.** Decisions made while building: removing a saved UPI ID also
 needs the code, and adding one again after removing it counts as a change; case-only UPI changes don't count; adding a
 FIRST email isn't a "change" (no weekly limit, nobody logged out); the number-change email link opens a page with a
 Confirm button (mail scanners open links by themselves); a login that asked for a code but never finished is cleared so
