@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -7,8 +7,12 @@ import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { BetaStrip } from "@/components/pavilion";
+import { Splash } from "@/components/Splash";
 import { UpdateRequired } from "@/components/UpdateRequired";
-import { queryClient } from "@/lib/query";
+import { preloadTabs, wirePrefetch } from "@/lib/prefetch";
+import { persistOptions, queryClient } from "@/lib/query";
+import { resetSpeed } from "@/lib/speed";
+import { useSplashState } from "@/lib/splash";
 import { initSentry, Sentry } from "@/lib/sentry";
 import { SessionProvider, useAppSession } from "@/lib/session";
 import { ThemeProvider, useColors } from "@/theme/colors";
@@ -16,6 +20,7 @@ import { FONT_FILES } from "@/theme/fonts";
 
 initSentry();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+wirePrefetch();
 
 /** The first part of the route for every signed-in screen (the gate's "home"). */
 const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new", "help", "account", "admin"]);
@@ -35,6 +40,7 @@ function Gated() {
   useEffect(() => {
     if (gate === "loading" || gate === "update") return;
     const here = segments[0] as string | undefined;
+    if (here === "legal") return;   // Privacy and Terms open from any gate (Login, Welcome, Profile)
     if (gate === "home") {
       if (!here || !SIGNED_IN.has(here)) router.replace("/home");
     } else if (here !== gate) {
@@ -42,14 +48,19 @@ function Gated() {
     }
   }, [gate, segments, router]);
 
-  // Logged out (or someone else logged in): forget the last player's screens.
+  // Logged out (or someone else logged in): forget the last player's screens, on the phone too.
+  // Logged in: read the four tabs ahead.
   useEffect(() => {
-    if (gate === "login") queryClient.clear();
+    if (gate === "login") { queryClient.clear(); resetSpeed(); }
+    if (gate === "home") preloadTabs();
   }, [gate]);
 
+  // Android's launch screen stays until we know who's here and whether the opening animation
+  // plays (it then takes the launch screen down itself, having drawn the same picture over it).
+  const splash = useSplashState();
   useEffect(() => {
-    if (gate !== "loading") SplashScreen.hideAsync().catch(() => {});
-  }, [gate]);
+    if (gate !== "loading" && splash === "done") SplashScreen.hideAsync().catch(() => {});
+  }, [gate, splash]);
 
   if (gate === "update") return <UpdateRequired />;
   // Until we know who's here, keep the splash: mounting the screens early would drop a
@@ -87,6 +98,7 @@ function Gated() {
           <Stack.Screen name="match/[id]/cost/[costId]" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="admin/index" options={{ animation: "slide_from_right" }} />
         </Stack.Protected>
+        <Stack.Screen name="legal/[doc]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="index" />
       </Stack>
     </View>
@@ -101,6 +113,7 @@ function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <Frame />
+        <Splash />
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -112,11 +125,11 @@ function Frame() {
   return (
       <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: c.sky1 }}>
         <BetaStrip />
-        <QueryClientProvider client={queryClient}>
+        <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
           <SessionProvider>
             <Gated />
           </SessionProvider>
-        </QueryClientProvider>
+        </PersistQueryClientProvider>
       </SafeAreaView>
   );
 }

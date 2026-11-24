@@ -1,17 +1,55 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import { focusManager, QueryClient } from "@tanstack/react-query";
+import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { AppState, Platform } from "react-native";
+import { CONFIG } from "./config";
+
+const WEEK = 7 * 24 * 60 * 60_000;
 
 /**
  * Screen data (TanStack Query). Each screen's data is refreshed when the app comes
  * back to the front, on pull-to-refresh, and after a change that affects it.
- * Nothing is kept on the phone between launches yet.
+ * The main screens' last data is also kept on the phone (below), so they open at once
+ * with what you saw last time and refresh quietly.
  */
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { staleTime: 15_000, retry: 1, refetchOnWindowFocus: true },
+    queries: { staleTime: 15_000, gcTime: WEEK, retry: 1, refetchOnWindowFocus: true },
     mutations: { retry: 0 },
   },
 });
+
+/**
+ * Kept on the phone (the app's private storage), cleared on log out. Never kept: anything
+ * with another player's real UPI ID (Pay, a team's Payments), the admin pages, and the
+ * account-safety screens. Numbers and UPI IDs in the rest are masked, as on screen.
+ */
+export const PERSISTED = new Set(["home", "teams", "team", "squad", "match", "paymentsTab", "profile", "bell", "notifications",
+  "access", "managesTeam", "chooser", "emailVerify"]);
+
+// Screens use Map and Set; JSON alone would turn them into {}.
+const replacer = (_k: string, v: unknown) =>
+  v instanceof Map ? { __map: [...v] } : v instanceof Set ? { __set: [...v] } : v;
+const reviver = (_k: string, v: unknown) => {
+  if (v && typeof v === "object") {
+    if ("__map" in v) return new Map((v as { __map: [unknown, unknown][] }).__map);
+    if ("__set" in v) return new Set((v as { __set: unknown[] }).__set);
+  }
+  return v;
+};
+export const serialize = (x: unknown) => JSON.stringify(x, replacer);
+export const deserialize = (s: string) => JSON.parse(s, reviver);
+
+export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
+  persister: createAsyncStoragePersister({ storage: AsyncStorage, key: "cricsplit-screens", serialize, deserialize, throttleTime: 1000 }),
+  maxAge: WEEK,
+  // A new app version starts fresh (the shape of a screen's data may have changed).
+  buster: CONFIG.version,
+  dehydrateOptions: {
+    shouldDehydrateQuery: (q) => q.state.status === "success" && PERSISTED.has(String(q.queryKey[0])),
+  },
+};
 
 // "Window focus" on a phone = the app coming back to the foreground.
 if (Platform.OS !== "web") {
@@ -28,6 +66,7 @@ export const keys = {
   team: (id: string) => ["team", id] as const,
   squad: (id: string) => ["squad", id] as const,
   profile: ["profile"] as const,
+  emailVerify: ["emailVerify"] as const,
   bell: ["bell"] as const,
   notifications: ["notifications"] as const,
   access: ["access"] as const,

@@ -18,3 +18,6 @@ jest.mock("expo-image-manipulator", () => ({ ImageManipulator: { manipulate: jes
 jest.mock("react-native-safe-area-context", () => require("react-native-safe-area-context/jest/mock").default);
 
 jest.mock("@react-native-community/datetimepicker", () => ({ __esModule: true, default: () => null, DateTimePickerAndroid: { open: jest.fn() } }));
+
+// Speed timings only go to the database from the admin's phone; never in tests.
+jest.mock("@/lib/speed", () => ({ useScreenTiming: () => {}, noteTap: () => {}, resetSpeed: () => {}, logTiming: () => {}, APP_STARTED_AT: 0 }));

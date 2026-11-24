@@ -1,10 +1,10 @@
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 import { toE164 } from "@shared/phone";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
-import { openSite } from "@/lib/links";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -122,9 +122,9 @@ export default function Login() {
       <Hint>Your captain may have already added you. Use the same number they have, and your matches will be waiting.</Hint>
       <T style={{ color: c.muted, fontSize: 14, lineHeight: 21 }}>
         By continuing you agree to our{" "}
-        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => openSite("/terms")}>Terms of Service</Text>
+        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => router.push("/legal/terms")}>Terms of Service</Text>
         {" "}and{" "}
-        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>privacy notice</Text>.
+        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => router.push("/legal/privacy")}>privacy notice</Text>.
       </T>
       </View>
     </FormScreen>

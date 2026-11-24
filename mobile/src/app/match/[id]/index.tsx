@@ -20,11 +20,13 @@ import { loadMatch, type MatchData } from "@/lib/data";
 import { keys, refreshMatch, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
   const { id, finalized } = useLocalSearchParams<{ id: string; finalized?: string }>();
   const q = useQuery({ queryKey: keys.match(id), queryFn: () => loadMatch(id) });
+  useScreenTiming("/app/match/[id]", !!q.data);
   if (q.data === null) {
     return (
       <PavilionScreen tabBar="none">
@@ -33,7 +35,7 @@ export default function MatchScreen() {
       </PavilionScreen>
     );
   }
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back rows={5} />;
   return <Match d={q.data} justFinalized={!!finalized} refetch={() => q.refetch()} />;
 }
 

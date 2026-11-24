@@ -19,6 +19,7 @@ import { loadTeam, type RosterRow } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 const SHOW_SETTLED = 3;
 type Tab = "matches" | "dues" | "squad";
@@ -28,6 +29,7 @@ export default function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
   const q = useQuery({ queryKey: keys.team(id), queryFn: () => loadTeam(id) });
+  useScreenTiming("/app/team/[id]", !!q.data);
   const [tab, setTab] = useState<Tab>("matches");
   const [moreSettled, setMoreSettled] = useState(false);
   const d = q.data;
@@ -44,7 +46,7 @@ export default function TeamScreen() {
       </PavilionScreen>
     );
   }
-  if (!d || !sum || !me) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!d || !sum || !me) return <Loading error={q.error} onRetry={() => q.refetch()} back />;
   const { team, role } = d;
   const byId = new Map(d.roster.map((r) => [r.player_id, r]));
   const active = d.roster.filter((r) => r.member_status === "active");

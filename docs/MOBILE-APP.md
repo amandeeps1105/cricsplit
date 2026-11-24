@@ -77,6 +77,13 @@ GitHub runs these when a push changes `mobile/` or `shared/` (`.github/workflows
 (`tests.yml`) run on every push except one that changes only `mobile/` (to save Actions minutes, owner's decision
 24 Nov 2026); they also run the `shared/` tests (`npx vitest run`). Both can be started by hand ("Run workflow").
 
+### Opening, speed and what's kept on the phone
+
+- **Splash**: `src/components/Splash.tsx` and `src/lib/splash.ts` (the 10-minute rule). If the ball on Android's launch
+  screen and the animation don't line up on a phone, change `imageWidth` in `app.config.ts` and `SIZE` in Splash.tsx together.
+- **Kept on the phone**: `src/lib/query.ts` `PERSISTED` (which screens) in the app's private storage, cleared on log out.
+- **Speed**: the admin's phone records screen waits; see Admin → Speed on your phone ("App: …").
+
 ### Maestro flows (on the phone, against Beta)
 
 Install Maestro on your PC (maestro.dev; on Windows it runs under WSL or with Java), connect the phone with USB

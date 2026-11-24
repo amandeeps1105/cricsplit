@@ -13,7 +13,7 @@ export default function EditMatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: keys.match(id), queryFn: () => loadMatch(id) });
   if (q.data === null) return <Redirect href="/teams" />;
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   if (q.data.match.status !== "draft" || !q.data.manager) return <Redirect href={`/match/${id}`} />;
   return <Form d={q.data} />;
 }

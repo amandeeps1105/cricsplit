@@ -60,18 +60,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <p className="truncate text-[13px] text-muted">{playerTypesLabel(profile.player_types) || "Player"}</p>
             </div>
           </div>
-          <div className="mt-6 flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <p className="label-mono text-muted">Form</p>
-              <p className="mt-1 flex items-baseline gap-2.5">
-                {profile.pay_grade && <span className="amount-hero text-[3.6rem]">{profile.pay_grade}</span>}
-                <span className="font-display text-lg font-medium capitalize">{profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}</span>
-              </p>
-            </div>
+          <div className="mt-6 flex min-h-7 items-center justify-between gap-3">
+            <p className="label-mono text-muted">Form</p>
             {streak >= 2 && (
-              <span className="obs-chip mb-2"><FlameIcon size={14} /> {streak} on time in a row</span>
+              <span className="obs-chip"><FlameIcon size={14} /> {streak} on time in a row</span>
             )}
           </div>
+          <p className="mt-1 flex min-w-0 items-baseline gap-2.5">
+            {profile.pay_grade && <span className="amount-hero text-[3.6rem]">{profile.pay_grade}</span>}
+            <span className="truncate font-display text-lg font-medium capitalize">{profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}</span>
+          </p>
           <p className="mt-1 text-[13px] text-muted">
             {profile.pay_grade
               ? profile.dues_count < PROVISIONAL_BELOW
@@ -83,7 +81,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-4">
               <div><dt className="label-mono text-[9.5px] text-faint">Matches</dt><dd className="amount-hero mt-1.5 text-[1.4rem] font-normal">{profile.dues_count}</dd></div>
               <div><dt className="label-mono text-[9.5px] text-faint">On time</dt><dd className="amount-hero mt-1.5 text-[1.4rem] font-normal">{profile.on_time_pct ?? 0}%</dd></div>
-              <div><dt className="label-mono text-[9.5px] text-faint">Usual pay time</dt><dd className="amount-hero mt-1.5 text-[1.4rem] font-normal">{payTime(profile.avg_days_to_pay)}</dd></div>
+              <div><dt className="label-mono text-[9.5px] text-faint">Pay time</dt><dd className="amount-hero mt-1.5 whitespace-nowrap text-[1.4rem] font-normal">{payTime(profile.avg_days_to_pay)}</dd></div>
             </dl>
           )}
         </HeroCard>

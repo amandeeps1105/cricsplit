@@ -13,7 +13,7 @@ import { font } from "@/theme/fonts";
 export default function NewMatchChooser() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.chooser, queryFn: loadNewMatchChooser });
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   const { managed, access } = q.data;
   if (access.canCreateMatch && managed.length === 1) return <Redirect href={`/team/${managed[0].id}/match/new`} />;
   return (

@@ -17,6 +17,7 @@ import { keys, queryClient } from "@/lib/query";
 import { markAnnouncementsSeen } from "@/lib/seen";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** An icon and colour per kind of item (src/app/notifications/page.tsx). Red for money still due, green for good news. */
 type Ico = ComponentType<{ size?: number; color?: string }>;
@@ -43,6 +44,7 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
 export default function Notifications() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.notifications, queryFn: loadNotifications });
+  useScreenTiming("/app/notifications", !!q.data);
   const [marking, setMarking] = useState(false);
   const newest = q.data?.announcements[0]?.created_at ?? null;
 
@@ -52,7 +54,7 @@ export default function Notifications() {
     void markAnnouncementsSeen(newest).then(() => queryClient.invalidateQueries({ queryKey: keys.bell }));
   }, [q.data, newest]);
 
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={6} />;
   const { items, announcements } = q.data;
   const fresh = items.filter((n) => !n.read_at);
   const earlier = items.filter((n) => n.read_at);

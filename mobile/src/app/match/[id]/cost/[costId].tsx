@@ -16,7 +16,7 @@ export default function EditCost() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.match(id), queryFn: () => loadMatch(id) });
   if (q.data === null) return <Redirect href="/teams" />;
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   const d = q.data;
   const e = editorFor(d, costId);
   if (!d.manager || d.match.status !== "draft" || !e) return <Redirect href={`/match/${id}`} />;

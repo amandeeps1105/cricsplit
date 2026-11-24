@@ -30,7 +30,7 @@ export default function DeleteAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (q.data === null) return <Redirect href="/profile" />;
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   const check = q.data;
   const owes = check.teams.filter((t) => t.net > 0);
   const owed = check.teams.filter((t) => t.net < 0);

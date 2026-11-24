@@ -13,13 +13,15 @@ import { loadTeams } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** Teams (src/app/teams/page.tsx): the team that needs you most on the dark card, the rest below, closed teams folded away. */
 export default function Teams() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.teams, queryFn: loadTeams });
+  useScreenTiming("/app/teams", !!q.data);
   const [showClosed, setShowClosed] = useState(false);
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Teams" eyebrow="Your squads" hero={false} rows={3} />;
   const { teams, counts, access, dues, myId } = q.data;
   const money = teamsListMoney(dues, teams, myId);
   const open = teams.filter((t) => !t.closed_at);

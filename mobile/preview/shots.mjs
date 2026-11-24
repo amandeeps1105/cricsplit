@@ -61,6 +61,11 @@ export const SCREENS = [
   ["adjustments", "kabir", `/match/${adjusted}`, `/matches/${adjusted}`],
   ["help", "player", "/help", "/help"],
   ["admin", "admin", "/admin", "/admin"],
+  ["privacy", "player", "/legal/privacy", "/privacy"],
+  ["terms", "player", "/legal/terms", "/terms"],
+  ["splash", "player", "/home", "/", { splash: true }],
+  ["skeleton-home", "captain", "/home", "/dashboard", { slow: true }],
+  ["skeleton-team", "captain", `/team/${team}`, `/teams/${team}`, { slow: true }],
   ...["players", "teams", "matches", "activity", "messages", "logins", "announcements"].map((x) => [`admin-${x}`, "admin", `/admin?s=${x}`, `/admin/${x}`]),
   ["number", "player", "/account/number", "/profile/number"],
   ["delete", "player", "/account/delete", "/profile/delete"],
@@ -83,26 +88,38 @@ function session(who) {
     user: { id: p.sub, aud: "authenticated", role: "authenticated", phone: p.phone } };
 }
 
-async function shoot(browser, url, who, scheme, isApp) {
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: "reduce",
-    isMobile: true, hasTouch: true });
+async function shoot(browser, url, who, scheme, isApp, splash = false, slow = false) {
+  const ctx = await browser.newContext({ viewport: splash ? { width: W, height: 860 } : { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme,
+    reducedMotion: splash ? "no-preference" : "reduce", isMobile: true, hasTouch: true });
   const s = session(who);
   const raw = JSON.stringify(s);
-  await ctx.addInitScript(([raw]) => {
+  await ctx.addInitScript(([raw, splash]) => {
     try {
-      sessionStorage.setItem("cs-splash-seen", "1");
+      // The opening animation only when it's the picture being taken (the app's 10-minute rule: lib/splash.ts).
+      if (!splash) { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-last-active", String(Date.now())); }
       localStorage.setItem("cs-tour-done", "1");
       localStorage.setItem("sb-localhost-auth-token", raw);
     } catch { /* ignore */ }
-  }, [raw]);
+  }, [raw, splash]);
   await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(raw).toString("base64url"), domain: "localhost", path: "/" }]);
   const page = await ctx.newPage();
+  // The loading outline (skeleton): hold the app's database answers back for a while.
+  // Only the screen's own reads (the login check must answer, or nothing shows at all).
+  if (slow && isApp) await page.route(/rest\/v1\/(teams|matches|team_members|payments|rpc\/(player_dues|team_roster|team_dues|my_activity|team_match_progress|current_announcement))/,
+    (r) => setTimeout(() => r.continue().catch(() => {}), 6000));
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto((isApp ? APP : SITE) + url);
-  await page.waitForLoadState("networkidle");
-  await page.waitForTimeout(isApp ? 1500 : 500);
-  const png = await page.screenshot({ fullPage: !isApp });
+  if (slow && isApp) {
+    await page.waitForTimeout(2500);
+  } else if (splash) {
+    // Mid-animation: the ball split, the name up, the tagline coming in.
+    await page.waitForTimeout(isApp ? 3300 : 3000);
+  } else {
+    await page.waitForLoadState("networkidle");
+    await page.waitForTimeout(isApp ? 1500 : 500);
+  }
+  const png = await page.screenshot({ fullPage: !isApp && !splash });
   if (errors.length) console.log("  errors:", errors.slice(0, 3).join(" | "));
   await ctx.close();
   return png;
@@ -124,13 +141,14 @@ async function trimBottom(png) {
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
-for (const [id, who, appPath, sitePath] of SCREENS) {
+for (const [id, who, appPath, sitePath, opts] of SCREENS) {
   if (ONLY.length && !ONLY.includes(id)) continue;
   if (appPath.includes("//") || appPath.endsWith("/")) { console.log("skip", id, "(no test data)"); continue; }
   for (const scheme of ["light", "dark"]) {
     if (scheme === "dark" && process.env.PREVIEW_DARK !== "1") continue;
-    const app = await label(await shoot(browser, appPath, who, scheme, true), "App");
-    const site = await label(await shoot(browser, sitePath, who, scheme, false), "Website");
+    const splash = Boolean(opts?.splash);
+    const app = await label(await shoot(browser, appPath, who, scheme, true, splash, Boolean(opts?.slow)), opts?.slow ? "App (loading)" : "App");
+    const site = await label(await shoot(browser, sitePath, who, scheme, false, splash), "Website");
     const [a, s] = await Promise.all([sharp(app).metadata(), sharp(site).metadata()]);
     const h = Math.max(a.height, s.height);
     await sharp({ create: { width: 1240, height: h, channels: 3, background: "#d0d5dd" } })

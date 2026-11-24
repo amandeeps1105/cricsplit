@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import { APP_INFO } from "@shared/app";
@@ -41,7 +42,7 @@ export default function Help() {
         </Pressable>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16, rowGap: 4, marginTop: 8 }}>
           {[["Terms of Service", "/terms"], ["Privacy notice", "/privacy"], ["Open-source licences", "/licences"]].map(([t, path]) => (
-            <Pressable key={path} onPress={() => openSite(path)} accessibilityRole="link" hitSlop={6}>
+            <Pressable key={path} onPress={() => (path === "/licences" ? openSite(path) : router.push(`/legal${path}`))} accessibilityRole="link" hitSlop={6}>
               <Hint style={{ textDecorationLine: "underline", textTransform: "capitalize" }}>{t}</Hint>
             </Pressable>
           ))}

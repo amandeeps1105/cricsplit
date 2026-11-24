@@ -21,7 +21,7 @@ export default function NewMatch() {
       </PavilionScreen>
     );
   }
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   return <Form teamId={id} data={q.data} />;
 }
 

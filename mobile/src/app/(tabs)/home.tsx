@@ -24,6 +24,7 @@ import { keys } from "@/lib/query";
 import { closeAnnouncement, closedAnnouncement } from "@/lib/seen";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** Colours for each team's slice of what you owe, on the dark card (as on the website). */
 const SPLIT_COLOURS = ["#ff8fb8", "#7febc4", "#ffc978", "#8faeff", "#c79bff"];
@@ -41,6 +42,7 @@ const todayLabel = () => new Intl.DateTimeFormat("en-IN", { weekday: "short", da
 export default function Home() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.home, queryFn: loadHome });
+  useScreenTiming("/app/home", !!q.data, true);
   const [closedId, setClosedId] = useState<string | null | undefined>(undefined);
   const [hidden, setHidden] = useState(false);
   useEffect(() => {

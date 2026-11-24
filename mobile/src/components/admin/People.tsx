@@ -6,7 +6,7 @@ import { ago, PER_PAGE, type AdminPlayer, type AdminTeamRow } from "@shared/admi
 import { shortDate } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { CheckIcon } from "@/components/icons";
-import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, Field, GradeBadge, Hint, ListCard, Loading, SectionTitle, Select, SmallButton, T, TeamBadge } from "@/components/pavilion";
+import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, Field, GradeBadge, Hint, ListCard, ListSkeleton, SectionTitle, Select, SmallButton, T, TeamBadge } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { findAdminPlayer, loadAdminPlayers, loadAdminRoster, loadAdminTeams, type FoundPlayer } from "@/lib/data";
 import { useColors } from "@/theme/colors";
@@ -65,7 +65,7 @@ export function Players({ params, go }: { params: Record<string, string | undefi
       </View>
     </View>
   );
-  if (!list.data) return <View>{header}<Loading error={list.error} onRetry={() => list.refetch()} /></View>;
+  if (!list.data) return <View>{header}<ListSkeleton error={list.error} onRetry={() => list.refetch()} /></View>;
   const { rows, total, dups, blocked } = list.data;
   const groups = [...new Set(dups.map((d) => d.group_name))].map((g) => dups.filter((d) => d.group_name === g));
 
@@ -305,7 +305,7 @@ export function Teams({ params, go }: { params: Record<string, string | undefine
       <FilterPills label="Teams" options={TEAM_FILTERS} active={filter} onChange={(v) => set({ filter: v === "active" ? undefined : v, team: undefined })} />
     </View>
   );
-  if (!teams.data) return <View>{header}<Loading error={teams.error} onRetry={() => teams.refetch()} /></View>;
+  if (!teams.data) return <View>{header}<ListSkeleton error={teams.error} onRetry={() => teams.refetch()} /></View>;
   // A team opened from "Needs attention" shows even if it's under another filter.
   const shown = openId && !q && filter !== "all"
     ? teams.data.filter((t) => t.team_id === openId || (filter === "closed") === (t.closed_at !== null))

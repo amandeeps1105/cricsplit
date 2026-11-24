@@ -1,9 +1,9 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, Note, T } from "@/components/pavilion";
-import { openSite } from "@/lib/links";
 import { useAppSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -71,7 +71,7 @@ export default function Welcome() {
           <T style={{ flex: 1, fontSize: 14.5, lineHeight: 21 }}>
             I understand that my <Text style={{ fontFamily: font.bold }}>payment history is visible to captains and treasurers</Text> of teams I play for, and
             my <Text style={{ fontFamily: font.bold }}>Form rating is public</Text> to other CricSplit players. My phone number and UPI ID are never public.{" "}
-            <Text style={{ fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => openSite("/privacy")}>
+            <Text style={{ fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => router.push("/legal/privacy")}>
               Read the privacy notice
             </Text>.
           </T>

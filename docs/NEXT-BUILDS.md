@@ -586,6 +586,29 @@ login switch turned on. It's added with the store builds (it needs a native modu
 
 Not in the app: the Sentry "test error" buttons (website only; the app's own error alerts are checked with the phone build).
 
+## M8. Mobile app polish round (owner asked 24 Nov 2026, after the first phone test)
+
+**Status (24 Nov 2026): built on `beta`; no SQL; checked on the phone with the next build.**
+
+1. **Speed timings**: the app records its screen waits (admin's phone only, through the existing `log_nav_timing`) as
+   "/app/…"; Admin → Speed on your phone shows them as "App: …" next to the website's. Names in `shared/admin.ts` `SPEED_SCREENS`.
+2. **Speed** (target: screens visited before open at once; new ones show content within about half a second on 4G):
+   - who you are (`me`) and "is this the admin's account" are asked once per login, not before every screen;
+   - Profile, a match and a team's Payments make one round of reads instead of 2–4; the email switch is its own read;
+   - the main screens' last data is kept on the phone (`mobile/src/lib/query.ts`, app-private storage, cleared on log out,
+     a new app version starts fresh). Never kept: Pay and a team's Payments (other players' real UPI IDs), Admin, the account screens;
+   - every tap starts the next screen's reads (`lib/prefetch.ts`), and the four tabs are read ahead after login;
+   - amounts count up once per app run, in 0.5 s.
+3. **Loading outlines** (skeletons, as the website's PageSkeleton) instead of the round spinner, on every screen.
+4. **Splash**: Android's launch screen shows the whole ball (`mobile/assets/splash-icon.png`, made by
+   `node scripts/app-splash-icon.mjs`, 132 dp as the animation), then the website's animation continues from it
+   (`mobile/src/components/Splash.tsx`). Plays on the first open (5 s) and after 10 minutes or more away (about 2.8 s),
+   closed or in the background; tap to skip. The app loads underneath.
+5. **Profile card**: three equal columns, one line each ("Pay time"), the streak chip on the Form line (website too).
+   Rows with only a title sit in the middle (the Admin row).
+6. **Privacy notice and Terms** are app screens (`/legal/privacy`, `/legal/terms`), also from Login and Welcome. The text
+   is in `shared/legal.ts`, used by the website's /privacy and /terms too. Open-source licences stay a website page.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:

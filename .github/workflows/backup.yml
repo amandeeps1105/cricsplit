@@ -4,9 +4,8 @@
 #   SUPABASE_DB_URL     Supabase -> Connect -> Session pooler connection string (with the DB password)
 #   BACKUP_PASSPHRASE   a long random passphrase (40+ characters) kept in your password manager
 #
-# The backup is encrypted (AES-256) before it leaves the runner. This repository is
-# public, so anyone can see that a backup exists, but without the passphrase it is
-# unreadable. How to restore: docs/BACKUP.md
+# The backup is encrypted (AES-256) before it leaves the runner, so even someone who could
+# see this repository's Actions couldn't read it without the passphrase. How to restore: docs/BACKUP.md
 name: Nightly backup
 
 on:

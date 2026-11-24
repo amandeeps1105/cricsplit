@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { emailSupport } from "@/lib/links";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
@@ -18,12 +19,12 @@ import {
 import * as A from "@/lib/actions";
 import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
-import { loadProfile, type ProfileData } from "@/lib/data";
-import { emailSupport, openSite } from "@/lib/links";
+import { loadEmailVerify, loadProfile, type ProfileData } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
 import { obs, useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** Average days to pay, in words for the Form card. */
 function payTime(days: number | null) {
@@ -39,7 +40,8 @@ export default function Profile() {
   const c = useColors();
   const { signOut } = useAppSession();
   const q = useQuery({ queryKey: keys.profile, queryFn: loadProfile });
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  useScreenTiming("/app/profile", !!q.data);
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Profile" eyebrow="Your Form and details" />;
   const p = q.data;
   const grade = p.pay_grade as Grade | null;
 
@@ -55,13 +57,13 @@ export default function Profile() {
               <T style={{ color: obs.muted, fontSize: 14 }}>{playerTypesLabel(p.player_types) || "Player"}</T>
             </View>
           </View>
-          <LabelMono color={obs.muted} style={{ marginTop: 22 }}>Form</LabelMono>
-          <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 8, marginTop: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, flexShrink: 1 }}>
-              {grade ? <Text style={{ color: obs.ink, fontFamily: font.light, fontSize: 60, lineHeight: 64, letterSpacing: -2 }}>{grade}</Text> : null}
-              <T style={{ color: obs.ink, fontFamily: font.medium, fontSize: 19 }}>{grade ? GRADE_LABELS[grade] : "New, no history yet"}</T>
-            </View>
-            {p.streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{p.streak} on time in a row</T></ObsChip>}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 22, minHeight: 28 }}>
+            <LabelMono color={obs.muted}>Form</LabelMono>
+            {p.streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T maxFontSizeMultiplier={1.2} style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{p.streak} on time in a row</T></ObsChip>}
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 }}>
+            {grade ? <Text maxFontSizeMultiplier={1.2} style={{ color: obs.ink, fontFamily: font.light, fontSize: 60, lineHeight: 64, letterSpacing: -2 }}>{grade}</Text> : null}
+            <T numberOfLines={1} style={{ flexShrink: 1, color: obs.ink, fontFamily: font.medium, fontSize: 19 }}>{grade ? GRADE_LABELS[grade] : "New, no history yet"}</T>
           </View>
           <T style={{ color: obs.muted, fontSize: 14, marginTop: 4 }}>
             {grade
@@ -72,10 +74,12 @@ export default function Profile() {
           </T>
           {p.dues_count > 0 && (
             <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)", paddingTop: 16, marginTop: 18 }}>
-              {[["Matches", String(p.dues_count)], ["On time", `${p.on_time_pct ?? 0}%`], ["Usual pay time", payTime(p.avg_days_to_pay)]].map(([k, v], i) => (
-                <View key={k} style={{ flex: 1, alignItems: i === 0 ? "flex-start" : i === 1 ? "center" : "flex-end" }}>
+              {/* Three equal columns, each label and value on one line (big phone text sizes shrink to fit). */}
+              {[["Matches", String(p.dues_count)], ["On time", `${p.on_time_pct ?? 0}%`], ["Pay time", payTime(p.avg_days_to_pay)]].map(([k, v], i) => (
+                <View key={k} style={{ flex: 1, minWidth: 0, paddingLeft: i ? 8 : 0 }}>
                   <LabelMono color={obs.muted} style={{ fontSize: 10 }}>{k}</LabelMono>
-                  <Text style={{ color: obs.ink, fontSize: 22, fontFamily: font.light, letterSpacing: -0.5, marginTop: 6 }}>{v}</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}
+                    style={{ color: obs.ink, fontSize: 22, fontFamily: font.light, letterSpacing: -0.5, marginTop: 6 }}>{v}</Text>
                 </View>
               ))}
             </View>
@@ -134,8 +138,8 @@ export default function Profile() {
         <ListCard>
           <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => router.push("/help")} />
           <LinkRow icon={<MailIcon size={19} />} title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
-          <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => openSite("/privacy")} />
-          <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => openSite("/terms")} />
+          <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => router.push("/legal/privacy")} />
+          <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => router.push("/legal/terms")} />
           <Row title={<T style={{ color: c.owe, fontFamily: font.semibold, fontSize: 16 }}>Log out</T>} testID="log-out" chevron={false}
             left={<IconWell bg={c.ballSoft}><LogoutIcon size={19} color={c.owe} /></IconWell>}
             onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
@@ -165,7 +169,7 @@ function EmailRow({ p }: { p: ProfileData }) {
   const [fresh, setFresh] = useState(false);
   const [now] = useState(() => Date.now());
   const { email, email_pending: pending, email_trust: trust } = p;
-  const canEdit = p.email_verify;
+  const canEdit = useQuery({ queryKey: keys.emailVerify, queryFn: loadEmailVerify, staleTime: 60 * 60_000 }).data === true;
   const refresh = () => queryClient.invalidateQueries({ queryKey: keys.profile });
   const run = async (fn: () => Promise<A.Result>, ok?: () => void) => {
     setBusy(true);

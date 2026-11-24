@@ -59,10 +59,32 @@ export interface Announcement { id: string; title: string; body: string }
 const TEAM_COLS = "id, name, captain_id, treasurer_id, logo_url, closed_at";
 const MATCH_COLS = "id, team_id, match_date, opponent, venue, status, finalized_at";
 
-async function me(): Promise<string | null> {
-  const { data } = await supabase.rpc("me");
-  return (data as string | null) ?? null;
+/**
+ * Who you are, asked once per login and remembered while the app runs (it never changes
+ * for a login), so screens don't wait for an extra trip to the database before their own reads.
+ * The login itself is read from the phone, not the network.
+ */
+function once<T>(fn: () => Promise<T>) {
+  let cache: { uid: string; value: Promise<T> } | null = null;
+  return async (): Promise<T> => {
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user.id ?? "";
+    if (!cache || cache.uid !== uid) {
+      const value = fn();
+      cache = { uid, value };
+      // A failed or empty answer is asked again next time.
+      value.then((v) => { if ((v === null || v === undefined) && cache?.value === value) cache = null; }, () => { if (cache?.value === value) cache = null; });
+    }
+    return cache.value;
+  };
 }
+
+const me = once(async () => ((await supabase.rpc("me")).data as string | null) ?? null);
+/** The admin's own account (not "unlocked"; that's is_admin, asked fresh each time). */
+const adminAccount = once(async () => {
+  const r = await supabase.rpc("is_admin_account");
+  return r.error ? null : r.data === true;   // null: ask again next time
+});
 
 async function myTeams(myId: string | null) {
   const { data } = await supabase.from("teams").select(TEAM_COLS).order("name");
@@ -70,12 +92,12 @@ async function myTeams(myId: string | null) {
 }
 
 export async function loadAccess() {
-  const [{ data: rows }, { data: admin }, { data: mayStart }] = await Promise.all([
+  const [{ data: rows }, admin, { data: mayStart }] = await Promise.all([
     supabase.from("app_settings").select("key, on_value"),
-    supabase.rpc("is_admin_account"),
+    adminAccount(),
     supabase.rpc("can_i_create_teams"),
   ]);
-  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], Boolean(admin), (mayStart as boolean | null) ?? null);
+  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], admin === true, (mayStart as boolean | null) ?? null);
 }
 
 /** Home (src/app/dashboard/page.tsx). */
@@ -273,17 +295,21 @@ export interface ProfileData {
   email_pending: string | null;
   /** my_email_trust: a fresh WhatsApp code, when the email can change the number, when it can change again. */
   email_trust: { fresh?: boolean; trusted_from?: string | null; next_allowed?: string | null };
-  /** The website's switch: adding an email is on (/api/v1/me). */
-  email_verify: boolean;
   /** This is the admin's account (shows the Admin card). */
   is_admin: boolean;
+}
+
+/** The website's switch: adding an email is on (/api/v1/me). Its own read, so Profile never waits for the server. */
+export async function loadEmailVerify() {
+  const r = await api<{ playerId: string | null; emailVerify?: boolean }>("/api/v1/me");
+  return "emailVerify" in r && r.emailVerify === true;
 }
 
 /** Profile (src/app/profile/(tab)/page.tsx). */
 export async function loadProfile(): Promise<ProfileData | null> {
   const myId = await me();
   if (!myId) return null;
-  const [{ data: p }, { data: priv }, { data: user }, { data: streak }, { data: upi }, { data: trust }, meInfo] = await Promise.all([
+  const [{ data: p }, { data: priv }, { data: user }, { data: streak }, { data: upi }, { data: trust }, isAdmin] = await Promise.all([
     supabase.from("profiles")
       .select("id, full_name, upi_id, avatar_url, player_types, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at")
       .eq("id", myId).single(),
@@ -292,13 +318,12 @@ export async function loadProfile(): Promise<ProfileData | null> {
     supabase.rpc("my_on_time_streak"),
     supabase.rpc("my_upi_status"),
     supabase.rpc("my_email_trust"),
-    api<{ playerId: string | null; emailVerify?: boolean }>("/api/v1/me"),
+    adminAccount(),
   ]);
-  const { data: adminAccount } = await supabase.rpc("is_admin_account");
   if (!p) return null;
   const own = ((priv ?? []) as { phone: string | null; upi_id: string | null }[])[0];
   return {
-    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi" | "email_pending" | "email_trust" | "email_verify" | "is_admin">),
+    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi" | "email_pending" | "email_trust" | "is_admin">),
     dues_count: Number(p.dues_count ?? 0),
     upi_full: own?.upi_id ?? null,
     upi_masked: (p as { upi_id: string | null }).upi_id,
@@ -309,8 +334,7 @@ export async function loadProfile(): Promise<ProfileData | null> {
     upi: (upi ?? {}) as { code_needed?: boolean; confirmed?: boolean },
     email_pending: user.user?.new_email || null,
     email_trust: (trust ?? {}) as ProfileData["email_trust"],
-    email_verify: "emailVerify" in meInfo && meInfo.emailVerify === true,
-    is_admin: Boolean(adminAccount),
+    is_admin: isAdmin === true,
   };
 }
 
@@ -394,7 +418,7 @@ export async function loadMatch(matchId: string) {
   const expenses = ((exps ?? []) as MatchExpense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
   const ids = expenses.map((e) => e.id);
   const finalized = match.status === "finalized";
-  const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }] = await Promise.all([
+  const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }, { data: unpaidRows }, { data: admin }, isAdminAccount] = await Promise.all([
     teamRow(match.team_id),
     roster(match.team_id),
     ids.length
@@ -403,14 +427,13 @@ export async function loadMatch(matchId: string) {
     finalized ? supabase.rpc("match_adjustment_list", { p_match: matchId }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("team_match_progress", { p_team: match.team_id }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("match_paid_status", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    // Captain/treasurer only (the database refuses anyone else; then it's simply empty).
+    finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
+    finalized ? adminAccount() : Promise.resolve(false),
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
-  const [{ data: unpaidRows }, { data: admin }] = await Promise.all([
-    manager && finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
-  ]);
-  const { data: adminAccount } = finalized ? await supabase.rpc("is_admin_account") : { data: false };
   const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
     ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
   }));
@@ -418,14 +441,14 @@ export async function loadMatch(matchId: string) {
     match, team, myId, manager, captain: roleOf(team, myId) === "captain", roster: players,
     participants: (parts ?? []) as MatchParticipant[], expenses, shares,
     admin: Boolean(admin),
-    adminAccount: Boolean(adminAccount),
+    adminAccount: isAdminAccount === true,
     adjustments: ((adj ?? []) as MatchAdjustment[]).map((a) => ({
       ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part == null ? null : Number(a.my_part),
       shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
     })),
     myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
     paidStatus: new Map(((paid ?? []) as { player_id: string; status: PaidStatus }[]).map((r) => [r.player_id, r.status])),
-    unpaid: ((unpaidRows ?? []) as { full_name: string; left_paise: number; in_review: boolean }[])
+    unpaid: ((manager ? unpaidRows ?? [] : []) as { full_name: string; left_paise: number; in_review: boolean }[])
       .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
   };
 }
@@ -496,10 +519,10 @@ export interface OwedPlayer { player_id: string; full_name: string; avatar_url: 
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): captain, treasurer, or the admin (reverse / undo only). */
 export async function loadTeamPayments(teamId: string) {
-  const [team, myId] = await Promise.all([teamRow(teamId), me()]);
+  const [team, myId, { data: unlocked }] = await Promise.all([teamRow(teamId), me(), supabase.rpc("is_admin")]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
-  const { data: admin } = manager ? { data: false } : await supabase.rpc("is_admin");
+  const admin = !manager && unlocked === true;
   if (!manager && !admin) return { team, allowed: false as const };
   const [players, { data: pays }, dues, { data: nr }] = await Promise.all([
     roster(teamId),

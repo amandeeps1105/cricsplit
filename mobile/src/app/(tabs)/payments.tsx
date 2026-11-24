@@ -12,6 +12,7 @@ import { loadPaymentsTab } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 const STATUS = {
   claimed: { label: "In Review", tone: "gold" },
@@ -23,8 +24,9 @@ const STATUS = {
 export default function PaymentsTab() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.paymentsTab, queryFn: loadPaymentsTab });
+  useScreenTiming("/app/payments", !!q.data);
   const shown = useCountUp(q.data?.owe ?? 0);
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Payments" eyebrow="Pay and get paid" />;
   const { owing, owe, managed, toConfirm, mine, teams } = q.data;
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   return (

@@ -7,13 +7,13 @@ jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: 
 jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useAppSession: () => ({ signOut: jest.fn(), refresh: jest.fn(async () => {}) }) }));
 const mockProfile = jest.fn();
-jest.mock("@/lib/data", () => ({ loadProfile: () => mockProfile() }));
+jest.mock("@/lib/data", () => ({ loadProfile: () => mockProfile(), loadEmailVerify: () => Promise.resolve(true) }));
 
 const profile = (upi: string | null) => ({
   id: "me", full_name: "Amandeep Singh", avatar_url: null, player_types: ["bowler"], pay_grade: "A+", dues_count: 7, on_time_pct: 100,
   avg_days_to_pay: 0.4, deletion_requested_at: null, upi_full: upi, upi_masked: upi ? "am••••@okaxis" : null, phone: "919205701105",
   email: null, email_confirmed: false, streak: 4, upi: { code_needed: !!upi, confirmed: false },
-  email_pending: null as string | null, email_trust: {} as { fresh?: boolean }, email_verify: true,
+  email_pending: null as string | null, email_trust: {} as { fresh?: boolean },
 });
 
 beforeEach(() => {

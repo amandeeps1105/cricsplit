@@ -7,7 +7,7 @@ import { ago, PER_PAGE } from "@shared/admin";
 import { shortDate, shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { CheckIcon } from "@/components/icons";
-import { Button, Card, Chip, EmptyState, Field, Hint, ListCard, Loading, SectionTitle, SmallButton, T } from "@/components/pavilion";
+import { Button, Card, Chip, EmptyState, Field, Hint, ListCard, ListSkeleton, SectionTitle, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { loadAdminActivity, loadAdminAnnouncements, loadAdminLogins, loadAdminMatches, loadAdminMessages, type AdminMessage } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
@@ -51,7 +51,7 @@ export function Matches({ params, go }: { params: Params; go: Go }) {
         <FilterPills label="Status" options={MATCH_STATUS} active={status} onChange={(v) => set({ status: v === "all" ? undefined : v })} />
         {teamName && <TeamFilter name={teamName} onClear={() => set({ team: undefined })} />}
       </View>
-      {!list.data ? <Loading error={list.error} onRetry={() => list.refetch()} /> : list.data.rows.length === 0 ? (
+      {!list.data ? <ListSkeleton error={list.error} onRetry={() => list.refetch()} /> : list.data.rows.length === 0 ? (
         <View style={{ marginTop: 16 }}>
           <EmptyState title="No matches found">{status === "old_drafts" ? "No drafts are older than a week." : "Try another filter."}</EmptyState>
         </View>
@@ -106,7 +106,7 @@ export function Activity({ params, go }: { params: Params; go: Go }) {
         <Hint>Every change anyone made, newest first.</Hint>
         {teamName && <TeamFilter name={teamName} onClear={() => go("activity")} />}
       </View>
-      {!list.data ? <Loading error={list.error} onRetry={() => list.refetch()} /> : list.data.items.length === 0 ? (
+      {!list.data ? <ListSkeleton error={list.error} onRetry={() => list.refetch()} /> : list.data.items.length === 0 ? (
         <View style={{ marginTop: 16 }}><EmptyState title="Nothing yet">Changes to teams, matches and payments show up here.</EmptyState></View>
       ) : (
         <>
@@ -164,7 +164,7 @@ export function Messages({ params, go }: { params: Params; go: Go }) {
           Alert.alert(r.error ? "Couldn't send" : "Done", r.error ?? "Any reminders that were due are listed below.");
         }} />
       </Card>
-      {!list.data ? <Loading error={list.error} onRetry={() => list.refetch()} /> : list.data.rows.length === 0 ? (
+      {!list.data ? <ListSkeleton error={list.error} onRetry={() => list.refetch()} /> : list.data.rows.length === 0 ? (
         <View style={{ marginTop: 16 }}><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></View>
       ) : (
         <>
@@ -206,7 +206,7 @@ export function Logins() {
         Number and email changes from the last 30 days. If a player says &quot;that wasn&apos;t me&quot;, check it&apos;s really them (call the old
         number, ask about their team), then undo within 7 days. Undoing puts the old number or email back and logs them out everywhere.
       </Hint>
-      {!list.data ? <Loading error={list.error} onRetry={() => list.refetch()} /> : list.data.length === 0 ? (
+      {!list.data ? <ListSkeleton error={list.error} onRetry={() => list.refetch()} /> : list.data.length === 0 ? (
         <EmptyState title="No login changes">Number and email changes show up here.</EmptyState>
       ) : (
         <ListCard label="Login changes">
@@ -270,7 +270,7 @@ export function Announcements() {
   const c = useColors();
   const list = useQuery({ queryKey: ["admin", "announcements"], queryFn: loadAdminAnnouncements });
   const [ending, setEnding] = useState(false);
-  if (!list.data) return <Loading error={list.error} onRetry={() => list.refetch()} />;
+  if (!list.data) return <ListSkeleton error={list.error} onRetry={() => list.refetch()} />;
   const current = list.data.find((r) => r.showing);
   const past = list.data.filter((r) => r !== current);
   return (

@@ -34,7 +34,7 @@ export default function ChangeNumber() {
     return () => clearInterval(t);
   }, [waiting, q]);
   if (q.data === null) return <Redirect href="/profile" />;
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
   const { phone, state: s } = q.data;
   const email = s.email;
 

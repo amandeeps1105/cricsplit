@@ -1,3 +1,4 @@
+import { SPEED_SCREENS } from "@shared/admin";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm } from "@/components/ActionForm";
@@ -127,7 +128,7 @@ export default async function AdminOverviewPage() {
       <SectionTitle>Speed on your phone</SectionTitle>
       <section aria-label="Speed on your phone" className={`${ui.card} p-4`}>
         <p className="text-sm text-muted">
-          How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed.
+          How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed, on the website and in the app ("App: …").
           &ldquo;Opening the app&rdquo; is from tapping the Home Screen icon until Home is showing.
         </p>
         {speed.length === 0 ? (
@@ -145,7 +146,7 @@ export default async function AdminOverviewPage() {
             <tbody className="divide-y divide-line border-t border-line">
               {speed.map((r) => (
                 <tr key={r.route}>
-                  <td className="py-1.5 pr-2">{SCREEN[r.route] ?? r.route}</td>
+                  <td className="py-1.5 pr-2">{SPEED_SCREENS[r.route] ?? r.route}</td>
                   <td className="numerals py-1.5 pl-3 text-right text-muted">{r.taps}</td>
                   <td className="numerals py-1.5 pl-3 text-right font-semibold">{seconds(r.typical_ms)}</td>
                   <td className="numerals py-1.5 text-right text-muted">{seconds(r.slow_ms)}</td>
@@ -169,13 +170,7 @@ export default async function AdminOverviewPage() {
   );
 }
 
-const SCREEN: Record<string, string> = {
-  "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
-  "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
-  "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
-  "/open": "Opening the app (whole wait)", "/open/server": "Opening the app (server's part)",
-  "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
-};
+
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 function Money({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "owe" | "gold" }) {

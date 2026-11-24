@@ -13,7 +13,7 @@ export default function NewTeam() {
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!access.data) return <Loading error={access.error} onRetry={() => access.refetch()} />;
+  if (!access.data) return <Loading error={access.error} onRetry={() => access.refetch()} back hero={false} rows={3} />;
 
   async function create() {
     setBusy(true);

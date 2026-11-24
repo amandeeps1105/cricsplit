@@ -18,13 +18,15 @@ import { loadTeamPayments, type TeamPaymentsData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record cash and refunds, the history. */
 export default function TeamPayments() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: keys.teamPayments(id), queryFn: () => loadTeamPayments(id) });
+  useScreenTiming("/app/team/[id]/payments", !!q.data);
   if (q.data === null) return <Redirect href="/teams" />;
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back title="Payments" />;
   // Players see their own Pay screen instead.
   if (!q.data.allowed) return <Redirect href={`/team/${id}/pay`} />;
   return <Payments d={q.data} refetch={() => q.refetch()} />;

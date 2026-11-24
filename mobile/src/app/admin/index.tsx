@@ -6,7 +6,7 @@ import { Players, Teams } from "@/components/admin/People";
 import { Activity, Announcements, Logins, Matches, Messages } from "@/components/admin/Logs";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, HeroHeader, Hint, Loading, PavilionScreen, T } from "@/components/pavilion";
+import { Body, HeroHeader, Hint, ListSkeleton, Loading, PavilionScreen, T } from "@/components/pavilion";
 import { loadAdminCheck, loadAdminOverview } from "@/lib/data";
 import { queryClient } from "@/lib/query";
 import { useColors } from "@/theme/colors";
@@ -41,7 +41,7 @@ export default function Admin() {
   const overview = useQuery({ queryKey: ["admin", "overview"], queryFn: loadAdminOverview, enabled: open && section === "overview" });
 
   if (check.data && !check.data.admin) return <Redirect href="/profile" />;
-  if (!check.data) return <Loading error={check.error} onRetry={() => check.refetch()} />;
+  if (!check.data) return <Loading error={check.error} onRetry={() => check.refetch()} back title="Admin" hero={false} rows={5} />;
 
   const go = (s: string, extra: Record<string, string | undefined> = {}) => {
     const clear = Object.fromEntries(FILTER_KEYS.map((k) => [k, undefined]));
@@ -68,7 +68,7 @@ export default function Admin() {
             </T>
           </View>
         ) : section === "overview" ? (
-          overview.data ? <Overview data={overview.data} go={go} refresh={refresh} /> : <Loading error={overview.error} onRetry={() => overview.refetch()} />
+          overview.data ? <Overview data={overview.data} go={go} refresh={refresh} /> : <ListSkeleton error={overview.error} onRetry={() => overview.refetch()} rows={6} />
         ) : section === "players" ? <Players key={JSON.stringify(params)} params={params} go={go} />
           : section === "teams" ? <Teams params={params} go={go} />
           : section === "matches" ? <Matches params={params} go={go} />

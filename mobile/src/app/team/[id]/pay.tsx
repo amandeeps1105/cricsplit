@@ -21,11 +21,13 @@ import { loadPay, type PayData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by UPI, then submit it for review. */
 export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: keys.pay(id), queryFn: () => loadPay(id) });
+  useScreenTiming("/app/team/[id]/pay", !!q.data);
   const [sent, setSent] = useState(false);
   if (q.data === null) {
     return (
@@ -35,7 +37,7 @@ export default function PayScreen() {
       </PavilionScreen>
     );
   }
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back rows={2} />;
   return <Pay d={q.data} sent={sent} onSent={() => setSent(true)} refetch={() => q.refetch()} />;
 }
 

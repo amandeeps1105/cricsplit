@@ -23,7 +23,7 @@ import { ArrowIcon, BackIcon } from "./icons";
  */
 
 const SKY = { light: require("../../assets/sky-light.png"), dark: require("../../assets/sky-dark.png") };
-const GLOW = require("../../assets/obs-glow.png");
+export const GLOW = require("../../assets/obs-glow.png");
 
 // ---------------------------------------------------------------------------
 // Text
@@ -177,7 +177,7 @@ export function ObsCard({ children, overlap = true, style, padded = true, testID
 }
 
 /** The faint ball (circle, seams, stitches) in the obsidian card's bottom-right corner. */
-function Seam() {
+export function Seam() {
   return (
     <Svg width={224} height={224} viewBox="0 0 200 200" fill="none" stroke="#fff" strokeOpacity={0.15}
       style={{ position: "absolute", right: -72, bottom: -80 }} pointerEvents="none">
@@ -219,17 +219,22 @@ export function Ring({ pct, size, width, color, track, children }: {
 }
 
 /** Counts up to the amount when it first shows (`CountUp`), then holds still. */
-export function useCountUp(target: number, ms = 700) {
-  const [v, setV] = useState(0);
+// Amounts already counted up while the app runs: opening the screen again shows them at once.
+const countedUp = new Set<number>();
+
+export function useCountUp(target: number, ms = 500) {
+  const [v, setV] = useState(() => (countedUp.has(target) ? target : 0));
   const animated = useRef(false);
   useEffect(() => {
     let raf = 0;
-    // State changes only in frame callbacks: the first non-zero amount counts up, later ones jump.
-    if (animated.current || target === 0) {
+    // State changes only in frame callbacks: an amount counts up the first time it's shown, then it jumps.
+    if (animated.current || target === 0 || countedUp.has(target)) {
+      if (target !== 0) animated.current = true;
       raf = requestAnimationFrame(() => setV(target));
       return () => cancelAnimationFrame(raf);
     }
     animated.current = true;
+    countedUp.add(target);
     const t0 = Date.now();
     const tick = () => {
       const k = Math.min(1, (Date.now() - t0) / ms);
@@ -287,21 +292,119 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
 export const Body = ({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) =>
   <View style={[{ paddingHorizontal: 16 }, style]}>{children}</View>;
 
-export function Loading({ error, onRetry }: { error?: unknown; onRetry?: () => void }) {
+/**
+ * While a screen's data loads: its outline (the real header and grey shapes where the content
+ * goes, softly pulsing), as the website's PageSkeleton. On an error, a message and Try again.
+ * Screens opened before show their last data at once (query.ts), so this is mostly the first visit.
+ */
+export function Loading({ error, onRetry, title, eyebrow, hero = true, rows = 4, back }: {
+  error?: unknown; onRetry?: () => void; title?: string; eyebrow?: string; hero?: boolean; rows?: number; back?: boolean;
+}) {
   const c = useColors();
+  if (error) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.chalk }}>
+        <Sky height={260} />
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 }}>
+          <T style={{ fontFamily: font.semibold, textAlign: "center" }}>Couldn't load this. Check your internet connection.</T>
+          {onRetry && <SmallButton title="Try again" onPress={onRetry} />}
+        </View>
+      </View>
+    );
+  }
   return (
-    <View style={{ flex: 1, backgroundColor: c.chalk }}>
-      <Sky height={260} />
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 }}>
-        {error ? (
-          <>
-            <T style={{ fontFamily: font.semibold, textAlign: "center" }}>Couldn't load this. Check your internet connection.</T>
-            {onRetry && <SmallButton title="Try again" onPress={onRetry} />}
-          </>
-        ) : <ActivityIndicator color={c.muted} accessibilityLabel="Loading" />}
+    <View style={{ flex: 1, backgroundColor: c.chalk }} accessible accessibilityLabel="Loading" accessibilityState={{ busy: true }} testID="skeleton">
+      <Sky height={hero ? 300 : 200} />
+      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: hero ? 96 : 24 }}>
+        <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          {back ? <BackButton /> : <View />}
+          <Bone w={44} h={44} r={22} />
+        </View>
+        <View style={{ marginTop: 8, gap: 8 }}>
+          {eyebrow ? <LabelMono color={c.dark ? "rgba(242,244,247,0.7)" : "rgba(11,15,20,0.7)"}>{eyebrow}</LabelMono> : <Bone w={96} h={14} />}
+          {title ? <Text style={[styles.h1, { color: c.ink }]}>{title}</Text> : <Bone w={176} h={32} />}
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: 16 }}>
+        {hero && (
+          <View style={[styles.obsShadow, { marginTop: -80 }]}>
+            <View style={[styles.obs, { backgroundColor: c.obs1, padding: 20, gap: 12 }]}>
+              <Bone w={96} h={14} dark />
+              <Bone w={160} h={44} dark />
+              <Bone w="100%" h={10} dark />
+              <Bone w="100%" h={48} r={16} dark />
+            </View>
+          </View>
+        )}
+        <View style={{ marginTop: 28, marginBottom: 12 }}><Bone w={128} h={20} /></View>
+        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.line }]}>
+          {Array.from({ length: rows }, (_, i) => (
+            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14,
+              borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <Bone w={40} h={40} r={20} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Bone w="40%" h={16} />
+                <Bone w="60%" h={12} />
+              </View>
+              <Bone w={56} h={16} />
+            </View>
+          ))}
+        </View>
       </View>
     </View>
   );
+}
+
+/** A list's outline inside a screen that's already showing (Admin's sections); an error shows Try again. */
+export function ListSkeleton({ error, onRetry, rows = 5 }: { error?: unknown; onRetry?: () => void; rows?: number }) {
+  const c = useColors();
+  if (error) {
+    return (
+      <View style={{ alignItems: "center", paddingVertical: 32, gap: 14 }}>
+        <T style={{ fontFamily: font.semibold, textAlign: "center" }}>Couldn't load this. Check your internet connection.</T>
+        {onRetry && <SmallButton title="Try again" onPress={onRetry} />}
+      </View>
+    );
+  }
+  return (
+    <View accessible accessibilityLabel="Loading" accessibilityState={{ busy: true }} testID="skeleton"
+      style={[styles.card, { marginTop: 16, backgroundColor: c.card, borderColor: c.line }]}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14,
+          borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+          <Bone w={40} h={40} r={20} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <Bone w="45%" h={16} />
+            <Bone w="65%" h={12} />
+          </View>
+          <Bone w={48} h={16} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+// One shared pulse for every grey shape on screen (one animation, not one per shape).
+const pulse = new Animated.Value(1);
+let pulsing = 0;
+function usePulse() {
+  useEffect(() => {
+    if (pulsing++ === 0) {
+      Animated.loop(Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.45, duration: 750, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 750, useNativeDriver: true }),
+      ])).start();
+    }
+    return () => { if (--pulsing === 0) { pulse.stopAnimation(); pulse.setValue(1); } };
+  }, []);
+  return pulse;
+}
+
+/** A grey shape in a skeleton (`bg-wash animate-pulse`); `dark` on the obsidian card. */
+export function Bone({ w, h, r = 8, dark }: { w: number | `${number}%`; h: number; r?: number; dark?: boolean }) {
+  const c = useColors();
+  const opacity = usePulse();
+  return <Animated.View style={{ width: w, height: h, borderRadius: r, opacity, backgroundColor: dark ? "rgba(255,255,255,0.12)" : c.wash }} />;
 }
 
 /** "Beta: test data only" strip at the very top of every Beta screen (as on beta.cricsplit.com). */
@@ -348,7 +451,7 @@ export function Row({ left, title, subtitle, right, onPress, chevron = !!onPress
 }) {
   const c = useColors();
   const body = (
-    <View style={{ paddingHorizontal: 16, paddingVertical: 13, minHeight: 64, gap: 10, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.line, backgroundColor: tint }}>
+    <View style={{ paddingHorizontal: 16, paddingVertical: 13, minHeight: 64, justifyContent: "center", gap: 10, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.line, backgroundColor: tint }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         {left}
         <View style={{ flex: 1, gap: 3 }}>

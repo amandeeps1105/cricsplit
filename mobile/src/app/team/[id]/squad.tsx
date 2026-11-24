@@ -21,12 +21,14 @@ import { loadSquad, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useScreenTiming } from "@/lib/speed";
 
 /** The team profile and squad (src/app/teams/[id]/players/page.tsx). Every action is checked again by the database. */
 export default function Squad() {
   const { id, new: isNew } = useLocalSearchParams<{ id: string; new?: string }>();
   const c = useColors();
   const q = useQuery({ queryKey: keys.squad(id), queryFn: () => loadSquad(id) });
+  useScreenTiming("/app/team/[id]/squad", !!q.data);
   const [showFormer, setShowFormer] = useState(false);
   if (q.data === null) {
     return (
@@ -36,7 +38,7 @@ export default function Squad() {
       </PavilionScreen>
     );
   }
-  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
+  if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back eyebrow="Team profile" hero={false} rows={6} />;
   const d = q.data;
   const { team, captain, manager } = d;
   /** Run a change, then refresh this team everywhere; returns the error for the dialog. */

@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
-import { ago, type AdminAttention } from "@shared/admin";
+import { ago, SPEED_SCREENS, type AdminAttention } from "@shared/admin";
 import { formatRupees } from "@shared/money/split";
 import { AlertIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
 import { Card, Chip, EmptyState, Field, HeroAmount, Hint, LabelMono, ListCard, ObsCard, ObsChip, ObsRule, SectionTitle, SmallButton, SwitchRow, T } from "@/components/pavilion";
@@ -111,7 +111,7 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
       <SectionTitle>Speed on your phone</SectionTitle>
       <Card style={{ padding: 16 }}>
         <Hint>
-          How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed.
+          How long your taps took in the last 7 days, until the screen&apos;s content was there. Only your own taps are timed, on the website and in the app ("App: …").
           &ldquo;Opening the app&rdquo; is from tapping the Home Screen icon until Home is showing.
         </Hint>
         {speed.length === 0 ? (
@@ -125,7 +125,7 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
             </View>
             {speed.map((r, i) => (
               <View key={r.route} style={{ flexDirection: "row", paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                <T style={{ flex: 1.8, fontSize: 14 }}>{SCREEN[r.route] ?? r.route}</T>
+                <T style={{ flex: 1.8, fontSize: 14 }}>{SPEED_SCREENS[r.route] ?? r.route}</T>
                 <T style={{ flex: 0.9, textAlign: "right", fontSize: 14, color: c.muted }}>{r.taps}</T>
                 <T style={{ flex: 0.9, textAlign: "right", fontSize: 14, fontFamily: font.semibold }}>{seconds(r.typical_ms)}</T>
                 <T style={{ flex: 1.4, textAlign: "right", fontSize: 14, color: c.muted }}>{seconds(r.slow_ms)}</T>
@@ -229,13 +229,7 @@ function Money({ label, value, sub, tone }: { label: string; value: string; sub?
   );
 }
 
-const SCREEN: Record<string, string> = {
-  "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
-  "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
-  "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
-  "/open": "Opening the app (whole wait)", "/open/server": "Opening the app (server's part)",
-  "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
-};
+
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
 // The weekly chart (src/app/admin/WeeklyChart.tsx): collected (solid, filled) against new dues (dashed).

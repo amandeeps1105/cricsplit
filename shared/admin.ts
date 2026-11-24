@@ -113,3 +113,15 @@ export function dedupeActivity<T extends { action: string; actor_name: string; t
       && prev.team_id === r.team_id && Math.abs(Date.parse(prev.created_at) - Date.parse(r.created_at)) < 5000);
   });
 }
+
+/** Admin → Speed on your phone: names for the timed screens (website, then "App: …" from the phone app). */
+export const SPEED_SCREENS: Record<string, string> = {
+  "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
+  "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
+  "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
+  "/open": "Opening the app (whole wait)", "/open/server": "Opening the app (server's part)",
+  "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
+  "/app/open": "App: opening (whole wait)", "/app/home": "App: Home", "/app/teams": "App: Teams", "/app/payments": "App: Payments",
+  "/app/profile": "App: Profile", "/app/team/[id]": "App: a team", "/app/match/[id]": "App: a match", "/app/team/[id]/pay": "App: Pay",
+  "/app/team/[id]/payments": "App: team payments", "/app/team/[id]/squad": "App: team profile", "/app/notifications": "App: notifications",
+};
