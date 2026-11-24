@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
 import { storagePath } from "@/lib/storage-path";
-import { runReminders } from "@/lib/notify";
+import { runDueReminders } from "@/lib/server/admin";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -78,16 +78,7 @@ export async function adminSetSwitch(_: ActionResult, form: FormData): Promise<A
 
 /** Admin: send every reminder that's due now (the daily run does this at 11 am on Live). */
 export async function adminRunReminders(): Promise<ActionResult> {
-  const supabase = await createClient();
-  try {
-    const c = await runReminders(supabase);
-    const total = c.sent + c.failed + c.skipped;
-    if (total === 0) return { ok: true };
-    if (c.failed > 0) return { error: `Sent ${c.sent}, failed ${c.failed}, skipped ${c.skipped}. See the list below.` };
-    return { ok: true };
-  } catch (e) {
-    return { error: friendly({ message: e instanceof Error ? e.message : "" }) };
-  }
+  return runDueReminders(await createClient());
 }
 
 /** Per player: whether they may start new teams. */

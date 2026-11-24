@@ -42,6 +42,8 @@ login), `SpeedCheck` timings (web only).
 | `POST /api/v1/adjustments` | `{ matchId, kind, amount, category, reason, paidBy, players, confirmBig }` → `{ ok }`: extra cost or refund on an archived match; players told on WhatsApp | `src/lib/server/adjustments.ts` `addAdjustment` (also the web's action) | M5 |
 | `POST /api/v1/adjustments/close` | `{ adjustmentId, how: "cancel" \| "mistake", note }` → `{ ok }` | `closeAdjustment` (also the web's) | M5 |
 | `POST /api/v1/adjustments/settle` | `{ adjustmentId, count, note }` → `{ ok }`: admin only | `settleAdjustment` (also the web's) | M5 |
+| `POST /api/v1/admin/statement` | `{ matchId }` → `{ name, base64 }`: the admin's match PDF, for the app to save and share | `src/lib/server/statement.ts` `matchStatement` (also the web's `/api/statements/[match]`) | M7 |
+| `POST /api/v1/admin/reminders` | → `{ ok }`: send every reminder that's due now (admin only; WhatsApp) | `src/lib/server/admin.ts` `runDueReminders` (also the web's action) | M7 |
 | `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
 
 ## Before login (logged out)
@@ -157,9 +159,9 @@ None sends a message (bell items are written by database triggers), so all are d
 | `adminPostAnnouncement`, `adminEndAnnouncement` | `admin_post_announcement`, `admin_end_announcement` | none | direct |
 | `adminUndoContactChange` | `admin_undo_contact_change` | none | direct |
 | `adminSetAppVersion` | `admin_set_app_version` (new in M1a) | none | direct |
-| `adminRunReminders` | `admin_due_reminders`, `log_message` | WhatsApp sends (`runReminders`) | **server** |
+| `adminRunReminders` | `admin_due_reminders`, `log_message` | WhatsApp sends (`runReminders`) | **server** `POST /api/v1/admin/reminders` ✅ |
 | `adminTestError` | `is_admin` | throws on the web server for Sentry | web only (the app tests its own Sentry) |
-| Match PDF (`POST /api/statements/[match]`) | `admin_match_statement` | PDF made on the server (`statement-pdf.ts`, fonts) | **server** (already a route; give it the bearer login when the admin slice comes) |
+| Match PDF (`POST /api/statements/[match]`) | `admin_match_statement` | PDF made on the server (`statement-pdf.ts`, fonts) | **server** `POST /api/v1/admin/statement` ✅ |
 | Admin two-step check (`admin/layout.tsx`) | `admin_check` (fresh WhatsApp code within 30 minutes) | none | direct |
 
 ## Page data loaders (all direct: reads go through RLS or read functions)
@@ -194,10 +196,11 @@ None sends a message (bell items are written by database triggers), so all are d
 | 3 (M3) | "+" chooser, New match, Match, Edit match, Add / Edit cost | `matches`, `match_participants`, `expenses`, `expense_shares`, `team_roster`, `team_match_progress`, `match_adjustment_list`, `match_paid_status`, `match_unpaid` | `create_match`, `update_match`, `set_participants`, `set_participant_waiver`, `save_expense`, `delete_expense`, `finalize_match`, `delete_match`, `reopen_match`, `archive_match`, `set_team_logo` + Storage `team-logos` |
 | 4 (M4) | Payments tab, Pay your dues, a team's Payments | `player_dues`, `payments`, `team_roster`, `team_dues`, `upi_for_payment`, `upi_recently_changed`, `players_owed`, `is_admin` | `claim_payment`, `record_payment`, `restore_payment`, `record_handover`, `settle_write_off`; server: `/api/v1/payments/confirm`, `/api/v1/payments/reject` |
 | 5 (M5) | Adjustments on a match, write-offs on the team profile | `match_adjustment_list`, `is_admin`, `write_off_cover_options` | `question_adjustment`, `answer_question`, `withdraw_question`, `write_off_dues`; server: `/api/v1/adjustments`, `/close`, `/settle` |
+| 7 (M7) | Admin (all sections), Match PDF | `admin_check`, `admin_overview`, `admin_attention`, `admin_players`, `admin_find_players`, `admin_possible_duplicates`, `admin_blocked_from_teams`, `admin_team_list`, `team_roster`, `admin_matches`, `admin_activity`, `admin_messages`, `admin_contact_changes`, `admin_announcements`, `admin_nav_timings`, `admin_weekly_money`, `app_config`, `is_admin_account` | the `admin_*` changes above, `add_player`, `remove_player`, `delete_team`; server: `/api/v1/admin/statement`, `/api/v1/admin/reminders` |
 | 6 (M6) | Help, email on Profile, Change your number, Delete account | `my_email_trust`, `my_number_change`, `my_deletion_check`, `recently_signed_in` | `auth.updateUser` (email, phone), `verifyOtp phone_change`, `cancel_email_change`, `cancel_number_change`, `request_account_deletion`, `cancel_account_deletion`; server: `/api/v1/account/number`, `/number-changed` |
 
 Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
-the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`), the Help guide and questions (`guide.ts`),
+the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`), admin reads (`admin.ts`, `admin-activity.ts`), the Help guide and questions (`guide.ts`),
 WhatsApp texts (`share.ts`), payment labels (`upi.ts`), wording (`login.ts`, `welcome.ts`), error text (`errors.ts`).
 
 ## Server-only work today (why a row is "server")

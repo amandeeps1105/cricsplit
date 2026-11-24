@@ -1,4 +1,5 @@
-import { File } from "expo-file-system";
+import { File, Paths } from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
 import { friendly } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
@@ -337,6 +338,74 @@ export async function deleteMyAccount(avatarUrl: string | null): Promise<{ error
   return { deleted: data === "deleted" };
 }
 export const cancelDeletion = () => rpc("cancel_account_deletion");
+
+// Admin (src/lib/actions/admin.ts): the database checks is_admin and the fresh code every time.
+
+export const adminRenameTeam = (teamId: string, name: string) => rpc("admin_rename_team", { p_team: teamId, p_name: name.trim() });
+export const adminSetCaptain = (teamId: string, playerId: string) =>
+  playerId ? rpc("admin_set_captain", { p_team: teamId, p_player: playerId }) : Promise.resolve<Result>({ error: "Pick the new captain." });
+export const adminFixPlayer = (playerId: string, name: string, phone: string) => rpc("admin_fix_player", { p_player: playerId, p_full_name: name.trim(), p_phone: phone.trim() });
+export const adminMergePlayers = (keep: string, remove: string) => rpc("admin_merge_players", { p_keep: keep, p_remove: remove });
+export const adminRefreshGrades = () => rpc("admin_refresh_grades");
+export const adminSetSwitch = (key: "teams_open" | "matches_open" | "signups_open", on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
+export const adminSetCanCreateTeams = (playerId: string, on: boolean) => rpc("admin_set_can_create_teams", { p_player: playerId, p_on: on });
+export const adminEndAnnouncement = (id: string) => rpc("admin_end_announcement", { p_id: id });
+
+/** Delete a player's account for them (a request received by email). Photo first, then the database. */
+export async function adminDeletePlayer(playerId: string, avatarUrl: string | null): Promise<Result> {
+  const { data: isAdmin } = await supabase.rpc("is_admin");
+  if (!isAdmin) return { error: "Admins only." };
+  const photo = storagePath(avatarUrl, "avatars");
+  const { data, error } = await supabase.rpc("admin_request_deletion", { p_player: playerId });
+  if (error) return { error: friendly(error) };
+  if (photo) await supabase.storage.from("avatars").remove([photo]);
+  return data === "deleted" ? { ok: true } : { error: "Requested. It finishes by itself once they've paid what they owe or the captain writes it off." };
+}
+
+export async function adminPostAnnouncement(x: { title: string; body: string; place: string; until: string }): Promise<Result> {
+  const title = x.title.trim(), body = x.body.trim(), until = x.until.trim();
+  if (title.length < 3) return { error: "Add a short title." };
+  if (body.length < 3) return { error: "Add the message." };
+  if (!["both", "landing", "home"].includes(x.place)) return { error: "Choose where it shows." };
+  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) return { error: "Pick a valid end date." };
+  return rpc("admin_post_announcement", { p_title: title, p_body: body, p_place: x.place, p_ends_at: until ? `${until}T23:59:59+05:30` : null });
+}
+
+export async function adminUndoContactChange(id: number, checked: boolean): Promise<Result> {
+  if (!checked) return { error: "Tick the box once you've checked with the player." };
+  return rpc("admin_undo_contact_change", { p_id: id });
+}
+
+export async function adminSetAppVersion(x: { platform: "android" | "ios"; min: string; latest: string; message: string; url: string }): Promise<Result> {
+  const pattern = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+  if (!pattern.test(x.min.trim()) || !pattern.test(x.latest.trim())) return { error: "Write versions like 1.2.0." };
+  const url = x.url.trim();
+  if (url && !/^https:\/\/\S+$/.test(url)) return { error: "The update link must start with https://." };
+  return rpc("admin_set_app_version", { p_platform: x.platform, p_min: x.min.trim(), p_latest: x.latest.trim(), p_message: x.message.trim() || null, p_url: url || null });
+}
+
+/** Reminders send WhatsApp messages, so they go through our server. */
+export async function adminRunReminders(): Promise<Result> {
+  const r = await api("/api/v1/admin/reminders", { body: {} });
+  return r.error ? { error: r.error } : { ok: true };
+}
+
+/** The match PDF, made on our server, saved on the phone and offered to share (WhatsApp, Files, email…). */
+export async function adminMatchPdf(matchId: string): Promise<Result> {
+  const res = await api<{ name: string; base64: string }>("/api/v1/admin/statement", { body: { matchId } });
+  if (!("name" in res)) return { error: res.error ?? "Couldn't make the PDF" };
+  const r = res;
+  try {
+    const file = new File(Paths.cache, r.name);
+    if (file.exists) file.delete();
+    file.create();
+    file.write(Uint8Array.from(atob(r.base64), (ch) => ch.charCodeAt(0)));
+    await Sharing.shareAsync(file.uri, { mimeType: "application/pdf", dialogTitle: r.name, UTI: "com.adobe.pdf" });
+    return { ok: true };
+  } catch {
+    return { error: "The PDF was made but couldn't be opened on this phone." };
+  }
+}
 
 export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   const res = await rpc("set_my_avatar", { p_avatar_url: null });

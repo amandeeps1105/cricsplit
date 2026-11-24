@@ -6,6 +6,8 @@ import {
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PaidStatus } from "@shared/match-view";
 import { leftToPay, payPosition, teamPaymentsView, type PaymentRow } from "@shared/payments";
+import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer } from "@shared/admin";
+import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
 import { supabase } from "./supabase";
 
@@ -273,6 +275,8 @@ export interface ProfileData {
   email_trust: { fresh?: boolean; trusted_from?: string | null; next_allowed?: string | null };
   /** The website's switch: adding an email is on (/api/v1/me). */
   email_verify: boolean;
+  /** This is the admin's account (shows the Admin card). */
+  is_admin: boolean;
 }
 
 /** Profile (src/app/profile/(tab)/page.tsx). */
@@ -290,10 +294,11 @@ export async function loadProfile(): Promise<ProfileData | null> {
     supabase.rpc("my_email_trust"),
     api<{ playerId: string | null; emailVerify?: boolean }>("/api/v1/me"),
   ]);
+  const { data: adminAccount } = await supabase.rpc("is_admin_account");
   if (!p) return null;
   const own = ((priv ?? []) as { phone: string | null; upi_id: string | null }[])[0];
   return {
-    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi" | "email_pending" | "email_trust" | "email_verify">),
+    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi" | "email_pending" | "email_trust" | "email_verify" | "is_admin">),
     dues_count: Number(p.dues_count ?? 0),
     upi_full: own?.upi_id ?? null,
     upi_masked: (p as { upi_id: string | null }).upi_id,
@@ -305,6 +310,7 @@ export async function loadProfile(): Promise<ProfileData | null> {
     email_pending: user.user?.new_email || null,
     email_trust: (trust ?? {}) as ProfileData["email_trust"],
     email_verify: "emailVerify" in meInfo && meInfo.emailVerify === true,
+    is_admin: Boolean(adminAccount),
   };
 }
 
@@ -404,6 +410,7 @@ export async function loadMatch(matchId: string) {
     manager && finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
   ]);
+  const { data: adminAccount } = finalized ? await supabase.rpc("is_admin_account") : { data: false };
   const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
     ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
   }));
@@ -411,6 +418,7 @@ export async function loadMatch(matchId: string) {
     match, team, myId, manager, captain: roleOf(team, myId) === "captain", roster: players,
     participants: (parts ?? []) as MatchParticipant[], expenses, shares,
     admin: Boolean(admin),
+    adminAccount: Boolean(adminAccount),
     adjustments: ((adj ?? []) as MatchAdjustment[]).map((a) => ({
       ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part == null ? null : Number(a.my_part),
       shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
@@ -541,4 +549,86 @@ export async function loadDeletionCheck(): Promise<DeletionCheck | null> {
   if (!data) return null;
   const d = data as DeletionCheck;
   return { ...d, teams: d.teams.map((t) => ({ ...t, balance: Number(t.balance), held: Number(t.held), net: Number(t.net) })) };
+}
+
+// Admin (slice 7). The same reads as the website's /admin pages (shared/admin.ts); the database checks is_admin each time.
+
+export interface AdminCheck { admin: boolean; fresh_until?: string | null; login_phone?: string | null }
+export async function loadAdminCheck(): Promise<AdminCheck> {
+  const { data } = await supabase.rpc("admin_check");
+  return (data ?? { admin: false }) as AdminCheck;
+}
+
+export interface AppVersionRow { platform: "android" | "ios"; min_supported_version: string; latest_version: string; update_message: string | null; update_url: string | null }
+
+export async function loadAdminOverview() {
+  const [o, attention, access, { data: speed }, { data: weeks }, { data: versions }] = await Promise.all([
+    getAdminOverview(supabase), getAdminAttention(supabase), loadAccess(), supabase.rpc("admin_nav_timings"),
+    supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
+    supabase.from("app_config").select("platform, min_supported_version, latest_version, update_message, update_url"),
+  ]);
+  return {
+    o, attention, access,
+    speed: (speed ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[],
+    weeks: ((weeks ?? []) as { week: string; collected_paise: number; dues_paise: number }[])
+      .map((w) => ({ ...w, collected_paise: Number(w.collected_paise), dues_paise: Number(w.dues_paise) })),
+    versions: (versions ?? []) as AppVersionRow[],
+  };
+}
+
+export interface FoundPlayer {
+  player_id: string; full_name: string; phone: string | null; verified: boolean;
+  login: "phone" | "google" | "none"; avatar_url: string | null; teams: string | null; deleted: boolean;
+}
+export interface DupRow { group_name: string; player_id: string; full_name: string; phone: string | null; login: "phone" | "google" | "none"; teams: string | null }
+
+export async function loadAdminPlayers(o: { q: string; filter: string; grade?: string; page: number }) {
+  const dupMode = o.filter === "duplicates";
+  const [list, dup, { data: blocked }] = await Promise.all([
+    dupMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q: o.q, filter: o.filter, grade: o.grade, page: o.page, perPage: PER_PAGE }),
+    dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
+    supabase.rpc("admin_blocked_from_teams"),
+  ]);
+  return { ...list, dups: (dup.data ?? []) as DupRow[], blocked: new Set(((blocked ?? []) as string[]).map(String)) };
+}
+
+export async function findAdminPlayer(id: string): Promise<FoundPlayer | null> {
+  const { data } = await supabase.rpc("admin_find_players", { p_query: id });
+  return ((data ?? []) as FoundPlayer[]).find((p) => p.player_id === id) ?? null;
+}
+
+export const loadAdminTeams = (o: { filter: string; q: string }) => getAdminTeams(supabase, o);
+export const loadAdminRoster = (teamId: string) => roster(teamId);
+export const loadAdminMatches = (o: { status: string; team?: string; q: string; page: number }) => getAdminMatches(supabase, { ...o, perPage: PER_PAGE });
+
+export async function loadAdminActivity(o: { team?: string; page: number }) {
+  const { rows, total } = await getAdminActivity(supabase, { ...o, perPage: PER_PAGE });
+  return { total, items: dedupeActivity(rows).map((r) => ({ id: r.id, at: r.created_at, who: r.actor_name, teamId: r.team_id, teamName: r.team_name, ...describeActivity(r) })) };
+}
+
+export interface AdminMessage {
+  id: number; created_at: string; template: string; player_name: string; team_name: string | null; stage: number | null;
+  amount_paise: number | null; status: "sent" | "failed" | "skipped"; detail: string | null; total: number;
+}
+export async function loadAdminMessages(page: number) {
+  const { data } = await supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE });
+  const rows = (data ?? []) as AdminMessage[];
+  return { rows, total: Number(rows[0]?.total ?? 0) };
+}
+
+export interface ContactChange {
+  id: number; changed_at: string; player_id: string | null; player_name: string; kind: "phone" | "email";
+  old_masked: string | null; new_masked: string | null; undone_at: string | null; can_undo: boolean;
+}
+export async function loadAdminLogins() {
+  const { data } = await supabase.rpc("admin_contact_changes");
+  return (data ?? []) as ContactChange[];
+}
+
+export interface AdminAnnouncement {
+  id: string; title: string; body: string; place: "both" | "landing" | "home"; ends_at: string | null; created_at: string; ended_at: string | null; showing: boolean;
+}
+export async function loadAdminAnnouncements() {
+  const { data } = await supabase.rpc("admin_announcements");
+  return (data ?? []) as AdminAnnouncement[];
 }

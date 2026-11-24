@@ -123,6 +123,13 @@ export default function Profile() {
           marked "not received" counts as late. Recent matches count most, so you can always improve.
         </Hint>
 
+        {p.is_admin && (
+          <ListCard style={{ marginTop: 24 }}>
+            <Row first title={<T style={{ fontFamily: font.semibold }}>Admin</T>} testID="admin-link" onPress={() => router.push("/admin")}
+              right={<T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>All teams and players</T>} />
+          </ListCard>
+        )}
+
         <SectionTitle>Help & account</SectionTitle>
         <ListCard>
           <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => router.push("/help")} />

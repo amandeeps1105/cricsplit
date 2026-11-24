@@ -24,7 +24,10 @@ const people = {
   captain: { sub: "a0000000-0000-0000-0000-000000000001", phone: "919000000001" },
   player: { sub: "a0000000-0000-0000-0000-000000000003", phone: "919000000003" },
   kabir: { sub: "a0000000-0000-0000-0000-000000000005", phone: "919000000005" },
+  admin: { sub: "a0000000-0000-0000-0000-000000000009", phone: "919000000009" },
 };
+// The admin pages open within 30 minutes of a fresh code (a fresh sign-in counts).
+sql(`update auth.users set last_sign_in_at = now() where id = '${people.admin.sub}'`);
 // The browser tests may have asked old apps to update; the preview is always "new enough".
 sql("update public.app_config set min_supported_version = '0.0.0', latest_version = '0.0.0'");
 const team = sql("select id from teams where name = 'Office XI'");
@@ -57,6 +60,8 @@ export const SCREENS = [
   ["pay-collector", "captain", `/team/${team}/pay`, `/teams/${team}/pay`],
   ["adjustments", "kabir", `/match/${adjusted}`, `/matches/${adjusted}`],
   ["help", "player", "/help", "/help"],
+  ["admin", "admin", "/admin", "/admin"],
+  ...["players", "teams", "matches", "activity", "messages", "logins", "announcements"].map((x) => [`admin-${x}`, "admin", `/admin?s=${x}`, `/admin/${x}`]),
   ["number", "player", "/account/number", "/profile/number"],
   ["delete", "player", "/account/delete", "/profile/delete"],
   ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],

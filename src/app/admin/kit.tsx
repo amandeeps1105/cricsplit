@@ -82,19 +82,5 @@ export function Pager({ total, page, perPage, hrefFor }: { total: number; page: 
   );
 }
 
-/** "3 days ago", "just now"… for last-active and activity times. */
-export function ago(iso: string | null) {
-  if (!iso) return "Never";
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 90) return "Just now";
-  const m = s / 60;
-  if (m < 60) return `${Math.round(m)} min ago`;
-  const h = m / 60;
-  if (h < 24) return `${Math.round(h)} h ago`;
-  const d = h / 24;
-  if (d < 30) return `${Math.round(d)} day${Math.round(d) === 1 ? "" : "s"} ago`;
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(iso));
-}
-
-export const PER_PAGE = 30;
+export { ago, PER_PAGE } from "@shared/admin";
 export const pageOf = (p?: string) => Math.max(1, Number.parseInt(p ?? "1", 10) || 1);

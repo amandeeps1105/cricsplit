@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { friendly } from "@/lib/actions/result";
-import { APP } from "@/config/app";
-import { buildStatementPdf, type StatementData } from "@/lib/statement-pdf";
-import { statementFonts } from "@/lib/statement-fonts";
+import { matchStatement } from "@/lib/server/statement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,20 +17,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ mat
 
   const { match } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(match)) return new NextResponse("Not found", { status: 404 });
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_match_statement", { p_match: match });
-  if (error || !data) {
+  const result = await matchStatement(await createClient(), match);
+  if ("error" in result) {
     const back = new URL(`/matches/${match}`, request.url);
-    back.searchParams.set("pdf", error ? friendly(error) : "Couldn't make the PDF");
+    back.searchParams.set("pdf", result.error);
     return NextResponse.redirect(back, 303);
   }
-  const d = data as StatementData;
-  const pdf = await buildStatementPdf(d, `${APP.url}/check/${d.token}`, await statementFonts());
-  const name = `CricSplit-${d.ref}-${d.team_name}-${d.match_date}.pdf`.replace(/[^A-Za-z0-9._-]+/g, "-");
-  return new NextResponse(Buffer.from(pdf), {
+  return new NextResponse(Buffer.from(result.pdf), {
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${name}"`,
+      "Content-Disposition": `attachment; filename="${result.name}"`,
       "Cache-Control": "private, no-store",
     },
   });

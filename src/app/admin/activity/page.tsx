@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { shortDateTime } from "@/lib/format";
-import { getAdminActivity } from "@/lib/admin";
+import { dedupeActivity, getAdminActivity } from "@/lib/admin";
 import { describeActivity } from "@/lib/admin-activity";
 import { PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 
@@ -24,11 +24,7 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
   const { rows, total } = await getAdminActivity(supabase, { team, page, perPage: PER_PAGE });
   // Only plain sentences go to the browser, never the stored before/after data.
   // An admin fix is logged twice (the admin entry and the automatic one); show it once.
-  const shown = rows.filter((r, i) => {
-    const prev = rows[i - 1];
-    return !(prev && prev.action.startsWith("admin_") && !r.action.startsWith("admin_") && prev.actor_name === r.actor_name
-      && prev.team_id === r.team_id && Math.abs(Date.parse(prev.created_at) - Date.parse(r.created_at)) < 5000);
-  });
+  const shown = dedupeActivity(rows);
   const items = shown.map((r) => ({ id: r.id, at: r.created_at, who: r.actor_name, teamId: r.team_id, teamName: r.team_name, ...describeActivity(r) }));
   const teamName = team ? items[0]?.teamName ?? "This team" : null;
 

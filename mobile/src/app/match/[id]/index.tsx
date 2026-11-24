@@ -11,7 +11,7 @@ import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, Note,
+  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, Note,
   ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -250,6 +250,8 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           </Card>
         )}
 
+        {d.adminAccount && !draft && <MatchPdf matchId={id} unlocked={d.admin} />}
+
         {editable && (
           <Pressable accessibilityRole="button" testID="delete-match" style={{ alignSelf: "center", marginTop: 32, minHeight: 44, justifyContent: "center" }}
             onPress={() => Alert.alert("Delete this draft match", "This can't be undone.", [
@@ -347,5 +349,33 @@ function Adjustments({ d, total, after }: { d: MatchData; total: number; after: 
         </Card>
       ) : <AdjustmentList items={d.adjustments} captain={d.captain} admin={d.admin} after={after} />}
     </>
+  );
+}
+
+/** Match PDF for the admin (the website's "Download match PDF"): made on our server, then the phone's share sheet. */
+function MatchPdf({ matchId, unlocked }: { matchId: string; unlocked: boolean }) {
+  const c = useColors();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Card style={{ marginTop: 16, padding: 16 }} testID="match-pdf">
+      <T style={{ fontFamily: font.bold }}>Match PDF</T>
+      <T style={{ marginTop: 4, color: c.muted, fontSize: 14 }}>
+        Costs, each player&apos;s share, what they&apos;ve paid and when, and what&apos;s left. With a reference number and a QR code
+        anyone can scan to check it. Only you can download it for now.
+      </T>
+      <ErrorText>{error}</ErrorText>
+      <View style={{ marginTop: 12, alignItems: "flex-start" }}>
+        {unlocked ? (
+          <SmallButton title={busy ? "Making the PDF…" : "Download match PDF"} busy={busy} onPress={async () => {
+            setBusy(true);
+            setError(null);
+            const r = await A.adminMatchPdf(matchId);
+            setBusy(false);
+            if (r.error) setError(r.error);
+          }} />
+        ) : <SmallButton title="Confirm it's you in Admin first" onPress={() => router.push("/admin")} />}
+      </View>
+    </Card>
   );
 }

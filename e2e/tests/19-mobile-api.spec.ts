@@ -141,3 +141,31 @@ test.describe("mobile app API", () => {
     sql("update public.app_config set min_supported_version = '0.0.0', latest_version = '0.0.0', update_url = null where platform = 'android'");
   });
 });
+
+test.describe("mobile app API: admin", () => {
+  const finalized = () => sqlValue(`select m.id from matches m join teams t on t.id = m.team_id
+    where t.name = 'Office XI' and m.status = 'finalized' order by m.match_date desc limit 1`);
+
+  test("the admin gets the match PDF as base64; captains are refused", async ({ request }) => {
+    const match = finalized();
+    sql(`update auth.users set last_sign_in_at = now() where id = '${PEOPLE.admin.auth}'`);
+    const res = await request.post("/api/v1/admin/statement", { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor("admin")}` }, data: { matchId: match } });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body.name).toMatch(/^CricSplit-CS-\d{4}-\d{5}-Office-XI-.*\.pdf$/);
+    expect(Buffer.from(body.base64, "base64").subarray(0, 5).toString()).toBe("%PDF-");
+
+    const captain = await request.post("/api/v1/admin/statement", { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor("amandeep")}` }, data: { matchId: match } });
+    expect(captain.status()).toBe(400);
+    expect((await captain.json()).error).toBeTruthy();
+  });
+
+  test("send due reminders: admin only", async ({ request }) => {
+    sql(`update auth.users set last_sign_in_at = now() where id = '${PEOPLE.admin.auth}'`);
+    const ok = await request.post("/api/v1/admin/reminders", { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor("admin")}` }, data: {} });
+    expect(ok.status()).toBe(200);
+    const no = await request.post("/api/v1/admin/reminders", { headers: { ...APP_HEADER, authorization: `Bearer ${tokenFor("rahul")}` }, data: {} });
+    expect(no.status()).toBe(400);
+    expect(await no.json()).toEqual({ error: "Admins only." });
+  });
+});

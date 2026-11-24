@@ -567,6 +567,25 @@ number or email (slice 6), notification items for pages not in the app yet, and 
 an Android OAuth client per app, with the package name and the signing key's SHA-1) and, like the website, the Google
 login switch turned on. It's added with the store builds (it needs a native module, so it goes into the one build).
 
+## M7. Mobile app, slice 7: Admin (owner asked 24 Nov 2026)
+
+**Status (24 Nov 2026): built on `beta`; no SQL; no phone build until every slice is done.**
+
+**In the app** (the website's /admin, same words and rules; the database checks "admin" and the fresh code every time):
+1. **Admin** card on Profile (admin's account only) → `/admin`: locked until a fresh WhatsApp code (30 minutes), then the
+   section chips Overview, Players, Teams, Matches, Activity, Messages, Login changes, Announcements.
+2. **Overview**: the figures, the money card with the weekly chart, Needs attention (taps go to the right place),
+   the app switches, the mobile app versions, Speed on your phone, Recalculate everyone's Form.
+3. **Players** (search, filters, Form, fix details, merge, stop/allow starting teams, delete), **Teams** (figures, open,
+   payments, matches, activity, Fix: rename, captain, add/remove a player, delete), **Matches**, **Activity**,
+   **Messages** (send due reminders now: `POST /api/v1/admin/reminders`), **Login changes** (undo after the tick box),
+   **Announcements** (post, take down). Numbers and emails stay masked, as on the website.
+4. **Match PDF** on a finalized match (admin's account): made on our server (`POST /api/v1/admin/statement`), saved on
+   the phone and offered to share (WhatsApp, Files, email). Same PDF and the same "Admin made a match PDF" activity line.
+5. The admin reads now live in `shared/admin.ts` and `shared/admin-activity.ts`, used by both apps.
+
+Not in the app: the Sentry "test error" buttons (website only; the app's own error alerts are checked with the phone build).
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -579,4 +598,4 @@ Open a new session in the CricSplit project and paste one line:
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
-- M7: `Build slice 7 (Admin) of the mobile app on beta, like M3-M6.`
+- M7: done (24 Nov 2026). Next: the one preview phone build for the full check.
