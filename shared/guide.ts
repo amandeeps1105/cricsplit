@@ -1,0 +1,161 @@
+/**
+ * "How CricSplit works": one picture and 3 short steps per topic. The pictures
+ * (public/guide/<id>.webp) are taken automatically from the test copy with made-up
+ * players: `npm run e2e:up && npm run guide:shots`. Re-run whenever a screen changes.
+ */
+export interface GuideTopic {
+  id: string;
+  title: string;
+  steps: [string, string, string];
+}
+
+export const PLAYER_GUIDE: GuideTopic[] = [
+  {
+    id: "player-owe",
+    title: "See what you owe",
+    steps: [
+      "Open your team from Home or Teams.",
+      "The top card shows what you owe in total; each match below shows your share.",
+      "Matches you still owe for come first. Paid ones move down under Paid & done.",
+    ],
+  },
+  {
+    id: "player-pay",
+    title: "Pay with your UPI app",
+    steps: [
+      "Tap Pay on your team.",
+      "Pick your app: Google Pay, PhonePe, Paytm or CRED. It opens with the amount filled in.",
+      "Pay in the app as usual. Your last app comes first next time.",
+    ],
+  },
+  {
+    id: "player-utr",
+    title: "Tell the captain you've paid",
+    steps: [
+      "Come back to CricSplit and choose the app you used.",
+      "Copy the 12-digit UTR from the payment in your app and paste it.",
+      "Submit. It shows In Review until the captain or treasurer approves it.",
+    ],
+  },
+  {
+    id: "player-form",
+    title: "Your Form",
+    steps: [
+      "Form is a rating from A+ to E for how quickly you pay.",
+      "Paying within 3 days of a match being finalized counts as on time.",
+      "Recent matches count most, so you can always improve.",
+    ],
+  },
+];
+
+export const CAPTAIN_GUIDE: GuideTopic[] = [
+  {
+    id: "captain-match",
+    title: "Create a match",
+    steps: [
+      "Tap + in the bottom bar, or New Match on your team.",
+      "Enter the opponent and date. Last match's players are already ticked.",
+      "Untick anyone who didn't play, then Create match.",
+    ],
+  },
+  {
+    id: "captain-cost",
+    title: "Add costs and split them",
+    steps: [
+      "On the match, tap Add cost: ground, balls, food and so on.",
+      "Choose who paid it and who shares it: everyone, some players, or one player.",
+      "Lower someone's share or waive them if needed, with a reason.",
+    ],
+  },
+  {
+    id: "captain-finalize",
+    title: "Finalize and remind",
+    steps: [
+      "When every cost is in, tap Finalize and share dues. Now players owe.",
+      "Share all dues in your team's WhatsApp group in one tap.",
+      "Later, Remind unpaid sends a message listing only who still owes. CricSplit also reminds them by itself.",
+    ],
+  },
+  {
+    id: "captain-approve",
+    title: "Approve payments",
+    steps: [
+      "Payments players submit appear under In Review on your team's Payments.",
+      "Check the money arrived in your UPI app (the UTR helps), then Approve.",
+      "Didn't arrive? Mark it Not received. Cash in hand? Record a cash payment.",
+    ],
+  },
+  {
+    id: "captain-team",
+    title: "Run your squad",
+    steps: [
+      "Team profile: add players by mobile number; new players get a WhatsApp invite.",
+      "Pick a treasurer if someone else collects the money.",
+      "Switch automatic WhatsApp reminders on or off for your team.",
+    ],
+  },
+];
+
+/** Help: questions and answers (the website's /help and the app's Help screen). */
+export const FAQS: { q: string; a: string }[] = [
+  {
+    q: "How is a match's cost split?",
+    a: "Each cost is shared equally by the players it's for, usually everyone who played. The captain can lower someone's share or let them off for a match, and any leftover rupee from rounding goes to the captain.",
+  },
+  {
+    q: "When do I owe money?",
+    a: "Once the captain or treasurer finalizes the match. Until then it's a draft and nobody owes anything. Your team page shows what you owe for each match.",
+  },
+  {
+    q: "How do I pay?",
+    a: "Open your team and tap Pay. Pick your UPI app (Google Pay, PhonePe, Paytm, CRED or BHIM) and it opens with the amount filled in. After paying, come back, choose the app you used, enter the 12-digit UTR and submit. It shows In Review until the captain or treasurer approves it.",
+  },
+  {
+    q: "Where do I find the UTR?",
+    a: "In your UPI app, open the payment you just made. It's the 12-digit number called UPI reference, UTR or UPI transaction ID.",
+  },
+  {
+    q: "I paid in cash. What do I do?",
+    a: "On the Pay screen, choose Cash and submit. The captain or treasurer approves it once they have the money.",
+  },
+  {
+    q: "What is Form?",
+    a: "A rating from A+ to E for how quickly you clear your dues. Paying within 3 days of a match being finalized counts as on time. Recent matches count most, so you can always improve. A payment marked \"not received\" counts as late.",
+  },
+  {
+    q: "I paid for the latest match, but an older one shows as paid. Why?",
+    a: "Payments go to the team, not to one match, so they clear your oldest match first. What you owe in total is always right.",
+  },
+  {
+    q: "The amount is wrong, or I didn't play.",
+    a: "Tell your captain. In the first 14 days they can reopen the match, fix it and finalize it again; your Form keeps the original date. After that the match is archived, and the captain adds an extra cost or a refund with a reason instead. Adjustments never affect Form, and a big extra cost waits 48 hours so you can question it.",
+  },
+  {
+    q: "What does writing off mean?",
+    a: "If a player can't or won't pay, the captain can write off what they owe and choose who covers it: one player who played that match, or the whole team, shared equally. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
+  },
+  {
+    q: "What's the bell at the top?",
+    a: "Your notifications: match costs, payments approved or not received, reminders, changes to what you owe, team news and changes to your account. The number shows how many you haven't opened. Tap one to go straight to it, or Mark all read. They're kept for 90 days. WhatsApp messages are only for the important ones: payment approved or not received, reminders, amount changes and account changes.",
+  },
+  {
+    q: "Who can see my number and UPI ID?",
+    a: "Your captain and treasurer can see your number, to send you reminders. Teammates can't. UPI IDs are always shown masked, even to the captain and the admin; the full ID only goes into the payment link. Your email is visible only to you.",
+  },
+  {
+    q: "How do I change my number?",
+    a: "First add and confirm an email in Profile (Login details). A new email can be used for this 7 days after you confirm it. Then Profile, Mobile number, Change: enter the new number, open the link we email you and press Confirm, then enter the WhatsApp code sent to the new number. You don't need your old SIM. Afterwards we tell your old and new number and your email, you're logged out on other phones, and your old number can't be used on CricSplit for 7 days. You can change it once a week.",
+  },
+  {
+    q: "How do I change my email or UPI ID?",
+    a: "Both are on your Profile. Changing either needs a WhatsApp code first, so nobody who borrows your phone can redirect your account or your team's money. A new email also needs its link tapped (when you replace one, a link goes to the old and the new address). After a UPI ID change, if you collect for a team, your teammates see a note to check with you before paying for 48 hours.",
+  },
+  {
+    q: "Someone changed my number, email or UPI ID. What do I do?",
+    a: "Email hello@cricsplit.com straight away. You'll have had a WhatsApp message or email about the change. Within 7 days the admin can check it's really you and put your number or email back, which logs out everyone else.",
+  },
+  {
+    q: "How do I delete my account?",
+    a: "Profile, Delete account. It needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. Your number starts fresh if it's used again, unless a team gave up on money you owed in the last 12 months: then that record comes back with it.",
+  },
+];

@@ -5,6 +5,7 @@ import { parseRupees } from "@shared/money/split";
 import { recordedAt } from "@shared/payments";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
+import { CONFIG } from "./config";
 import { supabase } from "./supabase";
 
 /**
@@ -255,6 +256,87 @@ export const settleAdjustment = (adjustmentId: string, count: boolean, note: str
 export const questionAdjustment = (adjustmentId: string, note: string) => rpc("question_adjustment", { p_adj: adjustmentId, p_reason: note.trim() });
 export const answerQuestion = (questionId: string, note: string) => rpc("answer_question", { p_question: questionId, p_answer: note.trim() });
 export const withdrawQuestion = (questionId: string) => rpc("withdraw_question", { p_question: questionId });
+
+// Your account (src/app/profile/number, src/app/profile/delete, EmailRow.tsx)
+
+/** Step 1 of a number change: the confirm link goes to your trusted email (our server holds the key). */
+export async function requestNumberChange(phone: string): Promise<Result> {
+  const r = await api("/api/v1/account/number", { body: { phone } });
+  return r.error ? { error: r.error } : { ok: true };
+}
+export const cancelNumberChange = () => rpc("cancel_number_change");
+
+/** Step 3: a WhatsApp code to the new number. */
+export async function sendNewNumberCode(targetDigits: string): Promise<Result> {
+  const { error } = await supabase.auth.updateUser({ phone: "+" + targetDigits });
+  if (!error) return { ok: true };
+  return { error: error.status === 429 ? "Too many codes asked for. Please wait a few minutes and try again."
+    : error.message && !/database error|unexpected/i.test(error.message) ? error.message
+    : "We couldn't send the code. Tap the email link again, or start over." };
+}
+
+export async function confirmNewNumber(targetDigits: string, code: string): Promise<Result> {
+  if (!/^[0-9]{6}$/.test(code)) return { error: "Enter the 6-digit code from WhatsApp." };
+  const { error } = await supabase.auth.verifyOtp({ phone: "+" + targetDigits, token: code, type: "phone_change" });
+  if (error) return { error: "That code didn't work. Check it, or ask for a new one." };
+  // The notices (old and new number, email) go now; the database queued them.
+  await api("/api/v1/account/number-changed", { body: {} });
+  return { ok: true };
+}
+
+/** Something that looks like an email, checked without patterns that slow down on long input. */
+export function looksLikeEmail(v: string) {
+  if (v.length > 254 || /\s/.test(v)) return false;
+  const at = v.indexOf("@");
+  if (at < 1 || at !== v.lastIndexOf("@")) return false;
+  const domain = v.slice(at + 1);
+  const dot = domain.lastIndexOf(".");
+  return dot > 0 && domain.length - dot - 1 >= 2;
+}
+
+/** Add or change your email: Supabase emails a link (to both addresses when replacing one). The link opens the website. */
+export async function setEmail(email: string, current: string | null): Promise<Result> {
+  const next = email.trim().toLowerCase();
+  if (!looksLikeEmail(next)) return { error: "That email doesn't look right." };
+  if (next === current) return { error: "That's already your email." };
+  const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: `${CONFIG.site}/auth/confirm?next=${encodeURIComponent("/profile")}` });
+  if (!error) return { ok: true };
+  if (error.code === "email_exists" || /already.*registered/i.test(error.message)) return { error: "That email already belongs to another CricSplit account." };
+  if (error.status === 429) return { error: "Too many emails asked for. Please wait a while and try again." };
+  // Refused by the database: the WhatsApp confirmation ran out, most likely.
+  if (error.status && error.status >= 500) return { error: "Confirm it's you again with a WhatsApp code, then send the link." };
+  return { error: "We couldn't send the email. Please try again." };
+}
+
+/** Asking for the same new email again sends fresh links and cancels the old ones. */
+export async function resendEmail(pending: string): Promise<Result> {
+  const { error } = await supabase.auth.updateUser({ email: pending }, { emailRedirectTo: `${CONFIG.site}/auth/confirm?next=${encodeURIComponent("/profile")}` });
+  if (!error) return { ok: true };
+  return { error: error.status === 429 ? "Please wait a minute before asking again." : "We couldn't send it. Please try again." };
+}
+
+export async function cancelEmailChange(): Promise<Result> {
+  const { error } = await supabase.rpc("cancel_email_change");
+  return error ? { error: "We couldn't cancel it. Please try again." } : { ok: true };
+}
+
+/**
+ * Delete my account. The photo goes first (while the login still exists to authorise it).
+ * Then the database erases everything at once, or records the request and finishes it once nothing is owed.
+ */
+export async function deleteMyAccount(avatarUrl: string | null): Promise<{ error: string } | { deleted: boolean }> {
+  const { data: fresh } = await supabase.rpc("recently_signed_in");
+  if (!fresh) return { error: "Confirm it's you first: we'll send a code on WhatsApp. (The confirmation lasts 10 minutes.)" };
+  const photo = storagePath(avatarUrl, "avatars");
+  if (photo) {
+    await supabase.storage.from("avatars").remove([photo]);
+    await supabase.rpc("set_my_avatar", { p_avatar_url: null });
+  }
+  const { data, error } = await supabase.rpc("request_account_deletion");
+  if (error) return { error: friendly(error) };
+  return { deleted: data === "deleted" };
+}
+export const cancelDeletion = () => rpc("cancel_account_deletion");
 
 export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   const res = await rpc("set_my_avatar", { p_avatar_url: null });

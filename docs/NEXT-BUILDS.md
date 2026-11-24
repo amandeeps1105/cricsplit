@@ -544,6 +544,29 @@ is owed / holds team money, payment chips, the 7-day undo, the date a recorded p
 After this slice the only website links left in the app are Help, Privacy, Terms, Delete account and changing your
 number or email (slice 6), notification items for pages not in the app yet, and the admin's match PDF (slice 7).
 
+## M6. Mobile app, slice 6: Help and your account (owner asked 24 Nov 2026)
+
+**Status (24 Nov 2026): built on `beta`; no SQL; no phone build until every slice is done.**
+
+**In the app** (the website's words and rules):
+1. **Help** (`/help`): the guide for players and for captains & treasurers (with the website's own pictures) and the
+   questions and answers. The text now lives in `shared/guide.ts`, used by the website's /help too, so they never differ.
+   Terms, Privacy and the licences stay website pages (opened in the app's browser): they're legal texts with one source.
+2. **Email** on Profile: add or change it (a WhatsApp code first, then the link we email; two links when replacing one),
+   send the links again, cancel, "can change your number from…", "changed recently". It follows the website's switch
+   for adding emails (`emailVerify`, now returned by `GET /api/v1/me`).
+3. **Change your number** (`/account/number`): the same blockers (deletion pending, changed recently, no / unconfirmed /
+   too-new email), then new number → link to your email (`POST /api/v1/account/number`, our server holds the link key
+   and sends the email) → the screen moves on by itself → WhatsApp code to the new number → changed (the notices go via
+   `POST /api/v1/account/number-changed`). `src/lib/server/account.ts` is shared with the website's actions.
+4. **Delete account** (`/account/delete`): what's erased / what stays / what we remember, hand over captaincy first,
+   what's still open, a fresh WhatsApp code, the tick box, Delete (or Request deletion while something's owed),
+   Keep my account. The photo goes first, as on the website; the app logs out when it's done.
+
+**Not in this slice: Google sign-in.** It needs Android sign-in keys from the final store signing key (Google Cloud:
+an Android OAuth client per app, with the package name and the signing key's SHA-1) and, like the website, the Google
+login switch turned on. It's added with the store builds (it needs a native module, so it goes into the one build).
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -556,4 +579,4 @@ Open a new session in the CricSplit project and paste one line:
 - H: `Build section H of docs/NEXT-BUILDS.md on beta, starting with H1.`
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
-- M6: `Build slice 6 (Help, Delete account, number/email changes, Google sign-in) of the mobile app on beta, like M3-M5.`
+- M7: `Build slice 7 (Admin) of the mobile app on beta, like M3-M6.`

@@ -21,7 +21,7 @@ test.describe("mobile app API", () => {
     expect(res.status()).toBe(200);
     expect(res.headers()["cache-control"]).toContain("no-store");
     const id = sqlValue("select id from public.profiles where auth_user_id = 'a0000000-0000-0000-0000-000000000003'");
-    expect(await res.json()).toEqual({ playerId: id });
+    expect(await res.json()).toEqual({ playerId: id, emailVerify: expect.any(Boolean) });
   });
 
   test("saving the profile: same checks and messages as the website", async ({ request }) => {

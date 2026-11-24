@@ -18,7 +18,7 @@ initSentry();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** The first part of the route for every signed-in screen (the gate's "home"). */
-const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new"]);
+const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new", "help", "account"]);
 
 /**
  * Every screen sits behind the same gates as the website: too old an app →
@@ -78,6 +78,9 @@ function Gated() {
           <Stack.Screen name="team/[id]/match/new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/index" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/[id]/pay" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="help" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="account/number" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="account/delete" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/[id]/payments" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="match/[id]/edit" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/cost/new" options={{ animation: "slide_from_bottom" }} />

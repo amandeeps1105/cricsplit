@@ -250,8 +250,10 @@ export function useCountUp(target: number, ms = 700) {
  * `tabBar`: true on the tab screens (the tabs layout draws the bar); a tab name ("teams") or
  * "none" on other screens draws the same bar here, as the website does; false for none (forms).
  */
-export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer }: {
+export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef }: {
   children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean | TabName | "none"; testID?: string;
+  /** To jump to a section (Help's "For players", "FAQs"). */
+  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   /** A button pinned above the tab bar (`BottomAction`): Finalize, Pay, Create match. */
   footer?: React.ReactNode;
 }) {
@@ -261,7 +263,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.muted} onRefresh={async () => {
           setRefreshing(true);
           try { await onRefresh(); } finally { setRefreshing(false); }
@@ -737,6 +739,18 @@ export function Select<V extends string>({ label, placeholder, value, options, o
           ))}
         </View>
       )}
+    </View>
+  );
+}
+
+/** The website's TopBar: back button, a small title and the bell on one line (Help, Delete account). */
+export function CompactHeader({ title, right }: { title: string; right?: React.ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 10, minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <BackButton />
+      <Text style={{ flex: 1, color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, textTransform: "capitalize" }}>{title}</Text>
+      {right}
     </View>
   );
 }

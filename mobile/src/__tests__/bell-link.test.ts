@@ -10,7 +10,7 @@ describe("where a bell item opens", () => {
     expect(bellTarget("/profile")).toEqual({ app: "/profile" });
   });
   it("the rest open on the website", () => {
-    expect(bellTarget("/help")).toEqual({ web: "/help" });
+    expect(bellTarget("/terms")).toEqual({ web: "/terms" });
   });
   it("matches open in the app (slice 3)", () => {
     expect(bellTarget(`/matches/${T}`)).toEqual({ app: `/match/${T}` });

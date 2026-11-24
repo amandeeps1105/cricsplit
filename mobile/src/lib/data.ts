@@ -6,6 +6,7 @@ import {
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PaidStatus } from "@shared/match-view";
 import { leftToPay, payPosition, teamPaymentsView, type PaymentRow } from "@shared/payments";
+import { api } from "./api";
 import { supabase } from "./supabase";
 
 /**
@@ -266,13 +267,19 @@ export interface ProfileData {
   email_confirmed: boolean;
   streak: number;
   upi: { code_needed?: boolean; confirmed?: boolean };
+  /** An email waiting for its confirmation link to be tapped. */
+  email_pending: string | null;
+  /** my_email_trust: a fresh WhatsApp code, when the email can change the number, when it can change again. */
+  email_trust: { fresh?: boolean; trusted_from?: string | null; next_allowed?: string | null };
+  /** The website's switch: adding an email is on (/api/v1/me). */
+  email_verify: boolean;
 }
 
 /** Profile (src/app/profile/(tab)/page.tsx). */
 export async function loadProfile(): Promise<ProfileData | null> {
   const myId = await me();
   if (!myId) return null;
-  const [{ data: p }, { data: priv }, { data: user }, { data: streak }, { data: upi }] = await Promise.all([
+  const [{ data: p }, { data: priv }, { data: user }, { data: streak }, { data: upi }, { data: trust }, meInfo] = await Promise.all([
     supabase.from("profiles")
       .select("id, full_name, upi_id, avatar_url, player_types, pay_grade, dues_count, on_time_pct, avg_days_to_pay, deletion_requested_at")
       .eq("id", myId).single(),
@@ -280,11 +287,13 @@ export async function loadProfile(): Promise<ProfileData | null> {
     supabase.auth.getUser(),
     supabase.rpc("my_on_time_streak"),
     supabase.rpc("my_upi_status"),
+    supabase.rpc("my_email_trust"),
+    api<{ playerId: string | null; emailVerify?: boolean }>("/api/v1/me"),
   ]);
   if (!p) return null;
   const own = ((priv ?? []) as { phone: string | null; upi_id: string | null }[])[0];
   return {
-    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi">),
+    ...(p as Omit<ProfileData, "upi_full" | "upi_masked" | "phone" | "email" | "email_confirmed" | "streak" | "upi" | "email_pending" | "email_trust" | "email_verify">),
     dues_count: Number(p.dues_count ?? 0),
     upi_full: own?.upi_id ?? null,
     upi_masked: (p as { upi_id: string | null }).upi_id,
@@ -293,6 +302,9 @@ export async function loadProfile(): Promise<ProfileData | null> {
     email_confirmed: !!user.user?.email_confirmed_at,
     streak: typeof streak === "number" ? streak : 0,
     upi: (upi ?? {}) as { code_needed?: boolean; confirmed?: boolean },
+    email_pending: user.user?.new_email || null,
+    email_trust: (trust ?? {}) as ProfileData["email_trust"],
+    email_verify: "emailVerify" in meInfo && meInfo.emailVerify === true,
   };
 }
 
@@ -497,3 +509,36 @@ export async function loadTeamPayments(teamId: string) {
   return { team, allowed: true as const, adminOnly: !manager, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
+
+
+// Your account (slice 6)
+
+export interface NumberChangeState {
+  email: { state: "none" | "unverified" | "verified"; email: string | null; trusted_from: string | null };
+  deletion_pending: boolean;
+  next_allowed: string | null;
+  request: { target: string; confirmed: boolean; code_until: string | null; link_until: string } | null;
+}
+
+/** Change your number (src/app/profile/number/page.tsx). */
+export async function loadNumberChange() {
+  const [{ data: user }, { data, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc("my_number_change")]);
+  if (!user.user || error) return null;
+  return { phone: user.user.phone || null, state: data as NumberChangeState };
+}
+
+export interface DeletionCheck {
+  login_phone: string | null;
+  requested_at: string | null;
+  confirmed_until: string | null;
+  captain_of: { team_id: string; name: string }[];
+  teams: { team_id: string; name: string; balance: number; held: number; net: number }[];
+}
+
+/** Delete your account (src/app/profile/delete/page.tsx). */
+export async function loadDeletionCheck(): Promise<DeletionCheck | null> {
+  const { data } = await supabase.rpc("my_deletion_check");
+  if (!data) return null;
+  const d = data as DeletionCheck;
+  return { ...d, teams: d.teams.map((t) => ({ ...t, balance: Number(t.balance), held: Number(t.held), net: Number(t.net) })) };
+}

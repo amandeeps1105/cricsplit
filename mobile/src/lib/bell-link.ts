@@ -24,6 +24,9 @@ export function bellTarget(link: string | null | undefined): BellTarget {
   if (m) return { app: `/team/${m[1]}/match/new` };
   if (path === "/new") return { app: "/new" };
   if (path === "/payments") return { app: "/payments" };
+  if (path === "/help") return { app: "/help" };
+  if (path === "/profile/number") return { app: "/account/number" };
+  if (path === "/profile/delete") return { app: "/account/delete" };
   m = new RegExp(`^/teams/(${UUID})/(pay|payments)$`, "i").exec(path);
   if (m) return { app: `/team/${m[1]}/${m[2].toLowerCase()}` };
   return { web: path };

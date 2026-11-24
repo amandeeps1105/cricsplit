@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
@@ -14,7 +15,9 @@ import {
   Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, LabelMono, ListCard, Loading, Note, ObsCard, ObsChip,
   PavilionScreen, Row, SectionTitle, SmallButton, T,
 } from "@/components/pavilion";
-import { checkConfirmCode, removeAvatar, saveProfile, sendConfirmCode, uploadAvatar } from "@/lib/actions";
+import * as A from "@/lib/actions";
+import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
+import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { loadProfile, type ProfileData } from "@/lib/data";
 import { emailSupport, openSite } from "@/lib/links";
 import { keys, queryClient } from "@/lib/query";
@@ -100,16 +103,8 @@ export default function Profile() {
                 <T style={{ color: c.muted, fontSize: 12.5 }}>Log in with a WhatsApp code. Others see it masked.</T>
               </View>
             }
-            right={<SmallButton title="Change" onPress={() => openSite("/profile/number")} />} />
-          <Row chevron={false} title={<LabelMini>Email</LabelMini>}
-            subtitle={
-              <View style={{ gap: 6 }}>
-                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>{p.email ?? "Not added yet"}</T>
-                {p.email ? <Chip tone={p.email_confirmed ? "green" : "gold"}>{p.email_confirmed ? "Verified" : "Not confirmed yet"}</Chip> : null}
-                {!p.email && <T style={{ color: c.muted, fontSize: 12.5 }}>You'll need it to change your number one day.</T>}
-              </View>
-            }
-            right={<SmallButton primary={!p.email} title={p.email ? "Change" : "Add & verify"} onPress={() => openSite("/profile")} />} />
+            right={<SmallButton title="Change" onPress={() => router.push("/account/number")} testID="change-number" />} />
+          <EmailRow p={p} />
         </ListCard>
 
         <SectionTitle>Appearance</SectionTitle>
@@ -130,7 +125,7 @@ export default function Profile() {
 
         <SectionTitle>Help & account</SectionTitle>
         <ListCard>
-          <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => openSite("/help")} />
+          <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => router.push("/help")} />
           <LinkRow icon={<MailIcon size={19} />} title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
           <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => openSite("/privacy")} />
           <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => openSite("/terms")} />
@@ -139,11 +134,102 @@ export default function Profile() {
             onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
               { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
             ])} />
-          <Row onPress={() => openSite("/profile/delete")} left={<View style={{ width: 44, alignItems: "center" }}><TrashIcon size={18} color={c.muted} /></View>}
+          <Row onPress={() => router.push("/account/delete")} testID="delete-account" left={<View style={{ width: 44, alignItems: "center" }}><TrashIcon size={18} color={c.muted} /></View>}
             title={<T style={{ color: c.muted, fontFamily: font.medium, fontSize: 15 }}>{p.deletion_requested_at ? "Account deletion requested" : "Delete account"}</T>} />
         </ListCard>
       </Body>
     </PavilionScreen>
+  );
+}
+
+const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/**
+ * The email on your login (EmailRow.tsx). Adding or changing it needs a WhatsApp code first (the database
+ * checks it too) and the link we email; only you see it. A new email can change your number 7 days after it's verified.
+ */
+function EmailRow({ p }: { p: ProfileData }) {
+  const c = useColors();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(false);
+  const [now] = useState(() => Date.now());
+  const { email, email_pending: pending, email_trust: trust } = p;
+  const canEdit = p.email_verify;
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.profile });
+  const run = async (fn: () => Promise<A.Result>, ok?: () => void) => {
+    setBusy(true);
+    setError(null);
+    const r = await fn();
+    setBusy(false);
+    if (r.error) return setError(r.error);
+    ok?.();
+    await refresh();
+  };
+  const trustLater = p.email_confirmed && trust.trusted_from && new Date(trust.trusted_from).getTime() > now;
+  const waitUntil = trust.next_allowed && new Date(trust.next_allowed).getTime() > now ? trust.next_allowed : null;
+  return (
+    <View style={{ paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }} testID="email-row">
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <LabelMini>Email</LabelMini>
+          <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 17 }}>{email ?? "Not added yet"}</T>
+          {email ? <Chip tone={p.email_confirmed ? "green" : "gold"}>{p.email_confirmed ? "Verified" : "Not verified"}</Chip> : null}
+          {!canEdit && !email && <T style={{ color: c.muted, fontSize: 12 }}>Adding an email is coming soon.</T>}
+          {trustLater ? <T style={{ color: c.muted, fontSize: 12 }}>Can be used to change your number from {when.format(new Date(trust.trusted_from!))}.</T> : null}
+          {!email && !pending && canEdit && <T style={{ color: c.muted, fontSize: 12.5 }}>You'll need it to change your number one day.</T>}
+        </View>
+        {canEdit && !editing && !waitUntil && (
+          <SmallButton primary={!email} title={email ? "Change" : "Add & verify"} testID="email-edit"
+            onPress={() => { setEditing(true); setError(null); setNotice(null); setFresh(!!trust.fresh); }} />
+        )}
+      </View>
+      {pending && !editing && (
+        <View style={{ borderRadius: 16, backgroundColor: c.goldSoft, paddingHorizontal: 14, paddingVertical: 12, gap: 8 }}>
+          <T style={{ color: c.goldInk, fontSize: 14, lineHeight: 20 }}>
+            {email
+              ? `For your safety we sent two links: one to ${pending} and one to your current email, ${email}. Tap both within an hour to finish (check spam too). Until then your email stays ${email}.`
+              : `We sent a link to ${pending}. Tap it within an hour to confirm (check spam too).`}
+          </T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
+            <Pressable onPress={() => void run(() => A.resendEmail(pending), () => setNotice(email ? "Sent again: two new links. Use these; the old ones no longer work." : "Sent again. Use the new link; the old one no longer works."))}
+              disabled={busy} accessibilityRole="button">
+              <Text style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}</Text>
+            </Pressable>
+            <Pressable onPress={() => void run(A.cancelEmailChange)} disabled={busy} accessibilityRole="button">
+              <Text style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>Cancel change</Text>
+            </Pressable>
+          </View>
+          {notice ? <T style={{ color: c.goldInk, fontSize: 14 }}>{notice}</T> : null}
+          {email ? <T style={{ color: c.goldInk, fontSize: 12 }}>Lost access to {email}? Email hello@cricsplit.com and we'll check and fix it.</T> : null}
+        </View>
+      )}
+      {waitUntil && canEdit ? <T style={{ color: c.muted, fontSize: 12 }}>Changed recently. You can change it again from {when.format(new Date(waitUntil))}.</T> : null}
+      {editing && !fresh && (
+        <View style={{ gap: 8 }}>
+          <T style={{ color: c.muted, fontSize: 14 }}>{email ? "Changing" : "Adding"} your email needs a WhatsApp code first, so nobody who borrows your phone can add theirs.</T>
+          <ConfirmItsYou phone={p.phone} title="Confirm it's you" codeLabel="Enter the code to change your email" onConfirmed={() => setFresh(true)} />
+          <SmallButton title="Cancel" onPress={() => setEditing(false)} />
+        </View>
+      )}
+      {editing && fresh && (
+        <View style={{ gap: 8 }}>
+          <Field label={email ? "New email" : "Your email"} value={value} onChangeText={setValue} placeholder="you@example.com" keyboardType="email-address"
+            autoCapitalize="none" autoCorrect={false} autoComplete="email" testID="new-email" />
+          <Hint>We'll email you a link to confirm it. Only you can see your email.</Hint>
+          <ErrorText>{error}</ErrorText>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <SmallButton primary title="Send link" busy={busy} testID="email-send"
+              onPress={() => void run(() => A.setEmail(value, email), () => { setEditing(false); setValue(""); })} />
+            <SmallButton title="Cancel" disabled={busy} onPress={() => setEditing(false)} />
+          </View>
+        </View>
+      )}
+      {!editing && error ? <ErrorText>{error}</ErrorText> : null}
+    </View>
   );
 }
 
@@ -305,68 +391,5 @@ function Details({ p }: { p: ProfileData }) {
       {saved && <Note tone="green" role="status">Saved.</Note>}
       <Button title="Save changes" busyTitle="Saving…" busy={busy} disabled={changing && !confirmed} onPress={save} testID="profile-save" />
     </Card>
-  );
-}
-
-/** A WhatsApp code to your own number, before something sensitive (src/components/ConfirmItsYou.tsx). */
-function ConfirmItsYou({ phone, onConfirmed }: { phone: string | null; onConfirmed: () => void }) {
-  const c = useColors();
-  const digits = (phone ?? "").replace(/\D/g, "");
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [resendIn, setResendIn] = useState(0);
-  useEffect(() => {
-    if (resendIn <= 0) return;
-    const t = setTimeout(() => setResendIn((s) => s - 1), 1000);
-    return () => clearTimeout(t);
-  }, [resendIn]);
-
-  async function send() {
-    setBusy(true);
-    setError(null);
-    const r = await sendConfirmCode(digits);
-    setBusy(false);
-    if (r.error) return setError(r.error);
-    setSent(true);
-    setCode("");
-    setResendIn(30);
-  }
-  async function check() {
-    setBusy(true);
-    setError(null);
-    const r = await checkConfirmCode(digits, code);
-    setBusy(false);
-    if (r.error) return setError(r.error);
-    onConfirmed();
-  }
-
-  if (!digits) {
-    return <Hint>Add a mobile number on the website first: a WhatsApp code confirms it's you.</Hint>;
-  }
-  return (
-    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: 20, padding: 14, gap: 10 }} testID="confirm-its-you">
-      <T style={{ fontFamily: font.semibold, fontSize: 16 }}>Confirm it's you</T>
-      {!sent ? (
-        <>
-          <Hint>
-            We'll send a code on WhatsApp to your registered number, {formatPhone(digits)}. It comes from {APP_INFO.name} ({APP_INFO.whatsappNumber}), the
-            same as when you log in.
-          </Hint>
-          <ErrorText>{error}</ErrorText>
-          <Button variant="ghost" title="Send code on WhatsApp" busyTitle="Sending…" busy={busy} onPress={send} testID="confirm-send" />
-        </>
-      ) : (
-        <>
-          <Field label="Enter the code to change your UPI ID" value={code} onChangeText={(t) => setCode(t.replace(/[^0-9]/g, "").slice(0, 6))}
-            keyboardType="number-pad" maxLength={6} placeholder="••••••" textContentType="oneTimeCode" autoComplete="sms-otp" testID="confirm-code"
-            style={{ textAlign: "center", fontSize: 24, letterSpacing: 8 }} />
-          <ErrorText>{error}</ErrorText>
-          <Button title="Confirm" busyTitle="Checking…" busy={busy} disabled={code.length !== 6} onPress={check} testID="confirm-check" />
-          <Button variant="link" title={resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"} disabled={busy || resendIn > 0} onPress={send} />
-        </>
-      )}
-    </View>
   );
 }

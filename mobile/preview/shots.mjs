@@ -56,6 +56,9 @@ export const SCREENS = [
   ["pay", "player", `/team/${team}/pay`, `/teams/${team}/pay`],
   ["pay-collector", "captain", `/team/${team}/pay`, `/teams/${team}/pay`],
   ["adjustments", "kabir", `/match/${adjusted}`, `/matches/${adjusted}`],
+  ["help", "player", "/help", "/help"],
+  ["number", "player", "/account/number", "/profile/number"],
+  ["delete", "player", "/account/delete", "/profile/delete"],
   ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],
 ];
 

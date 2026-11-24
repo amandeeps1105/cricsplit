@@ -36,6 +36,8 @@ login), `SpeedCheck` timings (web only).
 | `GET /api/v1/me` | `{ playerId }` for this login (checks the token works) | `rpc me` | M1a |
 | `POST /api/v1/profile` | `{ fullName, upiId, playerTypes }`: save profile, then send any UPI-change notice | `src/lib/server/profile.ts` `saveProfile` (also used by the web's `saveProfile` action) | M1a |
 | `POST /api/v1/teams/players` | `{ teamId, name, phone }` → `{ ok, playerId }`: captain adds a player; WhatsApp invite to unregistered players (once per team) | `src/lib/server/teams.ts` `addPlayer` (also used by the web's `addPlayer` action) | M2 |
+| `POST /api/v1/account/number` | `{ phone }` → `{ ok }`: step 1 of a number change; the link goes to the trusted email | `src/lib/server/account.ts` `requestNumberChange` (also the web's action) | M6 |
+| `POST /api/v1/account/number-changed` | → `{ ok }`: after the new number's code, send the queued notices | `numberChanged` (also the web's) | M6 |
 | `POST /api/v1/payments/confirm` | `{ paymentId }` → `{ ok }`: approve a payment; the player is told on WhatsApp | `src/lib/server/payments.ts` `confirmPayment` (also the web's action) | M4 |
 | `POST /api/v1/adjustments` | `{ matchId, kind, amount, category, reason, paidBy, players, confirmBig }` → `{ ok }`: extra cost or refund on an archived match; players told on WhatsApp | `src/lib/server/adjustments.ts` `addAdjustment` (also the web's action) | M5 |
 | `POST /api/v1/adjustments/close` | `{ adjustmentId, how: "cancel" \| "mistake", note }` → `{ ok }` | `closeAdjustment` (also the web's) | M5 |
@@ -73,7 +75,7 @@ login), `SpeedCheck` timings (web only).
 | `signOut` (`src/app/dashboard/actions.ts`) | `auth.signOut()` | none | direct |
 | Email add/change (`src/app/profile/EmailRow.tsx`) | `auth.updateUser({ email })`, `cancel_email_change`, `my_email_trust`; needs a fresh code (`ConfirmItsYou`) | the email links open `/auth/confirm` on the website, which sends the notices | direct (links stay on the web) |
 | "Confirm it's you" (`src/components/ConfirmItsYou.tsx`) | `signInWithOtp` + `verifyOtp` to the current number (the database then checks `recently_signed_in`) | none | direct |
-| `requestNumberChange` (`src/app/profile/number/actions.ts`) | `request_number_change(p_new_phone, p_key)`, `cancel_number_change` on failure | `CRON_SECRET` as `p_key`, email by Resend | **server** (slice 2/6) |
+| `requestNumberChange` (`src/app/profile/number/actions.ts`) | `request_number_change(p_new_phone, p_key)`, `cancel_number_change` on failure | `CRON_SECRET` as `p_key`, email by Resend | **server** `POST /api/v1/account/number` ✅ |
 | `cancelNumberChange` | `cancel_number_change` | none | direct |
 | Code to the new number (`NumberChange.tsx`) | `auth.updateUser({ phone })`, `verifyOtp(type "phone_change")`, `my_number_change` | `/api/auth/send-sms` refuses unless the email link was confirmed (unchanged) | direct |
 | `numberChanged` | none | `notifyAccountChanges` | **server** (slice 2/6) |
@@ -192,9 +194,10 @@ None sends a message (bell items are written by database triggers), so all are d
 | 3 (M3) | "+" chooser, New match, Match, Edit match, Add / Edit cost | `matches`, `match_participants`, `expenses`, `expense_shares`, `team_roster`, `team_match_progress`, `match_adjustment_list`, `match_paid_status`, `match_unpaid` | `create_match`, `update_match`, `set_participants`, `set_participant_waiver`, `save_expense`, `delete_expense`, `finalize_match`, `delete_match`, `reopen_match`, `archive_match`, `set_team_logo` + Storage `team-logos` |
 | 4 (M4) | Payments tab, Pay your dues, a team's Payments | `player_dues`, `payments`, `team_roster`, `team_dues`, `upi_for_payment`, `upi_recently_changed`, `players_owed`, `is_admin` | `claim_payment`, `record_payment`, `restore_payment`, `record_handover`, `settle_write_off`; server: `/api/v1/payments/confirm`, `/api/v1/payments/reject` |
 | 5 (M5) | Adjustments on a match, write-offs on the team profile | `match_adjustment_list`, `is_admin`, `write_off_cover_options` | `question_adjustment`, `answer_question`, `withdraw_question`, `write_off_dues`; server: `/api/v1/adjustments`, `/close`, `/settle` |
+| 6 (M6) | Help, email on Profile, Change your number, Delete account | `my_email_trust`, `my_number_change`, `my_deletion_check`, `recently_signed_in` | `auth.updateUser` (email, phone), `verifyOtp phone_change`, `cancel_email_change`, `cancel_number_change`, `request_account_deletion`, `cancel_account_deletion`; server: `/api/v1/account/number`, `/number-changed` |
 
 Code both apps share (`shared/`): money maths (`money/`), positions and roles (`teams.ts`), match stages (`matches.ts`),
-the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`),
+the match screen's sums and the cost pad (`match-view.ts`), Pay and Payments sums (`payments.ts`), the Help guide and questions (`guide.ts`),
 WhatsApp texts (`share.ts`), payment labels (`upi.ts`), wording (`login.ts`, `welcome.ts`), error text (`errors.ts`).
 
 ## Server-only work today (why a row is "server")
