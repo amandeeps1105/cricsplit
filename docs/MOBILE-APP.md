@@ -73,8 +73,9 @@ cd mobile
 npm run typecheck && npm run lint && npm test   # also runs the shared/ money, phone and wording tests
 ```
 
-GitHub runs these on every push (job `mobile` in `.github/workflows/tests.yml`). The web checks also run the
-`shared/` tests (`npx vitest run`).
+GitHub runs these when a push changes `mobile/` or `shared/` (`.github/workflows/mobile.yml`). The website's tests
+(`tests.yml`) run on every push except one that changes only `mobile/` (to save Actions minutes, owner's decision
+24 Nov 2026); they also run the `shared/` tests (`npx vitest run`). Both can be started by hand ("Run workflow").
 
 ### Maestro flows (on the phone, against Beta)
 

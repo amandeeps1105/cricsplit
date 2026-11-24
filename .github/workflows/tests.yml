@@ -1,10 +1,15 @@
-# Runs every test on each push and pull request. Uses a throwaway database and
+# Runs every website test on each push and pull request. Uses a throwaway database and
 # made-up data only: no keys or secrets are needed, and nothing touches cricsplit.com.
+# A push that changes only the mobile app (mobile/) skips these (owner's decision, 24 Nov 2026,
+# to save Actions minutes); the app's own tests are in mobile.yml. Anything else runs them all.
 name: Tests
 
 on:
   push:
+    paths-ignore: ["mobile/**"]
   pull_request:
+    paths-ignore: ["mobile/**"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -72,24 +77,3 @@ jobs:
             test-results/
             e2e/.run/*.log
           retention-days: 7
-
-  # The mobile app (mobile/): typecheck, lint and unit tests, including the shared money and phone tests.
-  # App builds (EAS) are started by hand: see .github/workflows/build-android.yml.
-  mobile:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: mobile
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: mobile/package-lock.json
-      - run: npm ci
-      - name: Type check and lint
-        run: npm run typecheck && npm run lint
-      - name: Unit tests
-        run: npm test -- --ci

@@ -1,0 +1,38 @@
+# The mobile app (mobile/): typecheck, lint and unit tests, including the shared money and phone tests.
+# Runs when the app, the shared code or this file changes. App builds (EAS) are started by hand:
+# see .github/workflows/build-android.yml.
+name: Mobile app tests
+
+on:
+  push:
+    paths: ["mobile/**", "shared/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["mobile/**", "shared/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Type check and lint
+        run: npm run typecheck && npm run lint
+      - name: Unit tests
+        run: npm test -- --ci
