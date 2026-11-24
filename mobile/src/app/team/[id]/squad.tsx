@@ -22,6 +22,7 @@ import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 /** The team profile and squad (src/app/teams/[id]/players/page.tsx). Every action is checked again by the database. */
 export default function Squad() {
@@ -317,7 +318,10 @@ function WriteOff({ teamId, player, owes, cover, me, act }: {
         Their account is deleted once they pay. If they won't, you can write off the {formatRupees(owes)}, and choose who covers it.
       </T>
       <View accessibilityRole="radiogroup" accessibilityLabel="Forgive or give up?" style={{ gap: 8 }}>
-        <T style={{ fontFamily: font.semibold, fontSize: 12 }}>Forgive or give up?</T>
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <T style={{ fontFamily: font.semibold, fontSize: 12 }}>Forgive or give up?</T>
+          <InfoTip id="writeOff" label="Forgive and Give up" />
+        </View>
         {option("forgive", "Forgive", "The team lets them off. Doesn't count against their Form.")}
         {option("give_up", "Give up", "They won't pay. Counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.")}
       </View>

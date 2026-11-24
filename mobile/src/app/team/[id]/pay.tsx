@@ -22,6 +22,7 @@ import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by UPI, then submit it for review. */
 export default function PayScreen() {
@@ -250,7 +251,10 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
         </View>
         {how !== "" && !cash && (
           <View style={{ gap: 6 }}>
-            <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>UPI reference (UTR)</Text>
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>UPI reference (UTR)</Text>
+              <InfoTip id="utr" label="the UTR" />
+            </View>
             <TextInput value={utr} onChangeText={(t) => setUtr(cleanUtr(t))} keyboardType="number-pad" placeholder="12-digit number" placeholderTextColor={c.muted + "b3"}
               accessibilityLabel="UPI reference (UTR)" testID="utr"
               style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, letterSpacing: 1.5, fontFamily: font.medium, color: c.ink }} />

@@ -544,13 +544,15 @@ export function GradeBadge({ grade, size = 28 }: { grade: string | null; size?: 
   );
 }
 
-export function SectionTitle({ children, right, first }: { children: React.ReactNode; right?: React.ReactNode; first?: boolean }) {
+/** `tip`: an ⓘ beside the title (InfoTip), as the website's SectionTitle + <Tip />. */
+export function SectionTitle({ children, right, first, tip }: { children: React.ReactNode; right?: React.ReactNode; first?: boolean; tip?: React.ReactNode }) {
   const c = useColors();
+  const title = typeof children === "string"
+    ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6, textTransform: "capitalize" }}>{children}</Text>
+    : children;
   return (
     <View style={{ marginTop: first ? 8 : 32, marginBottom: 12, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-      {typeof children === "string"
-        ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6, textTransform: "capitalize" }}>{children}</Text>
-        : children}
+      {tip ? <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 1 }}>{title}{tip}</View> : title}
       {right}
     </View>
   );

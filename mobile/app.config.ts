@@ -71,8 +71,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ["expo-image-picker", { photosPermission: "CricSplit uses your photos so you can choose a profile picture.", cameraPermission: false, microphonePermission: false }],
       [
         "expo-splash-screen",
-        // The whole ball, exactly where and how big the opening animation starts (src/components/Splash.tsx).
-        { image: "./assets/splash-icon.png", imageWidth: 132, backgroundColor: "#0c1016", resizeMode: "contain" },
+        // The launch frame: split ball with "CricSplit" below (scripts/app-splash-icon.mjs). The opening animation
+        // (src/components/Splash.tsx) draws the same picture at the same size and carries on from it.
+        { image: "./assets/splash-icon.png", imageWidth: 184, backgroundColor: "#0c1016", resizeMode: "contain" },
       ],
       // Source maps go to Sentry only when the build has SENTRY_AUTH_TOKEN (set on expo.dev, never in the code).
       ["@sentry/react-native", { disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN }],

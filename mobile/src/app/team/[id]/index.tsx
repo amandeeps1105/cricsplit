@@ -20,6 +20,7 @@ import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 const SHOW_SETTLED = 3;
 type Tab = "matches" | "dues" | "squad";
@@ -144,7 +145,8 @@ export default function TeamScreen() {
 
         {tab === "matches" && (
           <>
-            <SectionTitle right={canNewMatch ? <SmallButton title="New match" icon={<PlusIcon size={16} />} onPress={() => router.push(`/team/${id}/match/new`)} testID="new-match" /> : undefined}>
+            <SectionTitle right={canNewMatch ? <SmallButton title="New match" icon={<PlusIcon size={16} />} onPress={() => router.push(`/team/${id}/match/new`)} testID="new-match" /> : undefined}
+              tip={<InfoTip id="stages" label="Draft, Collecting, Settled and Archived" />}>
               Matches
             </SectionTitle>
             {d.matches.length === 0 ? (

@@ -600,12 +600,16 @@ Not in the app: the Sentry "test error" buttons (website only; the app's own err
    - every tap starts the next screen's reads (`lib/prefetch.ts`), and the four tabs are read ahead after login;
    - amounts count up once per app run, in 0.5 s.
 3. **Loading outlines** (skeletons, as the website's PageSkeleton) instead of the round spinner, on every screen.
-4. **Splash**: Android's launch screen shows the whole ball (`mobile/assets/splash-icon.png`, made by
-   `node scripts/app-splash-icon.mjs`, 132 dp as the animation), then the website's animation continues from it
-   (`mobile/src/components/Splash.tsx`). Plays on the first open (5 s) and after 10 minutes or more away (about 2.8 s),
-   closed or in the background; tap to skip. The app loads underneath.
+4. **Splash** (changed after the first phone test, owner's decision): Android's launch frame is the split ball with
+   "CricSplit" below, centred as one group (`mobile/assets/splash-icon.png` + `splash-frame.json`, made by
+   `node scripts/app-splash-icon.mjs`, 184 dp). The animation draws the same picture in the same place and carries on:
+   the line through the cut, the tagline word by word, the colour underline, a 1.5 s hold to read it (about 4.7 s, never
+   sped up, tap to skip). Plays on every fresh start (install, killed, phone restart) and after 10 minutes or more in the
+   background; back sooner: nothing. A whole ball is never shown.
 5. **Profile card**: three equal columns, one line each ("Pay time"), the streak chip on the Form line (website too).
    Rows with only a title sit in the middle (the Admin row).
+7. **ⓘ tips**: the website's 9 tips are in the app on the same screens (`components/InfoTip.tsx`), with the words in
+   `shared/tips.ts` (the website's `src/lib/tips.ts` re-exports it). A test checks every tip is in the app.
 6. **Privacy notice and Terms** are app screens (`/legal/privacy`, `/legal/terms`), also from Login and Welcome. The text
    is in `shared/legal.ts`, used by the website's /privacy and /terms too. Open-source licences stay a website page.
 

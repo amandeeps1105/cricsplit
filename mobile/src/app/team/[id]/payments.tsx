@@ -19,6 +19,7 @@ import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record cash and refunds, the history. */
 export default function TeamPayments() {
@@ -72,7 +73,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
           </View>
         )}
 
-        <SectionTitle right={pending.length > 1 ? <LabelMono>Swipe for the next</LabelMono> : undefined}>
+        <SectionTitle right={pending.length > 1 ? <LabelMono>Swipe for the next</LabelMono> : undefined} tip={<InfoTip id="inReview" label="In Review" />}>
           <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6 }}>
             In Review{pending.length > 0 ? <Text style={{ color: c.owe }}>{`  ${pending.length}`}</Text> : null}
           </Text>

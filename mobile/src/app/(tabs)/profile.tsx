@@ -25,6 +25,7 @@ import { useAppSession } from "@/lib/session";
 import { obs, useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 /** Average days to pay, in words for the Form card. */
 function payTime(days: number | null) {
@@ -114,7 +115,7 @@ export default function Profile() {
         <SectionTitle>Appearance</SectionTitle>
         <Appearance />
 
-        <SectionTitle>What Form means</SectionTitle>
+        <SectionTitle tip={<InfoTip id="form" label="Form" />}>What Form means</SectionTitle>
         <ListCard label="What Form means">
           {GRADES.map((g, i) => (
             <Row key={g} first={i === 0} tint={g === grade ? c.wash : undefined} left={<GradeBadge grade={g} size={30} />}

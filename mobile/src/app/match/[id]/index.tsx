@@ -21,6 +21,7 @@ import { keys, refreshMatch, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { InfoTip } from "@/components/InfoTip";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
@@ -110,7 +111,9 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           <View style={{ alignItems: "center", gap: 8, paddingTop: 12, flex: 1 }}>
             <Text accessibilityRole="header" accessibilityLabel={`${team.name} vs ${match.opponent ?? "Opponent"}`}
               style={{ color: c.ink, opacity: 0.8, fontFamily: font.light, fontSize: 24 }}>vs</Text>
-            {draft ? <Chip tone="gold">Draft, not shared yet</Chip> : archived ? <Chip>Archived</Chip> : <Chip tone="green">Finalized</Chip>}
+            {draft ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip tone="gold">Draft, not shared yet</Chip><InfoTip id="draft" label="a draft" /></View>
+              : archived ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip>Archived</Chip><InfoTip id="archived" label="archived" /></View>
+              : <Chip tone="green">Finalized</Chip>}
           </View>
           <View style={{ width: 112, alignItems: "center", gap: 8 }}>
             <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={64} />
@@ -205,7 +208,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           </ListCard>
         )}
 
-        <SectionTitle>{manager ? "Who owes what" : "Who pays what"}</SectionTitle>
+        <SectionTitle tip={<InfoTip id="shares" label="waived, reduced and paid" />}>{manager ? "Who owes what" : "Who pays what"}</SectionTitle>
         <ListCard label={manager ? "Who owes what" : "Who pays what"}>
           {participants.slice().sort((a, b) => name(a.player_id).localeCompare(name(b.player_id))).map((p, i) => {
             const amount = v.perPlayer.get(p.player_id);
@@ -338,7 +341,8 @@ function Adjustments({ d, total, after }: { d: MatchData; total: number; after: 
     .sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
-      <SectionTitle right={canAdd && !open ? <SmallButton title="Add adjustment" onPress={() => setOpen(true)} testID="add-adjustment" /> : undefined}>Adjustments</SectionTitle>
+      <SectionTitle right={canAdd && !open ? <SmallButton title="Add adjustment" onPress={() => setOpen(true)} testID="add-adjustment" /> : undefined}
+        tip={<InfoTip id="adjustment" label="adjustments" />}>Adjustments</SectionTitle>
       {open && (
         <AdjustmentForm matchId={match.id} originalTotal={total} collectorId={team.treasurer_id ?? team.captain_id} players={players} after={after} onClose={() => setOpen(false)}
           people={d.roster.filter((r) => r.member_status === "active").map((r) => ({ player_id: r.player_id, name: r.full_name }))} />

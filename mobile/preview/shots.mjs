@@ -64,6 +64,8 @@ export const SCREENS = [
   ["privacy", "player", "/legal/privacy", "/privacy"],
   ["terms", "player", "/legal/terms", "/terms"],
   ["splash", "player", "/home", "/", { splash: true }],
+  ["tip-shares", "captain", `/match/${finalized}`, `/matches/${finalized}`, { tap: "What is waived, reduced and paid?" }],
+  ["tip-form", "captain", "/profile", "/profile", { tap: "What is Form?" }],
   ["skeleton-home", "captain", "/home", "/dashboard", { slow: true }],
   ["skeleton-team", "captain", `/team/${team}`, `/teams/${team}`, { slow: true }],
   ...["players", "teams", "matches", "activity", "messages", "logins", "announcements"].map((x) => [`admin-${x}`, "admin", `/admin?s=${x}`, `/admin/${x}`]),
@@ -88,7 +90,7 @@ function session(who) {
     user: { id: p.sub, aud: "authenticated", role: "authenticated", phone: p.phone } };
 }
 
-async function shoot(browser, url, who, scheme, isApp, splash = false, slow = false) {
+async function shoot(browser, url, who, scheme, isApp, splash = false, slow = false, tapLabel = null) {
   const ctx = await browser.newContext({ viewport: splash ? { width: W, height: 860 } : { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme,
     reducedMotion: splash ? "no-preference" : "reduce", isMobile: true, hasTouch: true });
   const s = session(who);
@@ -96,7 +98,7 @@ async function shoot(browser, url, who, scheme, isApp, splash = false, slow = fa
   await ctx.addInitScript(([raw, splash]) => {
     try {
       // The opening animation only when it's the picture being taken (the app's 10-minute rule: lib/splash.ts).
-      if (!splash) { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-last-active", String(Date.now())); }
+      if (!splash) { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-preview-no-splash", "1"); }
       localStorage.setItem("cs-tour-done", "1");
       localStorage.setItem("sb-localhost-auth-token", raw);
     } catch { /* ignore */ }
@@ -114,10 +116,12 @@ async function shoot(browser, url, who, scheme, isApp, splash = false, slow = fa
     await page.waitForTimeout(2500);
   } else if (splash) {
     // Mid-animation: the ball split, the name up, the tagline coming in.
-    await page.waitForTimeout(isApp ? 3300 : 3000);
+    await page.waitForTimeout(isApp ? 3600 : 3000);
   } else {
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(isApp ? 1500 : 500);
+    // An ⓘ tip opened (same label on the website and in the app).
+    if (tapLabel) { await page.getByLabel(tapLabel).first().click(); await page.waitForTimeout(500); }
   }
   const png = await page.screenshot({ fullPage: !isApp && !splash });
   if (errors.length) console.log("  errors:", errors.slice(0, 3).join(" | "));
@@ -147,8 +151,8 @@ for (const [id, who, appPath, sitePath, opts] of SCREENS) {
   for (const scheme of ["light", "dark"]) {
     if (scheme === "dark" && process.env.PREVIEW_DARK !== "1") continue;
     const splash = Boolean(opts?.splash);
-    const app = await label(await shoot(browser, appPath, who, scheme, true, splash, Boolean(opts?.slow)), opts?.slow ? "App (loading)" : "App");
-    const site = await label(await shoot(browser, sitePath, who, scheme, false, splash), "Website");
+    const app = await label(await shoot(browser, appPath, who, scheme, true, splash, Boolean(opts?.slow), opts?.tap), opts?.slow ? "App (loading)" : "App");
+    const site = await label(await shoot(browser, sitePath, who, scheme, false, splash, false, opts?.tap), "Website");
     const [a, s] = await Promise.all([sharp(app).metadata(), sharp(site).metadata()]);
     const h = Math.max(a.height, s.height);
     await sharp({ create: { width: 1240, height: h, channels: 3, background: "#d0d5dd" } })

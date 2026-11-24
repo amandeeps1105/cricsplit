@@ -79,8 +79,9 @@ GitHub runs these when a push changes `mobile/` or `shared/` (`.github/workflows
 
 ### Opening, speed and what's kept on the phone
 
-- **Splash**: `src/components/Splash.tsx` and `src/lib/splash.ts` (the 10-minute rule). If the ball on Android's launch
-  screen and the animation don't line up on a phone, change `imageWidth` in `app.config.ts` and `SIZE` in Splash.tsx together.
+- **Splash**: `src/components/Splash.tsx` and `src/lib/splash.ts` (when it plays). The launch frame and its layout come from
+  `node scripts/app-splash-icon.mjs` (writes `assets/splash-icon.png` and `assets/splash-frame.json`); `imageWidth` in
+  `app.config.ts` must equal the frame size there (184). Change the picture only through the script.
 - **Kept on the phone**: `src/lib/query.ts` `PERSISTED` (which screens) in the app's private storage, cleared on log out.
 - **Speed**: the admin's phone records screen waits; see Admin → Speed on your phone ("App: …").
 
