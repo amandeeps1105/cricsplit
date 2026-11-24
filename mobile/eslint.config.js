@@ -10,5 +10,6 @@ module.exports = defineConfig([
     rules: { "@typescript-eslint/no-require-imports": "off" } },
   // The browser-preview tools run in Node.
   { files: ["preview/**"], languageOptions: { globals: { Buffer: "readonly", process: "readonly" } } },
-  { ignores: ["dist/*", ".expo/*", "node_modules/*"] },
+  // preview/ is a dev tool run with the website's packages (playwright, sharp): see preview/README.md.
+  { ignores: ["dist/*", ".expo/*", "node_modules/*", "preview/*"] },
 ]);
