@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchView, padPress, perHead, type MatchExpense, type MatchShare } from "./match-view";
+import { joinDays, matchView, padPress, perHead, whoOwes, type MatchExpense, type MatchShare, type PayDetail } from "./match-view";
 
 const parts = ["a", "b", "c"].map((id) => ({ player_id: id, waived: id === "c", waive_reason: id === "c" ? "MOM" : null }));
 const expenses: MatchExpense[] = [
@@ -63,5 +63,47 @@ describe("the amount keypad", () => {
     expect(perHead(new Map([["a", 40900], ["b", 40901], ["c", 0]]))).toBe(40900);
     expect(perHead(new Map([["a", 40000], ["b", 60000]]))).toBeNull();
     expect(perHead(new Map([["a", 40000]]))).toBeNull();
+  });
+});
+
+describe("who owes what", () => {
+  const ps = ["Player 10", "Player 2", "Cap", "Player 3", "Player 4"].map((n) => ({ player_id: n, waived: false, waive_reason: null }));
+  const ex: MatchExpense[] = [
+    { id: "g", amount_paise: 250000, category: "ground", description: null, paid_by: "Cap", split_type: "all" },
+    { id: "adjx", amount_paise: 25000, category: "balls", description: null, paid_by: "Cap", split_type: "all", adjustment_id: "A1" },
+  ];
+  const sh: MatchShare[] = [
+    ...["Player 10", "Player 2", "Cap", "Player 3"].map((p) => ({ expense_id: "g", player_id: p, amount_paise: 51000, adjustment: "none" as const })),
+    { expense_id: "g", player_id: "Player 4", amount_paise: 46000, adjustment: "fixed", fixed_paise: 46000, adjustment_reason: "student" },
+    { expense_id: "adjx", player_id: "Player 2", amount_paise: 5000, adjustment: "none" },
+  ];
+  const det: PayDetail[] = [
+    { player_id: "Cap", status: "collector", amt: 51000, paid: 51000, paid_dates: null, methods: null, review_since: null },
+    { player_id: "Player 10", status: "paid", amt: 51000, paid: 51000, paid_dates: ["2026-11-12", "2026-11-18"], methods: ["gpay", "cash"], review_since: null },
+    { player_id: "Player 2", status: "part", amt: 56000, paid: 30000, paid_dates: ["2026-11-12"], methods: null, review_since: null },
+    { player_id: "Player 3", status: "review", amt: 51000, paid: 0, paid_dates: null, methods: null, review_since: "2026-11-14T10:00:00+05:30" },
+    { player_id: "Player 4", status: "unpaid", amt: 46000, paid: 0, paid_dates: null, methods: null, review_since: null },
+  ];
+  const rows = whoOwes({ participants: ps, expenses: ex, shares: sh, details: det, adjustmentDates: new Map([["A1", "2026-11-09T10:00:00+05:30"]]),
+    name: (id) => id, me: "Cap", appLabel: (a) => (a === "gpay" ? "Google Pay" : undefined) });
+  const row = (id: string) => rows.find((r) => r.player_id === id)!;
+  it("puts the collector first, then who still owes, with names in natural order", () => {
+    expect(rows.map((r) => r.name)).toEqual(["Cap", "Player 4", "Player 2", "Player 3", "Player 10"]);
+  });
+  it("says when and how each paid", () => {
+    expect(row("Player 10").paidText).toBe("Paid 12 & 18 Nov · Google Pay, Cash");
+    expect(row("Player 2").paidText).toBe("Paid 12 Nov");
+    expect(row("Player 2").partText).toBe("₹300 of ₹560 paid · ₹260 left");
+    expect(row("Player 3").reviewText).toBe("In Review since 14 Nov");
+  });
+  it("shows reduced fees, extra costs, upfront costs and what the collector collected", () => {
+    expect(row("Player 4").reduced).toBe("Reduced from ₹510: student");
+    expect(row("Player 2").extras).toEqual(["+₹50 Balls (9 Nov)"]);
+    expect(row("Cap").upfrontText).toBe("Paid ₹2,500 upfront (Ground)");
+    expect(row("Cap").collectedText).toBe("Collected ₹810 so far");
+  });
+  it("joins dates across months", () => {
+    expect(joinDays(["2026-11-30", "2026-12-02"])).toBe("30 Nov & 2 Dec");
+    expect(joinDays(["2026-11-12", "2026-11-15", "2026-11-18"])).toBe("12, 15 & 18 Nov");
   });
 });

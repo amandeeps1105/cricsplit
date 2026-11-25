@@ -256,3 +256,13 @@ Form is worked out in the database (`pay_grade_calc`) after every payment, appro
 - Get the `cricsplit_login` template approved, and create a permanent access token
 - Google Cloud OAuth setup for the backup login
 - The scoring job's schedule (nightly, plus after each payment confirmation)
+
+**Who owes what on a finalized match (25 Nov 2026).** Rows run: collector, not paid, part paid, In Review, paid, then
+players with nothing to pay; names in natural order ("Player 2" before "Player 10"). Each row can show:
+- everyone who played: the paid date(s) ("Paid 12 & 18 Nov"), "₹300 of ₹510 paid · ₹210 left", "Reduced from ₹510:
+  reason", waived with reason, extra costs/refunds added later ("+₹50 Balls (9 Nov)"), "Paid ₹X upfront (Ground)", and on
+  the collector's row "Collected ₹X so far";
+- captain, treasurer and admin only: how it was paid (app name or Cash; never UPI ID or UTR) and "In Review since <date>".
+Data: `match_pay_details(match)`; dates use the same oldest-match-first rule as everywhere. This replaces the 19 Nov
+rule that showed only Paid / In Review / Part paid / Not paid (no dates, no amounts). Phone numbers, UPI IDs, UTRs and a
+player's dues in other matches stay private.

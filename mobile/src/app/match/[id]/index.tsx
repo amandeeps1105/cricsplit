@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { longDate } from "@shared/format";
 import { isArchived } from "@shared/matches";
-import { COST_COLOURS, matchView, PAID_LOOK } from "@shared/match-view";
+import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
+import { PAY_APP_LABEL } from "@shared/upi";
 import { formatRupees } from "@shared/money/split";
 import { matchReminderText, matchShareText, waLink } from "@shared/share";
 import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
@@ -210,29 +211,35 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
 
         <SectionTitle tip={<InfoTip id="shares" label="waived, reduced and paid" />}>{manager ? "Who owes what" : "Who pays what"}</SectionTitle>
         <ListCard label={manager ? "Who owes what" : "Who pays what"}>
-          {participants.slice().sort((a, b) => name(a.player_id).localeCompare(name(b.player_id))).map((p, i) => {
-            const amount = v.perPlayer.get(p.player_id);
-            const status = d.paidStatus.get(p.player_id);
-            return (
-              <View key={p.player_id} style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`owes-${p.player_id}`}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                  <Avatar name={name(p.player_id)} src={photos.get(p.player_id)} size={36} />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <T numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 16 }}>
-                      {name(p.player_id)}{p.player_id === myId ? <T style={{ color: c.muted }}> (you)</T> : null}
-                    </T>
-                    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
-                      {p.waived && <Chip tone="gold">{`Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}`}</Chip>}
-                      {v.reduced.has(p.player_id) && <Chip>Reduced fee</Chip>}
-                      {status && <Chip tone={PAID_LOOK[status].tone}>{PAID_LOOK[status].text}</Chip>}
-                      {editable && <Waiver matchId={id} playerId={p.player_id} waived={p.waived} after={after} />}
-                    </View>
+          {whoOwes({
+            participants, expenses: d.expenses, shares: d.shares, details: d.payDetails, name, me: myId,
+            adjustmentDates: new Map(d.adjustments.map((a) => [a.id, a.created_at])),
+            appLabel: (app) => PAY_APP_LABEL[app],
+          }).map((r, i) => (
+            <View key={r.player_id} style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`owes-${r.player_id}`}>
+              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+                <Avatar name={r.name} src={photos.get(r.player_id)} size={36} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <T numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 16 }}>
+                    {r.name}{r.you ? <T style={{ color: c.muted }}> (you)</T> : null}
+                  </T>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
+                    {r.waived && <Chip tone="gold">{`Waived${r.waiveReason ? `: ${r.waiveReason}` : ""}`}</Chip>}
+                    {r.reduced && <Chip>{r.reduced}</Chip>}
+                    {r.status && <Chip tone={PAID_LOOK[r.status].tone}>{PAID_LOOK[r.status].text}</Chip>}
+                    {editable && <Waiver matchId={id} playerId={r.player_id} waived={r.waived} after={after} />}
                   </View>
-                  {amount !== undefined && <T style={{ fontFamily: font.bold, fontSize: 18 }}>{formatRupees(amount)}</T>}
+                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter((t): t is string => !!t).map((t) => (
+                    <T key={t} style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t}</T>
+                  ))}
+                </View>
+                <View style={{ alignItems: "flex-end", maxWidth: 150 }}>
+                  {r.amount !== undefined && <T style={{ fontFamily: font.bold, fontSize: 18 }}>{formatRupees(r.amount)}</T>}
+                  {r.partText && <T style={{ color: c.muted, fontSize: 12, marginTop: 2, textAlign: "right" }}>{r.partText}</T>}
                 </View>
               </View>
-            );
-          })}
+            </View>
+          ))}
         </ListCard>
 
         {(archived || d.adjustments.length > 0) && <Adjustments d={d} total={v.total} after={after} />}
@@ -338,7 +345,7 @@ function Adjustments({ d, total, after }: { d: MatchData; total: number; after: 
   const canAdd = d.captain && isArchived(match) && !team.closed_at;
   const names = new Map(d.roster.map((r) => [r.player_id, r.full_name]));
   const players = d.participants.map((p) => ({ player_id: p.player_id, name: names.get(p.player_id) ?? "Former player", waived: p.waived }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => byName(a.name, b.name));
   return (
     <>
       <SectionTitle right={canAdd && !open ? <SmallButton title="Add adjustment" onPress={() => setOpen(true)} testID="add-adjustment" /> : undefined}

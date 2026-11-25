@@ -19,7 +19,8 @@ import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
 import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
-import { COST_COLOURS, matchView, PAID_LOOK, type PaidStatus } from "@shared/match-view";
+import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
+import { PAY_APP_LABEL } from "@shared/upi";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Match" };
@@ -42,17 +43,18 @@ export default async function MatchPage({
     supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
-  const [team, roster, adjustments, progress, paidRows] = await Promise.all([
+  const [team, roster, adjustments, progress, payDetails] = await Promise.all([
     getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
     match.status === "finalized" ? getAdjustments(supabase, id) : Promise.resolve([]),
     // What's left for me to pay on this match (for the pinned Pay button).
     match.status === "finalized" ? getMatchProgress(supabase, match.team_id) : Promise.resolve(new Map()),
-    // Everyone who played sees whether each player has paid his share of this match.
+    // Everyone who played sees whether, and when, each player paid his share of this match
+    // (how, and In Review dates, only for the captain, treasurer and admin).
     match.status === "finalized"
-      ? supabase.rpc("match_paid_status", { p_match: id }).then(({ data }) => (data ?? []) as { player_id: string; status: PaidStatus }[])
-      : Promise.resolve([] as { player_id: string; status: PaidStatus }[]),
+      ? supabase.rpc("match_pay_details", { p_match: id }).then(({ data }) =>
+          ((data ?? []) as PayDetail[]).map((d) => ({ ...d, amt: Number(d.amt), paid: Number(d.paid) })))
+      : Promise.resolve([] as PayDetail[]),
   ]);
-  const paidStatus = new Map(paidRows.map((r) => [r.player_id, r.status]));
   if (!team) notFound();
 
   const manager = canManage(team, me);
@@ -238,33 +240,37 @@ export default async function MatchPage({
         )}
 
         <SectionTitle>{manager ? "Who owes what" : "Who pays what"}<Tip id="shares" label="waived, reduced and paid" /></SectionTitle>
-        <ul className={`${ui.card} divide-y divide-line`}>
-          {participants
-            .slice()
-            .sort((a, b) => name(a.player_id).localeCompare(name(b.player_id)))
-            .map((p) => {
-              const amount = perPlayer.get(p.player_id);
-              return (
-                <li key={p.player_id} className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <Avatar name={name(p.player_id)} src={photos.get(p.player_id)} size={36} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium">
-                        {name(p.player_id)}
-                        {p.player_id === me && <span className="text-muted"> (you)</span>}
-                      </p>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        {p.waived && <Chip tone="gold">Waived{p.waive_reason ? `: ${p.waive_reason}` : ""}</Chip>}
-                        {reduced.has(p.player_id) && <Chip>Reduced fee</Chip>}
-                        {paidStatus.has(p.player_id) && <PaidChip status={paidStatus.get(p.player_id)!} />}
-                        {editable && <WaiverControl matchId={id} playerId={p.player_id} waived={p.waived} />}
-                      </div>
-                    </div>
-                    {amount !== undefined && <span className="numerals text-lg font-bold">{formatRupees(amount)}</span>}
+        <ul className={`${ui.card} divide-y divide-line`} data-testid="who-owes">
+          {whoOwes({
+            participants, expenses, shares, details: payDetails, name, me,
+            adjustmentDates: new Map(adjustments.map((a) => [a.id, a.created_at])),
+            appLabel: (app) => PAY_APP_LABEL[app],
+          }).map((r) => (
+            <li key={r.player_id} className="px-4 py-3" data-testid={`owes-${r.player_id}`}>
+              <div className="flex items-start gap-3">
+                <Avatar name={r.name} src={photos.get(r.player_id)} size={36} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">
+                    {r.name}
+                    {r.you && <span className="text-muted"> (you)</span>}
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    {r.waived && <Chip tone="gold">Waived{r.waiveReason ? `: ${r.waiveReason}` : ""}</Chip>}
+                    {r.reduced && <Chip>{r.reduced}</Chip>}
+                    {r.status && <PaidChip status={r.status} />}
+                    {editable && <WaiverControl matchId={id} playerId={r.player_id} waived={r.waived} />}
                   </div>
-                </li>
-              );
-            })}
+                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter(Boolean).map((t) => (
+                    <p key={t} className="mt-1 text-xs text-muted">{t}</p>
+                  ))}
+                </div>
+                <div className="text-right">
+                  {r.amount !== undefined && <span className="numerals text-lg font-bold">{formatRupees(r.amount)}</span>}
+                  {r.partText && <p className="mt-0.5 max-w-[9rem] text-xs text-muted">{r.partText}</p>}
+                </div>
+              </div>
+            </li>
+          ))}
         </ul>
 
         {(archived || adjustments.length > 0) && (
@@ -272,7 +278,7 @@ export default async function MatchPage({
             <SectionTitle action={captain && archived && !team.closed_at && (
               <AdjustmentForm matchId={id} originalTotal={total} collectorId={team.treasurer_id ?? team.captain_id}
                 players={participants.map((p) => ({ player_id: p.player_id, name: name(p.player_id), waived: p.waived }))
-                  .sort((a, b) => a.name.localeCompare(b.name))}
+                  .sort((a, b) => byName(a.name, b.name))}
                 people={roster.filter((r) => r.member_status === "active").map((r) => ({ player_id: r.player_id, name: r.full_name }))} />
             )}>
               Adjustments<Tip id="adjustment" label="adjustments" />

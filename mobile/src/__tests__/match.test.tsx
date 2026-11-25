@@ -38,7 +38,10 @@ function matchData(o: { me: string; manager: boolean; status: "draft" | "finaliz
     expenses: [{ id: "e1", amount_paise: 300000, category: "ground", description: "Ground fee", paid_by: "cap", split_type: "all", adjustment_id: null }],
     shares: finalized || o.manager ? roster.map((r) => ({ expense_id: "e1", player_id: r.player_id, amount_paise: 100000, adjustment: "none", fixed_paise: null })) : [],
     adjustments: [], myLeft: finalized && !o.manager ? 100000 : null,
-    paidStatus: new Map(finalized ? [["p1", "unpaid"], ["cap", "collector"]] : []),
+    payDetails: finalized ? [
+      { player_id: "p1", status: "unpaid", amt: 50000, paid: 0, paid_dates: null, methods: null, review_since: null },
+      { player_id: "cap", status: "collector", amt: 50000, paid: 50000, paid_dates: null, methods: null, review_since: null },
+    ] : [],
     unpaid: finalized && o.manager ? [{ name: "Rahul Sharma", leftPaise: 100000 }] : [],
   };
 }

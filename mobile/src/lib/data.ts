@@ -4,7 +4,7 @@ import {
   byName, collectorOf, creationAccess, roleOf, toDuesRows, toMyDues, type DuesRow, type MyDues, type Role,
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
-import type { MatchExpense, MatchParticipant, MatchShare, PaidStatus } from "@shared/match-view";
+import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
 import { leftToPay, payPosition, teamPaymentsView, type PaymentRow } from "@shared/payments";
 import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer } from "@shared/admin";
 import { describeActivity } from "@shared/admin-activity";
@@ -426,7 +426,7 @@ export async function loadMatch(matchId: string) {
       : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("match_adjustment_list", { p_match: matchId }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("team_match_progress", { p_team: match.team_id }) : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("match_paid_status", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? supabase.rpc("match_pay_details", { p_match: matchId }) : Promise.resolve({ data: [] }),
     // Captain/treasurer only (the database refuses anyone else; then it's simply empty).
     finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
@@ -447,7 +447,8 @@ export async function loadMatch(matchId: string) {
       shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
     })),
     myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
-    paidStatus: new Map(((paid ?? []) as { player_id: string; status: PaidStatus }[]).map((r) => [r.player_id, r.status])),
+    // Who paid, when (and how / In Review since, for the captain, treasurer and admin).
+    payDetails: ((paid ?? []) as PayDetail[]).map((r) => ({ ...r, amt: Number(r.amt), paid: Number(r.paid) })),
     unpaid: ((manager ? unpaidRows ?? [] : []) as { full_name: string; left_paise: number; in_review: boolean }[])
       .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
   };

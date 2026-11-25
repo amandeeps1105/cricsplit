@@ -97,3 +97,150 @@ export function perHead(shares: Map<string, number> | null) {
   const lo = Math.min(...paying), hi = Math.max(...paying);
   return hi - lo < 100 ? Math.round(paying.reduce((t, v) => t + v, 0) / paying.length / 100) * 100 : null;
 }
+
+// ---------------------------------------------------------------------------
+// "Who owes what" on a finalized match (25 Nov 2026), website and app alike.
+// ---------------------------------------------------------------------------
+
+/** One player's payment state on this match (match_pay_details). */
+export interface PayDetail {
+  player_id: string;
+  status: PaidStatus;
+  amt: number;
+  paid: number;
+  /** Dates of the payments that covered his share ("2026-11-12"); everyone who played sees them. */
+  paid_dates: string[] | null;
+  /** How they were paid ("gpay", "cash"…): captain, treasurer and admin only. */
+  methods: string[] | null;
+  /** When his In Review payment was sent: captain, treasurer and admin only. */
+  review_since: string | null;
+}
+
+export interface WhoOwesRow {
+  player_id: string;
+  name: string;
+  you: boolean;
+  amount: number | undefined;
+  status: PaidStatus | undefined;
+  waived: boolean;
+  waiveReason: string | null;
+  /** "Reduced from ₹510", with the reason if one was given. */
+  reduced: string | null;
+  /** "Paid 12 & 18 Nov · Google Pay" */
+  paidText: string | null;
+  /** "₹300 of ₹510 paid · ₹210 left" */
+  partText: string | null;
+  /** "In Review since 14 Nov" */
+  reviewText: string | null;
+  /** "+₹50 Balls (9 Nov)" for extra costs (and "−₹100 …" for refunds) added after the match. */
+  extras: string[];
+  /** "Paid ₹5,600 upfront (Ground)" */
+  upfrontText: string | null;
+  /** For the collector: "Collected ₹4,080 so far" */
+  collectedText: string | null;
+}
+
+const IST_DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const day = (iso: string) => IST_DAY.format(new Date(iso.length === 10 ? `${iso}T12:00:00+05:30` : iso));
+const CAT_LABEL: Record<Category, string> = {
+  ground: "Ground", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Equipment", other: "Other",
+};
+const rupees = (paise: number) => `₹${(Math.abs(paise) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/** "12 Nov", "12 & 18 Nov", "12, 15 & 18 Nov", "30 Nov & 2 Dec" */
+export function joinDays(dates: string[]) {
+  const parts = dates.map((d) => day(d).split(" "));
+  const sameMonth = parts.every((p) => p[1] === parts[0][1]);
+  const items = sameMonth ? parts.map((p, i) => (i === parts.length - 1 ? p.join(" ") : p[0])) : parts.map((p) => p.join(" "));
+  return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} & ${items[items.length - 1]}`;
+}
+
+/** "Google Pay", "Cash", "UPI" from match_pay_details' method values. */
+export function methodLabel(m: string, appLabel: (app: string) => string | undefined) {
+  if (m === "cash") return "Cash";
+  if (m === "upi") return "UPI";
+  return appLabel(m) ?? "UPI";
+}
+
+const ORDER: Record<string, number> = { collector: 0, unpaid: 1, part: 2, review: 3, paid: 4 };
+
+/** Sorts names like people expect: "Player 2" before "Player 10". */
+export const byName = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true, sensitivity: "base" });
+
+/**
+ * The rows of "Who owes what": collector first, then not paid, part paid, In Review, paid,
+ * and players with nothing to pay last; names in natural order within each group.
+ */
+export function whoOwes(opts: {
+  participants: MatchParticipant[];
+  expenses: MatchExpense[];
+  shares: MatchShare[];
+  details: PayDetail[];
+  /** When each adjustment was added (id → ISO time). */
+  adjustmentDates: Map<string, string>;
+  name: (id: string) => string;
+  me: string | null;
+  appLabel: (app: string) => string | undefined;
+}): WhoOwesRow[] {
+  const { participants, expenses, shares, details, adjustmentDates, name, me, appLabel } = opts;
+  const byId = new Map(expenses.map((e) => [e.id, e]));
+  const detail = new Map(details.map((d) => [d.player_id, d]));
+  const perPlayer = new Map<string, number>();
+  for (const s of shares) perPlayer.set(s.player_id, (perPlayer.get(s.player_id) ?? 0) + s.amount_paise);
+  // What an ordinary (not reduced, not waived) player paid for each cost.
+  const usual = new Map<string, number>();
+  for (const e of expenses) {
+    const counts = new Map<number, number>();
+    for (const s of shares) if (s.expense_id === e.id && s.adjustment === "none" && s.amount_paise > 0) counts.set(s.amount_paise, (counts.get(s.amount_paise) ?? 0) + 1);
+    const top = [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
+    if (top) usual.set(e.id, top[0]);
+  }
+  const collected = details.filter((d) => d.status !== "collector").reduce((t, d) => t + d.paid, 0);
+
+  const rows = participants.map((p): WhoOwesRow => {
+    const id = p.player_id;
+    const d = detail.get(id);
+    const mine = shares.filter((s) => s.player_id === id);
+    const fixed = mine.filter((s) => s.adjustment === "fixed" && !byId.get(s.expense_id)?.adjustment_id);
+    let reduced: string | null = null;
+    if (fixed.length) {
+      const full = mine.filter((s) => !byId.get(s.expense_id)?.adjustment_id)
+        .reduce((t, s) => t + (s.adjustment === "fixed" ? usual.get(s.expense_id) ?? s.amount_paise : s.amount_paise), 0);
+      const now = mine.filter((s) => !byId.get(s.expense_id)?.adjustment_id).reduce((t, s) => t + s.amount_paise, 0);
+      const why = fixed.map((s) => s.adjustment_reason).find(Boolean);
+      reduced = (full > now ? `Reduced from ${rupees(full)}` : "Reduced fee") + (why ? `: ${why}` : "");
+    }
+    const extras = mine.flatMap((s) => {
+      const e = byId.get(s.expense_id);
+      if (!e?.adjustment_id || s.amount_paise === 0) return [];
+      const when = adjustmentDates.get(e.adjustment_id);
+      return [`${s.amount_paise > 0 ? "+" : "−"}${rupees(s.amount_paise)} ${e.description || CAT_LABEL[e.category]}${when ? ` (${day(when)})` : ""}`];
+    });
+    const upfront = expenses.filter((e) => e.paid_by === id && !e.adjustment_id && e.amount_paise > 0);
+    const upfrontTotal = upfront.reduce((t, e) => t + e.amount_paise, 0);
+    const upfrontText = upfrontTotal > 0
+      ? `Paid ${rupees(upfrontTotal)} upfront (${[...new Set(upfront.map((e) => e.description || CAT_LABEL[e.category]))].join(", ")})`
+      : null;
+    const isCollector = d?.status === "collector";
+    const methods = d?.methods?.length ? ` · ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
+    return {
+      player_id: id,
+      name: name(id),
+      you: id === me,
+      amount: perPlayer.get(id),
+      status: d?.status,
+      waived: p.waived,
+      waiveReason: p.waive_reason,
+      reduced,
+      paidText: !isCollector && d?.paid_dates?.length ? `Paid ${joinDays(d.paid_dates)}${methods}` : null,
+      partText: d && d.status !== "collector" && d.paid > 0 && d.paid < d.amt
+        ? `${rupees(d.paid)} of ${rupees(d.amt)} paid · ${rupees(d.amt - d.paid)} left` : null,
+      reviewText: d?.review_since && (d.status === "review" || d.status === "part" || d.status === "unpaid") ? `In Review since ${day(d.review_since)}` : null,
+      extras,
+      upfrontText,
+      collectedText: isCollector ? `Collected ${rupees(collected)} so far` : null,
+    };
+  });
+  const rank = (r: WhoOwesRow) => (r.status ? ORDER[r.status] : 9) + ((r.amount ?? 0) <= 0 && r.status !== "collector" ? 10 : 0);
+  return rows.sort((a, b) => rank(a) - rank(b) || byName(a.name, b.name));
+}

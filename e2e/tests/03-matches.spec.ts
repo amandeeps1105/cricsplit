@@ -70,7 +70,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
-    await expect(page.getByText("Reduced fee", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Reduced (from ₹[\d,]+|fee)$/)).toBeVisible();
 
     // Waive Rahul (Player of the match): he keeps only his own drink.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });

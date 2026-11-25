@@ -273,12 +273,22 @@ select public.confirm_payment((select id from public.payments where player_id = 
 select test.login(test.id('auth_rahul'));
 select test.eq((select status from public.match_paid_status((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
                'paid', 'paid status: Paid once approved');
+-- Who owes what: players see when each paid, not how; the treasurer sees how too.
+select test.eq((select paid_dates = array[current_date] from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+               true, 'a player sees the paid date');
+select test.eq((select methods is null from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+               true, 'but not how it was paid');
+select test.login(test.id('auth_vikram'));
+select test.eq((select methods from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+               array['gpay'], 'the treasurer sees how it was paid');
+select test.login(test.id('auth_rahul'));
 reset role;
 insert into test.ids select 'rahul_m', m.id from public.matches m join public.match_participants mp on mp.match_id = m.id
   where mp.player_id = test.id('Rahul') limit 1;
 set role authenticated;
 select test.login(test.id('auth_kabir'));
 select test.expect_error(format($q$select * from public.match_paid_status(%L)$q$, test.id('rahul_m')), 'Only players in this match');
+select test.expect_error(format($q$select * from public.match_pay_details(%L)$q$, test.id('rahul_m')), 'Only players in this match');
 select test.login(test.id('auth_rahul'));
 select test.eq((select balance_paise from public.player_dues()), 0::bigint, 'Rahul settled after confirmation');
 

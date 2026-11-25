@@ -37,7 +37,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -8751,6 +8751,94 @@ begin
   if not found then raise exception 'That payment was already rejected'; end if;
 end;
 $$;
+
+-- Who owes what: more detail per player on a finalized match (owner, 25 Nov 2026).
+-- Changes the 19 Nov rule ("no amounts left, no dates", 20261119120000_match_transparency.sql):
+--   * everyone who played now sees, for each player, how much of his share of this
+--     match is covered and the dates of the payments that covered it;
+--   * the captain, treasurer and admin also see how each was paid (app name or cash,
+--     never a UPI ID or UTR) and since when a payment has been In Review.
+-- Still private: phone numbers, UPI IDs, UTRs, a player's dues in other matches.
+
+-- One player's approved payments that went to one match (oldest match first, the
+-- same rule as match_payment_dates), with how each was paid.
+create or replace function public.match_payments_for(p_team uuid, p_player uuid, p_match uuid)
+returns table (ts timestamptz, method text, pay_app text)
+language sql stable security definer set search_path = public as $$
+  with dues as (
+    select m.id as mid, m.match_date, m.created_at, sum(s.amount_paise)::bigint as amt
+    from public.matches m
+    join public.expenses e on e.match_id = m.id
+    join public.expense_shares s on s.expense_id = e.id and s.player_id = p_player
+    where m.team_id = p_team and m.status = 'finalized'
+    group by 1, 2, 3
+    having sum(s.amount_paise) > 0
+  ),
+  this as (
+    select d.amt, sum(d.amt) over (order by d.match_date, d.created_at, d.mid) as upto, d.mid
+    from dues d
+  ),
+  slot as (select upto - amt as lo, upto as hi from this where mid = p_match),
+  pays as (
+    select coalesce(p.confirmed_at, p.paid_at) as ts, p.amount_paise, p.method::text as method, p.pay_app,
+           sum(p.amount_paise) over (order by coalesce(p.confirmed_at, p.paid_at), p.id) as cum
+    from public.payments p
+    where p.team_id = p_team and p.player_id = p_player and p.direction = 'in'
+      and p.method in ('upi', 'cash') and p.status = 'confirmed'
+  ),
+  covered as (
+    select greatest(0, b.owed_paise - greatest(0, b.balance_paise)) as total
+    from public.balances_for(p_team, p_player) b
+  ),
+  other as (
+    select greatest(0, (select total from covered) - coalesce((select sum(amount_paise) from pays), 0)) as amt
+  )
+  select pays.ts, pays.method, pays.pay_app
+  from pays, slot, other
+  where other.amt + pays.cum - pays.amount_paise < slot.hi
+    and other.amt + pays.cum > slot.lo
+    and other.amt + pays.cum - pays.amount_paise < (select total from covered)
+  order by pays.ts
+$$;
+revoke execute on function public.match_payments_for(uuid, uuid, uuid) from public, anon, authenticated;
+
+-- For the "Who owes what" list. Anyone who played, the captain, treasurer or admin.
+create or replace function public.match_pay_details(p_match uuid)
+returns table (player_id uuid, status text, amt bigint, paid bigint, paid_dates date[], methods text[], review_since timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare v_team uuid; v_status text; v_collector uuid; v_all boolean;
+begin
+  select m.team_id, m.status into v_team, v_status from public.matches m where m.id = p_match;
+  if not found then raise exception 'Match not found'; end if;
+  v_all := public.is_admin() or public.is_manager(v_team);
+  if not (v_all or exists (select 1 from public.match_participants mp where mp.match_id = p_match and mp.player_id = public.me())) then
+    perform public.deny('Only players in this match can see this');
+  end if;
+  if v_status <> 'finalized' then return; end if;
+  select coalesce(t.treasurer_id, t.captain_id) into v_collector from public.teams t where t.id = v_team;
+  return query
+  select a.player_id,
+         case when a.player_id = v_collector then 'collector'
+              when a.paid >= a.amt then 'paid'
+              when a.paid_review >= a.amt then 'review'
+              when a.paid > 0 then 'part'
+              else 'unpaid' end,
+         a.amt, a.paid,
+         case when a.paid > 0 and a.player_id <> v_collector then
+           (select coalesce(array_agg(distinct (f.ts at time zone 'Asia/Kolkata')::date order by (f.ts at time zone 'Asia/Kolkata')::date), '{}')
+              from public.match_payments_for(v_team, a.player_id, p_match) f) end,
+         case when v_all and a.paid > 0 and a.player_id <> v_collector then
+           (select coalesce(array_agg(distinct coalesce(f.pay_app, f.method)), '{}')
+              from public.match_payments_for(v_team, a.player_id, p_match) f) end,
+         case when v_all and a.paid_review > a.paid then
+           (select min(p.paid_at) from public.payments p
+             where p.team_id = v_team and p.player_id = a.player_id and p.status = 'claimed' and p.direction = 'in') end
+  from public.match_allocation(v_team) a
+  where a.match_id = p_match;
+end;
+$$;
+revoke execute on function public.match_pay_details(uuid) from public, anon;
+grant execute on function public.match_pay_details(uuid) to authenticated;
 
 
 -- ----------------------------------------------------------------------------
