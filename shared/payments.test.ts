@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftToPay, paymentStatus, payPosition, recordedAt, teamPaymentsView, undoable, whoLabel } from "./payments";
+import { leftToPay, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
 import type { DuesRow } from "./teams";
 
 describe("payPosition", () => {
@@ -59,5 +59,25 @@ describe("small helpers", () => {
     const now = new Date("2026-11-24T05:00:00Z");
     expect(recordedAt("2026-11-20", now)).toBe("2026-11-20T12:00:00+05:30");
     expect(recordedAt("2026-11-24", now)).toBe(now.toISOString());
+  });
+});
+
+describe("reversible", () => {
+  const now = new Date("2026-11-25T00:00:00Z").getTime();
+  const base = { status: "confirmed", method: "upi", paid_at: "2026-10-01T00:00:00Z" };
+  it("allows Reverse for 30 days after approval", () => {
+    expect(reversible({ ...base, confirmed_at: "2026-10-27T00:00:00Z" }, now)).toBe(true);
+    expect(reversible({ ...base, confirmed_at: "2026-10-25T00:00:00Z" }, now)).toBe(false);
+  });
+  it("falls back to the payment date when there is no approval time", () => {
+    expect(reversible({ ...base, confirmed_at: null }, now)).toBe(false);
+    expect(reversible({ ...base, paid_at: "2026-11-20T00:00:00Z" }, now)).toBe(true);
+  });
+  it("lets the admin reverse old payments", () => {
+    expect(reversible({ ...base, confirmed_at: "2026-09-01T00:00:00Z" }, now, true)).toBe(true);
+  });
+  it("never for write-offs or payments that aren't approved", () => {
+    expect(reversible({ ...base, method: "write_off", confirmed_at: "2026-11-24T00:00:00Z" }, now, true)).toBe(false);
+    expect(reversible({ ...base, status: "claimed", confirmed_at: "2026-11-24T00:00:00Z" }, now, true)).toBe(false);
   });
 });

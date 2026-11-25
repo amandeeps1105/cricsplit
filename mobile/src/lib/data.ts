@@ -456,7 +456,7 @@ export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
 
-const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received";
+const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, confirmed_at";
 const toPayments = (rows: unknown) => ((rows ?? []) as PaymentRow[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
 
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
@@ -537,7 +537,7 @@ export async function loadTeamPayments(teamId: string) {
   const payBackUpi = collector === myId
     ? Object.fromEntries(await Promise.all(view.owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)))
     : {};
-  return { team, allowed: true as const, adminOnly: !manager, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi };
+  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
 

@@ -574,6 +574,19 @@ select public.confirm_payment((select id from public.payments where utr = '51234
 select public.record_payment(test.id('team_b'), test.id('Vikram'), 100, 'in', 'cash', now(), 'oops');
 select public.reject_payment((select id from public.payments where note = 'oops'), 'entered by mistake');
 select test.eq((select not_received from public.payments where note = 'oops'), false, 'reversing own entry is not a late mark');
+-- Reverse locks 30 days after approval for captains and treasurers.
+select public.record_payment(test.id('team_b'), test.id('Vikram'), 100, 'in', 'cash', now(), 'old cash');
+reset role;
+update public.payments set confirmed_at = now() - interval '31 days', paid_at = now() - interval '31 days' where note = 'old cash';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.expect_error($q$select public.reject_payment((select id from public.payments where note = 'old cash'), 'late')$q$, 'more than 30 days ago');
+reset role;
+update public.payments set confirmed_at = now() - interval '29 days' where note = 'old cash';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.reject_payment((select id from public.payments where note = 'old cash'), 'within 30 days');
+select test.eq((select status::text from public.payments where note = 'old cash'), 'rejected', 'reverse allowed within 30 days');
 -- Players can't run the grade job or the calculation themselves.
 select test.expect_error(format($q$select public.refresh_pay_grade(%L)$q$, test.id('Vikram')), 'permission denied');
 select test.expect_error($q$select public.refresh_all_pay_grades()$q$, 'permission denied');
@@ -608,6 +621,12 @@ update public.profiles set is_admin = true where id = test.id('Amandeep');
 set role authenticated;
 select test.login(test.id('auth_aman'));
 select test.eq((select count(*) from public.admin_teams()) >= 2, true, 'admin sees every team');
+reset role;
+update public.payments set status = 'confirmed', rejected_at = null, rejected_reason = null, confirmed_at = now() - interval '60 days' where note = 'old cash';
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select public.reject_payment((select id from public.payments where note = 'old cash'), 'admin fix');
+select test.eq((select status::text from public.payments where note = 'old cash'), 'rejected', 'the admin can reverse an old payment');
 select test.eq((select count(*) from public.admin_find_players('sunil')), 2::bigint, 'admin finds both Sunils');
 select test.eq((select login from public.admin_find_players('Kabir') limit 1), 'phone', 'admin sees how a player logs in');
 -- Fix mistakes.

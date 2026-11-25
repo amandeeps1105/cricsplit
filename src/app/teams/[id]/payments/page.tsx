@@ -13,7 +13,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
 import { PayBackList } from "../PayBackList";
-import { teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -24,7 +24,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const manager = canManage(team, me);
-  const { data: isAdmin } = manager ? { data: false } : await supabase.rpc("is_admin");
+  // The admin (also when he's this team's captain) can reverse payments of any age.
+  const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!manager && !isAdmin) redirect(`/teams/${id}/pay`);
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
@@ -279,9 +280,13 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   </div>
                 </div>
                 {p.status === "confirmed" && p.method !== "write_off" && (
-                  <div className="mt-2">
-                    <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
-                  </div>
+                  reversible(p, now, isAdmin === true) ? (
+                    <div className="mt-2">
+                      <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
+                  )
                 )}
                 {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
                   <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2" success="Marked as paid. Any hold on the player is lifted.">

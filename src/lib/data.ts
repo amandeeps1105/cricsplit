@@ -205,13 +205,15 @@ export interface Payment {
   /** The captain/treasurer marked the player's own claim "Not received" (a late mark). */
   not_received: boolean;
   created_at: string;
+  /** When it was approved or recorded. */
+  confirmed_at: string | null;
 }
 
 /** A team's payments. Captains/treasurers get everyone's; players get their own (database rules). */
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
+    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at, confirmed_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);

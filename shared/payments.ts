@@ -21,6 +21,8 @@ export interface PaymentRow {
   rejected_at?: string | null;
   claimed_by_player?: boolean;
   not_received?: boolean;
+  /** When it was approved or recorded (the 30-day Reverse lock counts from here). */
+  confirmed_at?: string | null;
 }
 
 /** A payment's chip on the Pay screen and in "Your payments". */
@@ -83,6 +85,19 @@ export function whoLabel(d: { full_name: string; member_status: "active" | "remo
 export function undoable(p: { status: string; rejected_at?: string | null }, now: number) {
   return p.status === "rejected" && !!p.rejected_at && now - new Date(p.rejected_at).getTime() < 7 * 24 * 3600 * 1000;
 }
+
+/** Captains and treasurers can reverse an approved payment for 30 days after it was approved. */
+export const REVERSE_DAYS = 30;
+
+/** Can this approved payment still be reversed? The admin always can (the database says the same). */
+export function reversible(p: { status: string; method: string; paid_at: string; confirmed_at?: string | null }, now: number, admin = false) {
+  if (p.status !== "confirmed" || p.method === "write_off") return false;
+  if (admin) return true;
+  return now - new Date(p.confirmed_at ?? p.paid_at).getTime() < REVERSE_DAYS * 24 * 3600 * 1000;
+}
+
+/** The note shown in place of Reverse once it's locked. */
+export const REVERSE_LOCKED_NOTE = `Locked: approved more than ${REVERSE_DAYS} days ago. Contact the admin if something's wrong.`;
 
 /** The date a recorded payment counts from: midday India time on the chosen day, never in the future. */
 export function recordedAt(date: string, now = new Date()) {
