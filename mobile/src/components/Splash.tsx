@@ -2,7 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, AppState, Easing, Image, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, AppState, Easing, Image, Keyboard, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { replayOnReturn, setSplashState } from "@/lib/splash";
 import { font } from "@/theme/fonts";
@@ -88,6 +88,8 @@ function Animation({ cold, onDone }: { cold: boolean; onDone: () => void }) {
   }, [v, onDone]);
 
   useEffect(() => {
+    // Nothing typed on the screen underneath while it plays: no keyboard over the animation.
+    Keyboard.dismiss();
     let stop = () => {};
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (reduce) {

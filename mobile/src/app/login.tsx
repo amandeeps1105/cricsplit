@@ -6,6 +6,7 @@ import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErro
 import { toE164 } from "@shared/phone";
 import { useBotCheck } from "@/components/BotCheck";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
+import { useFocusAfterSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -31,7 +32,10 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const codeRef = useRef<InputRef>(null);
+  const phoneRef = useRef<InputRef>(null);
   const botCheck = useBotCheck();
+  // The number box opens the keyboard only after the opening animation (fresh installs).
+  useFocusAfterSplash(phoneRef, step === "phone");
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -91,9 +95,9 @@ export default function Login() {
       <Card style={{ padding: 20, gap: 16 }}>
         {step === "phone" ? (
           <>
-            <Field label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}
+            <Field inputRef={phoneRef} label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}
               keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="98765 43210"
-              editable={!busy} autoFocus returnKeyType="send" onSubmitEditing={onSendCode} testID="phone-input" />
+              editable={!busy} returnKeyType="send" onSubmitEditing={onSendCode} testID="phone-input" />
             <Hint>We'll send a 6-digit code to this number on WhatsApp.</Hint>
             <ErrorText>{error}</ErrorText>
             <Button title="Send code on WhatsApp" busyTitle="Sending…" busy={busy} disabled={phoneInput.trim() === ""}

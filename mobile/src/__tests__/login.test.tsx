@@ -1,12 +1,14 @@
 import { render, screen, userEvent } from "@testing-library/react-native";
 import { LOGIN_TEXT, SIGNUPS_PAUSED } from "@shared/login";
 import Login from "@/app/login";
+import { setSplashState } from "@/lib/splash";
 
 const mockAuth = { signInWithOtp: jest.fn(), verifyOtp: jest.fn() };
 const mockRpc = jest.fn();
 jest.mock("@/lib/supabase", () => ({ supabase: { auth: { signInWithOtp: (...a: unknown[]) => mockAuth.signInWithOtp(...a), verifyOtp: (...a: unknown[]) => mockAuth.verifyOtp(...a) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 
 beforeEach(() => {
+  setSplashState("done");
   delete (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply;
   mockAuth.signInWithOtp.mockReset().mockResolvedValue({ error: null });
   mockAuth.verifyOtp.mockReset().mockResolvedValue({ error: null });
@@ -22,6 +24,11 @@ async function enterNumber(number: string) {
 }
 
 describe("Login", () => {
+  it("the number box doesn't open the keyboard by itself on first render", async () => {
+    await render(<Login />);
+    expect(screen.getByLabelText("Mobile number").props.autoFocus).toBeFalsy();
+  });
+
   it("Send code is off until a number is typed", async () => {
     await render(<Login />);
     expect(screen.getByRole("button", { name: "Send code on WhatsApp" })).toBeDisabled();

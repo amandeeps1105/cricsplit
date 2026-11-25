@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, type RefObject } from "react";
 
 /**
  * When the opening animation plays (owner's decision, 24 Nov 2026): every time the app starts
@@ -24,4 +24,21 @@ export function setSplashState(s: State) {
 }
 export function useSplashState() {
   return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
+}
+
+/**
+ * Focus a text box (which opens the keyboard) only once the opening animation has finished,
+ * and keep it unfocused while it plays: on a fresh install the login screen sits under it.
+ */
+export function useFocusAfterSplash(ref: RefObject<{ focus(): void; blur(): void } | null>, enabled: boolean) {
+  const splash = useSplashState();
+  useEffect(() => {
+    if (!enabled) return;
+    if (splash !== "done") {
+      ref.current?.blur();
+      return;
+    }
+    const t = setTimeout(() => ref.current?.focus(), 150);
+    return () => clearTimeout(t);
+  }, [splash, enabled, ref]);
 }
