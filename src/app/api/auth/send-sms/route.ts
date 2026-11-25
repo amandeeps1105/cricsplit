@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { verifyWebhook, WebhookVerificationError } from "@/lib/auth/webhook";
+import { codeLimitRefusal, type CodeLimitAnswer, type CodeLimitCheck } from "@/lib/auth/code-limit";
 import { codeTarget, phoneChangeRefusal, type AllowedCheck, type SmsHookPayload } from "@/lib/auth/phone-change-guard";
 import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
 
@@ -27,6 +28,20 @@ function allowedCheck(): AllowedCheck | null {
     const { data, error } = await db.rpc("phone_code_allowed", { p_user: userId, p_new_phone: newPhone, p_key: key });
     if (error) throw new Error(error.message);
     return data === true;
+  };
+}
+
+/** Counts the code against the per-number and site-wide limits (same server key). */
+function limitCheck(): CodeLimitCheck | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key = process.env.CRON_SECRET;
+  if (!url || !anon || !key) return null;
+  const db = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  return async (phone) => {
+    const { data, error } = await db.rpc("login_code_allowed", { p_phone: phone, p_key: key });
+    if (error) throw new Error(error.message);
+    return data as CodeLimitAnswer;
   };
 }
 
@@ -76,6 +91,13 @@ export async function POST(request: Request) {
   if (refusal) {
     console.error(`[send-sms] number change refused for ${maskPhone(phone)}`);
     return hookError(403, refusal);
+  }
+
+  // Too many codes for this number, or for the whole site (a bot cycling numbers).
+  const limited = await codeLimitRefusal(phone, limitCheck());
+  if (limited) {
+    console.error(`[send-sms] code limit reached for ${maskPhone(phone)}`);
+    return hookError(429, limited);
   }
 
   try {

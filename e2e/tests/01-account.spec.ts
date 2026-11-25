@@ -12,6 +12,22 @@ test.describe("Signing in and the first visit", () => {
     }
   });
 
+  test("the app's bot-check page opens without logging in and says it's off until set up", async ({ as }) => {
+    const page = await as(null);
+    await page.addInitScript(() => {
+      (window as unknown as { botCheckReplies: string[] }).botCheckReplies = [];
+      (window as unknown as { ReactNativeWebView: { postMessage(m: string): void } }).ReactNativeWebView = {
+        postMessage: (m) => (window as unknown as { botCheckReplies: string[] }).botCheckReplies.push(m),
+      };
+    });
+    await page.goto("/bot-check");
+    await expect(page).toHaveURL(/\/bot-check$/);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { botCheckReplies: string[] }).botCheckReplies)).toEqual(['{"off":true}']);
+    // No bot check on the login screen either while it's off.
+    await page.goto("/login");
+    await expect(page.getByTestId("bot-check")).toHaveCount(0);
+  });
+
   test("the Terms of Service open without logging in and are linked from the login screen", async ({ as }) => {
     const page = await as(null);
     await page.goto("/login");

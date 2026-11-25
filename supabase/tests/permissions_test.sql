@@ -1591,7 +1591,12 @@ select test.expect_error(format($q$select public.archive_match(%L)$q$, test.id('
 select public.record_payment(test.id('team_x'), test.id('Vikram'), 40000, 'in', 'cash', now(), null);
 select public.record_payment(test.id('team_x'), test.id('oli'), 40000, 'in', 'cash', now(), null);
 select public.archive_match(test.id('adj_m'));
+select test.expect_error(format($q$select public.match_archived(%L)$q$, test.id('adj_m')), 'permission denied');
+select test.expect_error(format($q$select public.match_original_total(%L)$q$, test.id('adj_m')), 'permission denied');
+reset role;
 select test.eq(public.match_archived(test.id('adj_m')), true, 'archived early once everyone paid');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
 select test.expect_error(format($q$select public.reopen_match(%L)$q$, test.id('adj_m')), 'archived and can''t be reopened');
 -- Only the captain adds; a reason is required.
 select test.login(test.id('auth_vikram'));
@@ -2157,6 +2162,36 @@ set role authenticated;
 select test.login(test.id('auth_aman'));
 select public.reject_payment((select id from public.payments where note = 'freeze m1'), 'admin fix');
 select test.eq((select status::text from public.payments where note = 'freeze m1'), 'rejected', 'the admin can reverse a frozen payment');
+reset role;
+
+-- Login code limits (25 Nov 2026): per number 5 an hour and 10 a day; 300 an hour for the whole site.
+select decrypted_secret as code_key from vault.decrypted_secrets where name = 'cricsplit_cron_key' \gset
+update public.rate_limits set max_count = case action when 'login_code_number_hour' then 5 when 'login_code_number_day' then 10 else 300 end
+ where action like 'login_code_%';
+delete from public.code_sends;
+select test.eq(public.login_code_allowed('919111100001', 'guess'), 'denied', 'code limit: not without the server key');
+select test.eq((select count(*) from public.code_sends), 0::bigint, 'code limit: a refused key counts nothing');
+select public.login_code_allowed('919111100001', :'code_key') from generate_series(1, 5);
+select test.eq(public.login_code_allowed('+91 91111 00001', :'code_key'), 'number', 'code limit: 6th code in an hour refused (any spacing)');
+select test.eq(public.login_code_allowed('919111100002', :'code_key'), 'ok', 'code limit: other numbers unaffected');
+select test.eq((select count(*) from public.code_sends where phone_hash ~ '^[0-9a-f]{64}$'), 6::bigint, 'code limit: only a fingerprint of the number is kept');
+update public.code_sends set at = now() - interval '2 hours';
+select test.eq(public.login_code_allowed('919111100001', :'code_key'), 'ok', 'code limit: allowed again after an hour');
+select public.login_code_allowed('919111100001', :'code_key') from generate_series(1, 4);
+update public.code_sends set at = now() - interval '2 hours';
+select test.eq(public.login_code_allowed('919111100001', :'code_key'), 'number', 'code limit: 10 a day');
+update public.code_sends set at = now() - interval '25 hours';
+select test.eq(public.login_code_allowed('919111100001', :'code_key'), 'ok', 'code limit: a new day');
+select test.eq((select count(*) from public.code_sends), 1::bigint, 'code limit: day-old fingerprints are deleted');
+update public.rate_limits set max_count = 3 where action = 'login_code_all_hour';
+select public.login_code_allowed('91911110001' || g, :'code_key') from generate_series(3, 4) g;
+select test.eq(public.login_code_allowed('919111100019', :'code_key'), 'busy', 'code limit: site-wide cap');
+update public.rate_limits set max_count = 300 where action = 'login_code_all_hour';
+delete from public.code_sends;
+select test.eq(has_table_privilege('anon', 'public.code_sends', 'SELECT,INSERT,UPDATE,DELETE'), false, 'code limit: visitors can''t touch the list');
+select test.eq(has_function_privilege('anon', 'public.login_code_allowed(text, text)', 'EXECUTE'), true, 'code limit: the code sender can ask with the publishable key');
+set role authenticated;
+select test.expect_error($q$select * from public.code_sends$q$, 'permission denied');
 reset role;
 
 \echo 'permissions_test.sql: all checks passed'

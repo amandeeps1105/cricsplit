@@ -80,6 +80,15 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - **Form views** (`score_dues`, `score_credits`) run with `security_invoker`, so they never skip row rules.
 - **Limits per person** (`rate_limits`, changeable without code): 10 payments for review an hour, 60 players
   added an hour, 5 teams and 20 matches a day, 10 questions an hour. The admin isn't limited.
+- **Login code limits** (25 Nov 2026, `login_code_allowed()`, limits in `rate_limits`): the WhatsApp code sender
+  counts every code: 5 an hour and 10 a day per number, 300 an hour for the whole site. Only a one-way
+  fingerprint of each number is kept, for one day. If the count can't be checked the code still goes (logged),
+  so a database hiccup can't lock everyone out.
+- **Login bot check** (25 Nov 2026, Cloudflare Turnstile): website login and the app (through `/bot-check`) send a
+  Turnstile answer with each code request; Supabase checks it before any code is sent. Off until
+  `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in Vercel, then switched on in Supabase Auth (CAPTCHA protection,
+  with the secret key). Order matters: site key first, then Supabase, Beta first.
+- **Internal helpers** `match_archived()` and `match_original_total()` can't be called by players (25 Nov 2026).
 - **Error relay** (`/monitoring`): our own pages only, 64 KB max, 30 reports a minute per sender.
 - **To check in the dashboards (Amandeep):** switch off `pg_graphql` (unused); Auth code limits and expiry;
   the views' grants on Live; storage bucket limits on Live; Vercel domains; no account linking by email.
@@ -112,7 +121,9 @@ These rules are enforced **inside the database**, not just hidden in the app's s
 - [ ] Dependabot alerts on the GitHub repo *(Amandeep)*
 
 **While building login and screens**
-- [ ] Limits on OTP requests per phone number and per IP address (Supabase Auth rate limits) *(Amandeep: Authentication → Rate Limits)*
+- [x] Limits on login codes per number and for the whole site (our own, in the code sender)
+- [ ] Bot check on login: Cloudflare Turnstile keys in Vercel and Supabase *(Amandeep)*
+- [ ] Supabase Auth rate limits checked (codes sent, code checks per IP) *(Amandeep: Authentication → Rate Limits)*
 - [x] Security headers (content security policy, frame protection, HSTS)
 - [x] Profile photos: `avatars` bucket, public to read (agreed: photos are on the public card), 512 KB max, WebP/PNG/JPEG only; only the player can write to his own folder; resized to 400 px WebP in the browser, which strips location metadata. Old photos are deleted when replaced.
 - [ ] When an account is erased, delete the player's photo files too (needs the server-side storage API)

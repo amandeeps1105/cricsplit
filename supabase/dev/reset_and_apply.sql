@@ -16,7 +16,7 @@ drop policy if exists "avatars: owner deletes" on storage.objects;
 drop policy if exists "avatars: admin deletes" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.code_sends, public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -37,7 +37,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -8839,6 +8839,89 @@ end;
 $$;
 revoke execute on function public.match_pay_details(uuid) from public, anon;
 grant execute on function public.match_pay_details(uuid) to authenticated;
+
+-- Security round (25 Nov 2026).
+--
+-- 1. Login code limits. Every WhatsApp login code costs money and a bot can ask
+--    for thousands. The code sender (/api/auth/send-sms) asks login_code_allowed()
+--    before each send:
+--      - per number: 5 an hour, 10 a day;
+--      - for the whole site: 300 an hour (a bot cycling through many numbers).
+--    The limits live in rate_limits, so they can be changed without new code.
+--    Only a one-way fingerprint (hash) of each number is kept, for one day.
+-- 2. match_archived() and match_original_total() were callable by any logged-in
+--    player for any match. Only other database functions use them, so players
+--    can no longer call them directly.
+-- 3. Seven small helper functions get a fixed search_path (Supabase warning).
+
+-- ---------------------------------------------------------------------------
+-- 1: login code limits
+-- ---------------------------------------------------------------------------
+insert into public.rate_limits (action, max_count, per) values
+  ('login_code_number_hour', 5, interval '1 hour'),
+  ('login_code_number_day', 10, interval '1 day'),
+  ('login_code_all_hour', 300, interval '1 hour')
+on conflict (action) do nothing;
+
+create table public.code_sends (
+  phone_hash text not null,
+  at         timestamptz not null default now()
+);
+create index code_sends_phone on public.code_sends (phone_hash, at);
+create index code_sends_at on public.code_sends (at);
+alter table public.code_sends enable row level security;
+revoke all on public.code_sends from anon, authenticated;
+
+-- 'ok' (and the send is counted), 'number' (this number has had too many),
+-- 'busy' (too many for the whole site), or 'denied' (wrong server key).
+create function public.login_code_allowed(p_phone text, p_key text) returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_hash text := encode(extensions.digest('cricsplit-code:' || regexp_replace(coalesce(p_phone, ''), '\D', '', 'g'), 'sha256'), 'hex');
+  r public.rate_limits;
+begin
+  if not public.cron_key_ok(p_key) then return 'denied'; end if;
+  delete from public.code_sends where at < now() - interval '1 day';
+  -- One check at a time, so two quick requests can't both slip under a limit.
+  perform pg_advisory_xact_lock(hashtext('cricsplit_login_codes'));
+
+  select * into r from public.rate_limits where action = 'login_code_number_hour';
+  if found and (select count(*) from public.code_sends where phone_hash = v_hash and at > now() - r.per) >= r.max_count then
+    return 'number';
+  end if;
+  select * into r from public.rate_limits where action = 'login_code_number_day';
+  if found and (select count(*) from public.code_sends where phone_hash = v_hash and at > now() - r.per) >= r.max_count then
+    return 'number';
+  end if;
+  select * into r from public.rate_limits where action = 'login_code_all_hour';
+  if found and (select count(*) from public.code_sends where at > now() - r.per) >= r.max_count then
+    return 'busy';
+  end if;
+
+  insert into public.code_sends (phone_hash) values (v_hash);
+  return 'ok';
+end;
+$$;
+revoke execute on function public.login_code_allowed(text, text) from public;
+-- The code sender calls it with the publishable key; the server key is the lock.
+grant execute on function public.login_code_allowed(text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 2: internal match helpers are no longer callable by players
+-- ---------------------------------------------------------------------------
+revoke execute on function public.match_archived(uuid) from public, anon, authenticated;
+revoke execute on function public.match_original_total(uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 3: fixed search_path on small helpers
+-- ---------------------------------------------------------------------------
+alter function public.admin_undoing() set search_path = public;
+alter function public.cricsplit_number() set search_path = public;
+alter function public.deny(text) set search_path = public;
+alter function public.mask_phone(text) set search_path = public;
+alter function public.mask_upi(text) set search_path = public;
+alter function public.normalize_phone(text) set search_path = public;
+alter function public.profiles_upi_follow() set search_path = public;
 
 
 -- ----------------------------------------------------------------------------

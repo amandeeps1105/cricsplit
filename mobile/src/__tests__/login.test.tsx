@@ -7,6 +7,7 @@ const mockRpc = jest.fn();
 jest.mock("@/lib/supabase", () => ({ supabase: { auth: { signInWithOtp: (...a: unknown[]) => mockAuth.signInWithOtp(...a), verifyOtp: (...a: unknown[]) => mockAuth.verifyOtp(...a) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 
 beforeEach(() => {
+  delete (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply;
   mockAuth.signInWithOtp.mockReset().mockResolvedValue({ error: null });
   mockAuth.verifyOtp.mockReset().mockResolvedValue({ error: null });
   mockRpc.mockReset().mockResolvedValue({ data: true, error: null });
@@ -38,6 +39,27 @@ describe("Login", () => {
     expect(await screen.findByLabelText("Enter the code sent to +91 9876543210")).toBeOnTheScreen();
     expect(screen.getByText(/It's on WhatsApp from CricSplit \(\+91 92057 01105\)/)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /Resend in \d+s/ })).toBeDisabled();
+  });
+
+  it("bot check switched off: no answer is sent, and the check isn't shown", async () => {
+    await enterNumber("9876543210");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210" });
+    expect(screen.queryByTestId("bot-check")).toBeNull();
+  });
+
+  it("bot check on: its answer goes with the code request, and a fresh one is fetched", async () => {
+    (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
+    await enterNumber("9876543210");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210", options: { captchaToken: "tok-1" } });
+    expect(screen.getByTestId("bot-check")).toBeOnTheScreen();
+  });
+
+  it("bot check failed: Supabase refuses and the player is told", async () => {
+    (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: null });
+    mockAuth.signInWithOtp.mockResolvedValue({ error: { status: 400, message: "captcha protection: request disallowed" } });
+    await enterNumber("9876543210");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210", options: { captchaToken: "" } });
+    expect(await screen.findByText(LOGIN_TEXT.botCheck)).toBeOnTheScreen();
   });
 
   it("too many attempts", async () => {

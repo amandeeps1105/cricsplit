@@ -21,3 +21,18 @@ jest.mock("@react-native-community/datetimepicker", () => ({ __esModule: true, d
 
 // Speed timings only go to the database from the admin's phone; never in tests.
 jest.mock("@/lib/speed", () => ({ useScreenTiming: () => {}, noteTap: () => {}, resetSpeed: () => {}, logTiming: () => {}, APP_STARTED_AT: 0 }));
+
+// The login bot check's web page: by default it reports "switched off" as soon as it
+// loads. A test can set globalThis.mockBotCheckReply to hand back a token instead.
+jest.mock("react-native-webview", () => {
+  const { useEffect } = require("react");
+  const { View } = require("react-native");
+  const WebView = ({ onMessage }: { onMessage?: (e: { nativeEvent: { data: string } }) => void }) => {
+    useEffect(() => {
+      const reply = (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply ?? JSON.stringify({ off: true });
+      onMessage?.({ nativeEvent: { data: reply } });
+    }, [onMessage]);
+    return <View testID="webview" />;
+  };
+  return { WebView };
+});

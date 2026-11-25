@@ -8,14 +8,16 @@ try {
 } catch {}
 
 // Strict browser security rules: only our own site and Supabase may be
-// contacted, the app can't be framed by other sites, and HTTPS is enforced.
+// contacted (plus Cloudflare's login bot check), the app can't be framed by other sites, and HTTPS is enforced.
 const csp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com" + (process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""),
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseUrl}`,
   "font-src 'self'",
   `connect-src 'self' ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}${sentry ? ` ${sentry}` : ""}`,
+  // The login bot check (Cloudflare Turnstile) runs in its own little frame.
+  "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

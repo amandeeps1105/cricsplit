@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
+import { useBotCheck } from "@/components/BotCheck";
 import { toE164 } from "@/lib/phone";
-import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
+import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 
 /** Whether new sign-ups are open (asks nothing about any number). */
 async function signupsOpen() {
@@ -23,6 +24,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
+  const botCheck = useBotCheck();
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -33,7 +35,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   async function sendCode(target: string) {
     setBusy(true);
     setError(null);
-    const { error } = await createClient().auth.signInWithOtp({ phone: target });
+    const captchaToken = await botCheck.getToken();
+    const { error } = await createClient().auth.signInWithOtp(codeRequest(target, captchaToken));
     if (error) {
       const text = await sendCodeErrorText(error, signupsOpen);
       setBusy(false);
@@ -178,6 +181,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           </div>
         </form>
       )}
+      {botCheck.element && <div className="mt-4">{botCheck.element}</div>}
     </div>
   );
 }

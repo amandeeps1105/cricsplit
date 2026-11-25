@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codeScreenNumber, LOGIN_TEXT, sendCodeErrorText, SIGNUPS_PAUSED } from "./login";
+import { codeRequest, codeScreenNumber, LOGIN_TEXT, sendCodeErrorText, SIGNUPS_PAUSED } from "./login";
 import { welcomeError } from "./welcome";
 import { toE164 } from "./phone";
 
@@ -13,6 +13,12 @@ describe("login wording", () => {
     expect(await sendCodeErrorText({ status: 500, message: "Database error saving new user" }, open)).toBe(LOGIN_TEXT.held);
     expect(await sendCodeErrorText({ status: 400, message: "Something odd" }, open)).toBe("Something odd");
     expect(await sendCodeErrorText({ status: 400 }, open)).toBe(LOGIN_TEXT.couldNotSend);
+    expect(await sendCodeErrorText({ status: 400, message: "captcha protection: request disallowed (timeout-or-duplicate)" }, closed)).toBe(LOGIN_TEXT.botCheck);
+  });
+  it("adds the bot check's answer only when there is one", () => {
+    expect(codeRequest("+919876543210", undefined)).toEqual({ phone: "+919876543210" });
+    expect(codeRequest("+919876543210", "tok")).toEqual({ phone: "+919876543210", options: { captchaToken: "tok" } });
+    expect(codeRequest("+919876543210", "")).toEqual({ phone: "+919876543210", options: { captchaToken: "" } });
   });
   it("shows the number on the code screen", () => {
     expect(codeScreenNumber(toE164("98765 43210")!)).toBe("+91 9876543210");

@@ -2,6 +2,7 @@
  * Plain emails from CricSplit through the Resend API (account notices).
  * Off until RESEND_API_KEY is set (never in tests: they pass a fake fetch).
  */
+import "server-only";
 
 export interface EmailConfig {
   apiKey: string;

@@ -2,8 +2,9 @@ import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
-import { codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
+import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 import { toE164 } from "@shared/phone";
+import { useBotCheck } from "@/components/BotCheck";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -30,6 +31,7 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const codeRef = useRef<InputRef>(null);
+  const botCheck = useBotCheck();
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -40,7 +42,8 @@ export default function Login() {
   async function sendCode(target: string) {
     setBusy(true);
     setError(null);
-    const { error: e } = await supabase.auth.signInWithOtp({ phone: target });
+    const captchaToken = await botCheck.getToken();
+    const { error: e } = await supabase.auth.signInWithOtp(codeRequest(target, captchaToken));
     if (e) {
       const text = await sendCodeErrorText(e, signupsOpen);
       setBusy(false);
@@ -118,6 +121,7 @@ export default function Login() {
             </View>
           </>
         )}
+        {botCheck.element}
       </Card>
       <Hint>Your captain may have already added you. Use the same number they have, and your matches will be waiting.</Hint>
       <T style={{ color: c.muted, fontSize: 14, lineHeight: 21 }}>

@@ -11,6 +11,7 @@ export const LOGIN_TEXT = {
   tooMany: "Too many attempts. Please wait a few minutes and try again.",
   held: "This number can't be used right now. If it was just moved off a CricSplit account, it can be used again 7 days later.",
   couldNotSend: "We couldn't send your code. Please try again.",
+  botCheck: "The quick security check didn't finish. Please try again.",
 } as const;
 
 /** Seconds before "Resend code" works again. */
@@ -25,6 +26,8 @@ export async function sendCodeErrorText(
   signupsOpen: () => Promise<boolean>,
 ): Promise<string> {
   if (error.status === 429) return LOGIN_TEXT.tooMany;
+  // The bot check (Turnstile) answer was missing, used or expired.
+  if (/captcha/i.test(error.message ?? "")) return LOGIN_TEXT.botCheck;
   if (!(await signupsOpen())) return SIGNUPS_PAUSED;
   // e.g. a number just moved off an account is held for 7 days.
   if (/database error/i.test(error.message ?? "")) return LOGIN_TEXT.held;
@@ -34,4 +37,9 @@ export async function sendCodeErrorText(
 /** "+919876543210" -> "+91 9876543210" (as the code screen shows it). */
 export function codeScreenNumber(e164: string) {
   return e164.replace(/^\+91/, "+91 ");
+}
+
+/** What to ask Supabase for a code: adds the bot check's answer only when there is one. */
+export function codeRequest(phone: string, captchaToken: string | undefined) {
+  return captchaToken === undefined ? { phone } : { phone, options: { captchaToken } };
 }

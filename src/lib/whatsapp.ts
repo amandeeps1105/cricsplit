@@ -2,6 +2,7 @@
  * Sends a login code using an approved WhatsApp "authentication" template
  * (with a copy-code button) through the WhatsApp Cloud API.
  */
+import "server-only";
 
 export interface WhatsAppConfig {
   accessToken: string;
