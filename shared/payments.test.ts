@@ -64,20 +64,19 @@ describe("small helpers", () => {
 
 describe("reversible", () => {
   const now = new Date("2026-11-25T00:00:00Z").getTime();
-  const base = { status: "confirmed", method: "upi", paid_at: "2026-10-01T00:00:00Z" };
-  it("allows Reverse for 30 days after approval", () => {
-    expect(reversible({ ...base, confirmed_at: "2026-10-27T00:00:00Z" }, now)).toBe(true);
-    expect(reversible({ ...base, confirmed_at: "2026-10-25T00:00:00Z" }, now)).toBe(false);
+  const p = { status: "confirmed", method: "upi" };
+  it("allows Reverse until the freeze time", () => {
+    expect(reversible(p, "2026-11-26T00:00:00Z", now)).toBe(true);
+    expect(reversible(p, "2026-11-24T00:00:00Z", now)).toBe(false);
   });
-  it("falls back to the payment date when there is no approval time", () => {
-    expect(reversible({ ...base, confirmed_at: null }, now)).toBe(false);
-    expect(reversible({ ...base, paid_at: "2026-11-20T00:00:00Z" }, now)).toBe(true);
+  it("lets the admin reverse frozen payments", () => {
+    expect(reversible(p, "2026-10-01T00:00:00Z", now, true)).toBe(true);
   });
-  it("lets the admin reverse old payments", () => {
-    expect(reversible({ ...base, confirmed_at: "2026-09-01T00:00:00Z" }, now, true)).toBe(true);
+  it("leaves it to the database when the freeze time is unknown", () => {
+    expect(reversible(p, null, now)).toBe(true);
   });
   it("never for write-offs or payments that aren't approved", () => {
-    expect(reversible({ ...base, method: "write_off", confirmed_at: "2026-11-24T00:00:00Z" }, now, true)).toBe(false);
-    expect(reversible({ ...base, status: "claimed", confirmed_at: "2026-11-24T00:00:00Z" }, now, true)).toBe(false);
+    expect(reversible({ ...p, method: "write_off" }, null, now, true)).toBe(false);
+    expect(reversible({ ...p, status: "claimed" }, null, now, true)).toBe(false);
   });
 });

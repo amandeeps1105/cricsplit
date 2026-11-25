@@ -456,7 +456,7 @@ export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
 
-const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, confirmed_at";
+const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received";
 const toPayments = (rows: unknown) => ((rows ?? []) as PaymentRow[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
 
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
@@ -524,12 +524,16 @@ export async function loadTeamPayments(teamId: string) {
   const manager = roleOf(team, myId) !== "player";
   const admin = !manager && unlocked === true;
   if (!manager && !admin) return { team, allowed: false as const };
-  const [players, { data: pays }, dues, { data: nr }] = await Promise.all([
+  const [players, { data: pays }, dues, { data: nr }, { data: ru }] = await Promise.all([
     roster(teamId),
     supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80),
     teamDues(teamId),
     supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true),
+    supabase.rpc("team_reverse_until", { p_team: teamId }),
   ]);
+  // When Reverse freezes for each approved payment (3 weeks after the match, or 7 days after approval).
+  const reverseUntil = new Map(((ru ?? []) as { payment_id: string; reverse_until: string | null }[])
+    .filter((r) => r.reverse_until).map((r) => [r.payment_id, r.reverse_until as string]));
   const collector = collectorOf(team);
   const view = teamPaymentsView(dues, collector);
   const notReceived = new Map<string, number>();
@@ -537,7 +541,7 @@ export async function loadTeamPayments(teamId: string) {
   const payBackUpi = collector === myId
     ? Object.fromEntries(await Promise.all(view.owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)))
     : {};
-  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi };
+  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
 

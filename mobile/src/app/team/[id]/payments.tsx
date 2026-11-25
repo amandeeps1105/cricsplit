@@ -120,7 +120,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
         <SectionTitle>History</SectionTitle>
         {history.length === 0 ? <EmptyState title="No payments yet" /> : (
           <ListCard label="History">
-            {history.map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} teamId={teamId} now={now} admin={d.admin} />)}
+            {history.map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} teamId={teamId} now={now} admin={d.admin} until={d.reverseUntil.get(p.id)} />)}
           </ListCard>
         )}
       </Body>
@@ -375,7 +375,7 @@ function RecordCash({ teamId, cashFrom, owing }: { teamId: string; cashFrom: Tea
   );
 }
 
-function HistoryRow({ p, first, name, teamId, now, admin }: { p: PaymentRow; first: boolean; name: string; teamId: string; now: number; admin: boolean }) {
+function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentRow; first: boolean; name: string; teamId: string; now: number; admin: boolean; until?: string }) {
   const c = useColors();
   const gone = p.status === "rejected";
   const after = () => refreshTeam(teamId);
@@ -396,7 +396,7 @@ function HistoryRow({ p, first, name, teamId, now, admin }: { p: PaymentRow; fir
         </View>
       </View>
       {p.status === "confirmed" && p.method !== "write_off" && (
-        reversible(p, now, admin)
+        reversible(p, until, now, admin)
           ? <Reject paymentId={p.id} teamId={teamId} label="Reverse" small askWhy={!!p.claimed_by_player && p.direction === "in"} />
           : <T style={{ color: c.muted, fontSize: 12 }} testID="reverse-locked">{REVERSE_LOCKED_NOTE}</T>
       )}

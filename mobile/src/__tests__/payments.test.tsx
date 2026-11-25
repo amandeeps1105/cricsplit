@@ -80,7 +80,7 @@ describe("Pay your dues", () => {
 });
 
 const teamPay = (o: Record<string, unknown> = {}) => ({
-  team, allowed: true, adminOnly: false, myId: "cap", collector: "cap",
+  team, allowed: true, adminOnly: false, admin: false, reverseUntil: new Map<string, string>(), myId: "cap", collector: "cap",
   roster: [{ player_id: "p1", full_name: "Rahul Sharma", avatar_url: null }, { player_id: "p2", full_name: "Dev Patel", avatar_url: null }],
   payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
@@ -130,6 +130,12 @@ describe("A team's Payments", () => {
     expect(await screen.findByText(/You're viewing as admin/)).toBeOnTheScreen();
     expect(screen.queryByTestId("approve")).toBeNull();
     expect(screen.queryByTestId("record-cash")).toBeNull();
+  });
+
+  it("Reverse freezes 3 weeks after the match", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ reverseUntil: new Map([["h1", "2020-01-01T00:00:00Z"]]) }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("reverse-locked")).toBeOnTheScreen();
   });
 
   it("players are sent to their own Pay screen", async () => {

@@ -6,7 +6,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { canManage, collectorOf, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { confirmPayment, recordHandover, recordPayment, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
@@ -30,8 +30,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived] = await Promise.all([
+  const [roster, payments, dues, notReceived, reverseUntil] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
+    getReverseUntil(supabase, id),
   ]);
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
@@ -280,7 +281,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   </div>
                 </div>
                 {p.status === "confirmed" && p.method !== "write_off" && (
-                  reversible(p, now, isAdmin === true) ? (
+                  reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
                     <div className="mt-2">
                       <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
                     </div>

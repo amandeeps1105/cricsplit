@@ -574,19 +574,6 @@ select public.confirm_payment((select id from public.payments where utr = '51234
 select public.record_payment(test.id('team_b'), test.id('Vikram'), 100, 'in', 'cash', now(), 'oops');
 select public.reject_payment((select id from public.payments where note = 'oops'), 'entered by mistake');
 select test.eq((select not_received from public.payments where note = 'oops'), false, 'reversing own entry is not a late mark');
--- Reverse locks 30 days after approval for captains and treasurers.
-select public.record_payment(test.id('team_b'), test.id('Vikram'), 100, 'in', 'cash', now(), 'old cash');
-reset role;
-update public.payments set confirmed_at = now() - interval '31 days', paid_at = now() - interval '31 days' where note = 'old cash';
-set role authenticated;
-select test.login(test.id('auth_kabir'));
-select test.expect_error($q$select public.reject_payment((select id from public.payments where note = 'old cash'), 'late')$q$, 'more than 30 days ago');
-reset role;
-update public.payments set confirmed_at = now() - interval '29 days' where note = 'old cash';
-set role authenticated;
-select test.login(test.id('auth_kabir'));
-select public.reject_payment((select id from public.payments where note = 'old cash'), 'within 30 days');
-select test.eq((select status::text from public.payments where note = 'old cash'), 'rejected', 'reverse allowed within 30 days');
 -- Players can't run the grade job or the calculation themselves.
 select test.expect_error(format($q$select public.refresh_pay_grade(%L)$q$, test.id('Vikram')), 'permission denied');
 select test.expect_error($q$select public.refresh_all_pay_grades()$q$, 'permission denied');
@@ -621,12 +608,6 @@ update public.profiles set is_admin = true where id = test.id('Amandeep');
 set role authenticated;
 select test.login(test.id('auth_aman'));
 select test.eq((select count(*) from public.admin_teams()) >= 2, true, 'admin sees every team');
-reset role;
-update public.payments set status = 'confirmed', rejected_at = null, rejected_reason = null, confirmed_at = now() - interval '60 days' where note = 'old cash';
-set role authenticated;
-select test.login(test.id('auth_aman'));
-select public.reject_payment((select id from public.payments where note = 'old cash'), 'admin fix');
-select test.eq((select status::text from public.payments where note = 'old cash'), 'rejected', 'the admin can reverse an old payment');
 select test.eq((select count(*) from public.admin_find_players('sunil')), 2::bigint, 'admin finds both Sunils');
 select test.eq((select login from public.admin_find_players('Kabir') limit 1), 'phone', 'admin sees how a player logs in');
 -- Fix mistakes.
@@ -2115,5 +2096,57 @@ select test.login('a0000000-0000-0000-0000-0000000000c6');
 select test.eq((select count(*) from public.request_number_change('9123483071', :'server_key')), 1::bigint, 'on hold: a change is still allowed');
 reset role;
 set role authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Reverse freezes 3 weeks after the match it paid for (or 7 days after approval)
+-- ---------------------------------------------------------------------------
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+do $$
+declare v_team uuid := public.create_team('Freeze XI'); k uuid := test.id('Kabir'); r uuid; m1 uuid; m2 uuid;
+begin
+  r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
+  m1 := public.create_match(v_team, current_date - 40, 'One', null, array[k, r]);
+  perform public.save_expense(null, m1, 100000, 'ground', null, k, 'all', '[]');
+  perform public.finalize_match(m1);
+  m2 := public.create_match(v_team, current_date - 5, 'Two', null, array[k, r]);
+  perform public.save_expense(null, m2, 100000, 'ground', null, k, 'all', '[]');
+  perform public.finalize_match(m2);
+  perform public.record_payment(v_team, r, 50000, 'in', 'cash', now(), 'freeze m1');
+  perform public.record_payment(v_team, r, 50000, 'in', 'cash', now(), 'freeze m2');
+end $$;
+reset role;
+insert into test.ids select 'freeze_team', id from public.teams where name = 'Freeze XI';
+insert into test.ids select 'freeze_m1', id from public.matches where opponent = 'One' and team_id = test.id('freeze_team');
+insert into test.ids select 'freeze_m2', id from public.matches where opponent = 'Two' and team_id = test.id('freeze_team');
+update public.matches set first_finalized_at = now() - interval '30 days' where id = test.id('freeze_m1');
+update public.matches set first_finalized_at = now() - interval '5 days' where id = test.id('freeze_m2');
+update public.payments set confirmed_at = now() - interval '25 days', paid_at = now() - interval '25 days' where note = 'freeze m1';
+update public.payments set confirmed_at = now() - interval '24 days', paid_at = now() - interval '24 days' where note = 'freeze m2';
+select test.eq((select public.payment_reverse_until(id) < now() from public.payments where note = 'freeze m1'), true, 'payment for a match finalized 30 days ago is frozen');
+select test.eq((select public.payment_reverse_until(id) > now() + interval '15 days' from public.payments where note = 'freeze m2'), true, 'payment for a 5-day-old match stays open');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select test.eq((select count(*) from public.team_reverse_until(test.id('freeze_team'))), 2::bigint, 'captain sees when Reverse freezes');
+select test.expect_error($q$select public.reject_payment((select id from public.payments where note = 'freeze m1'), 'late')$q$, 'frozen');
+-- A late payment gets 7 days even when its match is long past.
+reset role;
+update public.matches set first_finalized_at = now() - interval '40 days' where id = test.id('freeze_m2');
+update public.payments set confirmed_at = now() - interval '2 days', paid_at = now() - interval '2 days' where note = 'freeze m2';
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+select public.reject_payment((select id from public.payments where note = 'freeze m2'), 'late payer, wrong UTR');
+select test.eq((select status::text from public.payments where note = 'freeze m2'), 'rejected', 'a late payment can be reversed for 7 days');
+-- Players can't ask.
+select test.login(test.id('auth_rahul'));
+select test.expect_error(format($q$select * from public.team_reverse_until(%L)$q$, test.id('freeze_team')), 'captain or treasurer');
+-- The admin can still reverse a frozen payment.
+reset role;
+update auth.users set last_sign_in_at = now() where id = test.id('auth_aman');
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select public.reject_payment((select id from public.payments where note = 'freeze m1'), 'admin fix');
+select test.eq((select status::text from public.payments where note = 'freeze m1'), 'rejected', 'the admin can reverse a frozen payment');
+reset role;
 
 \echo 'permissions_test.sql: all checks passed'

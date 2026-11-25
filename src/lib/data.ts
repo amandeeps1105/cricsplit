@@ -205,19 +205,24 @@ export interface Payment {
   /** The captain/treasurer marked the player's own claim "Not received" (a late mark). */
   not_received: boolean;
   created_at: string;
-  /** When it was approved or recorded. */
-  confirmed_at: string | null;
 }
 
 /** A team's payments. Captains/treasurers get everyone's; players get their own (database rules). */
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at, confirmed_at")
+    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);
   return ((data ?? []) as Payment[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
+}
+
+/** When Reverse freezes for each approved payment in a team (captain, treasurer or admin). */
+export async function getReverseUntil(supabase: SupabaseClient, teamId: string): Promise<Map<string, string>> {
+  const { data } = await supabase.rpc("team_reverse_until", { p_team: teamId });
+  return new Map(((data ?? []) as { payment_id: string; reverse_until: string | null }[])
+    .filter((r) => r.reverse_until).map((r) => [r.payment_id, r.reverse_until as string]));
 }
 
 export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
