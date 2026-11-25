@@ -23,9 +23,30 @@ test.describe("Signing in and the first visit", () => {
     await page.goto("/bot-check");
     await expect(page).toHaveURL(/\/bot-check$/);
     await expect.poll(() => page.evaluate(() => (window as unknown as { botCheckReplies: string[] }).botCheckReplies)).toEqual(['{"off":true}']);
+    // Inside the app it's a short, wide strip: none of the website's extras show in it.
+    await page.setViewportSize({ width: 360, height: 70 });
+    const shown = await page.evaluate(() => ({
+      rotate: getComputedStyle(document.querySelector(".rotate-notice")!).display,
+      app: getComputedStyle(document.querySelector(".app-root")!).display,
+    }));
+    expect(shown).toEqual({ rotate: "none", app: "block" });
+    await expect(page.locator("[data-tabbar]")).toHaveCount(0);
     // No bot check on the login screen either while it's off.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/login");
     await expect(page.getByTestId("bot-check")).toHaveCount(0);
+  });
+
+  test("the tabs show only when logged in, on every page", async ({ as }) => {
+    const visitor = await as(null);
+    for (const path of ["/", "/login", "/help", "/privacy"]) {
+      await visitor.goto(path);
+      await expect(visitor.getByRole("main").or(visitor.locator("body")).first()).toBeVisible();
+      await expect(visitor.locator("[data-tabbar]")).toHaveCount(0);
+    }
+    const player = await as("rahul");
+    await player.goto("/help");
+    await expect(player.locator("[data-tabbar]")).toBeVisible();
   });
 
   test("the Terms of Service open without logging in and are linked from the login screen", async ({ as }) => {

@@ -9,7 +9,7 @@ import { PageSkeleton } from "./PageSkeleton";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
-  /^\/$/, /^\/login/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/terms/, /^\/licences/, /^\/auth\//, /^\/check\//,
+  /^\/$/, /^\/login/, /^\/bot-check/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/terms/, /^\/licences/, /^\/auth\//, /^\/check\//,
   /^\/teams\/new$/, /^\/teams\/[^/]+\/matches\/new$/, /^\/matches\/[^/]+\/(edit|expenses)/,
 ];
 
@@ -77,12 +77,34 @@ function useSlowTabOutline(path: string) {
 }
 
 /**
+ * Whether someone is logged in on this device (read from the login cookie, no
+ * network call). False until known, so a cached page never shows the tabs to a
+ * visitor who isn't logged in.
+ */
+function useSignedIn() {
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    const supabase = createClient();
+    let live = true;
+    supabase.auth.getSession().then(({ data }) => { if (live) setSignedIn(!!data.session); });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(!!session));
+    return () => {
+      live = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+  return signedIn;
+}
+
+/**
  * Bottom navigation on every signed-in screen except step-by-step forms,
  * with a centre "new match" button for captains and treasurers.
+ * Never shown to someone who isn't logged in, whatever the page.
  */
 export function TabBar() {
   const path = usePathname() ?? "/";
-  const hidden = HIDDEN.some((r) => r.test(path));
+  const signedIn = useSignedIn();
+  const hidden = !signedIn || HIDDEN.some((r) => r.test(path));
   const canCreateMatch = useCanCreateMatch(!hidden, path);
   const { slow, tapped } = useSlowTabOutline(path);
   if (hidden) return null;
