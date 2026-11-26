@@ -613,6 +613,32 @@ Not in the app: the Sentry "test error" buttons (website only; the app's own err
 6. **Privacy notice and Terms** are app screens (`/legal/privacy`, `/legal/terms`), also from Login and Welcome. The text
    is in `shared/legal.ts`, used by the website's /privacy and /terms too. Open-source licences stay a website page.
 
+## W1. Match page and Payments fixes (owner raised 26 Nov 2026; planned, waiting for GO)
+
+Website first, then the app in the next port round. Each item says what changes on the web and in the app.
+
+1. **ⓘ tips hidden behind the Match cost card** (archived and draft matches, any tip in the sky header).
+   The tip's bubble opens inside the header, and the Match cost card below is drawn on top of it. Fix: open the
+   bubble above everything else on the page (its own top layer), so it shows over the card and the bottom
+   buttons. Check every ⓘ on the page, light and dark mode, small screen. App: check the same tips; fix there
+   only if they show the same problem.
+2. **"Archived" on a match still collecting.** Today a match archives 14 days after it is finalized, paid or not.
+   Archiving does two things: it **locks** the match (no reopen; fixes only as adjustments) and it **labels** it
+   "Archived". The lock should stay at 14 days: otherwise an unpaid match could be reopened and its shares
+   changed weeks later, and extra costs couldn't be added as adjustments. Decision to confirm: keep the 14-day
+   lock; show the **"Archived" label only when the match is locked AND settled**. Locked but still collecting →
+   "Locked · Collecting" (or similar) with its own ⓘ. When the last player pays, it shows "Archived" by itself.
+   If it un-settles later (extra cost, reversal), it goes back to "Locked · Collecting". Same rule anywhere the
+   word Archived appears (team match list, filters, admin). Database rules (reopen, adjustments) stay as they are.
+   App: same label rule (shared code, `shared/matches.ts`).
+3. **Same as 1** for the Draft tip.
+4. **Match name in "Your payments"** (player's Payments tab, and the team Pay screen's "Your payments").
+   Each payment shows which match(es) it paid for, as text only, no link: "Royal Strikers · 4 Nov". A payment
+   that covered several matches: "Royal Strikers (4 Nov), Thunder XI (28 Oct)"; more than two: "3 matches".
+   A payment with no match yet (paid ahead): "Paid ahead". Pay-backs: "Paid back to you". In Review payments
+   show the match(es) they will cover once approved. Same oldest-match-first rule as everywhere (reuse
+   `match_payments_for`). The player sees only his own payments. App: same, from the same database function.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
