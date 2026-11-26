@@ -1,9 +1,4 @@
-import { expect, newPerson, press, sql, sqlValue, test, uid } from "./helpers";
-
-/** Emails the app sent (the test stack's stand-in for Resend). */
-async function emailsTo(address: string): Promise<{ subject: string; text: string }[]> {
-  return (await fetch(`http://localhost:54321/resend/emails?to=${encodeURIComponent(address)}`)).json();
-}
+import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid } from "./helpers";
 const newNumber = () => "98" + String(Date.now() + Math.floor(Math.random() * 1e5)).slice(-8);
 
 test.describe("Account safety: email and number changes (G2-G4)", () => {
@@ -137,7 +132,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/auth/ended");
     await expect(page).toHaveURL(/\/login\?ended=1/);
-    await expect(page.getByText(/You were logged out here because your login details changed/)).toBeVisible();
+    await expect(page.getByText(/You were logged out here/)).toBeVisible();
   });
 
   test("Help and the privacy notice explain number, email and UPI ID changes", async ({ as }) => {

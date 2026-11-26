@@ -62,6 +62,8 @@ export NEXT_PUBLIC_EMAIL_VERIFY=on
 # server key is the test database's own.
 export RESEND_API_KEY=e2e-only
 export RESEND_API_URL="http://localhost:54321/resend/emails"
+# WhatsApp delivery reports are signed with this (the webhook test signs its own).
+export WHATSAPP_APP_SECRET=e2e-only-app-secret
 export CRON_SECRET="$(psql -tA -d "$DB" -c "select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'")"
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then

@@ -9,6 +9,7 @@ psql -q -v ON_ERROR_STOP=1 -d $DB -f supabase_shim.sql
 for f in ../migrations/*.sql; do psql -q -v ON_ERROR_STOP=1 -d $DB -f "$f"; done
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f permissions_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f notifications_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f account_safety_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f app_config_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f safe_update_check.sql
 # App split logic vs database split logic, on thousands of random cases.

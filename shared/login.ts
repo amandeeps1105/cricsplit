@@ -13,6 +13,7 @@ export const SIGNUPS_PAUSED = NUMBER_REFUSED;
 
 export const LOGIN_TEXT = {
   badNumber: "Enter your 10-digit mobile number.",
+  junkNumber: "That doesn't look like a real mobile number. Check it and try again.",
   badCode: "Enter the 6-digit code from WhatsApp.",
   wrongCode: "That code didn't work. Check it, or ask for a new one.",
   tooMany: "Too many attempts. Please wait a few minutes and try again.",

@@ -5,7 +5,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type DeletionRequest, type RosterRow } from "@/lib/data";
+import { canManage, getAddAllowance, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { closeBlockers } from "@shared/teams";
@@ -39,13 +39,14 @@ export default async function PlayersPage({
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const captain = roleOf(team, me) === "captain";
-  const [roster, notReceived, dues, life, leaving, formerRes] = await Promise.all([
+  const [roster, notReceived, dues, life, leaving, formerRes, allowance] = await Promise.all([
     getRoster(supabase, id),
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
     canManage(team, me) ? getTeamDues(supabase, id) : Promise.resolve([]),
     captain ? getTeamLifecycle(supabase, id) : Promise.resolve(null),
     canManage(team, me) ? getTeamDeletionRequests(supabase, id) : Promise.resolve(new Map<string, DeletionRequest>()),
     supabase.rpc("team_former_players", { p_team: id }),
+    captain && !team.closed_at ? getAddAllowance(supabase, id) : Promise.resolve(null),
   ]);
   // Who can cover each write-off: players who played the match(es) still unpaid.
   const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
@@ -113,6 +114,7 @@ export default async function PlayersPage({
               {HINTS.playerName} New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite
               from their row below.
             </p>
+            {allowance && <AddLimits a={allowance} />}
             <SubmitButton pending="Adding…">Add to team</SubmitButton>
           </ActionForm>
         )}
@@ -218,6 +220,7 @@ function PlayerRow({
             {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
             {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
             {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
+            {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
             {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
             {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>New, no history yet</Chip>}
             {passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer) && (
@@ -324,5 +327,30 @@ function PlayerRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** Indian time, e.g. "27 Nov, 9:40 pm". */
+const pauseTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+
+/** How many more players the captain can add (limits from the database). */
+function AddLimits({ a }: { a: AddAllowance }) {
+  if (a.paused_until) {
+    return (
+      <p className={ui.error} role="status">
+        Adding players is paused until {pauseTime(a.paused_until)}: 3 numbers you added couldn&apos;t get WhatsApp messages.
+        Check the numbers with your players.
+      </p>
+    );
+  }
+  const teamLeft = Math.max(0, a.team_max - a.team_count);
+  return (
+    <p className={`${ui.hint} numerals`}>
+      {teamLeft === 0
+        ? `This team has ${a.team_max} players, the most allowed. Remove someone who has left to make room.`
+        : `${a.team_count} of ${a.team_max} places used. You can add ${Math.min(a.hour_left, a.day_left, teamLeft)} more right now `
+          + `(up to 20 an hour and 30 a day).`}
+    </p>
   );
 }

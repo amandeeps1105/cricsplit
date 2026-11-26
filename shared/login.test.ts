@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeRequest, codeScreenNumber, LOGIN_TEXT, sendCodeErrorText, SIGNUPS_PAUSED } from "./login";
 import { welcomeError } from "./welcome";
-import { toE164 } from "./phone";
+import { isJunkMobile, toE164 } from "./phone";
 
 const open = async () => true;
 const closed = async () => false;
@@ -31,5 +31,12 @@ describe("welcome checks", () => {
     expect(welcomeError({ name: "Asha", upi: "asha", consent: true })).toBe("That UPI ID doesn't look right. It should look like name@okaxis.");
     expect(welcomeError({ name: "Asha", upi: "", consent: false })).toBe("Please tick the box to continue.");
     expect(welcomeError({ name: "Asha", upi: "asha@okaxis", consent: true })).toBeNull();
+  });
+});
+
+describe("isJunkMobile", () => {
+  it("spots made-up numbers like the database does", () => {
+    for (const n of ["+919999999999", "+919000000000", "+919876543210", "+916789012345"]) expect(isJunkMobile(n)).toBe(true);
+    for (const n of ["+919871234560", "+919000000001", "+916012345678"]) expect(isJunkMobile(n)).toBe(false);
   });
 });

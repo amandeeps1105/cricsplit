@@ -25,6 +25,8 @@ insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) value
  ('a0000000-0000-0000-0000-000000000009', '919000000009', now(), '{"full_name":"Admin Tester"}');
 
 update public.profiles set is_admin = true where auth_user_id = 'a0000000-0000-0000-0000-000000000009';
+-- The admin's email (each new admin login also needs a code sent there).
+update auth.users set email = 'admin@cricsplit.test', email_confirmed_at = now() where id = 'a0000000-0000-0000-0000-000000000009';
 
 create or replace function pg_temp.as_user(u text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', u, false)

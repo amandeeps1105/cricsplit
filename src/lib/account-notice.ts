@@ -10,15 +10,17 @@ import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp
  * logged per channel; a failure never undoes the change.
  */
 
-export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added";
+export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login";
 
 /** A waiting notice and everywhere it goes (for number and email changes: the old and the new). */
 export interface Notice {
   id: number; player_id: string; kind: NoticeKind; created_at: string;
   first_name: string | null; phones: string[] | null; emails: string[] | null;
+  /** new_login: the device, e.g. "Chrome on Android". */
+  detail?: string | null;
 }
 
-const WHAT: Record<NoticeKind, { thing: string; done: string }> = {
+const WHAT: Record<Exclude<NoticeKind, "new_login">, { thing: string; done: string }> = {
   upi_changed: { thing: "UPI ID", done: "changed" },
   upi_removed: { thing: "UPI ID", done: "removed" },
   phone_changed: { thing: "login number", done: "changed" },
@@ -36,10 +38,28 @@ export function noticeTime(iso: string) {
 }
 
 /** The words of a notice. WhatsApp values match the template: name, what changed, when. */
-export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_name">) {
-  const { thing, done } = WHAT[n.kind];
+export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_name"> & { detail?: string | null }) {
   const name = n.first_name?.trim() || "there";
   const when = noticeTime(n.created_at);
+  if (n.kind === "new_login") {
+    // Login alerts go by email only (owner, 26 Nov 2026), plus the bell.
+    const device = n.detail?.trim() || "a new device";
+    return {
+      whatsapp: [] as string[],
+      subject: "New login to your CricSplit account",
+      text: [
+        `Hi ${name},`,
+        "",
+        `Your CricSplit account was logged in on ${device} on ${when} (India time).`,
+        "",
+        "If this was you, there's nothing to do.",
+        `Not you? Open CricSplit, go to Profile, Your logins, and tap "Log out everywhere". Then email ${APP.supportEmail} so we can protect your account and your team's money.`,
+        "",
+        "CricSplit",
+      ].join("\n"),
+    };
+  }
+  const { thing, done } = WHAT[n.kind];
   return {
     whatsapp: [name, thing, when],
     subject: `Your CricSplit ${thing} was ${done}`,
@@ -84,10 +104,11 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
   };
   for (const n of (data ?? []) as Notice[]) {
     const words = noticeContent(n);
-    const phones = [...new Set((n.phones ?? []).filter(Boolean))];
+    // Login alerts never go by WhatsApp.
+    const phones = n.kind === "new_login" ? [] : [...new Set((n.phones ?? []).filter(Boolean))];
     const emails = [...new Set((n.emails ?? []).filter(Boolean))];
 
-    if (phones.length === 0) await log(n, "whatsapp", "skipped", "No number");
+    if (phones.length === 0 && n.kind !== "new_login") await log(n, "whatsapp", "skipped", "No number");
     for (const phone of phones) {
       if (!senders.whatsapp) await log(n, "whatsapp", "skipped", "WhatsApp notice template isn't on yet");
       else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");

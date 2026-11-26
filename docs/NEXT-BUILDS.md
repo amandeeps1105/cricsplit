@@ -680,12 +680,35 @@ Problem: "From CricSplit" sat under the player's own items, so active players ha
 App: the database rules already apply to the app; its forms (required opponent/ground, limits, hints) come in the next
 app round, using `shared/text-rules.ts`.
 
-**Group 2 (next): account safety.** Phone format checks (Indian mobile, no junk); "not on WhatsApp" flag; limits per
-captain: 30 numbers a day, 20 an hour (was 60), 50 current players per team (admin can raise per team), 3 unreachable
-numbers a day pauses adding for 24 h. Delete/re-create: 30 days before a deleted number can sign up again, 2 deletions a
-year, dues can't be escaped. One app + one browser at a time, login alerts, "Log out everywhere". Recycled numbers: email
-check after months unused. Admin: email second check and login alerts. Bill protection (Vercel firewall, spending alerts:
-owner's steps).
+**Group 2, built on beta 26 Nov** (SQL `20261126230000_account_safety.sql`; rules in `docs/SECURITY.md` §9). Owner's
+decisions: 6 months for unused numbers; a new login logs out the old one; alerts by bell + email; admin email code on
+every new login.
+1. Phone checks: Indian mobiles only (10 digits, 6-9), no made-up numbers; adding players, number changes, new sign-ups.
+2. "Not on WhatsApp": Meta error 131026 (at once, or later through the new delivery-report webhook
+   `/api/whatsapp/webhook`) flags an unregistered player; the captain sees a chip on Players; invites to it stop.
+3. Adding players: 20 an hour, 30 a day per captain; 50 current players per team (Admin, Teams: "Most current
+   players"); 3 unreachable numbers in a day pause adding for 24 h. The Add player box shows places left.
+4. Deleting: the number can't sign up again for 30 days; at most 2 deletions per number in 12 months; dues as before.
+5. Logins: one app + one browser (newest wins), bell + email alert for each new device, Profile → Your logins with
+   "Log out everywhere". Website "Log out" now ends this browser only (it used to end every login).
+6. Number unused 6 months + email on file: an email code first (`/email-check`); admin can "Let in without email code".
+7. Admin: an email code for each new admin login (after the WhatsApp code); same browser keeps it 12 hours.
+8. Privacy notice: deletion hold and logins added (updated 26 Nov 2026).
+App (next app round): call `POST /api/v1/account/session` after login and on resume (ended → sign out; `dormant` →
+email-code screen; `admin` → email code before admin screens), Your logins + Log out everywhere (direct rpcs), Add
+player limits and "Not on WhatsApp" chip, delete screen text, junk-number check on login (`isJunkMobile`). Until then:
+the app's own logins aren't kicked by newer app logins, and a player stuck on the email code sees empty screens in the
+app (the website works).
+**Owner's steps for Group 2:**
+- Vercel (Production and Preview): add `WHATSAPP_APP_SECRET` (Meta app → App settings → Basic → App secret) and
+  `WHATSAPP_WEBHOOK_VERIFY_TOKEN` (any long random text you make up). Then Meta app → WhatsApp → Configuration →
+  Webhook: callback `https://cricsplit.com/api/whatsapp/webhook`, the same verify token, subscribe to "messages".
+  (Beta has no separate Meta app; the webhook is Live only. Without it, only failures Meta reports at once are caught.)
+- Make sure your admin account has a confirmed email (Profile), or the admin pages can't open after this ships.
+- Bill protection: Vercel → Settings → Billing → spend management (cap + alert); Vercel → Firewall: turn on Attack
+  Challenge Mode only if attacked, add a rate-limit rule on `/login` and `/api/*` if offered on your plan;
+  Supabase → Organization → Billing → keep "Spend cap" on; Meta → Billing → payment alert/limit for WhatsApp;
+  Resend and Sentry: free plans stop at their limit (no surprise bills), check alert emails go to you.
 **Group 3:** bans (warning → 14-day hold → admin ban; appeals by email), with section F.
 **Group 4:** real-phone testing (offline, slow data, large text, right-to-left languages, folding phones) and a backup
 restore test, in the pre-store testing round.

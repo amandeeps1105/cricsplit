@@ -20,8 +20,10 @@ describe("toE164", () => {
       expect(toE164(input)).toBe("+919876543210");
     }
   });
-  it("keeps other countries when typed with +", () => {
-    expect(toE164("+44 7700 900123")).toBe("+447700900123");
+  it("takes Indian mobiles only (security round, group 2)", () => {
+    expect(toE164("+44 7700 900123")).toBeNull();
+    expect(toE164("5123456789")).toBeNull();
+    expect(toE164("6012345678")).toBe("+916012345678");
   });
   it("rejects nonsense", () => {
     expect(toE164("12345")).toBeNull();

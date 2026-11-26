@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, lastEmailCode, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const admin = PEOPLE.admin;
 
@@ -15,6 +15,15 @@ test.describe("Admin panel, phase 2", () => {
 
     await page.getByRole("button", { name: "Send code on WhatsApp" }).click();
     await page.getByLabel("Enter the code we just sent to open the admin pages").fill("123456");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    // A new admin login also needs a code sent to the admin's email (security round, group 2).
+    await expect(page.getByText("One more step: your email")).toBeVisible();
+    await expect(page.getByText("Players registered")).toHaveCount(0);
+    await page.getByRole("button", { name: "Email me a code" }).click();
+    await page.getByLabel(/Enter the code we emailed/).fill("000000");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(page.getByText("That code didn't work.")).toBeVisible();
+    await page.getByLabel(/Enter the code we emailed/).fill(await lastEmailCode(admin.email));
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("Players registered")).toBeVisible();
     await expect(page.getByText(/Unlocked until/)).toBeVisible();

@@ -12,7 +12,7 @@ export const PEOPLE = {
   kabir: { auth: "a0000000-0000-0000-0000-000000000005", phone: "919000000005", name: "Kabir Mehta" },
   neha: { auth: "a0000000-0000-0000-0000-000000000007", phone: "919000000007", name: "Neha Kapoor" },
   olivia: { auth: "a0000000-0000-0000-0000-000000000008", phone: "919000000008", name: "Olivia Dsouza" },
-  admin: { auth: "a0000000-0000-0000-0000-000000000009", phone: "919000000009", name: "Admin Tester" },
+  admin: { auth: "a0000000-0000-0000-0000-000000000009", phone: "919000000009", name: "Admin Tester", email: "admin@cricsplit.test" },
 } as const;
 export type Who = keyof typeof PEOPLE | { auth: string; phone: string };
 
@@ -33,6 +33,7 @@ export const PENDING = /^([A-Z][a-z]+ing)?…$/;
 const person = (who: Who) => (typeof who === "string" ? PEOPLE[who] : who);
 export const tokenFor = (who: Who) => {
   const p = person(who);
+  // No session id: like a test token made with the project's key (real logins always have one).
   return sign({ sub: p.auth, role: "authenticated", phone: p.phone }) as string;
 };
 
@@ -54,6 +55,20 @@ export async function rpc<T = unknown>(who: Who, fn: string, args: Record<string
   const text = await res.text();
   if (!res.ok) throw new Error(`${fn}: ${res.status} ${text}`);
   return (text ? JSON.parse(text) : null) as T;
+}
+
+/** Emails the app sent (the test stack's stand-in for Resend). */
+export async function emailsTo(address: string): Promise<{ subject: string; text: string }[]> {
+  return (await fetch(`${GATEWAY}/resend/emails?to=${encodeURIComponent(address)}`)).json();
+}
+
+/** The newest 6-digit email code sent to an address. */
+export async function lastEmailCode(address: string): Promise<string> {
+  const mails = await emailsTo(address);
+  const m = [...mails].reverse().find((e) => /is your CricSplit email code/.test(e.subject));
+  const code = m?.subject.match(/^(\d{6}) /)?.[1];
+  if (!code) throw new Error(`no email code sent to ${address}`);
+  return code;
 }
 
 /** A brand-new signed-up person (as Supabase Auth would create them). */

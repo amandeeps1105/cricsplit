@@ -27,6 +27,20 @@ export async function adminSetCaptain(_: ActionResult, form: FormData) {
   return run("admin_set_captain", { p_team: str(form, "team"), p_player: player });
 }
 
+/** The most current players one team may have (empty: back to the usual 50). */
+export async function adminSetTeamMaxPlayers(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const raw = str(form, "max");
+  if (raw && !/^[0-9]{1,3}$/.test(raw)) return { error: "Enter a number from 2 to 500, or leave it empty for the usual 50." };
+  const res = await run("admin_set_team_max_players", { p_team: str(form, "team"), p_max: raw ? Number(raw) : null });
+  if (res.ok) revalidatePath("/admin/teams");
+  return res;
+}
+
+/** Lets in a player stuck on the email code (number unused for 6 months) after checking it's him by other means. */
+export async function adminClearEmailCheck(_: ActionResult, form: FormData): Promise<ActionResult> {
+  return run("admin_clear_email_check", { p_player: str(form, "player") });
+}
+
 export async function adminFixPlayer(_: ActionResult, form: FormData) {
   return run("admin_fix_player", { p_player: str(form, "player"), p_full_name: str(form, "name"), p_phone: str(form, "phone") });
 }

@@ -1,9 +1,15 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
+import { loginEnded } from "@/lib/auth/ended";
 
 /** Pages anyone can open without signing in. */
 const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change", "/bot-check"];
+/** Pages a login waiting for its email code (number unused for 6 months) can open. */
+const BEFORE_EMAIL_CODE = ["/email-check", "/privacy", "/terms", "/licences", "/help", "/auth/ended", "/auth/confirm", "/email-confirmed"];
+/** This browser's login was checked recently (its id); checked again after this many seconds. */
+const SESSION_COOKIE = "cs-sid";
+const SESSION_RECHECK_SECONDS = 300;
 /** Pages a signed-in Google user can open before verifying a mobile number. */
 const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change"];
 
@@ -37,7 +43,7 @@ export async function middleware(request: NextRequest) {
   // Refreshes the session if needed and checks it. getClaims verifies the
   // login token locally when the project uses signing keys (no round trip to
   // the auth server on every tap), and falls back to asking the server.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error: claimsError } = await supabase.auth.getClaims();
   const claims = data?.claims;
   const user = claims?.sub ? { id: claims.sub, phone: String(claims.phone ?? "") } : null;
 
@@ -53,6 +59,44 @@ export async function middleware(request: NextRequest) {
   // The match PDF's QR code opens /check/<code> for anyone (a summary only).
   const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
 
+  // One browser login at a time (the newest wins), checked every few minutes; a
+  // login waiting for its email code can only open that page.
+  const sessionId = typeof claims?.session_id === "string" ? claims.session_id : null;
+  // (Always on the login and landing pages: a page that finds nobody signed in sends
+  // people there, so an ended login is caught at once instead of looping.)
+  const recheck = request.cookies.get(SESSION_COOKIE)?.value !== sessionId || path === "/login" || path === "/";
+  if (user && sessionId && path !== "/auth/ended" && recheck) {
+    const { data, error } = await supabase.rpc("claim_session", { p_kind: "web" });
+    const state = (data ?? {}) as { ended?: boolean; check?: string | null };
+    if (!error && state.ended) {
+      const ended = request.nextUrl.clone();
+      ended.pathname = "/auth/ended";
+      ended.search = "";
+      return redirectTo(ended);
+    }
+    if (!error && state.check === "dormant") {
+      if (!BEFORE_EMAIL_CODE.includes(path) && !path.startsWith("/check/")) {
+        const check = request.nextUrl.clone();
+        check.pathname = "/email-check";
+        check.search = "";
+        return redirectTo(check);
+      }
+    } else if (!error) {
+      response.cookies.set(SESSION_COOKIE, sessionId, {
+        httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: SESSION_RECHECK_SECONDS,
+      });
+    }
+  }
+
+  // This login was ended elsewhere (a newer login, "Log out everywhere", a number
+  // change): clear it and say so, instead of a plain login page.
+  // (Supabase answers "session missing" when a token's login no longer exists.)
+  if (!user && claimsError && (claimsError.name === "AuthSessionMissingError" || loginEnded(claimsError)) && !isPublic) {
+    const ended = request.nextUrl.clone();
+    ended.pathname = "/auth/ended";
+    ended.search = "";
+    return redirectTo(ended);
+  }
   if (!user && !isPublic) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
@@ -60,8 +104,9 @@ export async function middleware(request: NextRequest) {
     login.searchParams.set("next", path);
     return redirectTo(login);
   }
-  // Signed-in people skip the landing and login pages.
-  if (user && (path === "/login" || path === "/")) {
+  // Signed-in people skip the landing and login pages (page loads only: the login
+  // form's own "after login" step is a POST to /login).
+  if (user && (path === "/login" || path === "/") && request.method === "GET") {
     const home = request.nextUrl.clone();
     home.pathname = "/dashboard";
     home.search = "";
@@ -83,6 +128,6 @@ export const config = {
   // Everything except static files, images, the Supabase auth hook endpoint, the cron runs and the
   // mobile app's API (/api/v1 checks its own "Authorization: Bearer" login; cookies play no part).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/v1|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/v1|api/whatsapp|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

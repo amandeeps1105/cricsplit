@@ -235,7 +235,7 @@ test.describe("Profile", () => {
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   });
 
-  test("delete account: someone in no team is erased at once and can sign up again", async ({ as }) => {
+  test("delete account: someone in no team is erased at once and can sign up again after 30 days", async ({ as }) => {
     const me = newPerson("Short Stay");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
@@ -261,8 +261,13 @@ test.describe("Profile", () => {
     expect(sqlValue(`select count(*) from auth.users where id = '${me.auth}'`)).toBe("0");
     expect(sqlValue(`select count(*) from profiles where phone = '${me.phone}'`)).toBe("0");
 
-    // Same number, fresh start.
+    // Same number straight away: refused for 30 days (security round, group 2).
     await page.getByLabel("Mobile number").fill(me.phone.slice(2));
+    await press(page, "Send code on WhatsApp");
+    await expect(page.getByRole("alert").filter({ hasText: "can't send a code to this number" })).toBeVisible();
+
+    // 30 days later: a fresh start.
+    sql(`update held_numbers set until = now() - interval '1 second' where fingerprint = phone_fingerprint('${me.phone}')`);
     await press(page, "Send code on WhatsApp");
     await page.getByPlaceholder("••••••").fill("123456");
     await press(page, "Log in");

@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, GradeBadge, SectionTitle } from "@/components
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
-import { adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams } from "@/lib/actions/admin";
+import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams } from "@/lib/actions/admin";
 import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, PER_PAGE, Pager, SearchBox, ago, pageOf, withParams } from "../kit";
@@ -216,6 +216,11 @@ function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params;
             <input type="hidden" name="player" value={p.player_id} />
             <input type="hidden" name="on" value={blocked ? "1" : "0"} />
             <SubmitButton className={ui.buttonSmall} pending="Saving…">{blocked ? "Allow starting teams" : "Stop starting teams"}</SubmitButton>
+          </ActionForm>
+          <ActionForm action={adminClearEmailCheck} className="contents" floating success="Let in. He can use CricSplit now.">
+            <input type="hidden" name="player" value={p.player_id} />
+            <ConfirmSubmit label="Let in without email code" confirmLabel="Let in"
+              question="Only for a player whose number was unused for 6 months and who can't open his old email. Check it's really him first (call him, ask his captain)." />
           </ActionForm>
           {p.status !== "deletion_pending" && (
             <ActionForm action={adminDeletePlayer} className="contents" success="Deleted.">

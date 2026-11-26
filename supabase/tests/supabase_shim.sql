@@ -23,12 +23,18 @@ create table auth.users (
   phone_change_token text default '',
   email_change_token_new text default '',
   email_change_token_current text default '',
-  raw_app_meta_data jsonb default '{}'::jsonb
+  raw_app_meta_data jsonb default '{}'::jsonb,
+  created_at timestamptz default now()
 );
+-- As in Supabase: refreshed_at is a plain timestamp (UTC), ip an inet.
 create table auth.sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  refreshed_at timestamp without time zone,
+  user_agent text,
+  ip inet
 );
 create function auth.uid() returns uuid language sql stable as $$
   select coalesce(

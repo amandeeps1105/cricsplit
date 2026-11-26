@@ -3,25 +3,28 @@ import { HeaderBell } from "@/components/HeaderBell";
 import { notFound } from "next/navigation";
 import { BackIcon } from "@/components/icons";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
+import { EmailCodeCheck } from "@/components/EmailCodeCheck";
 import { createClient } from "@/lib/supabase/server";
 import { AdminNav } from "./AdminNav";
 
-type Check = { admin: boolean; fresh_until?: string | null; login_phone?: string | null };
+type Check = { admin: boolean; fresh_until?: string | null; login_phone?: string | null; email_ok?: boolean; email?: string | null };
 const time = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 export const dynamic = "force-dynamic";
 
 /**
- * Every /admin page: admins only, and only within 30 minutes of a fresh WhatsApp
- * code (the database checks both again for each request).
+ * Every /admin page: admins only, only within 30 minutes of a fresh WhatsApp
+ * code, and only after this login's email code (security round, group 2). The
+ * database checks all three again for each request.
  */
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const { data } = await supabase.rpc("admin_check");
   const check = (data ?? { admin: false }) as Check;
   if (!check.admin) notFound();
-  const open = Boolean(check.fresh_until);
+  const fresh = Boolean(check.fresh_until);
+  const open = fresh && check.email_ok === true;
   return (
     <>
       <header className="sky">
@@ -41,7 +44,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-5 sm:px-6">
-        {open ? children : (
+        {open ? children : fresh ? (
+          <div className="mx-auto max-w-md space-y-3">
+            <EmailCodeCheck email={check.email ?? null} title="One more step: your email"
+              intro="Each new admin login also needs a code sent to your email, so a lost phone alone can't open the admin pages." />
+          </div>
+        ) : (
           <div className="mx-auto max-w-md space-y-3">
             <ConfirmItsYou phone={check.login_phone ?? null} title="Confirm it's you" next="/admin"
               codeLabel="Enter the code we just sent to open the admin pages" />

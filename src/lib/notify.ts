@@ -29,6 +29,7 @@ async function deliver(
   const config = messagingConfigFromEnv();
   let status: Result = "sent";
   let detail: string | null = null;
+  let metaId: string | null = null;
   if (!config) {
     status = "skipped";
     detail = "WhatsApp isn't set up here";
@@ -37,13 +38,13 @@ async function deliver(
     detail = "Beta test number";
   } else {
     try {
-      await sendTemplate(phone, kind, body, config, urlSuffix);
+      metaId = await sendTemplate(phone, kind, body, config, urlSuffix);
     } catch (e) {
       status = "failed";
       detail = e instanceof WhatsAppSendError ? e.message.slice(0, 300) : "Could not reach WhatsApp";
     }
   }
-  await supabase.rpc("log_message", { ...log, p_status: status, p_detail: detail });
+  await supabase.rpc("log_message", { ...log, p_status: status, p_detail: detail, p_meta_id: metaId });
   return status;
 }
 

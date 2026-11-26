@@ -12,15 +12,16 @@ const { Pool } = require("pg");
 // The test database (connection from the usual PGHOST/PGPORT/PGUSER/PGPASSWORD).
 const db = new Pool({ database: process.env.E2E_DB || "cricsplit_e2e", max: 10 });
 
-function subOf(req) {
+function claimsOf(req) {
   try {
     const token = (req.headers.authorization || "").replace(/^Bearer /, "");
     const c = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
-    return c.role === "authenticated" ? c.sub : null;
+    return c.role === "authenticated" ? c : null;
   } catch {
     return null;
   }
 }
+const subOf = (req) => claimsOf(req)?.sub ?? null;
 async function userById(id) {
   const u = (await db.query(
     `select id, coalesce(phone, '') phone, email, phone_confirmed_at, email_confirmed_at, nullif(email_change, '') email_change,
@@ -35,9 +36,13 @@ async function userById(id) {
     identities: [], created_at: new Date().toISOString(),
   };
 }
-async function sessionFor(id) {
+// Like Supabase: each login is a row in auth.sessions (with the browser's details),
+// and its id rides in the token as session_id.
+async function sessionFor(id, req) {
   const user = await userById(id);
-  const token = sign({ sub: id, role: "authenticated", phone: user.phone, email: user.email ?? "" });
+  const sessionId = (await db.query("insert into auth.sessions (user_id, user_agent) values ($1, $2) returning id",
+    [id, (req && req.headers["user-agent"]) || null])).rows[0].id;
+  const token = sign({ sub: id, role: "authenticated", phone: user.phone, email: user.email ?? "", session_id: sessionId });
   return { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800, user };
 }
 
@@ -89,15 +94,24 @@ http
 
     // Who is logged in: read from the database, like Supabase Auth does.
     if (req.url.startsWith("/auth/v1/user") && req.method === "GET") {
-      const id = subOf(req);
-      // A login ended elsewhere (tests flag it), as Supabase answers after its session is deleted.
-      if (id && (await db.query("select 1 from auth.users where id = $1 and raw_app_meta_data ->> 'e2e_ended' = 'true'", [id])).rowCount) {
+      const c = claimsOf(req);
+      const id = c?.sub ?? null;
+      // A login ended elsewhere (tests flag it, or its session row is gone), as Supabase answers after its session is deleted.
+      if (id && ((await db.query("select 1 from auth.users where id = $1 and raw_app_meta_data ->> 'e2e_ended' = 'true'", [id])).rowCount
+        || (c.session_id && !(await db.query("select 1 from auth.sessions where id = $1", [c.session_id])).rowCount))) {
         return send(res, 403, { code: "session_not_found", error_code: "session_not_found", msg: "Session from session_id claim in JWT does not exist" });
       }
       const user = id && (await userById(id));
       return user ? send(res, 200, user) : send(res, 401, { msg: "bad token" });
     }
-    if (req.url.startsWith("/auth/v1/logout")) return send(res, 204);
+    if (req.url.startsWith("/auth/v1/logout")) {
+      // scope=local (default here): this login only; global: every login of the account.
+      const c = claimsOf(req);
+      const scope = new URL(req.url, "http://x").searchParams.get("scope") || "global";
+      if (c?.session_id && scope === "local") await db.query("delete from auth.sessions where id = $1", [c.session_id]);
+      else if (c?.sub && scope === "global") await db.query("delete from auth.sessions where user_id = $1", [c.sub]);
+      return send(res, 204);
+    }
 
     // Phone login: any number gets "sent" a code; the code is always 123456.
     // Like Supabase Auth, asking for a code creates the (unconfirmed) login for a
@@ -130,7 +144,7 @@ http
           `update auth.users set email = email_change, email_confirmed_at = now(), email_change = null, email_change_confirm_status = 0, last_sign_in_at = now()
            where id = $1 and email_change is not null returning id`, [m[1]])).rows[0]?.id;
         if (!id) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Email link is invalid or has expired" });
-        return send(res, 200, await sessionFor(id));
+        return send(res, 200, await sessionFor(id, req));
       }
       const phone = String(body.phone || "").replace(/\D/g, "");
       // Changing to a new number: the code went to the new number (like Supabase, the
@@ -142,7 +156,7 @@ http
             `update auth.users set phone = phone_change, phone_change = '', phone_confirmed_at = now(), last_sign_in_at = now()
              where phone_change = $1 returning id`, [phone])).rows[0]?.id;
           if (!id) return send(res, 403, { code: "otp_expired", error_code: "otp_expired", msg: "Token has expired or is invalid" });
-          return send(res, 200, await sessionFor(id));
+          return send(res, 200, await sessionFor(id, req));
         } catch {
           return send(res, 500, { code: "unexpected_failure", error_code: "unexpected_failure", msg: "Database error updating user" });
         }
@@ -153,7 +167,7 @@ http
       let id = (await db.query("select id from auth.users where phone = $1", [phone])).rows[0]?.id;
       if (id) await db.query("update auth.users set last_sign_in_at = now(), phone_confirmed_at = coalesce(phone_confirmed_at, now()) where id = $1", [id]);
       else id = (await db.query("insert into auth.users (phone, phone_confirmed_at) values ($1, now()) returning id", [phone])).rows[0].id;
-      return send(res, 200, await sessionFor(id));
+      return send(res, 200, await sessionFor(id, req));
     }
     // Change login details: an email change waits for its confirmation link.
     if (req.url.startsWith("/auth/v1/user") && req.method === "PUT") {

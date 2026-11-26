@@ -183,3 +183,48 @@ triggers on Supabase's own `auth.users`, so it holds even when Supabase is calle
   addresses only until sent.
 - Tables `login_security`, `contact_change_requests`, `held_numbers`, `contact_changes`, `account_notices` have no access for
   players; only security-definer functions use them. Tested in `supabase/tests/permissions_test.sql` and `e2e/tests/16-*.spec.ts`, `17-*.spec.ts`.
+
+## 9. Account safety, group 2: numbers, limits and logins (built on beta 26 Nov 2026)
+
+Every rule is in the database (`20261126230000_account_safety.sql`); the website and the app only show it.
+
+**Phone numbers.** Indian mobiles only: 10 digits starting 6, 7, 8 or 9 (`normalize_phone`, used by adding players,
+editing numbers and number changes; `guard_signup` for new logins). Made-up numbers are refused (`junk_mobile`: all one
+digit, one digit then nine the same, 1234567890 / 9876543210-style runs). Existing numbers are left as they are.
+
+**Not on WhatsApp.** When Meta says a message can't reach a number (error 131026, straight away or later in a delivery
+report to `/api/whatsapp/webhook`, which checks Meta's signature with `WHATSAPP_APP_SECRET`), an unregistered player is
+flagged (`profiles.whatsapp_unreachable_at`). Only the team's captain/treasurer (and the admin) see "Not on WhatsApp";
+team invites to that number stop. A login (a WhatsApp code got through) clears it.
+
+**Adding players.** Per captain: 20 an hour and 30 a day (`rate_limits` `add_player`, `add_player_day`; re-adding a
+removed player counts). 50 current players per team (`teams.max_players`, admin can change it per team). 3 numbers
+he added that WhatsApp couldn't reach within 24 hours pause his adding until the oldest of those is a day old
+(`adding_paused_until`). The admin is exempt.
+
+**Deleting an account.** The number is held for 30 days (`held_numbers`: no sign-up, no number change onto it), and one
+number can be deleted at most twice in 12 months (`number_deletions`, fingerprints only, kept 12 months). Dues still
+have to be settled first, and a "Give up" still comes back (section 7).
+
+**Logins.** Every new login (a row in `auth.sessions`) is recorded (`session_logins`: app or browser, the kind of
+device) by a trigger that never blocks a login. Each login says what it is (`claim_session`: the website's middleware
+every 5 minutes and on the login page, the app through `POST /api/v1/account/session`); the newest app login and the
+newest browser login win, older ones of the same kind are ended. An ended login stops working at once: `me()` and
+`is_admin()` check the token's session still exists (`session_live`). "Log out" on the website ends that browser only;
+"Log out everywhere" (Profile, Your logins) ends them all.
+
+**Login alerts.** Every new login on a new device (not the same browser details and network within a day, and not a
+sign-up in its first 10 minutes) puts "New login: Chrome on Android" in the bell and queues an email
+(`account_notices` kind `new_login`; sent at once after a normal login, otherwise by the daily run). No WhatsApp.
+
+**Numbers unused for 6 months.** If a login's previous use (`login_security.last_active_at`, or its other logins) was
+over 6 months ago and the account has a confirmed email, nothing works (`me()` is empty) until a 6-digit code sent to
+that email is entered (`/email-check`; `email_checks` reason `dormant`). Codes: made by the database for the server
+only (it holds the key), stored hashed, 10 minutes, 5 wrong tries, one a minute, 10 a day. A player who can't open the
+email: the admin checks by other means and uses "Let in without email code" (logged).
+
+**The admin.** Admin powers also need an email code for each new login (`email_checks` reason `admin`, per session);
+re-confirming the 30-minute WhatsApp code on the same browser keeps it for 12 hours. A token without a session id can
+only be made with the project's own signing key (the test copies), so it counts as checked.
+
+**Owner's steps (bill protection), not code:** see section S group 2 in `docs/NEXT-BUILDS.md`.

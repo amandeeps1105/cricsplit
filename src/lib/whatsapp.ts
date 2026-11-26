@@ -154,14 +154,15 @@ export async function sendTemplate(
   config: WhatsAppConfig,
   urlSuffix?: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<void> {
+): Promise<string | null> {
   const to = phone.replace(/[^0-9]/g, "");
   if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
   if (body.some((t) => !t.trim())) throw new WhatsAppSendError("Empty template value", 400);
-  await postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix), config, fetchImpl);
+  return postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix), config, fetchImpl);
 }
 
-async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: typeof fetch): Promise<void> {
+/** Sends a message; returns WhatsApp's message id (its delivery report later names it), if given. */
+async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: typeof fetch): Promise<string | null> {
   const res = await fetchImpl(
     `https://graph.facebook.com/${config.apiVersion}/${config.phoneNumberId}/messages`,
     {
@@ -182,6 +183,13 @@ async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: t
       /* ignore */
     }
     throw new WhatsAppSendError(`WhatsApp rejected the message${detail}`, res.status, code);
+  }
+  try {
+    const body = (await res.json()) as { messages?: { id?: string }[] };
+    const id = body.messages?.[0]?.id;
+    return typeof id === "string" && id.length <= 200 ? id : null;
+  } catch {
+    return null;
   }
 }
 

@@ -39,6 +39,18 @@ export interface RosterRow {
   player_types: PlayerType[];
   pay_grade: Grade | null;
   dues_count: number;
+  /** Captain/treasurer only: false when WhatsApp said this number can't get messages (null for everyone else). */
+  whatsapp_ok?: boolean | null;
+}
+
+/** What the captain may still add (security round, group 2). */
+export interface AddAllowance {
+  team_max: number; team_count: number; hour_left: number; day_left: number; paused_until: string | null;
+}
+
+export async function getAddAllowance(supabase: SupabaseClient, teamId: string): Promise<AddAllowance | null> {
+  const { data } = await supabase.rpc("add_player_allowance", { p_team: teamId });
+  return (data as AddAllowance | null) ?? null;
 }
 
 export interface Match {

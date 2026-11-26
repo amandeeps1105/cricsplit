@@ -33,6 +33,18 @@ describe("account change notices", () => {
     expect(noticeContent({ ...notice, kind: "email_added" }).subject).toBe("Your CricSplit email was added");
   });
 
+  it("a new login goes by email only and names the device", async () => {
+    const { db, logs } = fakeDb([{ ...notice, kind: "new_login", phones: ["919800000001"], detail: "Chrome on Android" }]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(((fetchImpl.mock.calls[0] as unknown[])[1] as RequestInit).body));
+    expect(body.subject).toBe("New login to your CricSplit account");
+    expect(body.text).toContain("Chrome on Android");
+    expect(body.text).toContain("Log out everywhere");
+    expect(logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["email:sent"]);
+  });
+
   it("says what changed and when, in India time, and where to get help", () => {
     expect(noticeTime(notice.created_at)).toMatch(/23 Nov 2026, 9:15\s?am/i);
     const c = noticeContent(notice);

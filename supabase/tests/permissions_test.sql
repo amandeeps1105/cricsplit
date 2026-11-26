@@ -34,9 +34,22 @@ grant select on test.ids to authenticated, service_role;
 create function test.id(p text) returns uuid language sql stable as $$ select id from test.ids where name = p $$;
 grant execute on function test.id(text) to authenticated, service_role;
 
--- Act as a signed-in user.
-create function test.login(p_auth uuid) returns void language sql as $$
-  select set_config('request.jwt.claim.sub', p_auth::text, false)
+-- Act as a signed-in user. Admins (and anyone given a test login row: auth.sessions
+-- id = their auth id) also carry it as their session, like a real token, and the
+-- admin's email code counts as done (admin powers need it).
+create function test.login(p_auth uuid) returns void language plpgsql security definer as $$
+begin
+  if exists (select 1 from public.profiles where auth_user_id = p_auth and is_admin) then
+    perform set_config('cricsplit.quiet_logins', 'on', true);
+    insert into auth.sessions (id, user_id) values (p_auth, p_auth) on conflict (id) do nothing;
+    insert into public.email_checks (auth_user_id, session_id, reason, passed_at) values (p_auth, p_auth, 'admin', now())
+    on conflict (session_id) where reason = 'admin' do nothing;
+    perform set_config('cricsplit.quiet_logins', '', true);
+  end if;
+  perform set_config('request.jwt.claim.sub', p_auth::text, false);
+  perform set_config('request.jwt.claim.session_id',
+                     coalesce((select id::text from auth.sessions where id = p_auth), ''), false);
+end;
 $$;
 grant execute on function test.login(uuid) to authenticated;
 
@@ -55,6 +68,7 @@ insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) value
   ('a0000000-0000-0000-0000-000000000009', '919000000009', now(), '{"full_name":"Olivia"}');
 insert into test.ids
   select p.full_name, p.id from public.profiles p;
+
 insert into test.ids values
   ('auth_aman',   'a0000000-0000-0000-0000-000000000001'),
   ('auth_vikram', 'a0000000-0000-0000-0000-000000000002'),
@@ -78,20 +92,20 @@ declare v_team uuid;
 begin
   v_team := public.create_team('Office XI');
   perform public.add_player(v_team, 'Vikram', '9000000002');
-  perform public.add_player(v_team, 'Rahul',  '98765 43210');
+  perform public.add_player(v_team, 'Rahul',  '98712 34560');
   perform public.add_player(v_team, 'Sunil',  '+91 90000 00004');
   -- Adding the same number twice does not duplicate.
-  perform public.add_player(v_team, 'Rahul again', '09876543210');
+  perform public.add_player(v_team, 'Rahul again', '09871234560');
   perform test.eq((select count(*) from public.team_members where team_id = v_team), 4::bigint, 'four members');
   perform test.eq((select count(*) from public.profiles where verified_at is null), 2::bigint,
                   'Rahul and Sunil are unverified (visible to teammates)');
-  perform test.eq((select full_name from public.team_roster(v_team) where phone = '919876543210'), 'Rahul', 'name kept');
+  perform test.eq((select full_name from public.team_roster(v_team) where phone = '919871234560'), 'Rahul', 'name kept');
   perform test.expect_error($q$select public.add_player(null, 'X', '123')$q$, 'valid mobile');
 end $$;
 
 reset role;
 update test.ids set id = (select id from public.teams where name = 'Office XI') where name = 'team_a';
-insert into test.ids select 'Rahul', id from public.profiles where phone = '919876543210';
+insert into test.ids select 'Rahul', id from public.profiles where phone = '919871234560';
 insert into test.ids select 'Sunil', id from public.profiles where phone = '919000000004';
 set role authenticated;
 
@@ -101,7 +115,7 @@ set role authenticated;
 select test.login(test.id('auth_vikram'));
 select test.expect_error(format($q$select public.create_match(%L, current_date, 'Infosys', 'Ground 1', '{}')$q$, test.id('team_a')), 'captain or treasurer');
 select test.expect_error(format($q$select public.set_treasurer(%L, %L)$q$, test.id('team_a'), test.id('Vikram')), 'only the captain');
-select test.expect_error(format($q$select public.add_player(%L, 'Z', '9111111111')$q$, test.id('team_a')), 'only the captain');
+select test.expect_error(format($q$select public.add_player(%L, 'Z', '9111122223')$q$, test.id('team_a')), 'only the captain');
 
 select test.login(test.id('auth_aman'));
 select public.set_treasurer(test.id('team_a'), test.id('Vikram'));
@@ -235,7 +249,7 @@ select test.expect_error(format($q$select public.set_participant_waiver(%L, %L, 
 reset role;
 -- Requesting an OTP creates the auth user before the code is confirmed:
 -- that must not link the profile.
-insert into auth.users (id, phone) values (test.id('auth_rahul'), '919876543210');
+insert into auth.users (id, phone) values (test.id('auth_rahul'), '919871234560');
 select test.eq((select auth_user_id from public.profiles where id = test.id('Rahul')), null::uuid, 'not linked before OTP confirmed');
 update auth.users set phone_confirmed_at = now() where id = test.id('auth_rahul');
 select test.eq((select auth_user_id from public.profiles where id = test.id('Rahul')), test.id('auth_rahul'), 'linked after OTP confirmed');
@@ -321,7 +335,7 @@ select test.expect_error($q$select auth_user_id from public.profiles$q$, 'permis
 select test.expect_error($q$select is_admin from public.profiles$q$, 'permission denied');
 
 select test.login(test.id('auth_vikram'));
-select test.eq((select phone from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), '919876543210', 'treasurer sees phones for reminders');
+select test.eq((select phone from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), '919871234560', 'treasurer sees phones for reminders');
 select test.eq((select upi_id from public.team_roster(test.id('team_a')) where full_name = 'Rahul'), 'ra••••@okaxis', 'treasurer sees UPI masked');
 select test.eq(public.upi_for_payment(test.id('team_a'), test.id('Rahul')), 'rahul@okaxis', 'and gets the real one to pay him back');
 
@@ -365,7 +379,7 @@ declare
   v_match uuid;
   k uuid := test.id('Kabir'); r uuid;
 begin
-  r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
+  r := public.add_player(v_team, 'Rahul S', '+91-98712-34560');
   perform test.eq(r, test.id('Rahul'), 'same profile reused across teams');
   v_match := public.create_match(v_team, current_date, 'TCS', 'Test Ground', array[k, r]);
   perform public.save_expense(null, v_match, 100000, 'ground', null, k, 'all', '[]');
@@ -1214,8 +1228,17 @@ set role authenticated;
 select test.expect_error($q$select * from public.former_numbers$q$, 'permission denied');
 select test.expect_error($q$select public.phone_fingerprint('919123499001')$q$, 'permission denied');
 
--- He signs up again with the same number: history and Form come back, and he's on hold.
+-- Group 2: a deleted number can't sign up again for 30 days.
 reset role;
+select test.eq((select until between now() + interval '29 days' and now() + interval '31 days' from public.held_numbers
+                where fingerprint = public.phone_fingerprint('919123499001')), true, 'deleted number held 30 days');
+select test.eq((select count(*) from public.number_deletions where fingerprint = public.phone_fingerprint('919123499001')),
+               1::bigint, 'deletion counted');
+select test.expect_error($q$insert into auth.users (phone) values ('919123499001')$q$, 'can''t be used yet');
+update public.held_numbers set until = now() - interval '1 second' where fingerprint = public.phone_fingerprint('919123499001');
+update public.number_deletions set deleted_at = now() - interval '31 days' where fingerprint = public.phone_fingerprint('919123499001');
+
+-- He signs up again with the same number: history and Form come back, and he's on hold.
 insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data)
 values ('a0000000-0000-0000-0000-0000000000a2', '919123499001', now(), '{"full_name":"Leaver Again"}');
 insert into test.ids values ('auth_back', 'a0000000-0000-0000-0000-0000000000a2');
@@ -1253,11 +1276,35 @@ select test.login('a0000000-0000-0000-0000-0000000000a3');
 select test.eq(public.request_account_deletion(), 'deleted', 'no dues: deleted at once');
 reset role;
 update public.former_numbers set expires_at = now() - interval '1 day';
+update public.held_numbers set until = now() - interval '1 second';
+update public.number_deletions set deleted_at = now() - interval '13 months';
 select test.eq(public.forget_expired_numbers() >= 1, true, 'expired numbers forgotten');
 select test.eq((select count(*) from public.former_numbers), 0::bigint, 'none left after expiry');
+select test.eq((select count(*) from public.number_deletions), 0::bigint, 'old deletions forgotten after 12 months');
 insert into auth.users (id, phone, phone_confirmed_at) values ('a0000000-0000-0000-0000-0000000000a4', '919123499077', now());
 select test.eq((select on_hold_until is null and history_consent_at is null from public.profiles
                 where auth_user_id = 'a0000000-0000-0000-0000-0000000000a4'), true, 'fresh start after 12 months');
+
+-- Group 2: at most 2 deletions of one number in 12 months.
+do $$
+declare i int; v_auth uuid;
+begin
+  for i in 1..3 loop
+    v_auth := gen_random_uuid();
+    insert into auth.users (id, phone, phone_confirmed_at) values (v_auth, '919123499055', now());
+    perform set_config('request.jwt.claim.sub', v_auth::text, true);
+    if i < 3 then
+      perform test.eq(public.request_account_deletion(), 'deleted', 'deletion ' || i);
+      perform test.eq(public.try_complete_deletion(null), false, 'nothing else');
+      -- 31 days pass: the number may sign up again.
+      update public.held_numbers set until = now() - interval '1 second';
+      update public.number_deletions set deleted_at = deleted_at - interval '31 days';
+    else
+      perform test.expect_error('select public.request_account_deletion()', 'twice in the last 12 months');
+    end if;
+  end loop;
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
 set role authenticated;
 
 -- ---------------------------------------------------------------------------
@@ -2044,6 +2091,8 @@ set role authenticated;
 select test.login('a0000000-0000-0000-0000-000000000084');
 select test.eq(public.request_account_deletion(), 'deleted', 'clean delete');
 reset role;
+update public.held_numbers set until = now() - interval '1 second'
+ where fingerprint = public.phone_fingerprint('919123481090');   -- 30 days later
 insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data)
   values ('a0000000-0000-0000-0000-000000000085', '919123481090', now(), '{"full_name":"New Owner"}');
 select test.eq((select id <> test.id('CleanOld') and full_name = 'New Owner' from public.profiles
@@ -2130,6 +2179,8 @@ select test.login('a0000000-0000-0000-0000-0000000000c2');
 select test.eq(public.request_account_deletion(), 'deleted', 'clean delete');
 reset role;
 select test.eq((select count(*) from public.former_numbers where profile_id in (test.id('Giver_Gill'), test.id('Clean_Chand'))), 2::bigint, 'both numbers remembered');
+-- (30 days pass: deleted numbers are held until then.)
+update public.held_numbers set until = now() - interval '1 second';
 
 -- Mover Two moves onto Giver's old number: the Give-up record, Form and hold come with it.
 set role authenticated;
@@ -2180,7 +2231,7 @@ select test.login(test.id('auth_kabir'));
 do $$
 declare v_team uuid := public.create_team('Freeze XI'); k uuid := test.id('Kabir'); r uuid; m1 uuid; m2 uuid;
 begin
-  r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
+  r := public.add_player(v_team, 'Rahul S', '+91-98712-34560');
   m1 := public.create_match(v_team, current_date - 40, 'One', 'Test Ground', array[k, r]);
   perform public.save_expense(null, m1, 100000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(m1);

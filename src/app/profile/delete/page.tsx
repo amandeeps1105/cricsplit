@@ -47,6 +47,10 @@ export default async function DeleteAccountPage() {
             and this number comes back within 12 months, that record and your Form come back with it, and the number can&apos;t
             do anything for 6 months unless you settle it. Otherwise it starts fresh; email us if you&apos;d like your history back.
           </p>
+          <p className="font-bold capitalize">Signing up again</p>
+          <p className="text-muted">
+            This number can&apos;t sign up again for 30 days after you delete, and a number can be deleted at most twice in 12 months.
+          </p>
         </div>
 
         {blocked && (

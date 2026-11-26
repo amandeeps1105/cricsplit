@@ -44,6 +44,9 @@ login), `SpeedCheck` timings (web only).
 | `POST /api/v1/adjustments/settle` | `{ adjustmentId, count, note }` → `{ ok }`: admin only | `settleAdjustment` (also the web's) | M5 |
 | `POST /api/v1/admin/statement` | `{ matchId }` → `{ name, base64 }`: the admin's match PDF, for the app to save and share | `src/lib/server/statement.ts` `matchStatement` (also the web's `/api/statements/[match]`) | M7 |
 | `POST /api/v1/admin/reminders` | → `{ ok }`: send every reminder that's due now (admin only; WhatsApp) | `src/lib/server/admin.ts` `runDueReminders` (also the web's action) | M7 |
+| `POST /api/v1/account/session` | → `{ ended, check }`: right after login and when the app comes to the front; this becomes the account's one app login (an older one ends) and the "new login" email goes out. `ended`: log out now. `check`: `"dormant"` → email-code screen first; `"admin"` → email code before admin screens | `src/lib/server/sessions.ts` `claimSession` + `afterLogin` (the web does the same in `src/middleware.ts` and `LoginForm`) | S2 |
+| `POST /api/v1/account/email-code` | → `{ ok }`: email a 6-digit code (number unused 6 months, or admin) | `sendEmailCode` (also the web's `EmailCodeCheck`) | S2 |
+| `POST /api/v1/account/email-code/check` | `{ code }` → `{ ok }` | `checkEmailCode` (also the web's) | S2 |
 | `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
 
 ## Before login (logged out)
@@ -64,6 +67,9 @@ login), `SpeedCheck` timings (web only).
    then `verifyOtp(type "phone_change")`). Direct. (Later slice, with Google.)
 2. `rpc my_hold` returns a row → On hold screen (same text as `/on-hold`). Direct.
 3. `profiles.history_consent_at` empty → Welcome. Direct.
+0. (Security round, group 2) `POST /api/v1/account/session` first: `ended` → sign out; `check: "dormant"` → the email-code
+   screen (`/email-check` on the web), nothing else works until then (`me()` is empty). "Your logins": `rpc my_logins`;
+   "Log out everywhere": `rpc log_out_everywhere` then sign out locally (both direct).
 
 ## Server actions
 

@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
 import { useBotCheck } from "@/components/BotCheck";
-import { toE164 } from "@/lib/phone";
+import { isJunkMobile, toE164 } from "@/lib/phone";
+import { afterLogin } from "@/lib/actions/sessions";
 import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 
 /** Whether new sign-ups are open (asks nothing about any number). */
@@ -55,6 +56,10 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
       setError(LOGIN_TEXT.badNumber);
       return;
     }
+    if (isJunkMobile(e164)) {
+      setError(LOGIN_TEXT.junkNumber);
+      return;
+    }
     setPhone(e164);
     if (await sendCode(e164)) {
       setCode("");
@@ -76,6 +81,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
       setError(LOGIN_TEXT.wrongCode);
       return;
     }
+    await afterLogin();
     router.replace(next);
     router.refresh();
   }

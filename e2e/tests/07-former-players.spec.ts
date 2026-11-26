@@ -31,7 +31,8 @@ test.describe("Former players", () => {
     await cap.goto(`/teams/${team}/payments`);
     await expect(cap.getByText("Given up", { exact: true }).first()).toBeVisible();
 
-    // Same number signs up again: history back, but on hold.
+    // Same number signs up again (30 days later: deleted numbers are held until then): history back, but on hold.
+    sql(`update held_numbers set until = now() - interval '1 second' where fingerprint = phone_fingerprint('${runner.phone}')`);
     const back = { auth: crypto.randomUUID(), phone: runner.phone };
     sql(`insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) values ('${back.auth}', '${runner.phone}', now(), '{"full_name":"Runner Again"}')`);
     const page = await as(back);

@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "23 November 2026",
+  updated: "26 November 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -192,6 +192,8 @@ export const PRIVACY: LegalDoc = {
        "Your account: until you delete it.",
        "After you delete it: your name, number, email, UPI ID and photo are erased. Past match amounts stay without your name, so team totals still add up.",
        "A scrambled fingerprint of your number: 12 months after deletion, so a payment record can't be wiped by deleting and signing up again. It can't be turned back into your number. If a team gave up on money you owed and that number is used on CricSplit again within those 12 months, your past matches, Form and that debt come back, and the number can't do anything for 6 months unless you settle it with the team. Otherwise the number starts fresh (numbers get passed on to new people); if it's you and you'd like your history back, email [us](mailto:hello@cricsplit.com) and we'll restore it.",
+       "After you delete your account, the same number can't sign up again for 30 days, and one number can be deleted at most twice in 12 months. For that we keep the dates of deletions, with the number's fingerprint only, for 12 months.",
+       "Your logins (app or browser, the kind of device, when): while each login lasts. You can see them, and log out everywhere, in Profile.",
        "After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",

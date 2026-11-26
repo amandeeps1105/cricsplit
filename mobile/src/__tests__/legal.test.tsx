@@ -13,7 +13,7 @@ describe("Privacy notice and Terms in the app", () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ doc: "privacy" });
     await renderScreen(<Legal />);
     for (const s of PRIVACY.sections) expect(screen.getByText(s.title)).toBeOnTheScreen();
-    expect(screen.getByText(/Last updated 23 November 2026/)).toBeOnTheScreen();
+    expect(screen.getByText(/Last updated 26 November 2026/)).toBeOnTheScreen();
   });
 
   it("links from the Privacy notice to the Terms inside the app", async () => {

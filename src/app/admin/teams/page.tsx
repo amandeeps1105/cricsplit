@@ -5,10 +5,10 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Chip, EmptyState, TeamBadge } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getRoster } from "@/lib/data";
+import { getAddAllowance, getRoster } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
-import { adminRenameTeam, adminSetCaptain } from "@/lib/actions/admin";
+import { adminRenameTeam, adminSetCaptain, adminSetTeamMaxPlayers } from "@/lib/actions/admin";
 import { addPlayer, deleteTeam, removePlayer } from "@/lib/actions/teams";
 import { getAdminTeams } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
@@ -40,6 +40,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
     : teams;
   const openTeam = shown.find((t) => t.team_id === params.team);
   const roster = openTeam ? (await getRoster(supabase, openTeam.team_id)).filter((r) => r.member_status === "active") : [];
+  const allowance = openTeam ? await getAddAllowance(supabase, openTeam.team_id) : null;
 
   return (
     <>
@@ -120,6 +121,18 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                         <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Change</SubmitButton>
                       </div>
                       <p className="text-xs text-muted">For when the captain has left or lost access. The old captain stays in the team.</p>
+                    </ActionForm>
+                    <ActionForm action={adminSetTeamMaxPlayers} className="space-y-2" success="Player limit saved.">
+                      <input type="hidden" name="team" value={t.team_id} />
+                      <label htmlFor={`max-${t.team_id}`} className={ui.label}>Most current players</label>
+                      <div className="flex gap-2">
+                        <input id={`max-${t.team_id}`} name="max" inputMode="numeric" maxLength={3} placeholder="50"
+                          defaultValue={allowance && allowance.team_max !== 50 ? String(allowance.team_max) : ""} className={ui.input} />
+                        <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Set limit</SubmitButton>
+                      </div>
+                      <p className="text-xs text-muted">
+                        {allowance ? `${allowance.team_count} now. ` : ""}Usually 50. Raise it for a big club; empty puts it back to 50.
+                      </p>
                     </ActionForm>
                     {!t.closed_at && (
                       <ActionForm action={addPlayer} className="space-y-2 border-t border-line pt-4 md:border-t-0 md:pt-0" success="Player added.">

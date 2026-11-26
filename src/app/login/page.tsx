@@ -21,8 +21,8 @@ function purpose(next: string | undefined) {
   return null;
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string; ended?: string }> }) {
-  const { next, deleted, failed, ended } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string; ended?: string; out?: string }> }) {
+  const { next, deleted, failed, ended, out } = await searchParams;
   // Google sign-in came back without a session: refused while sign-ups are paused, or cancelled.
   const googleFailed = failed === "google"
     ? ((await (await createClient()).rpc("signups_open")).data === false ? SIGNUPS_PAUSED : "Google sign-in didn't finish. Please try again.")
@@ -37,7 +37,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
         {ended && (
           <p className={`${ui.success} mt-5`} role="status">
-            You were logged out here because your login details changed (or you logged out everywhere). Log in again to carry on.
+            You were logged out here: you logged in somewhere newer (one browser and one app at a time), your login details
+            changed, or someone logged out everywhere. Log in again to carry on.
+          </p>
+        )}
+        {out === "everywhere" && (
+          <p className={`${ui.success} mt-5`} role="status">
+            Done: every login to your account has ended, in the app and in every browser.
           </p>
         )}
         {deleted && (
