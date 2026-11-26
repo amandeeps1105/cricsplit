@@ -1772,6 +1772,15 @@ select test.eq((select count(*) from bell_ids b join public.announcements a usin
                'bell: landing-only notices are not listed');
 select test.eq((select count(*) from bell_ids) > 0, true, 'bell: lists the notices meant for players');
 set role authenticated;
+-- Announcements on top until seen; seen is per player and never moves backwards.
+select public.mark_announcements_seen(now());
+select test.eq((select count(*) from public.recent_announcements() where not seen), 0::bigint, 'announcements: seen once Notifications is opened');
+select public.mark_announcements_seen('2000-01-01');
+select test.eq((select count(*) from public.recent_announcements() where not seen), 0::bigint, 'announcements: seen never moves backwards');
+reset role;
+update public.profiles set announcements_seen_at = '2000-01-01', created_at = '2000-01-01' where id = test.id('Vikram');
+set role authenticated;
+select test.eq((select count(*) from public.recent_announcements() where not seen) > 0, true, 'announcements: newer ones are not seen yet');
 select test.eq((select count(*) from public.my_activity(30)) > 0, true, 'activity: has events');
 select test.eq((select count(*) from public.my_activity(30) x
                 where x.kind <> 'to_approve'

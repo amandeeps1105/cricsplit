@@ -28,6 +28,23 @@ async function setUp() {
 }
 
 test.describe("Notifications", () => {
+  test("a new announcement sits at the top until it's seen, then joins Earlier by date", async ({ as }) => {
+    const { player } = await setUp();
+    const title = "News " + uid();
+    sql(`insert into announcements (title, body, place, ended_at) values ('${title}', 'Android app soon.', 'home', now())`);
+    const page = await as(player);
+    await page.goto("/notifications");
+    const first = page.locator("main section").first();
+    await expect(first.getByRole("heading", { name: "From CricSplit" })).toBeVisible();
+    await expect(first.getByTestId("announcement").filter({ hasText: title })).toHaveAttribute("data-seen", "0");
+    // Opening the page marks it seen (every device): next time it's in Earlier, below the newer activity.
+    await expect.poll(() => sqlValue(`select announcements_seen_at is not null from profiles where auth_user_id = '${player.auth}'`)).toBe("t");
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "From CricSplit" })).toHaveCount(0);
+    const earlier = page.locator("section", { has: page.getByRole("heading", { name: "Earlier" }) });
+    await expect(earlier.getByTestId("announcement").filter({ hasText: title })).toHaveAttribute("data-seen", "1");
+  });
+
   test("the bell shows the unread count; tapping an item opens it and marks it read; Mark all read clears it", async ({ as }) => {
     const { player } = await setUp();
     const page = await as(player);

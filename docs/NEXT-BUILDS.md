@@ -641,6 +641,21 @@ Website first, then the app in the next port round. Each item says what changes 
    `match_payments_for`). The player sees only his own payments. Database: `my_payment_matches()`; text:
    `paidForLabel` in `shared/payments.ts`. App: still to do (Payments tab and the team Pay screen).
 
+## W2. Announcements on top of Notifications until seen (owner chose option B, 26 Nov 2026; website built on beta)
+
+Problem: "From CricSplit" sat under the player's own items, so active players had to scroll to find news.
+- An announcement the player hasn't seen yet shows **first**, under "From CricSplit", tinted like a new item.
+- Opening Notifications marks announcements seen **in the database** (`profiles.announcements_seen_at`,
+  `mark_announcements_seen`), so it holds on every phone and browser. Next visit they move into "Earlier", by date,
+  mixed with the player's own items. Seen never moves backwards. Until a player first opens the page, anything posted
+  after he joined counts as not seen.
+- All announcements from the last 90 days are listed (up to 10), not just the last 3. "Now" still marks one that is
+  showing on Home.
+- `recent_announcements()` gains a `seen` column (older apps ignore it). The bell's dot is unchanged.
+- SQL: `20261126140000_announcements_on_top.sql`.
+- App: still to do: the notifications screen (`mobile/src/app/notifications.tsx`) pins `seen = false` announcements on
+  top and calls `mark_announcements_seen` when opened.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:

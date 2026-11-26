@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Notifications" };
 
 type Item = { id: string; kind: string; title: string; body: string; created_at: string; read_at: string | null };
-type Announcement = { id: string; title: string; body: string; created_at: string; showing: boolean };
+type Announcement = { id: string; title: string; body: string; created_at: string; showing: boolean; seen?: boolean };
 
 /** An icon and colour per kind of item. Red for money that's still due, green for good news. */
 function look(kind: string): { icon: React.ReactNode; tone: string } {
@@ -40,10 +40,11 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
  * One list. New (unread) items stand out: tinted, bold, coloured icon, red dot. Read ones
  * fade: grey icon, normal weight, lighter text.
  */
-function List({ items, label }: { items: Item[]; label: string }) {
+function List({ items, label }: { items: (Item | Announcement)[]; label: string }) {
   return (
     <ul className={`${ui.card} divide-y divide-line overflow-hidden`} aria-label={label}>
       {items.map((n) => {
+        if (!("kind" in n)) return <AnnouncementRow key={n.id} a={n} />;
         const read = !!n.read_at;
         const { icon, tone } = look(n.kind);
         return (
@@ -70,6 +71,25 @@ function List({ items, label }: { items: Item[]; label: string }) {
   );
 }
 
+/** An announcement from CricSplit: gold megaphone while it's new or still showing on Home. */
+function AnnouncementRow({ a }: { a: Announcement }) {
+  const bright = a.showing || !a.seen;
+  return (
+    <li className={`flex gap-3 px-4 py-3.5 ${a.seen ? "" : "bg-gold-soft/50"}`} data-testid="announcement" data-seen={a.seen ? "1" : "0"}>
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${bright ? "bg-gold-soft text-gold-ink" : "bg-wash text-muted"}`}>
+        <MegaphoneIcon size={19} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={a.seen ? "font-semibold" : "font-bold"}>{!a.seen && <span className="sr-only">New: </span>}{a.title}</p>
+          <span className="label-mono shrink-0 text-[10px] text-muted">{a.showing ? "Now" : shortDateTime(a.created_at)}</span>
+        </div>
+        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-muted">{a.body}</p>
+      </div>
+    </li>
+  );
+}
+
 export default async function NotificationsPage() {
   const supabase = await createClient();
   const [{ data: rows }, { data: news }] = await Promise.all([
@@ -78,9 +98,12 @@ export default async function NotificationsPage() {
     supabase.rpc("recent_announcements"),
   ]);
   const items = (rows ?? []) as Item[];
-  const announcements = ((news ?? []) as Announcement[]).slice(0, 3);
+  const announcements = (news ?? []) as Announcement[];
+  // Announcements not seen yet sit at the very top; once seen they join "Earlier" by date.
+  const pinned = announcements.filter((a) => a.seen === false);
   const fresh = items.filter((n) => !n.read_at);
-  const earlier = items.filter((n) => n.read_at);
+  const earlier = [...items.filter((n) => n.read_at), ...announcements.filter((a) => a.seen !== false)]
+    .sort((x, y) => y.created_at.localeCompare(x.created_at));
   const unread = fresh.length;
 
   return (
@@ -98,37 +121,22 @@ export default async function NotificationsPage() {
           </EmptyState>
         ) : (
           <>
+            {pinned.length > 0 && (
+              <section aria-labelledby="news-title">
+                <SectionTitle><span id="news-title">From CricSplit</span></SectionTitle>
+                <List items={pinned} label="New from CricSplit" />
+              </section>
+            )}
             {fresh.length > 0 && (
-              <section aria-labelledby="new-title">
+              <section aria-labelledby="new-title" className={pinned.length > 0 ? "mt-6" : ""}>
                 <SectionTitle><span id="new-title">New</span></SectionTitle>
                 <List items={fresh} label="New notifications" />
               </section>
             )}
             {earlier.length > 0 && (
-              <section aria-labelledby="earlier-title" className={fresh.length > 0 ? "mt-6" : ""}>
+              <section aria-labelledby="earlier-title" className={pinned.length + fresh.length > 0 ? "mt-6" : ""}>
                 <SectionTitle><span id="earlier-title">Earlier</span></SectionTitle>
                 <List items={earlier} label="Earlier notifications" />
-              </section>
-            )}
-            {announcements.length > 0 && (
-              <section className="mt-6">
-                <SectionTitle>From CricSplit</SectionTitle>
-                <ul className={`${ui.card} divide-y divide-line`}>
-                  {announcements.map((a) => (
-                    <li key={a.id} className="flex gap-3 px-4 py-3.5">
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${a.showing ? "bg-gold-soft text-gold-ink" : "bg-wash text-muted"}`}>
-                        <MegaphoneIcon size={19} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline justify-between gap-2">
-                          <p className="font-semibold">{a.title}</p>
-                          <span className="label-mono shrink-0 text-[10px] text-muted">{a.showing ? "Now" : shortDateTime(a.created_at)}</span>
-                        </div>
-                        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-muted">{a.body}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
               </section>
             )}
             <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
