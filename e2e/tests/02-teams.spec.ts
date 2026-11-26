@@ -76,8 +76,8 @@ test.describe("Teams", () => {
 
   test("Former players lists only people who left with history, folded, with what they owe", async ({ as }) => {
     const { team, ids } = await makeTeam("amandeep", "Remove Test " + uid(), [
-      { name: "Temp Player", phone: "9822200" + uid().replace(/\D/g, "1").slice(0, 3).padEnd(3, "1") },
-      { name: "Played Once", phone: "9822300" + uid().replace(/\D/g, "2").slice(0, 3).padEnd(3, "2") },
+      { name: "Temp Player", phone: "9822200" + String(Date.now() + Math.floor(Math.random() * 999)).slice(-3) },
+      { name: "Played Once", phone: "9822300" + String(Date.now() + Math.floor(Math.random() * 999)).slice(-3) },
     ]);
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);

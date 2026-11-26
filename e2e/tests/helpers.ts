@@ -65,8 +65,8 @@ export function newPerson(name: string) {
   return { auth, phone, name };
 }
 
-/** Short unique suffix so repeated runs never collide. */
-export const uid = () => Math.random().toString(36).slice(2, 7);
+/** A short random tag, letters only: player names can't have numbers (26 Nov 2026). */
+export const uid = () => Array.from({ length: 6 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("");
 
 /** A fresh team captained by `captain`, with extra players added by phone (existing people are linked). */
 export async function makeTeam(captain: Who, name: string, players: { name: string; phone: string }[] = []) {
