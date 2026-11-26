@@ -5,6 +5,7 @@ import { ui } from "@/components/ui";
 import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
+import { APP } from "@/config/app";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -35,7 +36,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
-        {ended && (
+        {ended === "banned" && (
+          <p className={`${ui.error} mt-5`} role="alert" data-testid="banned">
+            This account has been banned from CricSplit, so it can&apos;t log in. We&apos;ve emailed the reason to the
+            email on the account. If you think this is a mistake, email{" "}
+            <a href={`mailto:${APP.supportEmail}`} className={ui.link}>{APP.supportEmail}</a>.
+          </p>
+        )}
+        {ended && ended !== "banned" && (
           <p className={`${ui.success} mt-5`} role="status">
             You were logged out here: you logged in somewhere newer (one browser and one app at a time), your login details
             changed, or someone logged out everywhere. Log in again to carry on.

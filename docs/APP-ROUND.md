@@ -41,6 +41,19 @@ Last updated: 26 Nov 2026.
   deleted at most twice in 12 months."
 - Privacy notice text (26 Nov update) comes in automatically with the build (`shared/legal.ts`).
 
+## 4b. Warnings, holds and bans (security round, group 3a)
+The database rules already apply to the app (a held player's changes are refused with the hold message; a banned
+account is nobody and its logins are gone). Still to add in the app:
+- **Hold strip:** call `my_standing()` when the app opens and comes back; while it returns `held`, a strip at the top:
+  "Your account is on hold until <date>. You can still see your teams and pay what you owe. To appeal, email
+  hello@cricsplit.com." (same words as `src/components/HoldStrip.tsx`).
+- **Banned:** when `POST /api/v1/account/session` (or `claim_session`) says `banned: true`, sign out and show "This
+  account has been banned from CricSplit, so it can't log in. We've emailed the reason… email hello@cricsplit.com."
+- **Admin (M7 screens):** a "Needs a captain" chip on teams whose `captain_standing` is set; optional: Warn / Hold /
+  Ban / Lift on a player (`admin_warn`, `admin_hold`, `admin_ban`, `admin_lift`, history `admin_player_standing`). The
+  emails go out by the daily run (the website sends them at once).
+- Privacy notice and Terms (27 Nov update) come in with the build (`shared/legal.ts`).
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

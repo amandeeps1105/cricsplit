@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { verifyWebhook, WebhookVerificationError } from "@/lib/auth/webhook";
-import { codeLimitRefusal, type CodeLimitAnswer, type CodeLimitCheck } from "@/lib/auth/code-limit";
+import { codeLimitRefusal, NUMBER_REFUSED, type CodeLimitAnswer, type CodeLimitCheck } from "@/lib/auth/code-limit";
 import { codeTarget, phoneChangeRefusal, type AllowedCheck, type SmsHookPayload } from "@/lib/auth/phone-change-guard";
 import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
 
@@ -95,6 +95,11 @@ export async function POST(request: Request) {
 
   // Too many codes for this number, or for the whole site (a bot cycling numbers).
   const limited = await codeLimitRefusal(phone, limitCheck());
+  if (limited === NUMBER_REFUSED) {
+    // A banned account (403, so the screen doesn't say "too many attempts").
+    console.error(`[send-sms] code refused for ${maskPhone(phone)}`);
+    return hookError(403, limited);
+  }
   if (limited) {
     console.error(`[send-sms] code limit reached for ${maskPhone(phone)}`);
     return hookError(429, limited);

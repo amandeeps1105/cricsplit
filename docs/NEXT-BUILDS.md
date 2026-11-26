@@ -709,7 +709,47 @@ app (the website works).
   Challenge Mode only if attacked, add a rate-limit rule on `/login` and `/api/*` if offered on your plan;
   Supabase → Organization → Billing → keep "Spend cap" on; Meta → Billing → payment alert/limit for WhatsApp;
   Resend and Sentry: free plans stop at their limit (no surprise bills), check alert emails go to you.
-**Group 3:** bans (warning → 14-day hold → admin ban; appeals by email), with section F.
+**Group 3: bans, reports and disputes (with section F).** Owner's decisions 26 Nov 2026. Two parts, each shipped on its
+own: **3a** account standing (warning, hold, ban), then **3b** reports and money disputes.
+Decisions:
+1. Only the admin can warn, hold, ban or lift. Captains can report, never punish.
+2. Holds come only from the admin. Automatic signals (unreachable-number pauses, login-code floods, upheld reports) only
+   show as a flag on the player in Admin; nothing happens by itself.
+3. A held or banned captain: the team's treasurer takes over as captain if there is one; otherwise the team shows
+   "Needs a captain" in Admin and the admin picks one (Admin → Teams).
+4. A banned player is fully locked out (no pay-only screen). His dues stay on the team's books; the captain writes them
+   off or collects outside the app, as today.
+5. Hold and ban notices: bell + email only (no new WhatsApp template for now).
+6. Disputes go straight to the admin; the team's captain (and treasurer) can see them, but don't decide them.
+
+**3a. Account standing** (built on beta 27 Nov 2026; SQL `20261127090000_account_standing.sql`; rules in
+`docs/SECURITY.md` §10; app screens in `docs/APP-ROUND.md` 4b):
+- Warning: admin, with a reason. Bell + email to the player; nothing else changes; on his record 12 months.
+- 14-day hold: he can log in, see everything and pay what he owes, but can't create or change anything else (matches,
+  teams, players, costs, announcements, reports). Ends by itself after 14 days. A strip on every page shows the end date
+  and "Appeal: email hello@cricsplit.com".
+- Ban: all his logins end; login and `me()` give nothing; his number can't sign up again or be moved onto another
+  account (Group 2's number hold, with no end date). Dues stay (decision 4).
+- Lift: the admin ends a hold or ban early, with a note. Appeals come by email; the admin answers with Lift or Keep.
+- Every step is logged (who, when, why) and the player always gets an email saying what happened and why.
+- Admin → Players: standing, flags (decision 2), Warn / Hold / Ban / Lift buttons, history. Numbers masked as always.
+- Rules in the database: a hold check in every write function except paying; tests in `supabase/tests` and the
+  browser tests. App screens (hold strip, banned message) go into `docs/APP-ROUND.md`.
+- Privacy notice and Terms: what a warning, hold and ban mean, and how long the record is kept. Also add the owner's
+  wording (agreed 26 Nov 2026, add at the next Privacy notice edit): "Who it's for" becomes the 18+ confirmation at
+  sign-up, and a new "Your profile photo" section (own photo only, no impersonation, ban if caught or reported); matching
+  lines in Terms "Who can use it".
+
+**3b. Reports and money disputes** (second SQL file, after 3a ships):
+- "Report a problem" on a payment, a match or a player: a reason from a short list + a note (200, Group 1 text rules).
+  5 reports a day per player, one open report per item. Not for held players.
+- Money dispute ("I paid but it's unpaid", "I didn't play"): raised by the player, goes straight to the admin, visible
+  to the captain/treasurer. Resolved with a note shown on the payment. A dispute never changes amounts itself; any fix
+  goes through the usual adjustments (14-day lock and reverse freeze unchanged).
+- Admin → Reports: reports and disputes together. Open → Looking into it → Resolved (note) / Dismissed. The person who
+  raised it gets a bell item when it's closed.
+- Privacy notice: what's kept for reports and disputes, and for how long.
+- App screens go into `docs/APP-ROUND.md`.
 **Group 4:** real-phone testing (offline, slow data, large text, right-to-left languages, folding phones) and a backup
 restore test, in the pre-store testing round.
 

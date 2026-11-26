@@ -6,6 +6,7 @@ import { plexMono, rupee, urbanist } from "./fonts";
 import { APP, IS_BETA } from "@/config/app";
 import { LAUNCH_SCREENS } from "@/config/launch.mjs";
 import { RotateNotice } from "@/components/RotateNotice";
+import { HoldStrip } from "@/components/HoldStrip";
 import { TabBar } from "@/components/TabBar";
 import { Splash } from "@/components/Splash";
 import { SpeedCheck } from "@/components/SpeedCheck";
@@ -65,6 +66,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             Beta: test data only. Real matches go on cricsplit.com
           </div>
         )}
+        <Suspense fallback={null}>
+          <HoldStrip />
+        </Suspense>
         <div className="app-root">{children}</div>
         <TabBar />
         <Toaster />

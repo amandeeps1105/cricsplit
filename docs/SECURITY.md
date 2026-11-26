@@ -228,3 +228,36 @@ re-confirming the 30-minute WhatsApp code on the same browser keeps it for 12 ho
 only be made with the project's own signing key (the test copies), so it counts as checked.
 
 **Owner's steps (bill protection), not code:** see section S group 2 in `docs/NEXT-BUILDS.md`.
+
+## 10. Warnings, holds and bans, group 3a (built on beta 27 Nov 2026)
+
+Owner's decisions are in `docs/NEXT-BUILDS.md` section S, group 3. Every rule is in the database
+(`20261127090000_account_standing.sql`); the website and the app only show it.
+
+**Who decides.** Only the admin (`admin_warn`, `admin_hold`, `admin_ban`, `admin_lift`), always with a reason (5-200
+characters, the usual text rules). Never on an admin account. Each step is a row in `account_actions` (who, when, why,
+until), an `audit_log` entry, and an email (`account_notices`, email only; the website sends it at once, the daily run
+catches the rest). A bell item too, except for a ban.
+
+**Warning.** Nothing else changes.
+
+**Hold (14 days, `profiles.suspended_until`).** `require_me()` refuses everything except paying and the bell
+(`require_me_to_pay()`: `claim_payment`, notifications, announcements, history consent). `me_active()` is nobody while
+held, so `is_captain`/`is_manager` (and the one direct captain check in `fix_unverified_player`) are false; a refused
+"Only the captain…" says the hold message instead (`deny`). It ends by itself.
+
+**Ban (`profiles.banned_at`).** `me()` is nobody; every `auth.sessions` row is deleted; `claim_session` says
+`banned: true` (the website goes to `/login?ended=banned`); the WhatsApp code sender refuses the number with the usual
+"can't send a code" words (`login_code_allowed` = `banned`, HTTP 403); the number is held with no end date
+(`held_numbers`, until `infinity`) so it can't sign up or be moved onto another account, even after a deletion. Dues
+stay on the team's books.
+
+**Captains.** On a hold or ban, `hand_over_teams` makes the team's treasurer the captain (if he's in good standing);
+with no treasurer the team shows "Team needs a captain" in Admin (attention list, team chip) and the admin picks one.
+A held or banned player can't be made captain or treasurer (`guard_roles` trigger on `teams`).
+
+**Flags (nothing happens by itself).** `standing_flags`: adding players paused, 3+ numbers he added not on WhatsApp in
+7 days, 10+ login codes for his number today. Shown in Admin → Players → "Warned, held, banned or flagged".
+
+**Kept.** `account_actions` rows are deleted after 12 months by the daily run (`cron_forget_account_actions`), except
+while the player is banned.

@@ -71,6 +71,9 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     {t.closed_at && <Chip>Closed</Chip>}
                     {!t.captain_can_login && !t.closed_at && <Chip tone="red">Captain can&apos;t log in</Chip>}
+                    {t.captain_standing && !t.closed_at && (
+                      <Chip tone="red">Needs a captain</Chip>
+                    )}
                     {t.in_review > 0 && <Chip tone="gold">{t.in_review} In Review</Chip>}
                   </div>
                 </div>

@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   try {
     const notices = await notifyAccountChanges(supabase, secret);
     const counts = await runReminders(supabase, secret);
+    // Warnings, holds and bans older than 12 months are forgotten (not while a ban lasts).
+    await supabase.rpc("cron_forget_account_actions", { p_key: secret });
     return Response.json({ ...counts, notices });
   } catch {
     return new Response("Reminder run failed", { status: 500 });

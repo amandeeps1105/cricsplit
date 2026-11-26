@@ -67,11 +67,11 @@ export async function middleware(request: NextRequest) {
   const recheck = request.cookies.get(SESSION_COOKIE)?.value !== sessionId || path === "/login" || path === "/";
   if (user && sessionId && path !== "/auth/ended" && recheck) {
     const { data, error } = await supabase.rpc("claim_session", { p_kind: "web" });
-    const state = (data ?? {}) as { ended?: boolean; check?: string | null };
+    const state = (data ?? {}) as { ended?: boolean; banned?: boolean; check?: string | null };
     if (!error && state.ended) {
       const ended = request.nextUrl.clone();
       ended.pathname = "/auth/ended";
-      ended.search = "";
+      ended.search = state.banned ? "?banned=1" : "";
       return redirectTo(ended);
     }
     if (!error && state.check === "dormant") {

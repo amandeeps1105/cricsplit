@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "26 November 2026",
+  updated: "27 November 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -41,7 +41,7 @@ export const PRIVACY: LegalDoc = {
     "title": "Who it's for",
     "blocks": [
      {
-      "p": "CricSplit is for people aged 18 and over. We don't knowingly keep data about anyone younger."
+      "p": "CricSplit is intended only for individuals aged 18 years or older. By creating an account, you confirm that you are at least 18 years of age. We do not knowingly collect or retain personal data relating to anyone under 18. If we become aware that an account belongs to someone under 18, we will close it and delete the associated personal data, except where we are required to retain it."
      }
     ]
    },
@@ -57,7 +57,41 @@ export const PRIVACY: LegalDoc = {
        "**Your playing role** (batter, bowler and so on), if you choose one.",
        "**The matches you play, your share of each, and your payments** (with the UPI reference you enter), to work out who owes what.",
        "**Your Form (A+ to E) and on-time streak**, worked out from how quickly you pay.",
-       "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out."
+       "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out.",
+       "**Warnings, holds and bans**, if CricSplit ever gives your account one: what was decided, the reason, who decided and when, so every decision is fair and can be appealed."
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Your profile photo",
+    "blocks": [
+     {
+      "p": "If you add a profile photo, you confirm that:"
+     },
+     {
+      "ul": [
+       "the photo is of you, and you have the right to use it;",
+       "you are not using it to impersonate, or to falsely represent yourself as, any other person."
+      ]
+     },
+     {
+      "p": "Your photo is shown to your teammates and on your public player card so that others can recognise you. If we find, or receive a report, that a profile photo belongs to someone else or is being used to impersonate another person, we may remove the photo and suspend or permanently ban the account, in line with our [Terms of Service](/terms). We keep a record of any such action, including the reason for it, as described in \"How long we keep it\"."
+     }
+    ]
+   },
+   {
+    "title": "If an account breaks the rules",
+    "blocks": [
+     {
+      "p": "Only CricSplit's admin decides, never a captain, and always with a reason. Every decision is emailed to the player (and shown in the app, except a ban):"
+     },
+     {
+      "ul": [
+       "**A warning**: nothing else changes. It stays on the record for 12 months.",
+       "**A hold for 14 days**: the player can still log in, see their teams and pay what they owe, but can't create or change anything else. It ends by itself. If the player is a captain, the team's treasurer takes over as captain.",
+       "**A ban**: every login ends, the account can't log in again, and its number can't be used for a new account while the ban lasts. Money owed to a team still stands, and match records stay so team totals still add up.",
+       "**Appeals**: email [hello@cricsplit.com](mailto:hello@cricsplit.com). We read every appeal, and a hold or ban can be lifted early."
       ]
      }
     ]
@@ -195,6 +229,7 @@ export const PRIVACY: LegalDoc = {
        "After you delete your account, the same number can't sign up again for 30 days, and one number can be deleted at most twice in 12 months. For that we keep the dates of deletions, with the number's fingerprint only, for 12 months.",
        "Your logins (app or browser, the kind of device, when): while each login lasts. You can see them, and log out everywhere, in Profile.",
        "After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.",
+       "Warnings, holds and bans, with their reasons: 12 months, or for as long as a ban lasts.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",
        "Backups: 30 days.",
@@ -238,7 +273,7 @@ export const PRIVACY: LegalDoc = {
 
 export const TERMS: LegalDoc = {
   title: "Terms of Service",
-  updated: "21 November 2026",
+  updated: "27 November 2026",
   intro: "The rules for using CricSplit, in plain words.",
   sections: [
    {
@@ -264,7 +299,8 @@ export const TERMS: LegalDoc = {
       "ul": [
        "You must be at least 18 years old.",
        "You need a mobile number that you own and can receive WhatsApp messages on.",
-       "One account per person. Don't sign up for someone else or use someone else's number."
+       "One account per person. Don't sign up for someone else or use someone else's number.",
+       "If you add a profile photo, it must be of you and yours to use. Don't use a photo or a name to impersonate anyone else."
       ]
      }
     ]
@@ -337,7 +373,7 @@ export const TERMS: LegalDoc = {
     "title": "If we limit or close an account",
     "blocks": [
      {
-      "p": "If someone breaks these terms, we may limit what they can do, suspend their account or close it. Where we reasonably can, we'll tell them why first and give them a chance to reply. Closing an account doesn't cancel money owed to a team, and match records stay so team totals still add up."
+      "p": "If someone breaks these terms, CricSplit's admin may give their account a warning, put it on hold for 14 days (they can still see their teams and pay what they owe, nothing else), or ban it (it can't log in, and its number can't be used for a new account). Each decision comes with the reason, by email. A captain can't do this, only the admin. To appeal, email [hello@cricsplit.com](mailto:hello@cricsplit.com); a hold or ban can be lifted early. A hold or ban doesn't cancel money owed to a team, and match records stay so team totals still add up."
      }
     ]
    },

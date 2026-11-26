@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, GradeBadge, SectionTitle } from "@/components
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
-import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams } from "@/lib/actions/admin";
+import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams, adminSetStanding } from "@/lib/actions/admin";
 import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, PER_PAGE, Pager, SearchBox, ago, pageOf, withParams } from "../kit";
@@ -14,7 +14,18 @@ import { LIMITS } from "@shared/text-rules";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players · Admin" };
 
-type Params = { q?: string; filter?: string; grade?: string; page?: string; edit?: string; keep?: string; remove?: string; merged?: string };
+type Params = { q?: string; filter?: string; grade?: string; page?: string; edit?: string; keep?: string; remove?: string; merged?: string; standing?: string };
+
+/** Security round 3a: anyone with a warning, hold or ban on record, or a flag. */
+interface StandingRow {
+  player_id: string; full_name: string; avatar_url: string | null; state: "ok" | "held" | "banned"; until: string | null;
+  warnings: number; flags: string[] | null; last_kind: string | null; last_reason: string | null; last_at: string | null;
+}
+interface StandingEvent { kind: "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted"; reason: string; until: string | null; created_at: string; by_name: string | null }
+const EVENT: Record<StandingEvent["kind"], string> = {
+  warning: "Warning", hold: "Hold, 14 days", ban: "Ban", hold_lifted: "Hold lifted", ban_lifted: "Ban lifted",
+};
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 interface FoundPlayer {
   player_id: string; full_name: string; phone: string | null; verified: boolean;
@@ -29,6 +40,7 @@ const STATUS = [
   { value: "deletion_pending", label: "Deletion pending" },
   { value: "deleted", label: "Deleted" },
   { value: "duplicates", label: "Possible duplicates" },
+  { value: "standing", label: "Warned, held, banned or flagged" },
 ];
 const GRADES = ["any", "A+", "A", "B", "C", "D", "E", "unrated"];
 const STATUS_CHIP: Record<AdminPlayer["status"], { text: string; tone: "green" | "neutral" | "gold" | "red" }> = {
@@ -46,20 +58,27 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const page = pageOf(params.page);
   const q = (params.q ?? "").trim();
   const keepParams = { q: q || undefined, filter: filter === "all" ? undefined : filter, grade, page: page > 1 ? String(page) : undefined,
-    edit: params.edit, keep: params.keep, remove: params.remove };
+    edit: params.edit, keep: params.keep, remove: params.remove, standing: params.standing };
   const link = (change: Partial<Params>) => withParams("/admin/players", keepParams, { ...change, merged: undefined });
 
   const one = async (id?: string) =>
     id ? (((await supabase.rpc("admin_find_players", { p_query: id })).data ?? []) as FoundPlayer[]).find((p) => p.player_id === id) ?? null : null;
   const dupMode = filter === "duplicates";
-  const [list, dupRes, edit, keep, remove, blockedRes] = await Promise.all([
-    dupMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE }),
+  const standingMode = filter === "standing";
+  const [list, dupRes, edit, keep, remove, blockedRes, standingRes, standingFor, historyRes] = await Promise.all([
+    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE }),
     dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
     one(params.edit),
     one(params.keep),
     one(params.remove),
     supabase.rpc("admin_blocked_from_teams"),
+    supabase.rpc("admin_standings"),
+    one(params.standing),
+    params.standing ? supabase.rpc("admin_player_standing", { p_player: params.standing }) : Promise.resolve({ data: [] }),
   ]);
+  const standings = (standingRes.data ?? []) as StandingRow[];
+  const standingOf = new Map(standings.map((s) => [s.player_id, s]));
+  const history = (historyRes.data ?? []) as StandingEvent[];
   const blocked = new Set(((blockedRes.data ?? []) as string[]).map(String));
   const dups = (dupRes.data ?? []) as DupRow[];
   const dupGroups = [...new Set(dups.map((d) => d.group_name))].map((g) => dups.filter((d) => d.group_name === g));
@@ -127,7 +146,38 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         </section>
       )}
 
-      {dupMode ? (
+      {standingFor && (
+        <StandingPanel player={standingFor} row={standingOf.get(standingFor.player_id) ?? null} history={history}
+          close={link({ standing: undefined })} />
+      )}
+
+      {standingMode ? (
+        <>
+          <SectionTitle>Warned, held, banned or flagged</SectionTitle>
+          {standings.length === 0 ? (
+            <EmptyState title="Nobody here">Players with a warning, hold or ban in the last 12 months, or a flag, show up here.</EmptyState>
+          ) : (
+            <ul className={`${ui.card} divide-y divide-line`} aria-label="Standing">
+              {standings.map((s) => (
+                <li key={s.player_id} className="flex items-start gap-3 px-4 py-3.5" data-standing={s.player_id}>
+                  <Avatar name={s.full_name} src={s.avatar_url} size={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="truncate font-semibold">{s.full_name}</p>
+                      <StandingChips row={s} />
+                    </div>
+                    {s.last_kind && s.last_at && (
+                      <p className="mt-0.5 text-sm text-muted">{EVENT[s.last_kind as StandingEvent["kind"]] ?? s.last_kind}, {day(s.last_at)}: {s.last_reason}</p>
+                    )}
+                    {(s.flags ?? []).length > 0 && <p className="mt-0.5 text-xs text-gold-ink">Flags: {(s.flags ?? []).join(". ")}</p>}
+                  </div>
+                  <AdminLink href={link({ standing: s.player_id })} change={{ standing: s.player_id }} className={ui.buttonSmall}>Open</AdminLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : dupMode ? (
         <>
           <SectionTitle>Same name, maybe the same person</SectionTitle>
           {dupGroups.length === 0 ? (
@@ -137,7 +187,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
               {dupGroups.map((g) => (
                 <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line`}>
                   {g.map((d) => (
-                    <PlayerRow key={d.player_id} params={params} link={link} blocked={blocked.has(d.player_id)} p={{
+                    <PlayerRow key={d.player_id} params={params} link={link} blocked={blocked.has(d.player_id)} standing={standingOf.get(d.player_id)} p={{
                       player_id: d.player_id, full_name: d.full_name, avatar_url: null, phone: d.phone, phone_verified: d.login === "phone",
                       email: null, email_verified: false, status: d.login === "none" ? "not_registered" : "registered", teams: d.teams,
                       pay_grade: null, owes_paise: 0, last_active: null, rated: false,
@@ -155,7 +205,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
       ) : (
         <>
           <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="Players">
-            {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} blocked={blocked.has(p.player_id)} />)}
+            {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} blocked={blocked.has(p.player_id)} standing={standingOf.get(p.player_id)} />)}
           </ul>
           <Pager total={list.total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
@@ -167,7 +217,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
 type RowPlayer = Pick<AdminPlayer, "player_id" | "full_name" | "avatar_url" | "phone" | "phone_verified" | "email" | "email_verified"
   | "status" | "teams" | "pay_grade" | "owes_paise" | "last_active"> & { rated: boolean };
 
-function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params; link: (c: Partial<Params>) => string; blocked: boolean }) {
+function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; params: Params; link: (c: Partial<Params>) => string; blocked: boolean; standing?: StandingRow }) {
   const isKeep = params.keep === p.player_id;
   const isRemove = params.remove === p.player_id;
   const chip = STATUS_CHIP[p.status];
@@ -181,6 +231,7 @@ function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params;
             <p className="truncate font-semibold">{p.full_name}</p>
             <Chip tone={chip.tone}>{chip.text}</Chip>
             {blocked && !gone && <Chip tone="red">Can&apos;t start teams</Chip>}
+            {standing && !gone && <StandingChips row={standing} />}
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
             <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
@@ -205,6 +256,7 @@ function PlayerRow({ p, params, link, blocked }: { p: RowPlayer; params: Params;
           </summary>
         <div className="mt-1.5 flex flex-wrap gap-2">
           <AdminLink href={link({ edit: p.player_id })} change={{ edit: p.player_id }} className={ui.buttonSmall}>Fix details</AdminLink>
+          <AdminLink href={link({ standing: p.player_id })} change={{ standing: p.player_id }} className={ui.buttonSmall}>Warn, hold or ban</AdminLink>
           {!isRemove && (
             <AdminLink href={link({ keep: p.player_id })} change={{ keep: p.player_id }} className={ui.buttonSmall}>{isKeep ? "Keeping" : "Keep this one"}</AdminLink>
           )}
@@ -272,5 +324,91 @@ function MergeSlot({ label, player, clear, clearKey }: { label: string; player: 
         <p className="mt-1 text-sm text-muted">Not picked yet</p>
       )}
     </div>
+  );
+}
+
+function StandingChips({ row }: { row: StandingRow }) {
+  return (
+    <>
+      {row.state === "banned" && <Chip tone="red">Banned</Chip>}
+      {row.state === "held" && row.until && <Chip tone="gold">On hold until {day(row.until)}</Chip>}
+      {row.warnings > 0 && <Chip tone="neutral">{row.warnings === 1 ? "1 warning" : `${row.warnings} warnings`}</Chip>}
+      {(row.flags ?? []).length > 0 && <Chip tone="gold">Flagged</Chip>}
+    </>
+  );
+}
+
+/**
+ * Warn, hold for 14 days, ban, or lift (security round 3a). Only the admin; every step needs a
+ * reason, is logged, and emails the player. Appeals come by email; answer them with Lift or keep it.
+ */
+function StandingPanel({ player, row, history, close }: { player: FoundPlayer; row: StandingRow | null; history: StandingEvent[]; close: string }) {
+  const state = row?.state ?? "ok";
+  return (
+    <section className={`${ui.card} mt-4 space-y-3 p-4`} aria-label="Warn, hold or ban" data-testid="standing-panel">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <Avatar name={player.full_name} src={player.avatar_url} size={30} />
+          <p className="truncate font-semibold">{player.full_name}</p>
+          {row && <StandingChips row={row} />}
+        </div>
+        <AdminLink href={close} change={{ standing: null }} className="text-sm font-semibold capitalize text-muted">Close</AdminLink>
+      </div>
+      {(row?.flags ?? []).length > 0 && (
+        <p className="text-sm text-gold-ink">Flags (nothing happens by itself): {(row?.flags ?? []).join(". ")}.</p>
+      )}
+
+      {state === "ok" ? (
+        <ActionForm key={`decide-${history.length}`} action={adminSetStanding} className="space-y-2" success="Saved. He's been emailed." floating>
+          <input type="hidden" name="player" value={player.player_id} />
+          <div>
+            <label htmlFor="standing-what" className={ui.label}>What</label>
+            <select id="standing-what" name="what" className={ui.input} defaultValue="warn">
+              <option value="warn">Warning (nothing else changes)</option>
+              <option value="hold">Hold for 14 days (can see and pay, nothing else)</option>
+              <option value="ban">Ban (logged out, can&apos;t log in again)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="standing-reason" className={ui.label}>Reason (he sees this in the email)</label>
+            <textarea id="standing-reason" name="reason" required minLength={5} maxLength={LIMITS.reason} rows={3} className={ui.input} />
+          </div>
+          <p className="text-xs text-muted">
+            A held or banned captain&apos;s treasurer takes over the team; with no treasurer, pick a captain in Teams. His dues stay as they are.
+          </p>
+          <ConfirmSubmit label="Continue" confirmLabel="Yes, do it" question="He'll be emailed straight away." className={ui.buttonSmallPrimary} />
+        </ActionForm>
+      ) : (
+        <ActionForm key={`lift-${history.length}`} action={adminSetStanding} className="space-y-2" success="Saved. He's been emailed." floating>
+          <input type="hidden" name="player" value={player.player_id} />
+          <input type="hidden" name="what" value="lift" />
+          <div>
+            <label htmlFor="standing-note" className={ui.label}>Note (he sees this in the email)</label>
+            <textarea id="standing-note" name="reason" required minLength={5} maxLength={LIMITS.reason} rows={2} className={ui.input}
+              placeholder="e.g. Appeal by email accepted" />
+          </div>
+          <ConfirmSubmit label={state === "banned" ? "Lift the ban" : "Lift the hold"} confirmLabel="Lift"
+            question={state === "banned" ? "He can log in again." : "He can use everything again."} className={ui.buttonSmallPrimary}
+            confirmClassName={ui.buttonSmallPrimary} />
+        </ActionForm>
+      )}
+
+      <div>
+        <p className="text-xs font-semibold capitalize text-muted">History (kept 12 months)</p>
+        {history.length === 0 ? (
+          <p className="mt-1 text-sm text-muted">Nothing on record.</p>
+        ) : (
+          <ul className="mt-1 space-y-1.5 text-sm" aria-label="History">
+            {history.map((h, i) => (
+              <li key={i}>
+                <span className="font-semibold">{EVENT[h.kind]}</span>, {day(h.created_at)}
+                {h.kind === "hold" && h.until ? ` (until ${day(h.until)})` : ""}
+                {h.by_name ? `, by ${h.by_name}` : ""}: <span className="text-muted">{h.reason}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

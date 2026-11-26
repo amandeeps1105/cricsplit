@@ -27,6 +27,8 @@ export interface AdminTeamRow {
   captain_id: string; captain_name: string; captain_can_login: boolean; treasurer_name: string | null;
   players: number; unregistered: number; matches: number; finalized: number; drafts: number;
   costs_paise: number; outstanding_paise: number; in_review: number; last_activity: string | null;
+  /** The captain is on hold or banned (3a): the team needs a captain. */
+  captain_standing?: "held" | "banned" | null;
 }
 
 export interface AdminMatch {

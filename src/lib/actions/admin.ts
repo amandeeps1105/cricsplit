@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
 import { storagePath } from "@/lib/storage-path";
 import { runDueReminders } from "@/lib/server/admin";
+import { notifyAccountChanges } from "@/lib/notify";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -34,6 +35,32 @@ export async function adminSetTeamMaxPlayers(_: ActionResult, form: FormData): P
   const res = await run("admin_set_team_max_players", { p_team: str(form, "team"), p_max: raw ? Number(raw) : null });
   if (res.ok) revalidatePath("/admin/teams");
   return res;
+}
+
+const STANDING = {
+  warn: { fn: "admin_warn", arg: "p_reason" },
+  hold: { fn: "admin_hold", arg: "p_reason" },
+  ban: { fn: "admin_ban", arg: "p_reason" },
+  lift: { fn: "admin_lift", arg: "p_note" },
+} as const;
+
+/**
+ * Warn, hold for 14 days, ban, or lift (security round 3a). The database checks it's
+ * the admin and does the rest; the player's email goes straight away (with the
+ * server key; the daily run catches anything that didn't).
+ */
+export async function adminSetStanding(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const what = str(form, "what") as keyof typeof STANDING;
+  const step = STANDING[what];
+  if (!step) return { error: "Pick warn, hold, ban or lift." };
+  const reason = str(form, "reason");
+  if (reason.length < 5) return { error: what === "lift" ? "Add a short note (at least 5 characters)." : "Give a reason (at least 5 characters)." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(step.fn, { p_player: str(form, "player"), [step.arg]: reason });
+  if (error) return { error: friendly(error) };
+  await notifyAccountChanges(supabase, process.env.CRON_SECRET || undefined);
+  revalidatePath("/admin/players");
+  return { ok: true };
 }
 
 /** Lets in a player stuck on the email code (number unused for 6 months) after checking it's him by other means. */

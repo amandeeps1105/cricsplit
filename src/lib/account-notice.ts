@@ -10,17 +10,24 @@ import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp
  * logged per channel; a failure never undoes the change.
  */
 
-export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login";
+export type StandingKind = "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted";
+export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login" | StandingKind;
+
+/** Notices that go by email only (plus the bell): login alerts and the admin's standing decisions (3a). */
+const EMAIL_ONLY = new Set<NoticeKind>(["new_login", "warning", "hold", "ban", "hold_lifted", "ban_lifted"]);
+const isStanding = (k: NoticeKind): k is StandingKind => ["warning", "hold", "ban", "hold_lifted", "ban_lifted"].includes(k);
+/** How long a hold lasts (the database decides; this only words the email). */
+export const HOLD_DAYS = 14;
 
 /** A waiting notice and everywhere it goes (for number and email changes: the old and the new). */
 export interface Notice {
   id: number; player_id: string; kind: NoticeKind; created_at: string;
   first_name: string | null; phones: string[] | null; emails: string[] | null;
-  /** new_login: the device, e.g. "Chrome on Android". */
+  /** new_login: the device, e.g. "Chrome on Android". Warnings, holds, bans, lifts: the admin's reason. */
   detail?: string | null;
 }
 
-const WHAT: Record<Exclude<NoticeKind, "new_login">, { thing: string; done: string }> = {
+const WHAT: Record<Exclude<NoticeKind, "new_login" | StandingKind>, { thing: string; done: string }> = {
   upi_changed: { thing: "UPI ID", done: "changed" },
   upi_removed: { thing: "UPI ID", done: "removed" },
   phone_changed: { thing: "login number", done: "changed" },
@@ -37,10 +44,58 @@ export function noticeTime(iso: string) {
   return whenFmt.format(new Date(iso));
 }
 
+const dayFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+
+/** The admin's warning, hold, ban or lift, by email (owner, 26 Nov 2026: bell + email, no WhatsApp). */
+function standingContent(kind: StandingKind, name: string, created: string, reason: string) {
+  const until = dayFmt.format(new Date(new Date(created).getTime() + HOLD_DAYS * 86_400_000));
+  const appeal = `If you think this is a mistake, email ${APP.supportEmail} and tell us why. We read every appeal.`;
+  const words: Record<StandingKind, { subject: string; lines: string[] }> = {
+    warning: {
+      subject: "A warning on your CricSplit account",
+      lines: [
+        "CricSplit has given your account a warning.",
+        `The reason: ${reason}`,
+        "Nothing else changes, and you can use CricSplit as usual. The warning stays on your record for 12 months. If it happens again, your account may be put on hold or banned.",
+        appeal,
+      ],
+    },
+    hold: {
+      subject: "Your CricSplit account is on hold",
+      lines: [
+        `Your CricSplit account is on hold until ${until}.`,
+        `The reason: ${reason}`,
+        "Until then you can log in, see your teams and matches, and pay what you owe, but you can't create or change anything else. If you're a captain, your team's treasurer runs the team meanwhile. The hold ends by itself.",
+        appeal,
+      ],
+    },
+    ban: {
+      subject: "Your CricSplit account has been banned",
+      lines: [
+        "Your CricSplit account has been banned. You've been logged out everywhere and can't log in again, and your number can't be used for a new account.",
+        `The reason: ${reason}`,
+        "Any money you owe your team still stands. Settle it with your captain directly.",
+        appeal,
+      ],
+    },
+    hold_lifted: {
+      subject: "The hold on your CricSplit account has been lifted",
+      lines: ["The hold on your CricSplit account has been lifted. You can use everything again.", `Note from CricSplit: ${reason}`],
+    },
+    ban_lifted: {
+      subject: "The ban on your CricSplit account has been lifted",
+      lines: ["The ban on your CricSplit account has been lifted. You can log in again with your number.", `Note from CricSplit: ${reason}`],
+    },
+  };
+  const w = words[kind];
+  return { whatsapp: [] as string[], subject: w.subject, text: [`Hi ${name},`, "", ...w.lines.flatMap((l) => [l, ""]), "CricSplit"].join("\n") };
+}
+
 /** The words of a notice. WhatsApp values match the template: name, what changed, when. */
 export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_name"> & { detail?: string | null }) {
   const name = n.first_name?.trim() || "there";
   const when = noticeTime(n.created_at);
+  if (isStanding(n.kind)) return standingContent(n.kind, name, n.created_at, n.detail?.trim() || "Not given");
   if (n.kind === "new_login") {
     // Login alerts go by email only (owner, 26 Nov 2026), plus the bell.
     const device = n.detail?.trim() || "a new device";
@@ -104,11 +159,12 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
   };
   for (const n of (data ?? []) as Notice[]) {
     const words = noticeContent(n);
-    // Login alerts never go by WhatsApp.
-    const phones = n.kind === "new_login" ? [] : [...new Set((n.phones ?? []).filter(Boolean))];
+    // Login alerts and standing notices never go by WhatsApp.
+    const emailOnly = EMAIL_ONLY.has(n.kind);
+    const phones = emailOnly ? [] : [...new Set((n.phones ?? []).filter(Boolean))];
     const emails = [...new Set((n.emails ?? []).filter(Boolean))];
 
-    if (phones.length === 0 && n.kind !== "new_login") await log(n, "whatsapp", "skipped", "No number");
+    if (phones.length === 0 && !emailOnly) await log(n, "whatsapp", "skipped", "No number");
     for (const phone of phones) {
       if (!senders.whatsapp) await log(n, "whatsapp", "skipped", "WhatsApp notice template isn't on yet");
       else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");

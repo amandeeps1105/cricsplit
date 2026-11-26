@@ -9,5 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-  return NextResponse.redirect(new URL("/login?ended=1", request.url));
+  // A banned account (security round 3a) is told so on the login page.
+  const banned = new URL(request.url).searchParams.get("banned") === "1";
+  return NextResponse.redirect(new URL(banned ? "/login?ended=banned" : "/login?ended=1", request.url));
 }

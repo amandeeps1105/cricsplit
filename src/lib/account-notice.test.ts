@@ -45,6 +45,25 @@ describe("account change notices", () => {
     expect(logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["email:sent"]);
   });
 
+  it("warnings, holds and bans go by email only, with the reason, the end date and how to appeal", async () => {
+    const hold = { ...notice, kind: "hold" as const, phones: ["919800000001"], detail: "Fake payment references", created_at: "2026-11-26T18:00:00Z" };
+    const { db, logs } = fakeDb([hold, { ...hold, id: 8, kind: "ban" as const }]);
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+    await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["email:sent", "email:sent"]);
+    const h = noticeContent(hold);
+    expect(h.subject).toBe("Your CricSplit account is on hold");
+    expect(h.text).toContain("on hold until 10 Dec 2026");
+    expect(h.text).toContain("The reason: Fake payment references");
+    expect(h.text).toContain("pay what you owe");
+    expect(h.text).toContain("hello@cricsplit.com");
+    const b = noticeContent({ ...hold, kind: "ban" });
+    expect(b.text).toContain("still stands");
+    expect(noticeContent({ ...hold, kind: "warning" }).text).toContain("12 months");
+    expect(noticeContent({ ...hold, kind: "ban_lifted", detail: "Appeal accepted" }).text).toContain("Note from CricSplit: Appeal accepted");
+  });
+
   it("says what changed and when, in India time, and where to get help", () => {
     expect(noticeTime(notice.created_at)).toMatch(/23 Nov 2026, 9:15\s?am/i);
     const c = noticeContent(notice);
