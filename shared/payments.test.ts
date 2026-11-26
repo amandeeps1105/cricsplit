@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftToPay, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
+import { leftToPay, paidForLabel, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
 import type { DuesRow } from "./teams";
 
 describe("payPosition", () => {
@@ -78,5 +78,21 @@ describe("reversible", () => {
   it("never for write-offs or payments that aren't approved", () => {
     expect(reversible({ ...p, method: "write_off" }, null, now, true)).toBe(false);
     expect(reversible({ ...p, status: "claimed" }, null, now, true)).toBe(false);
+  });
+});
+
+describe("paidForLabel", () => {
+  const p = { direction: "in", method: "cash", status: "confirmed" };
+  it("names the match or matches a payment paid for", () => {
+    expect(paidForLabel(p, [{ opponent: "Royal Strikers", match_date: "2026-11-04" }])).toBe("For Royal Strikers · 4 Nov");
+    expect(paidForLabel(p, [{ opponent: "Royal Strikers", match_date: "2026-11-04" }, { opponent: "Thunder XI", match_date: "2026-10-28" }]))
+      .toBe("For Royal Strikers (4 Nov), Thunder XI (28 Oct)");
+    expect(paidForLabel(p, [1, 2, 3].map((d) => ({ opponent: "X", match_date: `2026-11-0${d}` })))).toBe("For 3 matches");
+    expect(paidForLabel(p, [])).toBe("Paid ahead");
+  });
+  it("leaves out pay-backs, write-offs and rejected payments", () => {
+    expect(paidForLabel({ ...p, direction: "out" }, [])).toBeNull();
+    expect(paidForLabel({ ...p, method: "write_off" }, [])).toBeNull();
+    expect(paidForLabel({ ...p, status: "rejected" }, [])).toBeNull();
   });
 });

@@ -37,6 +37,22 @@ export function isArchived(m: Pick<MatchLite, "status" | "archived_at" | "first_
   return m.status === "finalized" && !!first && now - new Date(first).getTime() >= 14 * 24 * 3600 * 1000;
 }
 
+/** Everyone has paid this match (team-wide, the collector aside). */
+export function matchSettled(p: Pick<MatchProgress, "due_paise" | "paid_paise"> | undefined) {
+  return !!p && p.paid_paise >= p.due_paise;
+}
+
+/**
+ * The "Archived" label (owner, 26 Nov 2026): only once the match is locked (isArchived) AND
+ * everyone has paid. Locked but still collecting shows "Match Locked · Collecting".
+ * The lock itself (no reopen, fixes as adjustments) still starts at 14 days.
+ */
+export function lockLabel(m: Pick<MatchLite, "status" | "archived_at" | "first_finalized_at" | "finalized_at">,
+  p: Pick<MatchProgress, "due_paise" | "paid_paise"> | undefined, now = Date.now()) {
+  if (!isArchived(m, now)) return null;
+  return matchSettled(p) ? ("archived" as const) : ("locked" as const);
+}
+
 export type Stage = "draft" | "collecting" | "review" | "settled";
 
 /**

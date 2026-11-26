@@ -5,10 +5,10 @@ import { Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from 
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMyTeams, type Payment } from "@/lib/data";
+import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
-import { leftToPay } from "@shared/payments";
+import { leftToPay, paidForLabel } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -21,7 +21,7 @@ const STATUS = {
 
 export default async function PaymentsTab() {
   const supabase = await createClient();
-  const [{ me, teams, managed }, { data: dues }, { data: pays }] = await Promise.all([
+  const [{ me, teams, managed }, { data: dues }, { data: pays }, paidFor] = await Promise.all([
     getMyTeams(supabase),
     supabase.rpc("player_dues"),
     supabase
@@ -29,6 +29,7 @@ export default async function PaymentsTab() {
       .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason")
       .order("paid_at", { ascending: false })
       .limit(60),
+    getMyPaymentMatches(supabase),
   ]);
   const name = new Map(teams.map((t) => [t.id, t.name]));
   const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === me).map((t) => t.id));
@@ -100,6 +101,7 @@ export default async function PaymentsTab() {
                   <p className="text-xs text-muted">
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
                   </p>
+                  {paidForLabel(p, paidFor.get(p.id)) && <p className="truncate text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
                 </div>
                 <div className="text-right">
                   <p className="numerals font-semibold">{formatRupees(p.amount_paise)}</p>

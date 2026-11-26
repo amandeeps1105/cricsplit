@@ -282,6 +282,13 @@ select test.login(test.id('auth_vikram'));
 select test.eq((select methods from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
                array['gpay'], 'the treasurer sees how it was paid');
 select test.login(test.id('auth_rahul'));
+-- Your payments: which match each of my payments paid for.
+select test.eq((select m.matches->0->>'opponent' from public.my_payment_matches() m
+                 join public.payments p on p.id = m.payment_id where p.utr = '412345678901'), 'Infosys', 'my payment names its match');
+select test.login(test.id('auth_vikram'));
+select test.eq((select count(*) from public.my_payment_matches() m join public.payments p on p.id = m.payment_id
+                 where p.player_id = test.id('Rahul')), 0::bigint, 'nobody else sees which match my payments paid for');
+select test.login(test.id('auth_rahul'));
 reset role;
 insert into test.ids select 'rahul_m', m.id from public.matches m join public.match_participants mp on mp.match_id = m.id
   where mp.player_id = test.id('Rahul') limit 1;

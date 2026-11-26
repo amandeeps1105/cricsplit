@@ -92,6 +92,10 @@ test.describe("Payments", () => {
 
     await rahul.goto(`/teams/${team}/pay`);
     await expect(rahul.getByText("Paid", { exact: true }).first()).toBeVisible();
+    // "Your payments" says which match it paid for (text only), here and on the Payments tab.
+    await expect(rahul.getByTestId("paid-for").first()).toHaveText(/^For Dues FC · /);
+    await rahul.goto("/payments");
+    await expect(rahul.getByTestId("paid-for").first()).toHaveText(/^For Dues FC · /);
 
     // The same UTR can't be used again, by anyone.
     const neha = await as("neha");

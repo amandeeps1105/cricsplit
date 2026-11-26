@@ -52,6 +52,14 @@ test.describe("Matches and costs", () => {
     const match = matchUrl.split("/").pop()!;
     expect(sqlValue(`select count(*) from match_participants where match_id = '${match}'`)).toBe("3");
 
+    // The Draft ⓘ opens on top of the Match cost card, not behind it.
+    await page.getByRole("button", { name: "What is a draft?" }).click();
+    const tip = page.getByRole("note").filter({ hasText: /still being set up/ });
+    await expect(tip).toBeVisible();
+    const b = (await tip.boundingBox())!;
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[role=note]"), [b.x + b.width / 2, b.y + b.height - 6])).toBe(true);
+    await page.keyboard.press("Escape");
+
     // ₹1,000 ground for everyone: 333 + 333 + 334, the extra rupee goes to the captain.
     await addCost(page, matchUrl, { amount: "1000", category: "Ground", split: "Everyone" });
     expect(shares(match)).toEqual({ "Amandeep Singh": 334, "Rahul Sharma": 333, "Pawan Rao": 333 });

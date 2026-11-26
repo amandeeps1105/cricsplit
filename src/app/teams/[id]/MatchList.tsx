@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronIcon } from "@/components/icons";
-import { isArchived, type Match, type MatchProgress } from "@/lib/data";
+import { type Match, type MatchProgress } from "@/lib/data";
+import { lockLabel } from "@shared/matches";
 import { formatRupees } from "@/lib/money/split";
 import { matchTitle, shortDate } from "@/lib/format";
 import { matchStage, type Stage } from "@shared/matches";
@@ -19,7 +20,7 @@ const SHOW_SETTLED = 3;
 /**
  * Matches in three stages, so open ones can't be mistaken for finished ones:
  * Draft (costs still going in), Collecting (someone still owes) and Settled
- * (shown as Archived once it's locked for good).
+ * (shown as Archived once it's locked and everyone has paid).
  * Captains see the team's progress; players see their own share.
  */
 export function MatchList({ matches, manager, totals, progress, mine }: {
@@ -90,7 +91,7 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
     collecting: <Tag tone="gold">{manager ? "Collecting" : "To pay"}</Tag>,
     review: <Tag tone="gold">In Review</Tag>,
     settled: share === undefined && !manager ? <Tag tone="muted">Didn&apos;t play</Tag>
-      : isArchived(m) ? <Tag tone="muted">Archived</Tag>
+      : lockLabel(m, p) === "archived" ? <Tag tone="muted">Archived</Tag>
       : <Tag tone="green">{manager ? "Settled" : "Paid"}</Tag>,
   }[stage];
 

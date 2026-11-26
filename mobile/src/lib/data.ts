@@ -447,6 +447,8 @@ export async function loadMatch(matchId: string) {
       shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
     })),
     myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
+    // Team-wide progress, for the Archived / Match Locked label.
+    progress: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId),
     // Who paid, when (and how / In Review since, for the captain, treasurer and admin).
     payDetails: ((paid ?? []) as PayDetail[]).map((r) => ({ ...r, amt: Number(r.amt), paid: Number(r.paid) })),
     unpaid: ((manager ? unpaidRows ?? [] : []) as { full_name: string; left_paise: number; in_review: boolean }[])

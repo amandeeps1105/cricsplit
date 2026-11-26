@@ -1,4 +1,5 @@
 import "server-only";
+import type { PaidFor } from "@shared/payments";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category } from "@/components/icons";
 import type { Grade } from "@/lib/money/payScore";
@@ -223,6 +224,12 @@ export async function getReverseUntil(supabase: SupabaseClient, teamId: string):
   const { data } = await supabase.rpc("team_reverse_until", { p_team: teamId });
   return new Map(((data ?? []) as { payment_id: string; reverse_until: string | null }[])
     .filter((r) => r.reverse_until).map((r) => [r.payment_id, r.reverse_until as string]));
+}
+
+/** Which match(es) each of my payments paid for ("Your payments"), by payment id. */
+export async function getMyPaymentMatches(supabase: SupabaseClient, teamId?: string) {
+  const { data } = await supabase.rpc("my_payment_matches", teamId ? { p_team: teamId } : {});
+  return new Map(((data ?? []) as { payment_id: string; matches: PaidFor[] }[]).map((r) => [r.payment_id, r.matches]));
 }
 
 export async function getMyBalance(supabase: SupabaseClient, teamId: string) {

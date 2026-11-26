@@ -14,7 +14,8 @@ export const TIPS = {
       { term: "Draft", text: "costs still being added, nobody owes yet." },
       { term: "Collecting", text: "finalized, some still owe." },
       { term: "Settled", text: "everyone has paid." },
-      { term: "Archived", text: "locked for good, 14 days after finalizing (or earlier once everyone has paid)." },
+      { term: "Match Locked", text: "14 days after finalizing, a match can't be reopened; fixes are added as adjustments." },
+      { term: "Archived", text: "locked and everyone has paid." },
     ],
     note: "Payments clear your oldest match first.",
   },
@@ -31,7 +32,8 @@ export const TIPS = {
       { term: "Paid / Not paid", text: "whether that player has paid his share of this match. Payments clear each player's oldest match first." },
     ],
   },
-  archived: "Archived matches are locked for good: 14 days after finalizing, or earlier once everyone has paid. Anything to fix is added as an adjustment, with a reason.",
+  archived: "Archived matches are locked for good and everyone has paid. Anything to fix is added as an adjustment, with a reason.",
+  locked: "This match is locked: 14 days have passed since it was finalized, so it can't be reopened and fixes are added as adjustments. Some players still owe; it shows Archived once everyone has paid.",
   adjustment: {
     terms: [
       { term: "Extra cost", text: "something the captain forgot to add. It's owed now, by the players it's for." },

@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { longDate } from "@shared/format";
-import { isArchived } from "@shared/matches";
+import { isArchived, lockLabel } from "@shared/matches";
 import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
 import { PAY_APP_LABEL } from "@shared/upi";
 import { formatRupees } from "@shared/money/split";
@@ -47,6 +47,8 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   const id = match.id;
   const draft = match.status === "draft";
   const archived = isArchived(match);
+  // Archived only once everyone has paid; locked but collecting says so (website: src/app/matches/[id]/page.tsx).
+  const lock = lockLabel(match, d.progress);
   const editable = manager && draft;
   const names = new Map(d.roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
@@ -113,7 +115,8 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
             <Text accessibilityRole="header" accessibilityLabel={`${team.name} vs ${match.opponent ?? "Opponent"}`}
               style={{ color: c.ink, opacity: 0.8, fontFamily: font.light, fontSize: 24 }}>vs</Text>
             {draft ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip tone="gold">Draft, not shared yet</Chip><InfoTip id="draft" label="a draft" /></View>
-              : archived ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip>Archived</Chip><InfoTip id="archived" label="archived" /></View>
+              : lock === "archived" ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip>Archived</Chip><InfoTip id="archived" label="archived" /></View>
+              : lock === "locked" ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip tone="gold">Match Locked · Collecting</Chip><InfoTip id="locked" label="a locked match" /></View>
               : <Chip tone="green">Finalized</Chip>}
           </View>
           <View style={{ width: 112, alignItems: "center", gap: 8 }}>

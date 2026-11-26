@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { matchTitle, shortDate } from "@shared/format";
-import { isArchived, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
+import { lockLabel, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
 import { reminderText, waLink } from "@shared/share";
 import { collectSummary, duesRowLabel, myTeamPosition, type DuesRow } from "@shared/teams";
@@ -274,7 +274,7 @@ function MatchRow({ r, manager }: {
     draft: <Chip>Draft</Chip>,
     collecting: <Chip tone="gold">{manager ? "Collecting" : "To pay"}</Chip>,
     review: <Chip tone="gold">In Review</Chip>,
-    settled: share === undefined && !manager ? <Chip>Didn&apos;t play</Chip> : isArchived(m) ? <Chip>Archived</Chip> : <Chip tone="green">{manager ? "Settled" : "Paid"}</Chip>,
+    settled: share === undefined && !manager ? <Chip>Didn&apos;t play</Chip> : lockLabel(m, p) === "archived" ? <Chip>Archived</Chip> : <Chip tone="green">{manager ? "Settled" : "Paid"}</Chip>,
   }[stage];
   const left = p ? p.due_paise - p.paid_paise : 0;
   const myLeft = p?.my_left_paise ?? 0;

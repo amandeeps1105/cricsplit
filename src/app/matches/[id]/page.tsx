@@ -12,6 +12,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
 import { archiveMatch } from "@/lib/actions/adjustments";
+import { lockLabel } from "@shared/matches";
 import { AdjustmentForm } from "./AdjustmentForm";
 import { AdjustmentList } from "./Adjustments";
 import { deleteMatch, finalizeMatch, reopenMatch } from "@/lib/actions/matches";
@@ -62,6 +63,8 @@ export default async function MatchPage({
   const draft = match.status === "draft";
   // Archived: locked for good; fixes are added as adjustments.
   const archived = isArchived(match);
+  // The label: Archived only once everyone has paid; locked but collecting says so.
+  const lock = lockLabel(match, progress.get(id));
   // Finalized matches are locked; a manager reopens them to fix mistakes.
   const editable = manager && draft;
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
@@ -121,7 +124,8 @@ export default async function MatchPage({
             <span className="flex flex-col items-center gap-2 pt-3">
               <h1 className="font-display text-2xl font-light text-ink/80"><span className="sr-only">{matchTitle(match)}</span><span aria-hidden>vs</span></h1>
               {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
-                : archived ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
+                : lock === "archived" ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
+                : lock === "locked" ? <span className="inline-flex items-center"><Chip tone="gold">Match Locked · Collecting</Chip><Tip id="locked" label="a locked match" /></span>
                 : <Chip tone="green">Finalized</Chip>}
             </span>
             <span className="flex w-28 flex-col items-center gap-2 text-center text-sm font-semibold">

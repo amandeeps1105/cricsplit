@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { UpiApps } from "@/components/UpiApps";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -14,7 +14,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
 import { PayPanel } from "./PayPanel";
-import { paymentStatus, payPosition } from "@shared/payments";
+import { paidForLabel, paymentStatus, payPosition } from "@shared/payments";
 import { UpiChangedWarning } from "./UpiChangedWarning";
 
 export const dynamic = "force-dynamic";
@@ -34,12 +34,13 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
     upiForPayment(supabase, id, collectorOf(team)),
     upiRecentlyChanged(supabase, id, collectorOf(team)),
+    getMyPaymentMatches(supabase, id),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
   const payeeId = collectorOf(team);
@@ -203,6 +204,7 @@ export default async function PayPage({
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
+                    {paidForLabel(p, paidFor.get(p.id)) && <p className="mt-0.5 text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
                   </div>
                   <div className="text-right">
                     <p className="numerals text-[17px] font-semibold">{formatRupees(p.amount_paise)}</p>
