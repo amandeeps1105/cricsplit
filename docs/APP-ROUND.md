@@ -1,0 +1,53 @@
+# The next app round: everything waiting for the app
+
+Every app change in one place, done together in one `02 · Mobile app` chat, then one Android build.
+The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
+Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
+
+Last updated: 26 Nov 2026.
+
+## 1. Your payments: which match each payment paid for (W1 item 4)
+- Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
+  "For Royal Strikers · 4 Nov", two names, "For 3 matches", "Paid ahead", "Paid back to you".
+- Data `rpc my_payment_matches()`; words `paidForLabel` in `shared/payments.ts` (same as the website).
+
+## 2. Announcements on top of Notifications until seen (W2)
+- `mobile/src/app/notifications.tsx`: announcements with `seen = false` (from `recent_announcements()`) show first under
+  "From CricSplit", tinted like new items; then call `rpc mark_announcements_seen` when the screen opens.
+- Up to 10 announcements from the last 90 days; "Now" marks the one showing on Home.
+
+## 3. Text rules on every form (security round, group 1)
+- New match: opponent and ground required.
+- Every text box: the same length limits and hints as the website, from `shared/text-rules.ts` (`LIMITS`, `HINTS`).
+  The database already refuses bad text; this is so players see the rule before they type, not after.
+
+## 4. Account safety (security round, group 2; routes in `docs/MOBILE-API.md`)
+- **After login and when the app comes back to the front:** `POST /api/v1/account/session`. Answer `{ ended, check }`:
+  - `ended: true` → sign out (another phone logged in, or "Log out everywhere").
+  - `check: "dormant"` → an email-code screen before anything else (number unused 6 months): "Email me a code"
+    (`POST /api/v1/account/email-code`), code box (`POST /api/v1/account/email-code/check`), same words as the
+    website's `/email-check`. Until then the database shows nothing (`me()` is empty).
+  - `check: "admin"` → the admin screens ask for the email code first (same calls), after the WhatsApp code.
+  - This also makes the app "the one app login" (an older app login ends) and sends the "new login" email.
+- **Profile → Your logins:** list from `rpc my_logins` (app or browser, device, when, "this one"), and
+  **Log out everywhere** (`rpc log_out_everywhere`, then sign out locally). Same words as the website.
+- **Log out** in the app stays "this phone only" (it already is).
+- **Add player:** show "N of 50 places used, you can add N more" from `rpc add_player_allowance`, and the pause
+  message when `paused_until` is set. Phone box: Indian mobiles only.
+- **Players list:** "Not on WhatsApp" chip when `team_roster` gives `whatsapp_ok = false` (captain/treasurer only).
+- **Login screen:** refuse made-up numbers before sending a code (`isJunkMobile` in `shared/phone.ts`,
+  `LOGIN_TEXT.junkNumber`).
+- **Delete account screen:** add "This number can't sign up again for 30 days after you delete, and a number can be
+  deleted at most twice in 12 months."
+- Privacy notice text (26 Nov update) comes in automatically with the build (`shared/legal.ts`).
+
+## 5. Small checks
+- Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
+- Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.
+
+## 6. After the build (owner)
+- On the PC: `git pull`, `cd mobile`, `npm ci`, `npx eas-cli@latest build --profile preview --platform android`.
+- Test on the phone, including the bot check. Then switch CAPTCHA protection on in Supabase `cricsplit-beta`
+  (secret key) and log in once on the website and the app (see "Bot check switch-on" in CricSplit-START-HERE).
+
+When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
