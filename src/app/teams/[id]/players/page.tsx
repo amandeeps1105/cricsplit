@@ -17,6 +17,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 
@@ -104,12 +105,12 @@ export default async function PlayersPage({
             <input type="hidden" name="team" value={id} />
             <p className="font-display text-lg font-semibold capitalize">Add a player</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <input name="name" className={ui.input} placeholder="Name" maxLength={80} required aria-label="Player name" />
+              <input name="name" className={ui.input} placeholder="Name" maxLength={LIMITS.playerName} required aria-label="Player name" />
               <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
                 aria-label="Mobile number" />
             </div>
             <p className={ui.hint}>
-              New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite
+              {HINTS.playerName} New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite
               from their row below.
             </p>
             <SubmitButton pending="Adding…">Add to team</SubmitButton>
@@ -180,7 +181,7 @@ export default async function PlayersPage({
             <SectionTitle>Team name</SectionTitle>
             <ActionForm action={renameTeam} className={`${ui.card} flex gap-2 p-3`} success="Saved.">
               <input type="hidden" name="team" value={id} />
-              <input name="name" defaultValue={team.name} className={ui.input} maxLength={60} aria-label="Team name" />
+              <input name="name" defaultValue={team.name} className={ui.input} maxLength={LIMITS.teamName} aria-label="Team name" />
               <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Save</SubmitButton>
             </ActionForm>
             {life && (

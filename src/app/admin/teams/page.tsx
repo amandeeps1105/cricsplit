@@ -13,6 +13,7 @@ import { addPlayer, deleteTeam, removePlayer } from "@/lib/actions/teams";
 import { getAdminTeams } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, SearchBox, ago, withParams } from "../kit";
+import { LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams · Admin" };
@@ -100,7 +101,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                       <input type="hidden" name="team" value={t.team_id} />
                       <label htmlFor={`name-${t.team_id}`} className={ui.label}>Team name</label>
                       <div className="flex gap-2">
-                        <input id={`name-${t.team_id}`} name="name" defaultValue={t.name} maxLength={60} className={ui.input} />
+                        <input id={`name-${t.team_id}`} name="name" defaultValue={t.name} maxLength={LIMITS.teamName} className={ui.input} />
                         <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Save</SubmitButton>
                       </div>
                     </ActionForm>
@@ -124,7 +125,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                       <ActionForm action={addPlayer} className="space-y-2 border-t border-line pt-4 md:border-t-0 md:pt-0" success="Player added.">
                         <input type="hidden" name="team" value={t.team_id} />
                         <p className={ui.label}>Add a player</p>
-                        <input name="name" aria-label="Player's name" placeholder="Name" maxLength={80} className={ui.input} required />
+                        <input name="name" aria-label="Player's name" placeholder="Name" maxLength={LIMITS.playerName} className={ui.input} required />
                         <input name="phone" aria-label="Player's mobile number" placeholder="Mobile number" type="tel" inputMode="tel" className={ui.input} required />
                         <SubmitButton className={ui.buttonSmall} pending="Adding…">Add to {t.name}</SubmitButton>
                         <p className="text-xs text-muted">Shows in the team&apos;s Activity as added by the admin. New players get the WhatsApp invite.</p>

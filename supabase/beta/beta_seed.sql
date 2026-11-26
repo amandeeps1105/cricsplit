@@ -39,7 +39,7 @@ begin
 
   v_team := public.create_team('Sky Hawks (Beta)');
   for i in 1..10 loop
-    v_players := v_players || public.add_player(v_team, 'Test Player ' || i, '90000000' || (10 + i)::text);
+    v_players := v_players || public.add_player(v_team, 'Test Player ' || chr(64 + i), '90000000' || (10 + i)::text);
   end loop;
 
   -- 1. Two weeks ago: everyone paid.

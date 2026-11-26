@@ -18,7 +18,7 @@ async function setUp() {
   const playerId = await rpc<string>(cap, "add_player", { p_team: team, p_full_name: "Bella Player", p_phone: player.phone.replace(/^91/, "") });
   const capId = pid(cap.auth);
   const m = await rpc<string>(cap, "create_match", {
-    p_team: team, p_match_date: today(), p_opponent: "Ring XI", p_venue: null, p_players: [capId, playerId],
+    p_team: team, p_match_date: today(), p_opponent: "Ring XI", p_venue: "Test Ground", p_players: [capId, playerId],
   });
   await rpc(cap, "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: capId, p_split_type: "all", p_sharers: [] });
   await rpc(cap, "finalize_match", { p_match: m });

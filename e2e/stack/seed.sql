@@ -100,7 +100,7 @@ declare t uuid; m uuid; k uuid := public.me(); a uuid;
 begin
   t := public.create_team('Weekend Warriors');
   a := public.add_player(t, 'Amandeep Singh', '9000000001');
-  m := public.create_match(t, current_date - 6, 'Wipro', null, array[k, a]);
+  m := public.create_match(t, current_date - 6, 'Wipro', 'Test Ground', array[k, a]);
   perform public.save_expense(null, m, 140000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(m);
 end $$;

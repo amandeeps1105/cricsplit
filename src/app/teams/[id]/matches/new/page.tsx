@@ -10,6 +10,7 @@ import { getCreationAccess, getRoster, getTeam } from "@/lib/data";
 import { PausedNotice } from "@/components/PausedNotice";
 import { createMatch } from "@/lib/actions/matches";
 import { todayIST } from "@/lib/format";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
@@ -45,15 +46,17 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
           <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>
             <div>
               <label htmlFor="opponent" className={ui.label}>Opponent</label>
-              <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" maxLength={80} />
+              <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" maxLength={LIMITS.opponent} required />
+              <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
             </div>
             <div>
               <label htmlFor="date" className={ui.label}>Date</label>
               <input id="date" name="date" type="date" defaultValue={todayIST()} className={ui.input} required />
             </div>
             <div className="sm:col-span-2">
-              <label htmlFor="venue" className={ui.label}>Ground <span className="font-normal text-muted">(optional)</span></label>
-              <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" maxLength={120} />
+              <label htmlFor="venue" className={ui.label}>Ground</label>
+              <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" maxLength={LIMITS.ground} required />
+              <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
             </div>
           </div>
           <div className={`${ui.card} p-4`}>

@@ -21,6 +21,7 @@ import { ProfilePhoto } from "../ProfilePhoto";
 import { ThemeSwitch } from "../ThemeSwitch";
 import { UpiField } from "../UpiField";
 import { loginEnded } from "@/lib/auth/ended";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
@@ -95,7 +96,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <ActionForm action={saveProfile} className={`${ui.card} space-y-4 p-4`} success="Saved.">
           <div>
             <label htmlFor="full_name" className={ui.label}>Name</label>
-            <input id="full_name" name="full_name" defaultValue={profile.full_name} maxLength={80} className={ui.input} required />
+            <input id="full_name" name="full_name" defaultValue={profile.full_name} maxLength={LIMITS.playerName} className={ui.input} required />
+            <p className={`${ui.hint} mt-1`}>{HINTS.playerName}</p>
           </div>
           <div>
             <p className={ui.label}>Player type</p>

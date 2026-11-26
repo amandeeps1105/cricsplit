@@ -8,6 +8,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMatch, getMatchDetail, getRoster } from "@/lib/data";
 import { updateMatchPlayers } from "@/lib/actions/matches";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Edit match" };
@@ -35,7 +36,8 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
           <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>
             <div>
               <label htmlFor="opponent" className={ui.label}>Opponent</label>
-              <input id="opponent" name="opponent" defaultValue={match.opponent ?? ""} className={ui.input} maxLength={80} />
+              <input id="opponent" name="opponent" defaultValue={match.opponent ?? ""} className={ui.input} maxLength={LIMITS.opponent} required />
+              <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
             </div>
             <div>
               <label htmlFor="date" className={ui.label}>Date</label>
@@ -43,7 +45,8 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="venue" className={ui.label}>Ground</label>
-              <input id="venue" name="venue" defaultValue={match.venue ?? ""} className={ui.input} maxLength={120} />
+              <input id="venue" name="venue" defaultValue={match.venue ?? ""} className={ui.input} maxLength={LIMITS.ground} required />
+              <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
             </div>
           </div>
           <div className={`${ui.card} p-4`}>

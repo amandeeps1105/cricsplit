@@ -11,7 +11,7 @@ test.describe("Account safety: UPI ID (G1)", () => {
     const { team, ids } = await makeTeam(cap, "Upi Guard " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
     const capId = sqlValue(`select id from profiles where auth_user_id = '${cap.auth}'`);
     const m = await rpc<string>(cap, "create_match", {
-      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Guard FC", p_venue: null,
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Guard FC", p_venue: "Test Ground",
       p_players: [capId, ids["Rahul Sharma"]],
     });
     await rpc(cap, "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: capId, p_split_type: "all", p_sharers: [] });

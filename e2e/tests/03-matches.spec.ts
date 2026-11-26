@@ -37,6 +37,7 @@ test.describe("Matches and costs", () => {
     // New match: the "Who played?" list is one row per player.
     await page.goto(`/teams/${team}/matches/new`);
     await page.getByLabel("Opponent").fill("Rivals " + tag);
+    await page.getByLabel("Ground").fill("Sector 21 ground");
     const rows = page.locator("label").filter({ has: page.locator('input[name="players"]') });
     await expect(rows).toHaveCount(4);
     const widths = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
@@ -139,7 +140,7 @@ test.describe("Matches and costs", () => {
   test("a match can't be finalized without costs; a draft can be deleted", async ({ as }) => {
     const { team } = await makeTeam("amandeep", "Draft Test " + uid());
     const me = profileId(PEOPLE.amandeep.auth);
-    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Empty FC", p_venue: null, p_players: [me] });
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Empty FC", p_venue: "Test Ground", p_players: [me] });
     const page = await as("amandeep");
     await page.goto(`/matches/${m}`);
     await expect(page.getByRole("button", { name: "Add costs to finalize" })).toBeVisible();

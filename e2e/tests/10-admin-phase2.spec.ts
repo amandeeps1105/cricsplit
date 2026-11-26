@@ -37,7 +37,7 @@ test.describe("Admin panel, phase 2", () => {
     // He owes something, then the admin removes him: the dues stay with the team.
     const kabir = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
     const match = await rpc<string>("kabir", "create_match",
-      { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Dues XI", p_venue: null, p_players: [player, kabir] });
+      { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Dues XI", p_venue: "Test Ground", p_players: [player, kabir] });
     await rpc("kabir", "save_expense", { p_expense: null, p_match: match, p_amount_paise: 40000, p_category: "ground", p_description: null,
       p_paid_by: kabir, p_split_type: "all", p_sharers: [] });
     await rpc("kabir", "finalize_match", { p_match: match });
@@ -100,7 +100,7 @@ test.describe("Admin panel, phase 2", () => {
       await stranger.goto("/login");
       await stranger.getByLabel(/mobile number/i).fill("96" + String(Date.now()).slice(-8));
       await stranger.getByRole("button", { name: /send code|continue|get code/i }).click();
-      await expect(stranger.getByText(/New sign-ups are paused for now/)).toBeVisible();
+      await expect(stranger.getByText(/We can't send a code to this number right now/)).toBeVisible();
 
       // The player the captain added logs in for the first time.
       const added = await as(null);

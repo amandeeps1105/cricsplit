@@ -10,7 +10,7 @@ test.describe("Former players", () => {
     const { team, ids } = await makeTeam("kabir", "Hold XI " + tag, [{ name: "Runner " + tag, phone: runner.phone }]);
     const me = pid(PEOPLE.kabir.auth);
     const m = await rpc<string>("kabir", "create_match", {
-      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Rain XI", p_venue: null, p_players: [me, ids["Runner " + tag]],
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Rain XI", p_venue: "Test Ground", p_players: [me, ids["Runner " + tag]],
     });
     await rpc("kabir", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("kabir", "finalize_match", { p_match: m });
@@ -55,7 +55,7 @@ test.describe("Former players", () => {
     const { team, ids } = await makeTeam("kabir", "Kind XI " + tag, [{ name: "Kind " + tag, phone: kind.phone }]);
     const me = pid(PEOPLE.kabir.auth);
     const m = await rpc<string>("kabir", "create_match", {
-      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Sun XI", p_venue: null, p_players: [me, ids["Kind " + tag]],
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Sun XI", p_venue: "Test Ground", p_players: [me, ids["Kind " + tag]],
     });
     await rpc("kabir", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("kabir", "finalize_match", { p_match: m });

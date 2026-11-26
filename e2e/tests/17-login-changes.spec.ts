@@ -98,7 +98,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await stranger.goto("/login");
     await stranger.getByLabel("Mobile number").fill(me.phone.slice(2));
     await press(stranger, "Send code on WhatsApp");
-    await expect(stranger.getByText(/This number can't be used right now/)).toBeVisible();
+    await expect(stranger.getByText(/We can't send a code to this number right now/)).toBeVisible();
     // One number change per 7 days.
     await page.goto("/profile/number");
     await expect(page.getByText(/You can change it again from/)).toBeVisible();

@@ -42,7 +42,7 @@ select test.eq((select title from public.notifications where player_id = test.id
 -- A match: Raj waived. Finalizing tells each player with a share; Raj hears about his waiver.
 set role authenticated;
 select test.login(test.id('auth_aman'));
-insert into test.ids select 'match_bell', public.create_match(test.id('team_bell'), current_date - 1, 'Ring Rivals', null,
+insert into test.ids select 'match_bell', public.create_match(test.id('team_bell'), current_date - 1, 'Ring Rivals', 'Test Ground',
   array[test.id('Amandeep'), test.id('Tara_Treasurer'), test.id('Pia_Player'), test.id('Raj_Waived'), test.id('Uma_Unreg')]);
 select public.set_participant_waiver(test.id('match_bell'), test.id('Raj_Waived'), true, 'Injured');
 select public.save_expense(null, test.id('match_bell'), 100000, 'ground', 'Ground', test.id('Amandeep'), 'all', '[]');

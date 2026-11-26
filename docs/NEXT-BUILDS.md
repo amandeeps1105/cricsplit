@@ -656,6 +656,40 @@ Problem: "From CricSplit" sat under the player's own items, so active players ha
 - App: still to do: the notifications screen (`mobile/src/app/notifications.tsx`) pins `seen = false` announcements on
   top and calls `mark_announcements_seen` when opened.
 
+## S. Security round (owner, 26 Nov 2026): four groups, one at a time, each shipped on its own
+
+**Group 1, built on beta 26 Nov** (SQL `20261126200000_input_rules_and_double_saves.sql`):
+1. A new match needs its opponent and ground (form and database; older matches keep theirs until edited).
+2. Text rules on everything people type, decided in the database (`shared/text-rules.ts` explains them on forms):
+   player names English letters, spaces and . ' - (2–50); team and opponent names the same plus numbers (2–40);
+   ground letters, numbers, spaces and . , ' - / ( ) # & (2–80); everything else English letters, numbers and simple
+   punctuation, no emojis or symbols, a length each (cost 80, short reasons 100, reasons and notes 200, questions 300,
+   announcements 80/400). No Indian or other scripts in names (owner). A new login's own name (e.g. from Google) is tidied
+   to the rules, never refused. Photos and team logos only from CricSplit's own storage folder.
+3. No double saves: the same thing saved twice by the same person within 15 seconds is refused the second time
+   ("That was already saved a moment ago"), even when two requests arrive at once.
+4. Framing protection was already on (CSP frame-ancestors 'none', X-Frame-Options DENY, HSTS, nosniff); added
+   Cross-Origin-Opener-Policy and upgrade-insecure-requests; a browser test checks the headers.
+5. Login wording: one message for every number we won't send a code to (sign-ups paused, number held), so the screen
+   doesn't tell strangers which numbers had an account. Left: while sign-ups are paused, a registered number still gets a
+   code and an unregistered one doesn't; that difference can't be hidden without stopping real players logging in.
+   With sign-ups open (normal), every valid number gets a code.
+6. Dependencies: Next.js 15.5.29 (3 moderate fixes). App: 22 moderate warnings all come from `glob`/`minimatch` inside
+   build and test tools (Expo CLI, Jest); they don't ship in the app. The offered "fixes" downgrade Expo/Jest/Sentry, so
+   left until those packages update.
+App: the database rules already apply to the app; its forms (required opponent/ground, limits, hints) come in the next
+app round, using `shared/text-rules.ts`.
+
+**Group 2 (next): account safety.** Phone format checks (Indian mobile, no junk); "not on WhatsApp" flag; limits per
+captain: 30 numbers a day, 20 an hour (was 60), 50 current players per team (admin can raise per team), 3 unreachable
+numbers a day pauses adding for 24 h. Delete/re-create: 30 days before a deleted number can sign up again, 2 deletions a
+year, dues can't be escaped. One app + one browser at a time, login alerts, "Log out everywhere". Recycled numbers: email
+check after months unused. Admin: email second check and login alerts. Bill protection (Vercel firewall, spending alerts:
+owner's steps).
+**Group 3:** bans (warning → 14-day hold → admin ban; appeals by email), with section F.
+**Group 4:** real-phone testing (offline, slow data, large text, right-to-left languages, folding phones) and a backup
+restore test, in the pre-store testing round.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:

@@ -3,6 +3,17 @@ import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } fr
 const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
 
 test.describe("Help", () => {
+  test("no other site can show CricSplit inside its own page, and the browser's safety headers are on", async ({ as }) => {
+    const page = await as(null);
+    const res = (await page.goto("/"))!;
+    const h = res.headers();
+    expect(h["x-frame-options"]).toBe("DENY");
+    expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect(h["x-content-type-options"]).toBe("nosniff");
+    expect(h["cross-origin-opener-policy"]).toBe("same-origin");
+    expect(h["strict-transport-security"]).toContain("max-age=");
+  });
+
   test("a tip near the right edge stays on screen and never lets the page scroll sideways", async ({ as }) => {
     const page = await as("rahul");
     await page.goto("/profile");
@@ -86,7 +97,7 @@ test.describe("Help", () => {
     await expect(list).toContainText("0 of 4");
     const p = await rpc<string>("kabir", "add_player", { p_team: team, p_full_name: "Neha Kapoor", p_phone: PEOPLE.neha.phone.replace(/^91/, "") });
     const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
-    const m = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Firsts", p_venue: null, p_players: [me, p] });
+    const m = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Firsts", p_venue: "Test Ground", p_players: [me, p] });
     await cap.reload();
     await expect(list).toContainText("2 of 4");
     await expect(list.getByRole("link", { name: /Add the costs/ })).toHaveAttribute("href", `/matches/${m}`);

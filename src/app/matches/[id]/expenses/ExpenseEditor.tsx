@@ -8,6 +8,7 @@ import { ui } from "@/components/ui";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@/lib/money/split";
 import { saveExpense, type ExpensePayload } from "@/lib/actions/matches";
 import { padPress, perHead } from "@shared/match-view";
+import { LIMITS } from "@shared/text-rules";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
 type SplitType = "all" | "selected" | "single";
@@ -185,7 +186,7 @@ export function ExpenseEditor({
             );
           })}
         </div>
-        <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200}
+        <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={LIMITS.costDescription}
           placeholder="Note (optional), e.g. Lunch at the canteen" className={`${ui.input} mt-2`} aria-label="Note" />
       </div>
 

@@ -19,7 +19,7 @@ async function teamWithDues(opts: { treasurer?: boolean } = {}) {
   const me = pid(PEOPLE.amandeep.auth);
   if (opts.treasurer) await rpc("amandeep", "set_treasurer", { p_team: team, p_player: ids["Vikram Rao"] });
   const m = await rpc<string>("amandeep", "create_match", {
-    p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Dues FC", p_venue: null,
+    p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Dues FC", p_venue: "Test Ground",
     p_players: [me, ids["Rahul Sharma"], ids["Neha Kapoor"]],
   });
   await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
@@ -214,7 +214,7 @@ test.describe("Payments", () => {
     // New money, then the captain removes the treasurer: what he holds must be handed over.
     const me = pid(PEOPLE.amandeep.auth);
     const m = await rpc<string>("amandeep", "create_match", {
-      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Second FC", p_venue: null,
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Second FC", p_venue: "Test Ground",
       p_players: [me, pid(PEOPLE.rahul.auth)],
     });
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 20000, p_category: "balls", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
@@ -249,11 +249,11 @@ test.describe("Team page", () => {
     const me = pid(PEOPLE.amandeep.auth);
     const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     // An older match (₹100 each) and a draft.
-    const old = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(5), p_opponent: "Old Boys", p_venue: null,
+    const old = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(5), p_opponent: "Old Boys", p_venue: "Test Ground",
       p_players: [me, ids["Rahul Sharma"], ids["Neha Kapoor"]] });
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: old, p_amount_paise: 30000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("amandeep", "finalize_match", { p_match: old });
-    await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(-2), p_opponent: "Next Week", p_venue: null, p_players: [me] });
+    await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day(-2), p_opponent: "Next Week", p_venue: "Test Ground", p_players: [me] });
     // Rahul and Neha each pay ₹100: the old match is settled, Dues FC still collecting.
     for (const who of ["Rahul Sharma", "Neha Kapoor"])
       await rpc("amandeep", "record_payment", { p_team: team, p_player: ids[who], p_amount_paise: 10000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString() });

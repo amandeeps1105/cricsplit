@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { ui } from "@/components/ui";
 import { completeProfile, type WelcomeState } from "./actions";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: string; addedByCaptain: boolean }) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfile, {});
@@ -20,7 +21,8 @@ export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: 
           Your name
         </label>
         <input id="full_name" name="full_name" className={ui.input} defaultValue={name === "Player" ? "" : name}
-          maxLength={80} autoComplete="name" required />
+          maxLength={LIMITS.playerName} autoComplete="name" required />
+        <p className={`${ui.hint} mt-1`}>{HINTS.playerName}</p>
       </div>
       <div>
         <label htmlFor="upi_id" className={ui.label}>

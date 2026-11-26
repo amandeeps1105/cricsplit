@@ -157,7 +157,7 @@ test.describe("Admin dashboard", () => {
     const tag = uid();
     const { team } = await makeTeam("kabir", "Late Team " + tag);
     const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.kabir.auth}'`);
-    const match = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Slowcoaches " + tag, p_venue: null, p_players: [me] });
+    const match = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Slowcoaches " + tag, p_venue: "Test Ground", p_players: [me] });
     sql(`update matches set created_at = now() - interval '9 days' where id = '${match}'`);
 
     const page = await as("admin");

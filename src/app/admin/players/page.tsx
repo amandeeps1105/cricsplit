@@ -9,6 +9,7 @@ import { adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreate
 import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterPills, PER_PAGE, Pager, SearchBox, ago, pageOf, withParams } from "../kit";
+import { LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players · Admin" };
@@ -87,7 +88,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           </div>
           <div>
             <label htmlFor="fix-name" className={ui.label}>Name</label>
-            <input id="fix-name" name="name" defaultValue={edit.full_name} maxLength={80} className={ui.input} required />
+            <input id="fix-name" name="name" defaultValue={edit.full_name} maxLength={LIMITS.playerName} className={ui.input} required />
           </div>
           <div>
             <label htmlFor="fix-phone" className={ui.label}>Mobile number</label>

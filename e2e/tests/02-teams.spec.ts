@@ -89,7 +89,7 @@ test.describe("Teams", () => {
 
     // Played a match and still owes: listed, folded, with the amount.
     const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
-    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Once FC", p_venue: null, p_players: [me, ids["Played Once"]] });
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Once FC", p_venue: "Test Ground", p_players: [me, ids["Played Once"]] });
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("amandeep", "finalize_match", { p_match: m });
     await rpc("amandeep", "remove_player", { p_team: team, p_player: ids["Played Once"] });
@@ -118,10 +118,10 @@ test.describe("Teams", () => {
     const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
     const today = new Date().toISOString().slice(0, 10);
     // History: a finalized match the captain played alone and paid for himself (so nobody owes anything).
-    const done = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: today, p_opponent: "Past FC", p_venue: null, p_players: [me] });
+    const done = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: today, p_opponent: "Past FC", p_venue: "Test Ground", p_players: [me] });
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: done, p_amount_paise: 50000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("amandeep", "finalize_match", { p_match: done });
-    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: today, p_opponent: "Draft FC", p_venue: null, p_players: [me, ids["Neha Kapoor"]] });
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: today, p_opponent: "Draft FC", p_venue: "Test Ground", p_players: [me, ids["Neha Kapoor"]] });
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
     await expect(page.getByText("Before you can close it:")).toBeVisible();

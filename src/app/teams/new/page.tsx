@@ -7,6 +7,7 @@ import { createTeam } from "@/lib/actions/teams";
 import { PausedNotice } from "@/components/PausedNotice";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess } from "@/lib/data";
+import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New team" };
@@ -22,7 +23,8 @@ export default async function NewTeamPage() {
         <ActionForm action={createTeam} className={`${ui.card} space-y-4 p-5`}>
           <div>
             <label htmlFor="name" className={ui.label}>Team name</label>
-            <input id="name" name="name" className={ui.input} placeholder="Office XI" maxLength={60} autoFocus required />
+            <input id="name" name="name" className={ui.input} placeholder="Office XI" maxLength={LIMITS.teamName} autoFocus required />
+            <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
           </div>
           <SubmitButton pending="Creating…">Create team</SubmitButton>
         </ActionForm>

@@ -10,7 +10,7 @@ test.describe("WhatsApp messages", () => {
     const { team, ids } = await makeTeam("amandeep", "WA Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
     const me = pid(PEOPLE.amandeep.auth);
     const m = await rpc<string>("amandeep", "create_match", {
-      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Msg XI", p_venue: null, p_players: [me, ids["Rahul Sharma"]],
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Msg XI", p_venue: "Test Ground", p_players: [me, ids["Rahul Sharma"]],
     });
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     await rpc("amandeep", "finalize_match", { p_match: m });

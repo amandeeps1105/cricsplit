@@ -176,7 +176,7 @@ declare
   a uuid := test.id('Amandeep'); v uuid := test.id('Vikram'); r uuid := test.id('Rahul'); s uuid := test.id('Sunil');
   m uuid; g uuid; f uuid; d uuid;
 begin
-  m := public.create_match(v_team, current_date, 'Practice', null, array[a, v, r, s]);
+  m := public.create_match(v_team, current_date, 'Practice', 'Test Ground', array[a, v, r, s]);
   g := public.save_expense(null, m, 100000, 'ground', null, a, 'all', '[]');
   f := public.save_expense(null, m, 30000, 'food', null, v, 'selected', jsonb_build_array(
          jsonb_build_object('player_id', r), jsonb_build_object('player_id', s)));
@@ -367,7 +367,7 @@ declare
 begin
   r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
   perform test.eq(r, test.id('Rahul'), 'same profile reused across teams');
-  v_match := public.create_match(v_team, current_date, 'TCS', null, array[k, r]);
+  v_match := public.create_match(v_team, current_date, 'TCS', 'Test Ground', array[k, r]);
   perform public.save_expense(null, v_match, 100000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(v_match);
   -- Kabir manages Rahul, so he can see Rahul's history in Office XI too.
@@ -389,7 +389,7 @@ select test.expect_error(format($q$select * from public.player_dues(%L)$q$, test
 select public.remove_player(test.id('team_a'), test.id('Rahul'));
 select test.eq((select status::text from public.team_members where player_id = test.id('Rahul') and team_id = test.id('team_a')), 'removed', 'Rahul marked removed');
 select test.eq((select count(*) from public.player_history(test.id('Rahul'))), 2::bigint, 'history kept after removal');
-select test.expect_error(format($q$select public.create_match(%L, current_date, 'X', null, array[%L]::uuid[])$q$, test.id('team_a'), test.id('Rahul')), 'active team members');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Xi Club', 'Test Ground', array[%L]::uuid[])$q$, test.id('team_a'), test.id('Rahul')), 'active team members');
 select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.id('team_a'), test.id('Amandeep')), 'hand over captaincy');
 
 select test.login(test.id('auth_rahul'));
@@ -483,7 +483,7 @@ declare
   v_match uuid;
 begin
   n := public.add_player(v_team, 'Neha', '9000000011');
-  v_match := public.create_match(v_team, current_date, 'Wipro', null, array[test.id('Kabir'), n]);
+  v_match := public.create_match(v_team, current_date, 'Wipro', 'Test Ground', array[test.id('Kabir'), n]);
   perform public.save_expense(null, v_match, 20000, 'balls', null, test.id('Kabir'), 'single',
     jsonb_build_array(jsonb_build_object('player_id', n)));
   perform public.finalize_match(v_match);
@@ -554,7 +554,7 @@ select test.login(test.id('auth_kabir'));
 do $$
 declare v_match uuid;
 begin
-  v_match := public.create_match(test.id('team_b'), current_date, 'Grade test', null, array[test.id('Kabir'), test.id('Vikram')]);
+  v_match := public.create_match(test.id('team_b'), current_date, 'Grade test', 'Test Ground', array[test.id('Kabir'), test.id('Vikram')]);
   perform public.save_expense(null, v_match, 60000, 'ground', null, test.id('Kabir'), 'all',
     jsonb_build_array(jsonb_build_object('player_id', test.id('Kabir')), jsonb_build_object('player_id', test.id('Vikram'))));
   perform public.finalize_match(v_match);
@@ -854,7 +854,7 @@ begin
   perform public.add_player(t, 'Vikram', '9000000002');
   perform public.add_player(t, 'Sunil', '9000000004');
   perform public.set_treasurer(t, v);
-  m := public.create_match(t, current_date, 'Holders test', null, array[k, v, s]);
+  m := public.create_match(t, current_date, 'Holders test', 'Test Ground', array[k, v, s]);
   perform public.save_expense(null, m, 300000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(m);
 end $$;
@@ -896,7 +896,7 @@ select test.eq((select count(*) from public.team_dues(test.id('team_h')) where n
 select test.expect_error($q$select public.claim_payment((select id from public.teams where name = 'Holders XI'), 100, 'cash', null, null)$q$, 'nobody to pay');
 select public.close_team(test.id('team_h'));
 select test.eq((select closed_at is not null from public.teams where id = test.id('team_h')), true, 'team closed');
-select test.expect_error(format($q$select public.create_match(%L, current_date, 'x', null, '{}')$q$, test.id('team_h')), 'team is closed');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'x', 'Test Ground', '{}')$q$, test.id('team_h')), 'team is closed');
 select test.expect_error(format($q$select public.add_player(%L, 'X', '9000000777')$q$, test.id('team_h')), 'team is closed');
 select public.reopen_team(test.id('team_h'));
 select test.eq((select closed_at from public.teams where id = test.id('team_h')), null::timestamptz, 'team reopened');
@@ -905,7 +905,7 @@ do $$
 declare t uuid;
 begin
   t := public.create_team('Oops XI');
-  perform public.create_match(t, current_date, 'Draft only', null, array[test.id('Kabir')]);
+  perform public.create_match(t, current_date, 'Draft only', 'Test Ground', array[test.id('Kabir')]);
   perform public.delete_team(t);
 end $$;
 select test.eq((select count(*) from public.teams where name = 'Oops XI'), 0::bigint, 'captain deleted an unused team');
@@ -976,7 +976,7 @@ declare v_team uuid := test.id('team_a'); po uuid; ra uuid; m uuid;
 begin
   po := public.add_player(v_team, 'Pooja', '9000000012');
   ra := public.add_player(v_team, 'Ravi', '9000000013');
-  m := public.create_match(v_team, current_date, 'TCS', null, array[test.id('Vikram'), po, ra]);
+  m := public.create_match(v_team, current_date, 'TCS', 'Test Ground', array[test.id('Vikram'), po, ra]);
   perform public.save_expense(null, m, 30000, 'ground', null, po, 'all', '[]');
   perform public.finalize_match(m);
 end $$;
@@ -1044,7 +1044,7 @@ select test.expect_error($q$select * from public.admin_activity()$q$, 'admins on
 select test.expect_error($q$select * from public.admin_weekly_money()$q$, 'admins only');
 
 select test.login(test.id('auth_vikram'));
-select public.create_match(test.id('team_a'), current_date, 'Draft Check', null, array[test.id('Vikram')]);
+select public.create_match(test.id('team_a'), current_date, 'Draft Check', 'Test Ground', array[test.id('Vikram')]);
 select test.login(test.id('auth_aman'));
 select test.eq((public.admin_overview() ->> 'teams_active')::int >= 1, true, 'overview counts teams');
 select test.eq((public.admin_overview() ->> 'players_registered')::int >= 3, true, 'overview counts players');
@@ -1086,11 +1086,11 @@ declare
   z uuid := public.add_player(v_team, 'Zed Newbie', '9123400099');
   m1 uuid; m2 uuid; m3 uuid;
 begin
-  m1 := public.create_match(v_team, current_date - 3, 'Old Match', null, array[a, r, z]);
+  m1 := public.create_match(v_team, current_date - 3, 'Old Match', 'Test Ground', array[a, r, z]);
   perform public.save_expense(null, m1, 30000, 'ground', '', a, 'all', '[]');   -- ₹100 each
-  m2 := public.create_match(v_team, current_date - 1, 'New Match', null, array[a, r, z]);
+  m2 := public.create_match(v_team, current_date - 1, 'New Match', 'Test Ground', array[a, r, z]);
   perform public.save_expense(null, m2, 60000, 'ground', '', a, 'all', '[]');   -- ₹200 each
-  m3 := public.create_match(v_team, current_date, 'Draft Match', null, array[a, r]);
+  m3 := public.create_match(v_team, current_date, 'Draft Match', 'Test Ground', array[a, r]);
   -- Finalize the newer one first: the match date decides the order, not finalizing.
   perform public.finalize_match(m2);
   perform public.finalize_match(m1);
@@ -1137,12 +1137,12 @@ select test.eq((select count(*) from public.app_settings where on_value and key 
 select test.eq((select count(*) from public.audit_log where action = 'admin_set_switch'), 2::bigint, 'switches are logged');
 -- The admin still can.
 select test.eq(public.create_team('Admin Only XI') is not null, true, 'admin can still start a team');
-select test.eq(public.create_match(test.id('team_p'), current_date, 'Admin Match', null, array[test.id('Amandeep')]) is not null, true, 'admin can still add a match');
+select test.eq(public.create_match(test.id('team_p'), current_date, 'Admin Match', 'Test Ground', array[test.id('Amandeep')]) is not null, true, 'admin can still add a match');
 -- Nobody else, even a captain of their own team.
 select test.login(test.id('auth_kabir'));
 select test.expect_error($q$select public.create_team('Sneaky XI')$q$, 'starting new teams is paused');
 select test.login(test.id('auth_vikram'));
-select test.expect_error(format($q$select public.create_match(%L, current_date, 'X', null, '{}')$q$, test.id('team_a')), 'adding new matches is paused');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Xi Club', 'Test Ground', '{}')$q$, test.id('team_a')), 'adding new matches is paused');
 select test.expect_error($q$insert into public.app_settings values ('teams_open', true)$q$, 'permission denied');
 select test.expect_error($q$update public.app_settings set on_value = true$q$, 'permission denied');
 select test.login(test.id('auth_aman'));
@@ -1164,7 +1164,7 @@ declare
   g uuid := public.add_player(v_team, 'Gone Gupta', '9123499003');
   m uuid;
 begin
-  m := public.create_match(v_team, current_date - 20, 'Old Rivals', null, array[a, l, k, g]);
+  m := public.create_match(v_team, current_date - 20, 'Old Rivals', 'Test Ground', array[a, l, k, g]);
   perform public.save_expense(null, m, 40000, 'ground', '', a, 'all', '[]');   -- ₹100 each
   perform public.finalize_match(m);
   perform test.expect_error(format($q$select public.write_off_dues(%L, %L, 'x', 'other')$q$, v_team, k), 'forgive or give up');
@@ -1275,7 +1275,7 @@ declare
   m uuid;
   bal bigint;
 begin
-  m := public.create_match(v_team, current_date - 3, 'Cover Rivals', null, array[a, p1, p2, p3]);
+  m := public.create_match(v_team, current_date - 3, 'Cover Rivals', 'Test Ground', array[a, p1, p2, p3]);
   perform public.save_expense(null, m, 40000, 'ground', '', a, 'all', '[]');   -- ₹100 each
   perform public.finalize_match(m);
 
@@ -1320,7 +1320,7 @@ declare
   r2 uuid := public.add_player(v_team, 'Remind Two', '9123477002');
   m uuid;
 begin
-  m := public.create_match(v_team, current_date - 3, 'Remind Rivals', null, array[a, r1, r2]);
+  m := public.create_match(v_team, current_date - 3, 'Remind Rivals', 'Test Ground', array[a, r1, r2]);
   perform public.save_expense(null, m, 30000, 'ground', '', a, 'all', '[]');
   perform public.finalize_match(m);
   perform public.record_payment(v_team, r2, 10000, 'in', 'cash', now(), null);   -- r2 paid
@@ -1468,7 +1468,7 @@ reset role;
 insert into test.ids select 'stmt_p', id from public.profiles where phone = '919123499771';
 set role authenticated;
 select test.login(test.id('auth_kabir'));
-select public.create_match(test.id('team_s'), current_date - 3, 'Stmt Rivals', null, array[test.id('Kabir'), test.id('stmt_p')]);
+select public.create_match(test.id('team_s'), current_date - 3, 'Stmt Rivals', 'Test Ground', array[test.id('Kabir'), test.id('stmt_p')]);
 reset role;
 insert into test.ids select 'stmt_m', id from public.matches where opponent = 'Stmt Rivals';
 set role authenticated;
@@ -1524,8 +1524,8 @@ reset role;
 insert into test.ids select 'dates_p', id from public.profiles where phone = '919123499772';
 set role authenticated;
 select test.login(test.id('auth_kabir'));
-select public.create_match(test.id('team_d'), current_date - 20, 'Dates One', null, array[test.id('Kabir'), test.id('dates_p')]);
-select public.create_match(test.id('team_d'), current_date - 10, 'Dates Two', null, array[test.id('Kabir'), test.id('dates_p')]);
+select public.create_match(test.id('team_d'), current_date - 20, 'Dates One', 'Test Ground', array[test.id('Kabir'), test.id('dates_p')]);
+select public.create_match(test.id('team_d'), current_date - 10, 'Dates Two', 'Test Ground', array[test.id('Kabir'), test.id('dates_p')]);
 reset role;
 insert into test.ids select 'dates_m1', id from public.matches where opponent = 'Dates One';
 insert into test.ids select 'dates_m2', id from public.matches where opponent = 'Dates Two';
@@ -1585,7 +1585,7 @@ reset role;
 insert into test.ids select 'oli', id from public.profiles where phone = '919123400777';
 set role authenticated;
 select test.login(test.id('auth_kabir'));
-select public.create_match(test.id('team_x'), current_date - 20, 'Adj Rivals', null, array[test.id('Kabir'), test.id('Vikram'), test.id('oli')]);
+select public.create_match(test.id('team_x'), current_date - 20, 'Adj Rivals', 'Test Ground', array[test.id('Kabir'), test.id('Vikram'), test.id('oli')]);
 reset role;
 insert into test.ids select 'adj_m', id from public.matches where opponent = 'Adj Rivals';
 set role authenticated;
@@ -1813,12 +1813,56 @@ select test.eq(public.has_link('St. Xavier''s ground'), false, 'abbreviations ar
 set role authenticated;
 select test.login(test.id('auth_kabir'));
 select test.expect_error($q$select public.create_team('Hawks www.win.in')$q$, 'Web links');
-select test.expect_error($q$select public.create_team(E'Skу Hawks')$q$, 'can''t mix alphabets');
-select test.expect_error(format($q$select public.add_player(%L, E'Rahуl', '9187654301')$q$, test.id('team_x')), 'can''t mix alphabets');
+select test.expect_error($q$select public.create_team(E'Skу Hawks')$q$, 'English letters');
+select test.expect_error(format($q$select public.add_player(%L, E'Rahуl', '9187654301')$q$, test.id('team_x')), 'English letters');
 select public.add_player(test.id('team_x'), E'  Same​  Name ', '9187654302');
 reset role;
 select test.eq((select full_name from public.profiles where phone = '919187654302'), 'Same Name', 'player name saved clean');
 select test.eq((select count(*) from public.profiles where full_name = 'Same Name') >= 1, true, 'same names are still allowed');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+-- Group 1 (26 Nov): text rules on everything people type.
+select test.expect_error(format($q$select public.add_player(%L, 'Rahul 😀', '9187654303')$q$, test.id('team_x')), 'English letters');
+select test.expect_error(format($q$select public.add_player(%L, 'अमनदीप', '9187654304')$q$, test.id('team_x')), 'English letters');
+select test.expect_error(format($q$select public.add_player(%L, 'Player 7', '9187654305')$q$, test.id('team_x')), 'English letters');
+select test.expect_error(format($q$select public.add_player(%L, '<script>alert(1)</script>', '9187654306')$q$, test.id('team_x')), 'English letters');
+select test.expect_error(format($q$select public.add_player(%L, %L, '9187654307')$q$, test.id('team_x'), repeat('a', 51)), '50 characters');
+select test.expect_error(format($q$select public.add_player(%L, 'Ra--hul', '9187654308')$q$, test.id('team_x')), 'repeat');
+select public.add_player(test.id('team_x'), 'K. L. D''Souza-Rao', '9187654309');
+select test.expect_error($q$select public.create_team('Hawks 🏏')$q$, 'English letters');
+select test.expect_error($q$select public.create_team('Hawks & Co')$q$, 'English letters');
+select test.expect_error(format($q$select public.create_team(%L)$q$, repeat('b', 41)), '40 characters');
+-- A new match needs its opponent and ground, and they follow the rules too.
+select test.expect_error(format($q$select public.create_match(%L, current_date, null, 'Ground 1', '{}')$q$, test.id('team_x')), 'opponent');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Rivals', '  ', '{}')$q$, test.id('team_x')), 'ground');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Rivals 😈', 'Ground 1', '{}')$q$, test.id('team_x')), 'English letters');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'Rivals', 'Ground <b>1</b>', '{}')$q$, test.id('team_x')), 'The ground can only use');
+reset role;
+-- Everything else: no emojis or symbols, a length limit each.
+select test.expect_error($q$select public.clean_free_text('Balls 🏏', 80)$q$, 'no emojis');
+select test.expect_error($q$select public.clean_free_text('{{constructor}} `rm -rf`', 200)$q$, 'no emojis');
+select test.expect_error($q$select public.clean_free_text(repeat('a', 81), 80)$q$, '80 characters');
+select test.eq(public.clean_free_text('Ground fee: ₹500 (Sector 21), 2 balls & water!', 100), 'Ground fee: ₹500 (Sector 21), 2 balls & water!', 'ordinary text is fine');
+select test.eq(public.clean_free_text('   ', 100), null::text, 'blank text saves as nothing');
+-- A brand-new login's own name is tidied to the rules, never refused.
+select set_config('request.jwt.claim.sub', '', false);
+insert into public.profiles (full_name, phone) values ('😀 Raj ✨', '919187654310'), ('राज', '919187654311');
+select test.eq((select full_name from public.profiles where phone = '919187654310'), 'Raj', 'new login name tidied to the rules');
+select test.eq((select full_name from public.profiles where phone = '919187654311'), 'Player', 'new login with no English letters gets a plain name');
+-- Photos and logos only from CricSplit's own storage, in the right folder.
+select test.eq(public.storage_url_ok('https://abc123.supabase.co/storage/v1/object/public/avatars/' || test.id('Kabir') || '/1700.jpg', 'avatars', test.id('Kabir')), true, 'own photo folder');
+select test.eq(public.storage_url_ok('https://evil.example/storage/v1/object/public/avatars/' || test.id('Kabir') || '/x.jpg', 'avatars', test.id('Kabir')), false, 'another website is refused');
+select test.eq(public.storage_url_ok('javascript:alert(1)//storage/v1/object/public/avatars/' || test.id('Kabir') || '/x.jpg', 'avatars', test.id('Kabir')), false, 'script links are refused');
+set role authenticated;
+select test.login(test.id('auth_kabir'));
+-- No double saves: the same cash payment twice in a row is refused the second time.
+select public.record_payment(test.id('team_x'), test.id('oli'), 1100, 'in', 'cash', now(), 'double tap');
+select test.expect_error(format($q$select public.record_payment(%L, %L, 1100, 'in', 'cash', now(), 'double tap')$q$, test.id('team_x'), test.id('oli')), 'already saved');
+select public.record_payment(test.id('team_x'), test.id('oli'), 1200, 'in', 'cash', now(), 'double tap');
+select public.create_match(test.id('team_x'), current_date, 'Twice XI', 'Ground 1', '{}');
+select test.expect_error(format($q$select public.create_match(%L, current_date, 'twice xi', 'Ground 1', '{}')$q$, test.id('team_x')), 'already saved');
+reset role;
+select test.eq((select count(*) from public.payments where note = 'double tap'), 2::bigint, 'only the two different payments were saved');
 set role authenticated;
 select test.login(test.id('auth_kabir'));
 -- Limits: lower one, hit it, then lift it again.
@@ -2073,7 +2117,7 @@ declare v_team uuid; m uuid; a uuid := public.me(); g uuid;
 begin
   v_team := public.create_team('Swap XI');
   g := public.add_player(v_team, 'Giver Gill', '9123483001');
-  m := public.create_match(v_team, current_date - 10, 'Swap Rivals', null, array[a, g]);
+  m := public.create_match(v_team, current_date - 10, 'Swap Rivals', 'Test Ground', array[a, g]);
   perform public.save_expense(null, m, 20000, 'ground', '', a, 'all', '[]');
   perform public.finalize_match(m);
 end $$;
@@ -2137,10 +2181,10 @@ do $$
 declare v_team uuid := public.create_team('Freeze XI'); k uuid := test.id('Kabir'); r uuid; m1 uuid; m2 uuid;
 begin
   r := public.add_player(v_team, 'Rahul S', '+91-98765-43210');
-  m1 := public.create_match(v_team, current_date - 40, 'One', null, array[k, r]);
+  m1 := public.create_match(v_team, current_date - 40, 'One', 'Test Ground', array[k, r]);
   perform public.save_expense(null, m1, 100000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(m1);
-  m2 := public.create_match(v_team, current_date - 5, 'Two', null, array[k, r]);
+  m2 := public.create_match(v_team, current_date - 5, 'Two', 'Test Ground', array[k, r]);
   perform public.save_expense(null, m2, 100000, 'ground', null, k, 'all', '[]');
   perform public.finalize_match(m2);
   perform public.record_payment(v_team, r, 50000, 'in', 'cash', now(), 'freeze m1');

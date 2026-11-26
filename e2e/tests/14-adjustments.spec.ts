@@ -9,7 +9,7 @@ async function setup(archived = true) {
   const rahul = ids[PEOPLE.rahul.name];
   const neha = ids[PEOPLE.neha.name];
   const match = await rpc<string>("kabir", "create_match", { p_team: team, p_match_date: new Date(Date.now() - 20 * 864e5).toISOString().slice(0, 10),
-    p_opponent: "Old Rivals", p_venue: null, p_players: [kabir, rahul, neha] });
+    p_opponent: "Old Rivals", p_venue: "Test Ground", p_players: [kabir, rahul, neha] });
   await rpc("kabir", "save_expense", { p_expense: null, p_match: match, p_amount_paise: 120000, p_category: "ground", p_description: null, p_paid_by: kabir, p_split_type: "all", p_sharers: [] });
   await rpc("kabir", "finalize_match", { p_match: match });
   if (archived) sql(`update matches set first_finalized_at = now() - interval '20 days', finalized_at = now() - interval '20 days', archived_at = now() where id = '${match}'`);

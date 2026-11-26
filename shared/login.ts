@@ -1,15 +1,22 @@
 /** Login wording, the same on the website and in the app. The database and Supabase Auth decide; these explain. */
 
+/**
+ * One wording for every number we won't send a code to (sign-ups paused, a number held
+ * after moving off an account), so the login screen never tells a stranger which numbers
+ * have or had a CricSplit account (26 Nov 2026).
+ */
+const NUMBER_REFUSED =
+  "We can't send a code to this number right now. If your captain has added you, use the exact number they added. Otherwise, please try again later.";
+
 /** Shown when a number isn't on CricSplit yet and the admin has paused new sign-ups. */
-export const SIGNUPS_PAUSED =
-  "New sign-ups are paused for now. If your captain has added you, use the exact number they added. Otherwise, please try again later.";
+export const SIGNUPS_PAUSED = NUMBER_REFUSED;
 
 export const LOGIN_TEXT = {
   badNumber: "Enter your 10-digit mobile number.",
   badCode: "Enter the 6-digit code from WhatsApp.",
   wrongCode: "That code didn't work. Check it, or ask for a new one.",
   tooMany: "Too many attempts. Please wait a few minutes and try again.",
-  held: "This number can't be used right now. If it was just moved off a CricSplit account, it can be used again 7 days later.",
+  held: NUMBER_REFUSED,
   couldNotSend: "We couldn't send your code. Please try again.",
   botCheck: "The quick security check didn't finish. Please try again.",
 } as const;
