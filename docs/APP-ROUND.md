@@ -78,7 +78,7 @@ The database rules apply already; the app needs the screens (same words from `sh
 
 ## 4e. Paying by UPI: reference, QR code, logos, Make Payment, note (27 Nov; SQL `20261127170000_payment_reference.sql`, `20261127200000_open_matches_for_note.sql`)
 - Pay screen: get the reference with `rpc my_pay_ref { p_team }` and pass it as `payRef` to the UPI links
-  (`shared/upi.ts` already adds it to the end of the note; never as `tr`). Show it next to the masked UPI ID ("Reference").
+  (`shared/upi.ts` puts it at the start of the note; never as `tr`). Show it next to the masked UPI ID ("Reference").
 - Receipt and "Your payments": show `pay_ref` (add it to the payments select). Team payments In Review card: "Note CS-…".
 - "Paying from another phone? Show QR code" under the app buttons, the same `upiLink(...)` (react-native-qrcode-svg or similar).
 - Nothing breaks before this: `claim_payment` didn't change its arguments and stores the reference itself.
