@@ -214,7 +214,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><ShieldIcon size={19} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">Your logins</span>
-                <span className="block truncate text-sm text-muted">Where you&apos;re logged in. Log out everywhere else</span>
+                <span className="block truncate text-sm text-muted">Where you&apos;re logged in, and logging out the others</span>
               </span>
               <ChevronIcon size={18} className="text-muted" />
             </Link>

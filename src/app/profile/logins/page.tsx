@@ -13,13 +13,14 @@ const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
 
 /**
  * Where you're logged in (security round, group 2): one app and one browser at a
- * time, and a button that ends every login if something looks wrong.
+ * time, and, when there is another login, a button that ends it (this one stays).
  */
 export default async function LoginsPage() {
   const supabase = await createClient();
   const { data: me } = await supabase.rpc("me");
   if (!me) redirect("/login");
   const logins = await myLogins(supabase);
+  const others = logins.filter((l) => !l.this_one);
 
   return (
     <>
@@ -43,9 +44,11 @@ export default async function LoginsPage() {
           You can be logged in on one phone app and one browser at a time. Logging in somewhere new logs out the older one of the
           same kind, and we let you know about every new login by email and in Notifications.
         </p>
-        <div className="mt-5">
-          <LogOutEverywhere />
-        </div>
+        {others.length > 0 && (
+          <div className="mt-5">
+            <LogOutEverywhere others={others} />
+          </div>
+        )}
       </main>
     </>
   );

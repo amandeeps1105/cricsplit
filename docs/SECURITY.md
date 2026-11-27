@@ -211,7 +211,9 @@ device) by a trigger that never blocks a login. Each login says what it is (`cla
 every 5 minutes and on the login page, the app through `POST /api/v1/account/session`); the newest app login and the
 newest browser login win, older ones of the same kind are ended. An ended login stops working at once: `me()` and
 `is_admin()` check the token's session still exists (`session_live`). "Log out" on the website ends that browser only;
-"Log out everywhere else" (Profile, Your logins) ends every other login and keeps this one (changed 27 Nov 2026).
+Profile, Your logins ends every other login and keeps this one (changed 27 Nov 2026). The button only shows when
+there is another login, and says what it ends: "Log out the app", "Log out the other browser" or "Log out your other
+logins" (a newer browser login already ends an older one by itself, but never the app's).
 An ended login is cleared by `/auth/ended`, which also deletes the login cookies itself (Supabase's sign-out leaves
 them when the login is already gone, which used to loop between the login page and `/auth/ended`).
 

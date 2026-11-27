@@ -30,8 +30,9 @@ Last updated: 26 Nov 2026.
   - `check: "admin"` → the admin screens ask for the email code first (same calls), after the WhatsApp code.
   - This also makes the app "the one app login" (an older app login ends) and sends the "new login" email.
 - **Profile → Your logins:** list from `rpc my_logins` (app or browser, device, when, "this one"), and
-  **Log out everywhere else** (`rpc log_out_everywhere`: ends every OTHER login; the phone stays logged in, so no
-  local sign-out; show "Done: every other login has ended. You're still logged in here."). Same words as the website.
+  a button to end the other logins (`rpc log_out_everywhere`: ends every OTHER login; the phone stays logged in, so
+  no local sign-out), shown only when there is another login and named for it ("Log out the other browser" / "Log out
+  your other logins"); then "Done. You're still logged in here." Same words as the website.
 - **Log out** in the app stays "this phone only" (it already is).
 - **Add player:** show "N of 50 places used, you can add N more" from `rpc add_player_allowance`, and the pause
   message when `paused_until` is set. Phone box: Indian mobiles only.

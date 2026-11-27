@@ -47,14 +47,19 @@ test.describe("Security round, group 2: account safety", () => {
     await first.reload();
     await expect(first).toHaveURL(/\/login/);
 
-    // Your logins, then log out everywhere else: the app's login ends, this browser stays.
-    sql(`insert into auth.sessions (user_id, user_agent) values ('${me.auth}', 'okhttp/4.12.0')`);
+    // Your logins: with only this login there's nothing to log out.
     await second.goto("/profile");
     await second.getByRole("link", { name: /Your logins/ }).click();
     await expect(second.getByText("(this one)")).toBeVisible();
-    await press(second, "Log out everywhere else");
-    await press(second, "Yes, log out everywhere else");
-    await expect(second.getByText("Done: every other login has ended. You're still logged in here.")).toBeVisible();
+    await expect(second.getByRole("button", { name: /^Log out/ })).toHaveCount(0);
+    // The app logs in too: now the button ends it, and this browser stays.
+    const app = sqlValue(`insert into auth.sessions (user_id, user_agent) values ('${me.auth}', 'okhttp/4.12.0') returning id`);
+    sql(`insert into session_logins (session_id, auth_user_id, kind) values ('${app}', '${me.auth}', 'app') on conflict (session_id) do update set kind = 'app'`);
+    await second.reload();
+    await press(second, "Log out the app");
+    await press(second, "Yes, log out the app");
+    await expect(second.getByText("Done. You're still logged in here.")).toBeVisible();
+    await expect(second.getByRole("button", { name: /^Log out/ })).toHaveCount(0);
     expect(sqlValue(`select count(*) from auth.sessions where user_id = '${me.auth}'`)).toBe("1");
     await second.goto("/teams");
     await expect(second).toHaveURL(/\/teams$/);
