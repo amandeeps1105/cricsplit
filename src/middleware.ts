@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
-import { loginEnded } from "@/lib/auth/ended";
+import { loginEnded, WAS_LOGGED_IN } from "@/lib/auth/ended";
 
 /** Pages anyone can open without signing in. */
 const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change", "/bot-check"];
@@ -55,6 +55,13 @@ export async function middleware(request: NextRequest) {
     return r;
   };
 
+  // Remember that this browser was logged in (see WAS_LOGGED_IN).
+  if (user && !request.cookies.get(WAS_LOGGED_IN)) {
+    response.cookies.set(WAS_LOGGED_IN, "1", {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: 400 * 24 * 60 * 60,
+    });
+  }
+
   const path = request.nextUrl.pathname;
   // The match PDF's QR code opens /check/<code> for anyone (a summary only).
   const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
@@ -91,7 +98,9 @@ export async function middleware(request: NextRequest) {
   // This login was ended elsewhere (a newer login, "Log out everywhere", a number
   // change): clear it and say so, instead of a plain login page.
   // (Supabase answers "session missing" when a token's login no longer exists.)
-  if (!user && claimsError && (claimsError.name === "AuthSessionMissingError" || loginEnded(claimsError)) && !isPublic) {
+  // (Or the browser already dropped the ended login by itself, but this browser was logged in and nobody logged out.)
+  const droppedLogin = !user && !claimsError && Boolean(request.cookies.get(WAS_LOGGED_IN));
+  if (!user && !isPublic && (droppedLogin || (claimsError && (claimsError.name === "AuthSessionMissingError" || loginEnded(claimsError))))) {
     const ended = request.nextUrl.clone();
     ended.pathname = "/auth/ended";
     ended.search = "";

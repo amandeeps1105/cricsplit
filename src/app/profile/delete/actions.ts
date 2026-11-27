@@ -1,5 +1,8 @@
 "use server";
 
+import { cookies } from "next/headers";
+import { WAS_LOGGED_IN } from "@/lib/auth/ended";
+
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "@/lib/actions/result";
@@ -31,6 +34,7 @@ export async function deleteMyAccount(_: ActionResult, form: FormData): Promise<
   if (data === "deleted") {
     // The login no longer exists; clear this device's session too.
     await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+    (await cookies()).delete(WAS_LOGGED_IN);
     redirect("/login?deleted=1");
   }
   return { ok: true };

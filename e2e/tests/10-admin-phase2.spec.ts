@@ -5,6 +5,9 @@ const admin = PEOPLE.admin;
 test.describe("Admin panel, phase 2", () => {
   test("the admin pages ask for a fresh WhatsApp code after 30 minutes", async ({ as }) => {
     const page = await as("admin");
+    // Start from a browser that hasn't confirmed the admin email yet (an earlier pass on this database may have:
+    // the same browser keeps it 12 hours).
+    sql(`delete from email_checks where auth_user_id = '${admin.auth}' and reason = 'admin'`);
     sql(`update auth.users set last_sign_in_at = now() - interval '31 minutes' where id = '${admin.auth}'`);
     await page.goto("/admin");
     await expect(page.getByText("Locked. Confirm it's you to open it.")).toBeVisible();

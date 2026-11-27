@@ -288,7 +288,7 @@ select test.login(test.id('auth_rahul'));
 select test.eq((select status from public.match_paid_status((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
                'paid', 'paid status: Paid once approved');
 -- Who owes what: players see when each paid, not how; the treasurer sees how too.
-select test.eq((select paid_dates = array[current_date] from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
+select test.eq((select paid_dates = array[(now() at time zone 'Asia/Kolkata')::date] from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
                true, 'a player sees the paid date');
 select test.eq((select methods is null from public.match_pay_details((select id from public.matches limit 1)) where player_id = test.id('Rahul')),
                true, 'but not how it was paid');

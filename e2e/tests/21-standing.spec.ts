@@ -64,7 +64,7 @@ test.describe("Security round, group 3a: warnings, holds and bans", () => {
     await expect(rpc(cap, "create_team", { p_name: "Escape " + uid() })).rejects.toThrow(/on hold until/);
     expect(await rpc(cap, "claim_payment", { p_team: team, p_amount_paise: 50000, p_method: "cash", p_app: null, p_utr: null })).toBeTruthy();
     await page.goto("/notifications");
-    await expect(page.getByText(/Your account is on hold until/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Your account is on hold until/ })).toBeVisible();
 
     // The admin's list shows him; then the hold is lifted.
     await admin.goto("/admin/players?filter=standing");

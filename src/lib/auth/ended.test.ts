@@ -19,8 +19,8 @@ describe("a login ended elsewhere", () => {
 
 describe("clearing an ended login (no more redirect loops)", () => {
   it("finds the Supabase login cookies, split or whole, and the login check, nothing else", () => {
-    const header = "sb-abcd-auth-token.0=x; sb-abcd-auth-token.1=y; cs-sid=z; cs-theme=dark; sb-abcd-auth-token=w; other=1";
-    expect(loginCookies(header)).toEqual(["sb-abcd-auth-token.0", "sb-abcd-auth-token.1", "cs-sid", "sb-abcd-auth-token"]);
+    const header = "sb-abcd-auth-token.0=x; sb-abcd-auth-token.1=y; cs-sid=z; cs-theme=dark; sb-abcd-auth-token=w; other=1; cs-in=1";
+    expect(loginCookies(header)).toEqual(["sb-abcd-auth-token.0", "sb-abcd-auth-token.1", "cs-sid", "sb-abcd-auth-token", "cs-in"]);
     expect(loginCookies(null)).toEqual([]);
   });
 });
