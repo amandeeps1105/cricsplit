@@ -21,6 +21,7 @@ const KIND: Record<AdminAttention["kind"], { chip: string; tone: "gold" | "red" 
   draft: { chip: "Old draft", tone: "neutral", action: "Open match" },
   deletion: { chip: "Deletion", tone: "neutral", action: "Open player" },
   question: { chip: "Questioned", tone: "red", action: "Open match" },
+  report: { chip: "Report", tone: "red", action: "Open on website" },
 };
 
 /** The admin Overview (src/app/admin/page.tsx). */
@@ -35,6 +36,8 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
     if (a.kind === "review") router.push(`/team/${a.team_id}/payments`);
     else if (a.kind === "captain") go("teams", { team: a.ref_id });
     else if (a.kind === "deletion") go("players", { filter: "deletion_pending", q: a.ref_id });
+    // Reports and disputes (3b) are handled on the website for now: Admin, Reports.
+    else if (a.kind === "report") Alert.alert("Reports", "Open Admin, Reports on the website to look at it.");
     else router.push(`/match/${a.ref_id}`);
   }
 

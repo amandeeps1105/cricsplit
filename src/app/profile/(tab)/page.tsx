@@ -220,6 +220,16 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </Link>
           </li>
           <li>
+            <Link href="/profile/reports" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><HelpIcon size={19} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">Your reports</span>
+                <span className="block truncate text-sm text-muted">Problems you reported, and what came of them</span>
+              </span>
+              <ChevronIcon size={18} className="text-muted" />
+            </Link>
+          </li>
+          <li>
             <form action={signOut}>
               <button className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-ball-soft text-owe"><LogoutIcon size={19} /></span>

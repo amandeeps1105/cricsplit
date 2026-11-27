@@ -740,7 +740,11 @@ Decisions:
   sign-up, and a new "Your profile photo" section (own photo only, no impersonation, ban if caught or reported); matching
   lines in Terms "Who can use it".
 
-**3b. Reports and money disputes** (second SQL file, after 3a ships):
+**3b. Reports and money disputes** (built on beta 27 Nov 2026; SQL `20261127120000_reports_and_disputes.sql`; rules
+in `docs/SECURITY.md` §11; app screens in `docs/APP-ROUND.md` 4c). Where it lives: "Report a problem" on a match page,
+under each of your payments (Payments tab, team Pay), and "Report" next to each teammate on Players; one page
+(`/report`); Profile → Your reports (status, CricSplit's note, take it back while open); team Payments → Disputes for the
+captain/treasurer; Admin → Reports (Looking into it / Resolved / Dismissed with a note) and Needs attention.
 - "Report a problem" on a payment, a match or a player: a reason from a short list + a note (200, Group 1 text rules).
   5 reports a day per player, one open report per item. Not for held players.
 - Money dispute ("I paid but it's unpaid", "I didn't play"): raised by the player, goes straight to the admin, visible

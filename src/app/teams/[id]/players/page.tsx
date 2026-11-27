@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
@@ -234,6 +235,9 @@ function PlayerRow({
             {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
             {r.phone && captain && <span className="text-xs text-muted">{maskPhone(r.phone)}</span>}
           </div>
+          {!isMe && (
+            <Link href={`/report?player=${r.player_id}`} prefetch={false} className="mt-1 inline-block text-xs font-semibold text-muted underline underline-offset-2">Report</Link>
+          )}
         </div>
       </div>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (

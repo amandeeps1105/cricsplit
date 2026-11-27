@@ -267,3 +267,23 @@ A held or banned player can't be made captain or treasurer (`guard_roles` trigge
 
 **Kept.** `account_actions` rows are deleted after 12 months by the daily run (`cron_forget_account_actions`), except
 while the player is banned.
+
+## 11. Reports and money disputes, group 3b (built on beta 27 Nov 2026)
+
+Every rule is in the database (`20261127120000_reports_and_disputes.sql`); wording in `shared/reports.ts`.
+
+**Raising one (`raise_report`).** On a payment (his own, or any for the captain/treasurer), a match of his team, or an
+active teammate (never himself). A reason from the list (checked by the table); "Something else" needs a note; notes
+200 characters, the usual text rules. Money reasons on a payment or a match (`paid_not_counted`, `wrong_amount`,
+`not_mine`, `did_not_play`, `wrong_share`) are a **dispute**; the rest are reports. One open report per thing per
+player; 5 a day (`rate_limits` `report`); refused while on hold (`require_me`). He can take it back while it's open.
+
+**Who sees what.** Reports about a player: only the admin. Disputes: the admin, plus the team's captain and treasurer
+(`team_disputes`, with who raised it; a bell item when one is raised); they don't decide them. A dispute never changes an
+amount; fixes go through adjustments.
+
+**The admin (`admin_reports`, `admin_set_report`).** Open → Looking into it → Resolved / Dismissed, with a note (5-200
+characters) the player gets in the bell and in Profile → Your reports. Open ones are in Needs attention. Resolved
+reports about a player show as a flag on him in Admin → Players (nothing happens by itself).
+
+**Kept.** Closed reports are deleted 12 months after closing by the daily run (`cron_forget_reports`).

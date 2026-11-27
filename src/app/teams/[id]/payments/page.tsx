@@ -13,10 +13,16 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
 import { PayBackList } from "../PayBackList";
+import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
+
+interface TeamDispute {
+  id: string; target_kind: ReportTarget; reason: string; note: string | null; status: ReportStatus; resolution: string | null;
+  created_at: string; closed_at: string | null; reporter_name: string; label: string | null;
+}
 
 export default async function PaymentsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -30,10 +36,13 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived, reverseUntil] = await Promise.all([
+  const [roster, payments, dues, notReceived, reverseUntil, disputesRes] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
     getReverseUntil(supabase, id),
+    // Money disputes players raised with CricSplit (3b): the captain and treasurer see them, CricSplit decides.
+    manager ? supabase.rpc("team_disputes", { p_team: id }) : Promise.resolve({ data: [] }),
   ]);
+  const disputes = (disputesRes.data ?? []) as TeamDispute[];
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = payments.filter((p) => p.status === "claimed");
@@ -247,6 +256,28 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
 
         </>)}
+
+        {disputes.length > 0 && (
+          <>
+            <SectionTitle>Disputes</SectionTitle>
+            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes">
+              {disputes.map((d) => (
+                <li key={d.id} className="space-y-1 px-4 py-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{d.reporter_name}: {reasonLabel(d.target_kind, d.reason)}</p>
+                    <Chip tone={REPORT_STATUS[d.status].tone}>{REPORT_STATUS[d.status].label}</Chip>
+                  </div>
+                  <p className="text-sm text-muted">{d.label}. Raised {shortDateTime(d.created_at)}.</p>
+                  {d.note && <p className="text-sm">&ldquo;{d.note}&rdquo;</p>}
+                  {d.resolution && <p className="text-sm"><span className="font-semibold">CricSplit:</span> {d.resolution}</p>}
+                </li>
+              ))}
+            </ul>
+            <p className={`${ui.hint} mt-2`}>
+              CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.
+            </p>
+          </>
+        )}
 
         <SectionTitle>History</SectionTitle>
         {history.length === 0 ? (

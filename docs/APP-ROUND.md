@@ -59,6 +59,18 @@ account is nobody and its logins are gone). Still to add in the app:
 - The bell fix (no "An email was added" with each new login) and "log out the others" are database changes: already
   live for the app too.
 
+## 4c. Reports and money disputes (security round, group 3b)
+The database rules apply already; the app needs the screens (same words from `shared/reports.ts`):
+- **Report a problem** on the match screen, under each of "Your payments", and "Report" by each teammate on Players:
+  one screen with the reasons (`REPORT_REASONS`), a note (required for "Something else"), `rpc raise_report`; the label
+  from `rpc report_target`.
+- **Profile → Your reports:** `rpc my_reports` (status chip from `REPORT_STATUS`, CricSplit's note), "Take it back"
+  while open (`rpc withdraw_report`).
+- **Team payments (captain/treasurer):** the Disputes list from `rpc team_disputes`.
+- **Admin:** Needs attention shows "Report"; for now it says to open Admin, Reports on the website (done in the app).
+- Bell kinds `dispute_raised` (opens the team's payments) and `report_closed` (opens Your reports).
+- Privacy notice and Terms (27 Nov, reports) come in with the build.
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

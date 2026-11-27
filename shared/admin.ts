@@ -38,7 +38,7 @@ export interface AdminMatch {
 }
 
 export interface AdminAttention {
-  kind: "review" | "captain" | "draft" | "deletion" | "question"; title: string; detail: string;
+  kind: "review" | "captain" | "draft" | "deletion" | "question" | "report"; title: string; detail: string;
   team_id: string | null; ref_id: string; since: string;
 }
 

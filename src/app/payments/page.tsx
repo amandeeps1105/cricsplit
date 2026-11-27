@@ -102,6 +102,9 @@ export default async function PaymentsTab() {
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
                   </p>
                   {paidForLabel(p, paidFor.get(p.id)) && <p className="truncate text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
+                  {p.direction === "in" && p.method !== "write_off" && (
+                    <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="numerals font-semibold">{formatRupees(p.amount_paise)}</p>

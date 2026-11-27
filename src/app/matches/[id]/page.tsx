@@ -341,8 +341,12 @@ export default async function MatchPage({
           </div>
         )}
 
+        <p className="mt-8 text-center">
+          <Link href={`/report?match=${id}`} prefetch={false} className="text-sm font-semibold text-muted underline underline-offset-2">Report a problem with this match</Link>
+        </p>
+
         {editable && (
-          <ActionForm action={deleteMatch} className="mt-8 flex justify-center">
+          <ActionForm action={deleteMatch} className="mt-4 flex justify-center">
             <input type="hidden" name="match" value={id} />
             <input type="hidden" name="team" value={team.id} />
             <ConfirmSubmit label="Delete this draft match" confirmLabel="Delete" question="This can't be undone."

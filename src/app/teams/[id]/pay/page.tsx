@@ -205,6 +205,9 @@ export default async function PayPage({
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {paidForLabel(p, paidFor.get(p.id)) && <p className="mt-0.5 text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
+                    {p.direction === "in" && p.method !== "write_off" && (
+                      <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
+                    )}
                   </div>
                   <div className="text-right">
                     <p className="numerals text-[17px] font-semibold">{formatRupees(p.amount_paise)}</p>

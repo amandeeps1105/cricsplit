@@ -27,6 +27,7 @@ const KIND: Record<AdminAttention["kind"], { chip: string; tone: "gold" | "red" 
   draft: { chip: "Old draft", tone: "neutral", action: "Open match" },
   deletion: { chip: "Deletion", tone: "neutral", action: "Open player" },
   question: { chip: "Questioned", tone: "red", action: "Open match" },
+  report: { chip: "Report", tone: "red", action: "Open reports" },
 };
 
 function attentionHref(a: AdminAttention) {
@@ -36,6 +37,7 @@ function attentionHref(a: AdminAttention) {
     case "draft": return `/matches/${a.ref_id}`;
     case "deletion": return `/admin/players?filter=deletion_pending&q=${a.ref_id}`;
     case "question": return `/matches/${a.ref_id}`;
+    case "report": return "/admin/reports";
   }
 }
 

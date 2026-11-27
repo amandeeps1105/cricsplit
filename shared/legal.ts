@@ -58,7 +58,8 @@ export const PRIVACY: LegalDoc = {
        "**The matches you play, your share of each, and your payments** (with the UPI reference you enter), to work out who owes what.",
        "**Your Form (A+ to E) and on-time streak**, worked out from how quickly you pay.",
        "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out.",
-       "**Warnings, holds and bans**, if CricSplit ever gives your account one: what was decided, the reason, who decided and when, so every decision is fair and can be appealed."
+       "**Warnings, holds and bans**, if CricSplit ever gives your account one: what was decided, the reason, who decided and when, so every decision is fair and can be appealed.",
+       "**Reports and disputes you raise** (Report a problem): what it's about, the reason, your note and the outcome. Only CricSplit sees a report about a player; a money dispute is also shown to your team's captain and treasurer, with your name."
       ]
      }
     ]
@@ -230,6 +231,7 @@ export const PRIVACY: LegalDoc = {
        "Your logins (app or browser, the kind of device, when): while each login lasts. You can see them, and log out everywhere, in Profile.",
        "After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.",
        "Warnings, holds and bans, with their reasons: 12 months, or for as long as a ban lasts.",
+       "Reports and disputes: until they're closed, then 12 months.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",
        "Backups: 30 days.",
@@ -333,7 +335,7 @@ export const TERMS: LegalDoc = {
     "title": "Money between players",
     "blocks": [
      {
-      "p": "What a player owes is an agreement between that player and their team, not with us. CricSplit shows the amounts that the captain and treasurer record. If you think an amount is wrong, talk to your captain first; you can also question an extra cost in the app or email us. We can help sort out mistakes in the records, but we can't make anyone pay, and we aren't responsible for money paid to the wrong person, a payment app that fails, or a debt someone doesn't pay."
+      "p": "What a player owes is an agreement between that player and their team, not with us. CricSplit shows the amounts that the captain and treasurer record. If you think an amount is wrong, talk to your captain first; you can also question an extra cost, or raise a dispute with Report a problem, in the app, or email us. We can help sort out mistakes in the records, but we can't make anyone pay, and we aren't responsible for money paid to the wrong person, a payment app that fails, or a debt someone doesn't pay."
      }
     ]
    },
@@ -345,7 +347,7 @@ export const TERMS: LegalDoc = {
      },
      {
       "ul": [
-       "add fake players, fake costs or fake payments, or use CricSplit to cheat or harass anyone;",
+       "add fake players, fake costs or fake payments, make false reports, or use CricSplit to cheat or harass anyone;",
        "try to see other people's data, get around the app's rules, or break or overload it;",
        "copy lists of players or their details out of CricSplit;",
        "use CricSplit for anything unlawful."
