@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 26 Nov 2026.
+Last updated: 27 Nov 2026 (after group 3a shipped).
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
@@ -49,12 +49,15 @@ account is nobody and its logins are gone). Still to add in the app:
 - **Hold strip:** call `my_standing()` when the app opens and comes back; while it returns `held`, a strip at the top:
   "Your account is on hold until <date>. You can still see your teams and pay what you owe. To appeal, email
   hello@cricsplit.com." (same words as `src/components/HoldStrip.tsx`).
-- **Banned:** asking for a login code already shows `LOGIN_TEXT.banned` (shared `sendCodeErrorText`); also, when
-  `POST /api/v1/account/session` (or `claim_session`) says `banned: true`, sign out and show `LOGIN_TEXT.banned`.
+- **Banned:** asking for a login code already shows `LOGIN_TEXT.banned` (shared `sendCodeErrorText`). When
+  `POST /api/v1/account/session` (or `claim_session`) says `banned: true`, just sign out to the login screen (owner,
+  27 Nov 2026: simply logged out, no message).
 - **Admin (M7 screens):** a "Needs a captain" chip on teams whose `captain_standing` is set; optional: Warn / Hold /
   Ban / Lift on a player (`admin_warn`, `admin_hold`, `admin_ban`, `admin_lift`, history `admin_player_standing`). The
   emails go out by the daily run (the website sends them at once).
 - Privacy notice and Terms (27 Nov update) come in with the build (`shared/legal.ts`).
+- The bell fix (no "An email was added" with each new login) and "log out the others" are database changes: already
+  live for the app too.
 
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
