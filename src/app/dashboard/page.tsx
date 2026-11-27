@@ -119,7 +119,7 @@ export default async function HomePage() {
             </span>
           </div>
           <p className="label-mono mt-4 text-ink/70">{todayLabel()}</p>
-          <h1 className="mt-1 font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight">
+          <h1 className="mt-1 break-words font-display text-[min(1.9rem,10vw)] font-semibold leading-[1.08] tracking-tight">
             {greeting()},<br /><span className="font-light">{firstName}</span>
           </h1>
         </div>
