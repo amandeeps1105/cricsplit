@@ -1,0 +1,91 @@
+# Backup restore test (security round, group 4): proves the nightly backups can actually be
+# restored. Takes the newest successful "Nightly backup", decrypts it here (with the same
+# BACKUP_PASSPHRASE secret), restores it into a throwaway Postgres 17 that only exists for this
+# run, and checks everything came back (supabase/restore-test/restore_check.sh). The live
+# project is never touched, and nothing decrypted leaves this machine: the report holds only
+# table names and row counts.
+#
+# Runs every Sunday morning (after Saturday night's backup), on demand (Actions -> Backup
+# restore test -> Run workflow), and once whenever the test itself changes on beta.
+name: Backup restore test
+
+on:
+  schedule:
+    - cron: "30 22 * * 6" # Sunday 04:00 India time
+  workflow_dispatch:
+  push:
+    branches: [beta]
+    paths: [".github/workflows/restore-test.yml", "supabase/restore-test/**"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: restore-test
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: restore-test-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: supabase
+
+      - name: Check the secret is set
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "::error::BACKUP_PASSPHRASE isn't set (see docs/BACKUP.md)."; exit 1; fi
+
+      - name: Download the newest backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')"
+          if [ -z "$run_id" ]; then echo "::error::No successful Nightly backup found."; exit 1; fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/dl"
+          file="$(find "$RUNNER_TEMP/dl" -name 'cricsplit-*.tar.gpg' | head -1)"
+          test -n "$file"
+          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
+          echo "BACKUP_NAME=$(basename "$file" .tar.gpg)" >> "$GITHUB_ENV"
+
+      - name: Decrypt (stays on this machine)
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/backup"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --decrypt "$BACKUP_FILE" 3<<<"$BACKUP_PASSPHRASE" \
+            | tar -x -C "$RUNNER_TEMP/backup"
+          ls -l "$RUNNER_TEMP/backup"
+
+      - name: Restore into a throwaway database and check it
+        run: |
+          set -uo pipefail
+          # Postgres 17 tools (the backups are made with them), run next to the throwaway database.
+          docker run --rm --network host -e PGHOST=localhost -e PGPORT=5432 -e PGUSER=postgres -e PGPASSWORD=restore-test-only \
+            -v "$GITHUB_WORKSPACE/supabase:/supabase:ro" -v "$RUNNER_TEMP/backup:/backup:ro" postgres:17 \
+            bash /supabase/restore-test/restore_check.sh /backup > "$RUNNER_TEMP/report.md"
+          status=$?
+          { echo "Backup: \`$BACKUP_NAME\`"; echo; cat "$RUNNER_TEMP/report.md"; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/report.md"
+          exit $status
+
+      - name: Delete the decrypted copy
+        if: always()
+        run: |
+          find "$RUNNER_TEMP/backup" -type f -exec shred -u {} + 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/backup" "$RUNNER_TEMP/dl"

@@ -25,6 +25,20 @@ database (`.github/workflows/backup.yml`) and keeps it for 30 days.
 
 Never paste these values anywhere else (chat, email, code).
 
+## Restore test (every Sunday, automatic)
+
+GitHub also checks that the backups can really be restored (`.github/workflows/restore-test.yml`,
+security round group 4). Every Sunday at 04:00 India time it takes the newest backup, decrypts it on
+GitHub's machine, restores it into a throwaway database that exists only for that run, and checks:
+logins and players are there, every registered player's login is there, every team has its captain,
+matches, costs and payments are readable, every team's balances can be worked out, and the app's
+functions and access rules came back. The run's summary lists the rows per table. The live project
+is never touched and nothing decrypted is kept.
+
+Run it any time: GitHub -> **Actions -> Backup restore test -> Run workflow**. If it fails, GitHub
+emails you; the summary says which check failed. The same script can be run on a PC against a
+local Postgres: `bash supabase/restore-test/restore_check.sh <folder with public.dump and auth.dump>`.
+
 ## Restoring (only if something has gone wrong)
 
 1. GitHub -> **Actions -> Nightly backup** -> open the run from the day you want
