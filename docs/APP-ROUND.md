@@ -71,6 +71,11 @@ The database rules apply already; the app needs the screens (same words from `sh
 - Bell kinds `dispute_raised` (opens the team's payments) and `report_closed` (opens Your reports).
 - Privacy notice and Terms (27 Nov, reports) come in with the build.
 
+## 4d. Real phones (security round, group 4)
+- Check the app with large text (Android font size largest), a folding phone's cover screen, no signal mid-save
+  (say "You're offline, so this wasn't saved", like the website), and a phone set to Urdu or Arabic (React Native flips
+  the layout right-to-left: check the money rows, the tab bar and back arrows still make sense, or force left-to-right).
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

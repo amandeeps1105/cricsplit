@@ -117,20 +117,20 @@ export default async function MatchPage({
           </div>
           <p className="label-mono mt-2 text-center text-ink/70">{longDate(match.match_date)}{match.venue ? ` · ${match.venue}` : ""}</p>
           <div className="mt-4 flex items-start justify-between gap-2">
-            <span className="flex w-28 flex-col items-center gap-2 text-center text-sm font-semibold">
+            <span className="flex min-w-[76px] max-w-28 flex-1 basis-0 flex-col items-center gap-2 text-center text-sm font-semibold">
               <TeamBadge name={team.name} logoUrl={team.logo_url} size={64} />
-              <span className="line-clamp-1">{team.name}</span>
+              <span className="line-clamp-1 w-full break-words">{team.name}</span>
             </span>
-            <span className="flex flex-col items-center gap-2 pt-3">
+            <span className="flex min-w-0 max-w-[50%] flex-col items-center gap-2 pt-3 text-center">
               <h1 className="font-display text-2xl font-light text-ink/80"><span className="sr-only">{matchTitle(match)}</span><span aria-hidden>vs</span></h1>
               {draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
                 : lock === "archived" ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
                 : lock === "locked" ? <span className="inline-flex items-center"><Chip tone="gold">Match Locked · Collecting</Chip><Tip id="locked" label="a locked match" /></span>
                 : <Chip tone="green">Finalized</Chip>}
             </span>
-            <span className="flex w-28 flex-col items-center gap-2 text-center text-sm font-semibold">
+            <span className="flex min-w-[76px] max-w-28 flex-1 basis-0 flex-col items-center gap-2 text-center text-sm font-semibold">
               <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={64} />
-              <span className="line-clamp-1">{match.opponent ?? "Opponent"}</span>
+              <span className="line-clamp-1 w-full break-words">{match.opponent ?? "Opponent"}</span>
             </span>
           </div>
         </div>

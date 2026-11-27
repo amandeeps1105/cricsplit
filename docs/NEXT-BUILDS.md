@@ -755,7 +755,17 @@ captain/treasurer; Admin → Reports (Looking into it / Resolved / Dismissed wit
 - Privacy notice: what's kept for reports and disputes, and for how long.
 - App screens go into `docs/APP-ROUND.md`.
 **Group 4:** real-phone testing (offline, slow data, large text, right-to-left languages, folding phones) and a backup
-restore test, in the pre-store testing round.
+restore test. Website part done on beta 27 Nov 2026:
+- Backup restore test: `.github/workflows/restore-test.yml` + `supabase/restore-test/restore_check.sh` (every Sunday and
+  on demand; restores the newest nightly backup into a throwaway database on GitHub and checks it; `docs/BACKUP.md`).
+  First run passed on the 26 Nov backup.
+- `e2e/tests/23-phones.spec.ts`: 200% text, a folded phone's 280px cover screen and a 720px unfolded one (nothing runs off
+  the side on the 15 main pages), and no signal mid-use. Fixed what it found: section headings wrap their button
+  ("New match" ran off the screen), the match header's team names shrink, and every form says "You're offline, so this
+  wasn't saved…" instead of failing silently (`ActionForm`). Slow data was already covered (GitHub's `E2E_SLOW` pass);
+  opening a page with no signal shows the offline page (12-install.spec.ts).
+- Still for the app round and real phones: the same checks in the Android app (its layout flips for right-to-left
+  languages; the website stays left-to-right), and on the owner's OnePlus / a folding phone (pre-store item 4).
 
 ## Start each session with
 

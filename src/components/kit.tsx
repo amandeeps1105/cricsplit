@@ -129,7 +129,7 @@ export function Chip({ children, tone = "neutral" }: { children: React.ReactNode
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-3 mt-8 flex items-end justify-between gap-3">
+    <div className="mb-3 mt-8 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
       <h2 className="font-display text-xl font-semibold capitalize tracking-tight">{children}</h2>
       {action}
     </div>

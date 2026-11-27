@@ -117,7 +117,9 @@ async function openAs(browser: Browser, who: Who | null): Promise<{ context: Bro
   page.on("console", (m) => {
     // A refused sign-up is a 500 from the login service, as with Supabase; the app explains it.
     const refusedSignup = m.location().url.includes("/auth/v1/otp") && / 500 /.test(m.text());
-    if (m.type() === "error" && !refusedSignup && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of (40[134]|422|429)/.test(m.text()))
+    // With no signal (the offline test), the browser reports every request that couldn't go out.
+    const offline = /ERR_INTERNET_DISCONNECTED|Failed to fetch RSC payload/.test(m.text());
+    if (m.type() === "error" && !refusedSignup && !offline && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of (40[134]|422|429)/.test(m.text()))
       problems.push(`console error: ${m.text().slice(0, 300)}`);
   });
   page.on("response", (r) => {

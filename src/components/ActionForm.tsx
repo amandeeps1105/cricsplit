@@ -1,10 +1,13 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useCallback, useEffect } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { FormError } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
 import { toast } from "./Toaster";
+
+/** Shown when a form can't reach CricSplit (no signal). Nothing was saved. */
+export const OFFLINE = "You're offline, so this wasn't saved. Check your internet and try again.";
 
 /**
  * A form wired to a server action that returns { error?, ok? }. Shows the
@@ -24,7 +27,17 @@ export function ActionForm({
   /** Show the confirmation at the top of the screen instead, for rows that disappear once saved. */
   floating?: boolean;
 }) {
-  const [state, formAction] = useActionState(action, {});
+  // No signal: say so, instead of the save silently going nowhere (security round, group 4).
+  const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return { error: OFFLINE };
+    try {
+      return await action(prev, form);
+    } catch (e) {
+      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return { error: OFFLINE };
+      throw e;
+    }
+  }, [action]);
+  const [state, formAction] = useActionState(safeAction, {});
   useRefreshOnOk(state);
   useEffect(() => {
     if (state.ok && success && floating) toast(success);
