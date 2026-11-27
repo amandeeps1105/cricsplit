@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AuthError } from "@supabase/supabase-js";
-import { loginEnded } from "./ended";
+import { loginCookies, loginEnded } from "./ended";
 
 const err = (o: { code?: string; status?: number }) => o as unknown as AuthError;
 
@@ -14,5 +14,13 @@ describe("a login ended elsewhere", () => {
     expect(loginEnded(null)).toBe(false);
     expect(loginEnded(err({ code: "unexpected_failure", status: 500 }))).toBe(false);
     expect(loginEnded(err({ status: 0 }))).toBe(false);
+  });
+});
+
+describe("clearing an ended login (no more redirect loops)", () => {
+  it("finds the Supabase login cookies, split or whole, and the login check, nothing else", () => {
+    const header = "sb-abcd-auth-token.0=x; sb-abcd-auth-token.1=y; cs-sid=z; cs-theme=dark; sb-abcd-auth-token=w; other=1";
+    expect(loginCookies(header)).toEqual(["sb-abcd-auth-token.0", "sb-abcd-auth-token.1", "cs-sid", "sb-abcd-auth-token"]);
+    expect(loginCookies(null)).toEqual([]);
   });
 });

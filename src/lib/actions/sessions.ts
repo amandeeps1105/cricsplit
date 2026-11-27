@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "./result";
 import { afterLogin as afterLoginFor, checkEmailCode, logOutEverywhere as logOutEverywhereFor, sendEmailCode } from "@/lib/server/sessions";
@@ -23,11 +23,10 @@ export async function checkMyEmailCode(code: string): Promise<ActionResult> {
   return checkEmailCode(await createClient(), code.replace(/\D/g, ""));
 }
 
-/** Ends every login of this account (app and browsers), then this browser goes to the login page. */
+/** Ends every other login of this account (the app and other browsers); this browser stays logged in. */
 export async function logOutEverywhere(): Promise<ActionResult> {
-  const supabase = await createClient();
-  const result = await logOutEverywhereFor(supabase);
+  const result = await logOutEverywhereFor(await createClient());
   if (result.error) return result;
-  await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-  redirect("/login?out=everywhere");
+  revalidatePath("/profile/logins");
+  return { ok: true };
 }

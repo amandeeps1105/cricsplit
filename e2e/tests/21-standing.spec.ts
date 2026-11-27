@@ -79,7 +79,7 @@ test.describe("Security round, group 3a: warnings, holds and bans", () => {
     expect(await rpc(cap, "create_team", { p_name: "Back " + uid() })).toBeTruthy();
   });
 
-  test("a ban ends his logins and explains on the login page; his dues stay", async ({ as }) => {
+  test("a ban ends his logins and simply logs him out (no redirect loop)", async ({ as }) => {
     const p = withEmail(`Ban Player ${uid()}`);
     const page = await as(null);
     await logIn(page, p.phone);
@@ -92,9 +92,11 @@ test.describe("Security round, group 3a: warnings, holds and bans", () => {
     await expect.poll(async () => (await emailsTo(p.email)).map((e) => e.subject)).toContain("Your CricSplit account has been banned");
 
     await page.goto("/teams");
-    await expect(page).toHaveURL(/\/login\?ended=/);
-    await page.goto("/login?ended=banned");
-    await expect(page.getByTestId("banned")).toContainText("banned from CricSplit");
+    await expect(page).toHaveURL(/\/login/);
+    expect((await page.context().cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name))).toEqual([]);
+    await page.reload();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByLabel("Mobile number")).toBeVisible();
 
     await admin.goto("/admin/players?filter=standing");
     await expect(admin.locator(`[data-standing]`, { hasText: p.name }).getByText("Banned")).toBeVisible();

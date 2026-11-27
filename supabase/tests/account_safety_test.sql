@@ -129,6 +129,8 @@ select test.eq((select count(*) from public.notifications where player_id = test
                   and title = 'New login: Chrome on Android' and link = '/profile/logins'), 1::bigint, 'bell alert names the device');
 select test.eq((select count(*) from public.account_notices where player_id = test.id('Lia') and kind = 'new_login'
                   and detail = 'Chrome on Android' and emails = array['lia@example.com']), 1::bigint, 'email alert queued');
+select test.eq((select count(*) from public.notifications where player_id = test.id('Lia')), 1::bigint,
+               'one bell item per login (no "An email was added")');
 -- The same browser again within a day (a re-confirm): no second alert.
 insert into auth.sessions (id, user_id, user_agent, ip) values
   ('c5000000-0000-0000-0000-00000000aa02', 'c5000000-0000-0000-0000-000000000001',
@@ -167,10 +169,11 @@ select test.eq(public.claim_session('app') ->> 'ended', 'true', 'older app login
 reset role;
 select test.eq((select count(*) from auth.sessions where id = 'c5000000-0000-0000-0000-00000000bb00'), 0::bigint, 'and is ended');
 set role authenticated;
--- Log out everywhere.
+-- Log out everywhere: every other login ends; this one carries on.
 select test.as_session('c5000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-00000000aa02');
-select test.eq(public.log_out_everywhere(), 2, 'both logins ended');
-select test.eq(public.me(), null::uuid, 'even this one');
+select test.eq(public.log_out_everywhere(), 1, 'the other login (the app) ended');
+select test.eq(public.me() is not null, true, 'this one carries on');
+select test.eq((select count(*) from public.my_logins()), 1::bigint, 'only this login left');
 -- Strangers can't use any of it.
 reset role;
 set role anon;

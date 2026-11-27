@@ -211,7 +211,9 @@ device) by a trigger that never blocks a login. Each login says what it is (`cla
 every 5 minutes and on the login page, the app through `POST /api/v1/account/session`); the newest app login and the
 newest browser login win, older ones of the same kind are ended. An ended login stops working at once: `me()` and
 `is_admin()` check the token's session still exists (`session_live`). "Log out" on the website ends that browser only;
-"Log out everywhere" (Profile, Your logins) ends them all.
+"Log out everywhere else" (Profile, Your logins) ends every other login and keeps this one (changed 27 Nov 2026).
+An ended login is cleared by `/auth/ended`, which also deletes the login cookies itself (Supabase's sign-out leaves
+them when the login is already gone, which used to loop between the login page and `/auth/ended`).
 
 **Login alerts.** Every new login on a new device (not the same browser details and network within a day, and not a
 sign-up in its first 10 minutes) puts "New login: Chrome on Android" in the bell and queues an email
@@ -247,7 +249,7 @@ held, so `is_captain`/`is_manager` (and the one direct captain check in `fix_unv
 "Only the captain…" says the hold message instead (`deny`). It ends by itself.
 
 **Ban (`profiles.banned_at`).** `me()` is nobody; every `auth.sessions` row is deleted; `claim_session` says
-`banned: true` (the website goes to `/login?ended=banned`); the WhatsApp code sender refuses the number and the login
+`banned: true` (the website clears the login and shows the plain login page); the WhatsApp code sender refuses the number and the login
 form says "This account has been banned from CricSplit, so it can't be used. To find out why or to appeal, email
 hello@cricsplit.com." (`login_code_allowed` = `banned`, HTTP 403; owner's choice 27 Nov 2026, so a player with no
 email still finds out; it does tell anyone who types that number that it's banned); the number is held with no end date

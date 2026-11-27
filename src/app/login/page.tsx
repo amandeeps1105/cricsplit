@@ -5,7 +5,6 @@ import { ui } from "@/components/ui";
 import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
-import { LOGIN_TEXT } from "@shared/login";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -22,8 +21,8 @@ function purpose(next: string | undefined) {
   return null;
 }
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string; ended?: string; out?: string }> }) {
-  const { next, deleted, failed, ended, out } = await searchParams;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; failed?: string; ended?: string }> }) {
+  const { next, deleted, failed, ended } = await searchParams;
   // Google sign-in came back without a session: refused while sign-ups are paused, or cancelled.
   const googleFailed = failed === "google"
     ? ((await (await createClient()).rpc("signups_open")).data === false ? SIGNUPS_PAUSED : "Google sign-in didn't finish. Please try again.")
@@ -36,20 +35,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
         </div>
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
-        {ended === "banned" && (
-          <p className={`${ui.error} mt-5`} role="alert" data-testid="banned">
-            {LOGIN_TEXT.banned}
-          </p>
-        )}
-        {ended && ended !== "banned" && (
+        {ended && (
           <p className={`${ui.success} mt-5`} role="status">
             You were logged out here: you logged in somewhere newer (one browser and one app at a time), your login details
             changed, or someone logged out everywhere. Log in again to carry on.
-          </p>
-        )}
-        {out === "everywhere" && (
-          <p className={`${ui.success} mt-5`} role="status">
-            Done: every login to your account has ended, in the app and in every browser.
           </p>
         )}
         {deleted && (

@@ -22,12 +22,17 @@ async function logIn(page: Page, phone: string) {
 test.describe("Security round, group 2: account safety", () => {
   test("one browser at a time: a newer login ends the older one; alerts by bell and email; log out everywhere", async ({ as }) => {
     const me = regular("Two Browsers");
+    // (Setting up the email above put "An email was added" in his bell; start clean.)
+    sql(`delete from notifications where player_id = (select id from profiles where auth_user_id = '${me.auth}')`);
     const first = await as(null);
     await logIn(first, me.phone);
     await expect(first).toHaveURL(/\/dashboard/);
     await expect.poll(async () => (await emailsTo(me.email)).filter((e) => e.subject === "New login to your CricSplit account").length).toBe(1);
     expect(sqlValue(`select count(*) from notifications n join profiles p on p.id = n.player_id
                      where p.auth_user_id = '${me.auth}' and n.title like 'New login:%'`)).toBe("1");
+    // Only that one: no "An email was added" alongside it (fixed 27 Nov 2026).
+    expect(sqlValue(`select count(*) from notifications n join profiles p on p.id = n.player_id
+                     where p.auth_user_id = '${me.auth}'`)).toBe("1");
 
     const second = await as(null);
     await logIn(second, me.phone);
@@ -37,16 +42,22 @@ test.describe("Security round, group 2: account safety", () => {
     await first.goto("/profile");
     await expect(first).toHaveURL(/\/login\?ended=1/);
     await expect(first.getByText(/You were logged out here/)).toBeVisible();
+    // Its login cookies are gone, so the login page stays put (no redirect loop).
+    expect((await first.context().cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name))).toEqual([]);
+    await first.reload();
+    await expect(first).toHaveURL(/\/login/);
 
-    // Your logins, then log out everywhere.
+    // Your logins, then log out everywhere else: the app's login ends, this browser stays.
+    sql(`insert into auth.sessions (user_id, user_agent) values ('${me.auth}', 'okhttp/4.12.0')`);
     await second.goto("/profile");
     await second.getByRole("link", { name: /Your logins/ }).click();
     await expect(second.getByText("(this one)")).toBeVisible();
-    await press(second, "Log out everywhere");
-    await press(second, "Yes, log out everywhere");
-    await expect(second).toHaveURL(/\/login\?out=everywhere/);
-    await expect(second.getByText(/every login to your account has ended/)).toBeVisible();
-    expect(sqlValue(`select count(*) from auth.sessions where user_id = '${me.auth}'`)).toBe("0");
+    await press(second, "Log out everywhere else");
+    await press(second, "Yes, log out everywhere else");
+    await expect(second.getByText("Done: every other login has ended. You're still logged in here.")).toBeVisible();
+    expect(sqlValue(`select count(*) from auth.sessions where user_id = '${me.auth}'`)).toBe("1");
+    await second.goto("/teams");
+    await expect(second).toHaveURL(/\/teams$/);
   });
 
   test("a number unused for 6 months needs a code from its email before anything else", async ({ as }) => {

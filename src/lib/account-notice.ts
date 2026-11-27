@@ -108,7 +108,7 @@ export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_nam
         `Your CricSplit account was logged in on ${device} on ${when} (India time).`,
         "",
         "If this was you, there's nothing to do.",
-        `Not you? Open CricSplit, go to Profile, Your logins, and tap "Log out everywhere". Then email ${APP.supportEmail} so we can protect your account and your team's money.`,
+        `Not you? Open CricSplit, go to Profile, Your logins, and tap "Log out everywhere else". Then email ${APP.supportEmail} so we can protect your account and your team's money.`,
         "",
         "CricSplit",
       ].join("\n"),

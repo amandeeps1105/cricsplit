@@ -108,6 +108,11 @@ http
       // scope=local (default here): this login only; global: every login of the account.
       const c = claimsOf(req);
       const scope = new URL(req.url, "http://x").searchParams.get("scope") || "global";
+      // A login that no longer exists can't be signed out (the real service errors too, and the
+      // client then keeps its cookies): the website must clear them itself (27 Nov 2026 fix).
+      if (c?.session_id && !(await db.query("select 1 from auth.sessions where id = $1", [c.session_id])).rowCount) {
+        return send(res, 500, { code: "unexpected_failure", msg: "Session not found" });
+      }
       if (c?.session_id && scope === "local") await db.query("delete from auth.sessions where id = $1", [c.session_id]);
       else if (c?.sub && scope === "global") await db.query("delete from auth.sessions where user_id = $1", [c.sub]);
       return send(res, 204);

@@ -23,14 +23,15 @@ Last updated: 26 Nov 2026.
 
 ## 4. Account safety (security round, group 2; routes in `docs/MOBILE-API.md`)
 - **After login and when the app comes back to the front:** `POST /api/v1/account/session`. Answer `{ ended, check }`:
-  - `ended: true` → sign out (another phone logged in, or "Log out everywhere").
+  - `ended: true` → sign out (another phone logged in, "Log out everywhere else" on another device, or a ban).
   - `check: "dormant"` → an email-code screen before anything else (number unused 6 months): "Email me a code"
     (`POST /api/v1/account/email-code`), code box (`POST /api/v1/account/email-code/check`), same words as the
     website's `/email-check`. Until then the database shows nothing (`me()` is empty).
   - `check: "admin"` → the admin screens ask for the email code first (same calls), after the WhatsApp code.
   - This also makes the app "the one app login" (an older app login ends) and sends the "new login" email.
 - **Profile → Your logins:** list from `rpc my_logins` (app or browser, device, when, "this one"), and
-  **Log out everywhere** (`rpc log_out_everywhere`, then sign out locally). Same words as the website.
+  **Log out everywhere else** (`rpc log_out_everywhere`: ends every OTHER login; the phone stays logged in, so no
+  local sign-out; show "Done: every other login has ended. You're still logged in here."). Same words as the website.
 - **Log out** in the app stays "this phone only" (it already is).
 - **Add player:** show "N of 50 places used, you can add N more" from `rpc add_player_allowance`, and the pause
   message when `paused_until` is set. Phone box: Indian mobiles only.
