@@ -102,10 +102,11 @@ export default async function HomePage() {
       <header className="sky pb-24">
         <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex min-h-12 items-center justify-between gap-3">
-            <span className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
-              <BrandMark size={24} variant="glyph" /> CricSplit
+            {/* At very large text the wordmark gives way, so the bell and profile ring never push the page sideways. */}
+            <span className="flex min-w-0 items-center gap-2 font-display text-lg font-semibold tracking-tight">
+              <BrandMark size={24} variant="glyph" /> <span className="truncate">CricSplit</span>
             </span>
-            <span className="flex items-center gap-2">
+            <span className="flex shrink-0 items-center gap-2">
               <HeaderBell />
               <Link href="/profile" aria-label={`Your profile. Form: ${profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "new, no history yet"}. ${settledPct}% settled`} className="relative grid h-12 w-12 place-items-center rounded-full transition active:scale-95"
                 style={{ background: `conic-gradient(var(--color-pitch) 0 ${settledPct}%, var(--color-line) ${settledPct}% 100%)` }}>
