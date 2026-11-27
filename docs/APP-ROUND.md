@@ -47,8 +47,8 @@ account is nobody and its logins are gone). Still to add in the app:
 - **Hold strip:** call `my_standing()` when the app opens and comes back; while it returns `held`, a strip at the top:
   "Your account is on hold until <date>. You can still see your teams and pay what you owe. To appeal, email
   hello@cricsplit.com." (same words as `src/components/HoldStrip.tsx`).
-- **Banned:** when `POST /api/v1/account/session` (or `claim_session`) says `banned: true`, sign out and show "This
-  account has been banned from CricSplit, so it can't log in. We've emailed the reason… email hello@cricsplit.com."
+- **Banned:** asking for a login code already shows `LOGIN_TEXT.banned` (shared `sendCodeErrorText`); also, when
+  `POST /api/v1/account/session` (or `claim_session`) says `banned: true`, sign out and show `LOGIN_TEXT.banned`.
 - **Admin (M7 screens):** a "Needs a captain" chip on teams whose `captain_standing` is set; optional: Warn / Hold /
   Ban / Lift on a player (`admin_warn`, `admin_hold`, `admin_ban`, `admin_lift`, history `admin_player_standing`). The
   emails go out by the daily run (the website sends them at once).

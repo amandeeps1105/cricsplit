@@ -5,7 +5,7 @@ import { ui } from "@/components/ui";
 import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
-import { APP } from "@/config/app";
+import { LOGIN_TEXT } from "@shared/login";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -38,9 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
         {ended === "banned" && (
           <p className={`${ui.error} mt-5`} role="alert" data-testid="banned">
-            This account has been banned from CricSplit, so it can&apos;t log in. We&apos;ve emailed the reason to the
-            email on the account. If you think this is a mistake, email{" "}
-            <a href={`mailto:${APP.supportEmail}`} className={ui.link}>{APP.supportEmail}</a>.
+            {LOGIN_TEXT.banned}
           </p>
         )}
         {ended && ended !== "banned" && (

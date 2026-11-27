@@ -247,8 +247,10 @@ held, so `is_captain`/`is_manager` (and the one direct captain check in `fix_unv
 "Only the captain…" says the hold message instead (`deny`). It ends by itself.
 
 **Ban (`profiles.banned_at`).** `me()` is nobody; every `auth.sessions` row is deleted; `claim_session` says
-`banned: true` (the website goes to `/login?ended=banned`); the WhatsApp code sender refuses the number with the usual
-"can't send a code" words (`login_code_allowed` = `banned`, HTTP 403); the number is held with no end date
+`banned: true` (the website goes to `/login?ended=banned`); the WhatsApp code sender refuses the number and the login
+form says "This account has been banned from CricSplit, so it can't be used. To find out why or to appeal, email
+hello@cricsplit.com." (`login_code_allowed` = `banned`, HTTP 403; owner's choice 27 Nov 2026, so a player with no
+email still finds out; it does tell anyone who types that number that it's banned); the number is held with no end date
 (`held_numbers`, until `infinity`) so it can't sign up or be moved onto another account, even after a deletion. Dues
 stay on the team's books.
 

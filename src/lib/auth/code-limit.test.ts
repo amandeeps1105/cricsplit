@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { codeLimitRefusal, NUMBER_REFUSED, SITE_BUSY, TOO_MANY_FOR_NUMBER } from "./code-limit";
+import { BANNED_NUMBER, codeLimitRefusal, SITE_BUSY, TOO_MANY_FOR_NUMBER } from "./code-limit";
 
 describe("WhatsApp code sender: code limits", () => {
   it("sends when the database says ok, and asks about the right number", async () => {
@@ -13,9 +13,9 @@ describe("WhatsApp code sender: code limits", () => {
     expect(await codeLimitRefusal("919800000001", async () => "busy")).toBe(SITE_BUSY);
   });
 
-  it("a banned number gets the same words as any refused number", async () => {
-    expect(await codeLimitRefusal("919800000001", async () => "banned")).toBe(NUMBER_REFUSED);
-    expect(NUMBER_REFUSED).toMatch(/can't send a code to this number/);
+  it("a banned number gets no code, and is told it's banned", async () => {
+    expect(await codeLimitRefusal("919800000001", async () => "banned")).toBe(BANNED_NUMBER);
+    expect(BANNED_NUMBER).toBe("This account has been banned from CricSplit, so it can't be used. To find out why or to appeal, email hello@cricsplit.com.");
   });
 
   it("still sends (and logs) when it can't check, so a hiccup can't lock everyone out", async () => {

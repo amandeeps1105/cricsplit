@@ -9,6 +9,7 @@ const closed = async () => false;
 describe("login wording", () => {
   it("explains why a code wasn't sent", async () => {
     expect(await sendCodeErrorText({ status: 429 }, closed)).toBe(LOGIN_TEXT.tooMany);
+    expect(await sendCodeErrorText({ status: 403, message: LOGIN_TEXT.banned }, closed)).toBe(LOGIN_TEXT.banned);
     expect(await sendCodeErrorText({ status: 500, message: "Database error saving new user" }, closed)).toBe(SIGNUPS_PAUSED);
     expect(await sendCodeErrorText({ status: 500, message: "Database error saving new user" }, open)).toBe(LOGIN_TEXT.held);
     expect(await sendCodeErrorText({ status: 400, message: "Something odd" }, open)).toBe("Something odd");

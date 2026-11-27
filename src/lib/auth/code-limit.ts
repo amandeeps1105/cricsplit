@@ -15,8 +15,8 @@ export type CodeLimitCheck = (phone: string) => Promise<CodeLimitAnswer>;
 
 export const TOO_MANY_FOR_NUMBER = "Too many codes for this number. Please wait an hour and try again.";
 export const SITE_BUSY = "Lots of people are logging in right now. Please try again in a few minutes.";
-/** A banned account (3a): the usual "can't send a code" words, so strangers can't tell. The player has the email. */
-export const NUMBER_REFUSED = LOGIN_TEXT.held;
+/** A banned account (3a): no code, and the login screen says it's banned (owner, 27 Nov 2026). */
+export const BANNED_NUMBER = LOGIN_TEXT.banned;
 
 /** null: send it. Otherwise the message to show instead. */
 export async function codeLimitRefusal(
@@ -37,7 +37,7 @@ export async function codeLimitRefusal(
   }
   if (answer === "number") return TOO_MANY_FOR_NUMBER;
   if (answer === "busy") return SITE_BUSY;
-  if (answer === "banned") return NUMBER_REFUSED;
+  if (answer === "banned") return BANNED_NUMBER;
   if (answer !== "ok") log(`[send-sms] code limit not checked: ${answer}`);
   return null;
 }

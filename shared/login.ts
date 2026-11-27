@@ -20,6 +20,8 @@ export const LOGIN_TEXT = {
   held: NUMBER_REFUSED,
   couldNotSend: "We couldn't send your code. Please try again.",
   botCheck: "The quick security check didn't finish. Please try again.",
+  /** A banned account (security round 3a; owner's wording, 27 Nov 2026). */
+  banned: "This account has been banned from CricSplit, so it can't be used. To find out why or to appeal, email hello@cricsplit.com.",
 } as const;
 
 /** Seconds before "Resend code" works again. */
@@ -34,6 +36,8 @@ export async function sendCodeErrorText(
   signupsOpen: () => Promise<boolean>,
 ): Promise<string> {
   if (error.status === 429) return LOGIN_TEXT.tooMany;
+  // The code sender refused a banned account (it says so in its own words).
+  if (/banned from CricSplit/i.test(error.message ?? "")) return LOGIN_TEXT.banned;
   // The bot check (Turnstile) answer was missing, used or expired.
   if (/captcha/i.test(error.message ?? "")) return LOGIN_TEXT.botCheck;
   if (!(await signupsOpen())) return SIGNUPS_PAUSED;
