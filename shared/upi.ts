@@ -1,13 +1,30 @@
-export type UpiPayment = { upiId: string; payeeName: string; amountPaise: number; note: string };
+export type UpiPayment = {
+  upiId: string;
+  payeeName: string;
+  amountPaise: number;
+  note: string;
+  /** This payment's CricSplit reference ("CS-7K2Q9A"), added to the end of the note. */
+  payRef?: string | null;
+};
 
-/** The payment details every UPI app understands (pa, pn, am, cu, tn). */
+/** The note shown in both people's UPI apps (50 characters at most); the reference is never cut off. */
+export function upiNote(note: string, payRef?: string | null) {
+  if (!payRef) return note.slice(0, 50);
+  return `${note.slice(0, 50 - payRef.length - 1).trimEnd()} ${payRef}`;
+}
+
+/**
+ * The payment details every UPI app understands (pa, pn, am, cu, tn). The reference goes
+ * only in the note: `tr` is meant for merchant accounts, and some apps refuse a personal
+ * UPI ID with it.
+ */
 function upiQuery(opts: UpiPayment) {
   const params = new URLSearchParams({
     pa: opts.upiId,
     pn: opts.payeeName,
     am: (opts.amountPaise / 100).toFixed(2),
     cu: "INR",
-    tn: opts.note.slice(0, 50),
+    tn: upiNote(opts.note, opts.payRef),
   });
   return params.toString().replace(/\+/g, "%20");
 }

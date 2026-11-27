@@ -76,6 +76,13 @@ The database rules apply already; the app needs the screens (same words from `sh
   (say "You're offline, so this wasn't saved", like the website), and a phone set to Urdu or Arabic (React Native flips
   the layout right-to-left: check the money rows, the tab bar and back arrows still make sense, or force left-to-right).
 
+## 4e. Payment reference and QR code (27 Nov; SQL `20261127170000_payment_reference.sql`)
+- Pay screen: get the reference with `rpc my_pay_ref { p_team }` and pass it as `payRef` to the UPI links
+  (`shared/upi.ts` already adds it to the end of the note; never as `tr`). Show it next to the masked UPI ID ("Reference").
+- Receipt and "Your payments": show `pay_ref` (add it to the payments select). Team payments In Review card: "Note CS-…".
+- "Paying from another phone? Show QR code" under the app buttons, the same `upiLink(...)` (react-native-qrcode-svg or similar).
+- Nothing breaks before this: `claim_payment` didn't change its arguments and stores the reference itself.
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

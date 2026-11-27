@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, upiLink } from "./upi";
+import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, upiLink, upiNote } from "./upi";
 
 describe("upiLink", () => {
   it("builds a UPI deep link with the amount in rupees", () => {
@@ -45,5 +45,26 @@ describe("appPayLink", () => {
     expect(detectPlatform("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)")).toBe("ios");
     expect(detectPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 5)).toBe("ios");
     expect(detectPlatform("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0)).toBe("other");
+  });
+});
+
+describe("payment reference in the note", () => {
+  const pay = { upiId: "rahul@okaxis", payeeName: "Rahul", amountPaise: 80000, note: "CricSplit Sky Hawks" };
+
+  it("adds the reference to the end of the note, not as tr", () => {
+    const link = upiLink({ ...pay, payRef: "CS-7A2F9C" });
+    expect(new URL(link.replace("upi://", "https://x/")).searchParams.get("tn")).toBe("CricSplit Sky Hawks CS-7A2F9C");
+    expect(link).not.toContain("tr=");
+  });
+
+  it("never cuts the reference off a long team name", () => {
+    const n = upiNote("CricSplit The Very Long Corporate Cricket Club Name XI", "CS-7A2F9C");
+    expect(n.length).toBeLessThanOrEqual(50);
+    expect(n.endsWith(" CS-7A2F9C")).toBe(true);
+  });
+
+  it("leaves the note as it was without a reference", () => {
+    expect(upiNote("CricSplit Sky Hawks")).toBe("CricSplit Sky Hawks");
+    expect(upiNote("CricSplit Sky Hawks", null)).toBe("CricSplit Sky Hawks");
   });
 });

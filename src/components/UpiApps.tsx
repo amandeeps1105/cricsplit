@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
+import { PayQr } from "@/components/PayQr";
 import { appPayLink, appsFor, detectPlatform, upiLink, type PayApp, type Platform, type UpiPayment } from "@/lib/upi";
 
 const LAST_APP = "cs-upi-app";
@@ -120,12 +121,14 @@ export function UpiApps({
     </button>
   );
 
+  // Laptop or desktop: UPI apps can't open here, so scan the QR code with a phone.
   if (platform === "other") {
     return (
-      <div className={compactLabel ? "flex flex-wrap items-center gap-2" : "mt-4 space-y-2"}>
+      <div className={compactLabel ? "w-full space-y-2" : "mt-4 space-y-2"}>
         <p className={`${ui.hint} ${compactLabel ? "" : "rounded-2xl bg-wash px-3.5 py-2.5"}`}>
-          UPI apps open only on a phone. Open CricSplit on your phone to pay, or copy the UPI ID.
+          UPI apps open only on a phone. Scan this QR code with your phone, or copy the UPI ID.
         </p>
+        <PayQr payment={payment} collapsed={!!compactLabel} label="Show QR code" />
         {copyButton}
       </div>
     );
@@ -187,6 +190,7 @@ export function UpiApps({
         {!otherInGrid && otherLink}
         {copyButton}
       </div>
+      {!compactLabel && <PayQr payment={payment} collapsed />}
       {missing && (
         <p role="status" className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
           {missing} didn&apos;t open? It may not be on this phone. Try another app, or copy the UPI ID and pay in any UPI app.

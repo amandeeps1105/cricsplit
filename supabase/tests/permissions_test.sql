@@ -408,7 +408,15 @@ select test.expect_error(format($q$select public.remove_player(%L, %L)$q$, test.
 
 select test.login(test.id('auth_rahul'));
 select test.eq((select member_status::text from public.player_dues() where team_name = 'Office XI'), 'removed', 'Rahul sees he left');
+-- Payment reference (20261127170000): the Pay screen's reference is the one stored, then a new one.
+create temp table pay_ref_before as select public.my_pay_ref(test.id('team_a')) as ref;
+select test.eq((select ref ~ '^CS-[0-9A-F]{6}$' from pay_ref_before), true, 'pay reference looks like CS-XXXXXX');
+select test.eq(public.my_pay_ref(test.id('team_a')), (select ref from pay_ref_before), 'pay reference stays the same until submitted');
 select public.claim_payment(test.id('team_a'), 100, 'upi', 'phonepe', '412345678902');
+select test.eq((select pay_ref from public.payments where utr = '412345678902'), (select ref from pay_ref_before), 'payment keeps the reference shown on Pay');
+select test.eq(public.my_pay_ref(test.id('team_a')) <> (select ref from pay_ref_before), true, 'next payment gets a new reference');
+select test.eq(public.my_pay_ref(gen_random_uuid()), null::text, 'no reference for a team I am not in');
+select test.expect_error($q$select public.pay_ref_for(gen_random_uuid(), gen_random_uuid())$q$, 'permission denied');
 select test.eq((select count(*) from public.matches where team_id = test.id('team_a')), 1::bigint, 'former member still sees old matches');
 
 -- ---------------------------------------------------------------------------

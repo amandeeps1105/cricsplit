@@ -114,6 +114,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <span className="text-right text-[13px] leading-snug">
                       <b className="block font-semibold">{paymentMethodLabel(p)}</b>
                       {p.utr && <span className="label-mono block normal-case tracking-wider text-muted">UTR {p.utr}</span>}
+                      {p.pay_ref && <span className="label-mono block normal-case tracking-wider text-muted" data-testid="pay-ref">Note {p.pay_ref}</span>}
                     </span>
                   </div>
                 </div>
@@ -295,6 +296,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <p className="text-xs text-muted">
                       {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
+                      {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
                       {p.note ? `. ${p.note}` : ""}
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>

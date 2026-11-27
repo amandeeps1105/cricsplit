@@ -67,6 +67,12 @@ test.describe("Payments", () => {
     await expect(rahul).toHaveURL(new RegExp(`/teams/${team}/pay$`));
     // The collector's real UPI ID is only inside the payment link, never shown as text.
     await expect(rahul.getByText("amandeep@okhdfc")).toHaveCount(0);
+    // This payment's reference goes in the UPI note; a QR code is there for paying from another phone.
+    const ref = (await rahul.getByTestId("pay-ref").locator("p").last().textContent())?.trim() ?? "";
+    expect(ref).toMatch(/^CS-[0-9A-F]{6}$/);
+    await expect(apps.getByRole("link", { name: "Google Pay" })).toHaveAttribute("href", new RegExp(`tn=CricSplit%20.*%20${ref}`));
+    await rahul.getByRole("button", { name: /Show QR code/ }).click();
+    await expect(rahul.getByTestId("pay-qr").getByRole("img", { name: "UPI QR code for this payment" })).toBeVisible();
 
     // A short UTR can't be submitted.
     await rahul.getByRole("radio", { name: "PhonePe" }).click();
@@ -79,6 +85,7 @@ test.describe("Payments", () => {
     await expect(rahul.getByText(/It's In Review until/)).toBeVisible();
     await expect(rahul.getByText("In Review").first()).toBeVisible();
     expect(status(team, "rahul")).toBe("claimed");
+    await expect(rahul.getByText(ref).first()).toBeVisible(); // on the receipt
 
     // The captain sees it on Home and approves it on Payments.
     const cap = await as("amandeep");
@@ -86,6 +93,7 @@ test.describe("Payments", () => {
     await expect(cap.getByText(/In Review/).first()).toBeVisible();
     await cap.goto(`/teams/${team}/payments`);
     await expect(cap.getByText(`UTR ${code}`)).toBeVisible();
+    await expect(cap.getByText(`Note ${ref}`)).toBeVisible(); // what to look for in the bank
     await press(cap, "Approve");
     await expect.poll(() => status(team, "rahul")).toBe("confirmed");
     await expect(cap.getByRole("button", { name: "Approve" })).toHaveCount(0); // the In Review list empties

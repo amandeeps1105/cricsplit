@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { UpiApps } from "@/components/UpiApps";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -34,13 +34,14 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor, payRef] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
     upiForPayment(supabase, id, collectorOf(team)),
     upiRecentlyChanged(supabase, id, collectorOf(team)),
     getMyPaymentMatches(supabase, id),
+    getMyPayRef(supabase, id),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
   const payeeId = collectorOf(team);
@@ -134,11 +135,12 @@ export default async function PayPage({
                     ["Team", team.name],
                     ["How", paymentMethodLabel(lastClaim)],
                     ...(lastClaim.utr ? [["UTR", lastClaim.utr]] : []),
+                    ...(lastClaim.pay_ref ? [["Reference", lastClaim.pay_ref]] : []),
                     ["Time locked", shortDateTime(lastClaim.paid_at)],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-center justify-between gap-3 py-1.5">
                       <dt className="text-muted">{k}</dt>
-                      <dd className={`truncate font-semibold ${k === "UTR" || k === "Time locked" ? "label-mono text-[12px] normal-case tracking-normal" : ""}`}>{v}</dd>
+                      <dd className={`truncate font-semibold ${k === "UTR" || k === "Reference" || k === "Time locked" ? "label-mono text-[12px] normal-case tracking-normal" : ""}`}>{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -185,7 +187,7 @@ export default async function PayPage({
 
         {toPay > 0 && !iCollect && (
           <div className="mt-5">
-            <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} />
+            <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} />
           </div>
         )}
 
@@ -202,6 +204,7 @@ export default async function PayPage({
                     <p className="mt-0.5 text-xs text-muted">
                       {shortDateTime(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
+                      {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {paidForLabel(p, paidFor.get(p.id)) && <p className="mt-0.5 text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}

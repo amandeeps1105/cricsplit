@@ -209,6 +209,8 @@ export interface Payment {
   write_off_kind?: "forgive" | "give_up" | null;
   pay_app: string | null;
   utr: string | null;
+  /** CricSplit reference put in the UPI note ("CS-7A2F9C"); UPI payments players submit. */
+  pay_ref?: string | null;
   note: string | null;
   status: "claimed" | "confirmed" | "rejected";
   paid_at: string;
@@ -224,7 +226,7 @@ export interface Payment {
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
+    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);
@@ -236,6 +238,12 @@ export async function getReverseUntil(supabase: SupabaseClient, teamId: string):
   const { data } = await supabase.rpc("team_reverse_until", { p_team: teamId });
   return new Map(((data ?? []) as { payment_id: string; reverse_until: string | null }[])
     .filter((r) => r.reverse_until).map((r) => [r.payment_id, r.reverse_until as string]));
+}
+
+/** My CricSplit reference for the next payment I submit in this team ("CS-7A2F9C"), or null. */
+export async function getMyPayRef(supabase: SupabaseClient, teamId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc("my_pay_ref", { p_team: teamId });
+  return !error && typeof data === "string" && /^CS-[0-9A-F]{6}$/.test(data) ? data : null;
 }
 
 /** Which match(es) each of my payments paid for ("Your payments"), by payment id. */

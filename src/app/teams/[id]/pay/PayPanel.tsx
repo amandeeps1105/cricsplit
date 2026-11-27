@@ -16,11 +16,14 @@ export function PayPanel({
   teamName,
   owedPaise,
   payee,
+  payRef,
 }: {
   teamId: string;
   teamName: string;
   owedPaise: number;
   payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string; upiChangedAt?: string | null };
+  /** This payment's reference, put in the UPI note so the collector can find it. */
+  payRef?: string | null;
 }) {
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [utr, setUtr] = useState("");
@@ -74,13 +77,19 @@ export function PayPanel({
                 <p className="text-xs text-muted">{payee.role}&apos;s UPI ID</p>
                 <p className="truncate font-semibold">{payee.upiMasked}</p>
               </div>
+              {payRef && (
+                <div className="ml-auto shrink-0 text-right" data-testid="pay-ref">
+                  <p className="text-xs text-muted">Reference</p>
+                  <p className="label-mono font-semibold normal-case tracking-wider">{payRef}</p>
+                </div>
+              )}
             </div>
             {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
             <UpiApps
-              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}` }}
+              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}`, payRef }}
               onPick={setHow}
             />
-            <p className={`${ui.hint} mt-2`}>Each button opens that app with the amount filled in. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
+            <p className={`${ui.hint} mt-2`}>The app buttons and the QR code fill in the amount{payRef ? <>, and <span className="whitespace-nowrap">{payRef}</span> in the payment note so {payee.name.split(" ")[0]} can find it</> : null}. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
           </>
         ) : (
           <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
