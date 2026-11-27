@@ -57,7 +57,8 @@ test.describe("Account safety: UPI ID (G1)", () => {
     // Rahul is told to check before paying; the payment link carries the new ID.
     await rahul.reload();
     await expect(rahul.getByText("UPI ID changed recently")).toBeVisible();
-    await expect(rahul.getByRole("group", { name: "Pay with" }).getByRole("link", { name: "Google Pay" })).toHaveAttribute("href", /pa=keeper\.new%40okaxis/);
+    await rahul.getByRole("radiogroup", { name: "Pay with" }).getByRole("radio", { name: "Google Pay" }).click();
+    await expect(rahul.getByRole("link", { name: /^Make Payment/ })).toHaveAttribute("href", /pa=keeper\.new%40okaxis/);
     // After 48 hours the warning goes.
     sql(`update profiles set upi_changed_at = now() - interval '49 hours' where id = '${capId}'`);
     await rahul.reload();

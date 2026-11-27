@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ui } from "@/components/ui";
 import { PayQr } from "@/components/PayQr";
 import { appPayLink, appsFor, detectPlatform, upiLink, type PayApp, type Platform, type UpiPayment } from "@/lib/upi";
+import { formatRupees } from "@/lib/money/split";
 
 const LAST_APP = "cs-upi-app";
 const MISSING = "#no-upi-app-";
@@ -40,24 +41,35 @@ async function copyText(text: string) {
   }
 }
 
+/** Logo files in public/upi-apps, sized so the four look the same size on their white tiles. */
+const LOGO: Partial<Record<PayApp, { src: string; h: number }>> = {
+  gpay: { src: "/upi-apps/gpay.svg", h: 28 },
+  phonepe: { src: "/upi-apps/phonepe.svg", h: 30 },
+  paytm: { src: "/upi-apps/paytm.svg", h: 24 },
+  cred: { src: "/upi-apps/cred.svg", h: 30 },
+};
+
 /**
- * Pay by UPI: one button per app (Google Pay, PhonePe, Paytm, CRED, BHIM), so the
- * phone's default UPI app (often WhatsApp) doesn't take over. Remembers the last
- * app on this phone, says so if an app didn't open, and can copy the UPI ID
- * without ever showing it.
+ * Pay by UPI: pick an app (Google Pay, PhonePe, Paytm, CRED), then Make Payment opens that
+ * app with the amount and note filled in, so the phone's default UPI app (often WhatsApp)
+ * doesn't take over. The last app used on this phone starts picked. Says so if the app
+ * didn't open, and can copy the UPI ID without ever showing it. On a laptop: a QR code.
  */
 export function UpiApps({
   payment,
   compactLabel,
+  payTo,
   onPick,
 }: {
   payment: UpiPayment;
   /** Show a single "Pay by UPI" button that opens the app list (for lists of people). */
   compactLabel?: string;
+  /** First name on the Make Payment button ("Make Payment ₹450 to Rahul"). */
+  payTo?: string;
   onPick?: (app: PayApp) => void;
 }) {
   const [platform, setPlatform] = useState<Platform | null>(null);
-  const [last, setLast] = useState<PayApp | null>(null);
+  const [chosen, setChosen] = useState<PayApp | null>(null);
   const [open, setOpen] = useState(!compactLabel);
   const [missing, setMissing] = useState<string | null>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
@@ -65,8 +77,10 @@ export function UpiApps({
   const ready = payment.amountPaise > 0;
 
   useEffect(() => {
-    setPlatform(detectPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0));
-    setLast(readLast());
+    const p = detectPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+    setPlatform(p);
+    const last = readLast();
+    setChosen(last && appsFor(p).some((a) => a.id === last) ? last : null);
     // If the app opened, this page went to the background: no "didn't open" message.
     const away = () => {
       if (timer.current) clearTimeout(timer.current);
@@ -93,19 +107,26 @@ export function UpiApps({
   }, []);
 
   const apps = appsFor(platform ?? "android");
-  const ordered = last ? [...apps.filter((a) => a.id === last), ...apps.filter((a) => a.id !== last)] : apps;
   const here = () => (typeof location === "undefined" ? undefined : location.origin + location.pathname + location.search);
   const hrefFor = (app: PayApp) =>
     platform && platform !== "other" ? appPayLink(app, platform, payment, `${here()}${MISSING}${app}`) : upiLink(payment);
+  const chosenApp = apps.find((a) => a.id === chosen) ?? null;
+  const canPay = ready && !!chosenApp;
 
-  function picked(app: PayApp, label: string) {
-    saveLast(app);
-    setLast(app);
+  function choose(app: PayApp) {
+    setChosen(app);
     setMissing(null);
     onPick?.(app);
+  }
+
+  function paid() {
+    if (!chosenApp) return;
+    saveLast(chosenApp.id);
+    setMissing(null);
+    onPick?.(chosenApp.id);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      if (document.visibilityState === "visible") setMissing(label);
+      if (document.visibilityState === "visible") setMissing(chosenApp.label);
     }, 2500);
   }
 
@@ -142,60 +163,49 @@ export function UpiApps({
     );
   }
 
-  // Even rows: iPhone shows 4 apps (2 x 2); Android shows 5 plus "Other UPI app" (3 x 2).
-  const otherInGrid = !compactLabel && ordered.length % 3 === 2;
-  const otherLink = (
-    <a href={ready ? upiLink(payment) : undefined} aria-disabled={!ready} onClick={() => picked("other_upi", "Your UPI app")}
-      className={`${compactLabel ? ui.buttonSmall : otherInGrid
-        ? "flex min-h-16 items-center justify-center rounded-2xl border border-line bg-card px-2 py-2 text-center text-sm font-semibold text-ink transition hover:bg-wash active:scale-[0.97]"
-        : `${ui.buttonGhost} min-h-11 py-2 text-sm`} ${ready ? "" : "pointer-events-none opacity-60"}`}>
-      Other UPI app
-    </a>
-  );
-
+  const small = !!compactLabel;
+  const makeClass = `${small ? `${ui.buttonSmallPrimary} min-h-11 w-full disabled:opacity-50` : ui.button} normal-case`;
+  const makeLabel = `Make Payment${ready ? ` ${formatRupees(payment.amountPaise)}` : ""}${payTo ? ` to ${payTo}` : ""}`;
   return (
-    <div className={compactLabel ? "w-full space-y-2" : "mt-4 space-y-2.5"}>
-      <p className={compactLabel ? "text-xs font-semibold text-muted" : "text-sm font-semibold text-muted"}>Pay with</p>
-      <div className={compactLabel ? "flex flex-wrap gap-2" : `grid gap-2 ${ordered.length === 4 ? "grid-cols-2" : "grid-cols-3"}`}
-        role="group" aria-label="Pay with">
-        {ordered.map((a) => {
-          const isLast = a.id === last;
+    <div className={small ? "w-full space-y-2.5" : "mt-4 space-y-2.5"}>
+      <p className={small ? "text-xs font-semibold text-muted" : "text-sm font-semibold text-muted"} id={undefined}>Pay with</p>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Pay with">
+        {apps.map((a) => {
+          const on = a.id === chosen;
+          const logo = LOGO[a.id];
           return (
-            <a key={a.id} href={ready ? hrefFor(a.id) : undefined} aria-disabled={!ready} onClick={() => picked(a.id, a.label)}
-              className={
-                compactLabel
-                  ? `${isLast ? ui.buttonSmallPrimary : ui.buttonSmall} ${ready ? "" : "pointer-events-none opacity-60"}`
-                  : `relative flex min-h-[5.5rem] flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center text-[13px] font-semibold transition active:scale-[0.97] ${
-                      isLast ? "border-ink bg-card text-ink ring-1 ring-ink" : "border-line bg-card text-ink hover:bg-wash"
-                    } ${ready ? "" : "pointer-events-none opacity-60"}`
-              }>
-              {!compactLabel && (
-                <span aria-hidden className="grid h-10 w-10 place-items-center rounded-full bg-wash font-display text-[15px] font-bold">
-                  {a.label.split(/\s+/).length > 1 ? a.label.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() : a.label.slice(0, 2)}
-                </span>
+            <button key={a.id} type="button" role="radio" aria-checked={on} aria-label={a.label} onClick={() => choose(a.id)}
+              className={`relative grid place-items-center rounded-2xl border bg-white px-3 transition active:scale-[0.97] ${
+                small ? "h-14" : "h-[4.5rem]"} ${on ? "border-pitch ring-2 ring-pitch" : "border-line hover:border-ink/40"}`}>
+              {logo ? (
+                // eslint-disable-next-line @next/next/no-img-element -- small local SVG logos
+                <img src={logo.src} alt="" aria-hidden draggable={false}
+                  style={{ height: small ? Math.round(logo.h * 0.8) : logo.h }} className="pointer-events-none max-w-[80%] select-none object-contain" />
+              ) : (
+                <span className="text-sm font-semibold text-[#0b0f14]">{a.label}</span>
               )}
-              {a.label}
-              {isLast && !compactLabel && (
-                <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-cta text-cta-ink">
-                  <span className="sr-only">Last used</span>
+              {on && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-pitch text-white">
                   <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7" /></svg>
                 </span>
               )}
-            </a>
+            </button>
           );
         })}
-        {otherInGrid && otherLink}
       </div>
-      <div className={compactLabel ? "flex flex-wrap gap-2" : otherInGrid ? "grid" : "grid grid-cols-2 gap-2"}>
-        {!otherInGrid && otherLink}
-        {copyButton}
-      </div>
-      {!compactLabel && <PayQr payment={payment} collapsed />}
+      {canPay && chosenApp ? (
+        <a href={hrefFor(chosenApp.id)} onClick={paid} className={makeClass}>{makeLabel}</a>
+      ) : (
+        <button type="button" disabled className={makeClass}>{makeLabel}</button>
+      )}
+      {!chosenApp && <p className={`${ui.hint} text-center ${small ? "text-xs" : ""}`}>Pick the app you&apos;ll pay with.</p>}
       {missing && (
         <p role="status" className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
-          {missing} didn&apos;t open? It may not be on this phone. Try another app, or copy the UPI ID and pay in any UPI app.
+          {missing} didn&apos;t open? It may not be on this phone. Pick another app, or copy the UPI ID and pay in any UPI app.
         </p>
       )}
+      <div className={small ? "flex flex-wrap gap-2" : "grid gap-2"}>{copyButton}</div>
+      {!small && <PayQr payment={payment} collapsed />}
     </div>
   );
 }

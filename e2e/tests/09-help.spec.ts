@@ -42,7 +42,7 @@ test.describe("Help", () => {
   test("ⓘ tips open in place and close with Escape", async ({ as }) => {
     const page = await as("rahul");
     await page.goto(`/teams/${officeXI()}/pay`);
-    await page.getByRole("radio", { name: "PhonePe" }).click();
+    await page.getByRole("radiogroup", { name: "How did you pay?" }).getByRole("radio", { name: "PhonePe" }).click();
     const tip = page.getByRole("button", { name: "What is the UTR?" });
     await tip.click();
     await expect(tip).toHaveAttribute("aria-expanded", "true");

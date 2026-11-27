@@ -6,7 +6,7 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { UpiApps } from "@/components/UpiApps";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -34,7 +34,7 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor, payRef] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor, payRef, openMatches] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
@@ -42,6 +42,7 @@ export default async function PayPage({
     upiRecentlyChanged(supabase, id, collectorOf(team)),
     getMyPaymentMatches(supabase, id),
     getMyPayRef(supabase, id),
+    getMyOpenMatches(supabase, id),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
   const payeeId = collectorOf(team);
@@ -170,7 +171,7 @@ export default async function PayPage({
               {payee.upiForLink && (
                 <div className="mt-3">
                   {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
-                  <UpiApps compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`}
+                  <UpiApps compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`} payTo={payee.name.split(" ")[0]}
                     payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` }} />
                 </div>
               )}
@@ -187,7 +188,7 @@ export default async function PayPage({
 
         {toPay > 0 && !iCollect && (
           <div className="mt-5">
-            <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} />
+            <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} openMatches={openMatches} />
           </div>
         )}
 

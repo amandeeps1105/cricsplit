@@ -1,5 +1,6 @@
 import "server-only";
 import type { PaidFor } from "@shared/payments";
+import type { OpenMatch } from "@shared/upi";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Category } from "@/components/icons";
 import type { Grade } from "@/lib/money/payScore";
@@ -244,6 +245,13 @@ export async function getReverseUntil(supabase: SupabaseClient, teamId: string):
 export async function getMyPayRef(supabase: SupabaseClient, teamId: string): Promise<string | null> {
   const { data, error } = await supabase.rpc("my_pay_ref", { p_team: teamId });
   return !error && typeof data === "string" && /^CS-[0-9A-F]{6}$/.test(data) ? data : null;
+}
+
+/** The matches I still owe for in a team, oldest first, with what's left on each (for the UPI note). */
+export async function getMyOpenMatches(supabase: SupabaseClient, teamId: string): Promise<OpenMatch[]> {
+  const { data, error } = await supabase.rpc("my_open_matches", { p_team: teamId });
+  if (error || !Array.isArray(data)) return [];
+  return (data as OpenMatch[]).map((m) => ({ ...m, left_paise: Number(m.left_paise) }));
 }
 
 /** Which match(es) each of my payments paid for ("Your payments"), by payment id. */

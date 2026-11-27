@@ -9,7 +9,7 @@ import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
 import { UpiApps } from "@/components/UpiApps";
 import { UpiChangedWarning } from "./UpiChangedWarning";
-import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
+import { cleanUtr, isValidUtr, matchesCovered, payNote, PAY_OPTIONS, type OpenMatch } from "@/lib/upi";
 
 export function PayPanel({
   teamId,
@@ -17,6 +17,7 @@ export function PayPanel({
   owedPaise,
   payee,
   payRef,
+  openMatches = [],
 }: {
   teamId: string;
   teamName: string;
@@ -24,6 +25,8 @@ export function PayPanel({
   payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string; upiChangedAt?: string | null };
   /** This payment's reference, put in the UPI note so the collector can find it. */
   payRef?: string | null;
+  /** Matches still owed for, oldest first: the note names the one(s) this amount clears. */
+  openMatches?: OpenMatch[];
 }) {
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [utr, setUtr] = useState("");
@@ -86,10 +89,11 @@ export function PayPanel({
             </div>
             {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
             <UpiApps
-              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${teamName}`, payRef }}
+              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, payRef,
+                note: payNote({ payRef, team: teamName, matches: matchesCovered(openMatches, paise) }) }}
               onPick={setHow}
             />
-            <p className={`${ui.hint} mt-2`}>The app buttons and the QR code fill in the amount{payRef ? <>, and <span className="whitespace-nowrap">{payRef}</span> in the payment note so {payee.name.split(" ")[0]} can find it</> : null}. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
+            <p className={`${ui.hint} mt-2`}>Make Payment and the QR code fill in the amount{payRef ? <>, and <span className="whitespace-nowrap">{payRef}</span> in the payment note so {payee.name.split(" ")[0]} can find it</> : null}. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
           </>
         ) : (
           <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">

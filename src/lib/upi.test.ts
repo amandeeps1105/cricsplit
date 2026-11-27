@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, upiLink, upiNote } from "./upi";
+import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel, upiLink, upiNote } from "./upi";
 
 describe("upiLink", () => {
   it("builds a UPI deep link with the amount in rupees", () => {
@@ -36,9 +36,14 @@ describe("appPayLink", () => {
     expect(appPayLink("bhim", "ios", pay)).toBe(`upi://pay?${q}`);
     expect(appPayLink("other_upi", "android", pay)).toBe(`upi://pay?${q}`);
   });
-  it("offers BHIM only on Android", () => {
-    expect(appsFor("ios").map((a) => a.id)).not.toContain("bhim");
-    expect(appsFor("android").map((a) => a.id)).toContain("bhim");
+  it("offers the same four apps on Android and iPhone, no BHIM (27 Nov 2026)", () => {
+    expect(appsFor("android").map((a) => a.id)).toEqual(["gpay", "phonepe", "paytm", "cred"]);
+    expect(appsFor("ios").map((a) => a.id)).toEqual(["gpay", "phonepe", "paytm", "cred"]);
+  });
+  it("still names BHIM on old payments, but doesn't offer it as a choice", () => {
+    expect(PAY_OPTIONS.map((o) => o.value)).not.toContain("bhim");
+    expect(PAY_OPTIONS.map((o) => o.value)).toContain("other_upi");
+    expect(paymentMethodLabel({ method: "upi", pay_app: "bhim" })).toBe("BHIM");
   });
   it("tells phones apart", () => {
     expect(detectPlatform("Mozilla/5.0 (Linux; Android 14; Pixel 7)")).toBe("android");
@@ -51,20 +56,64 @@ describe("appPayLink", () => {
 describe("payment reference in the note", () => {
   const pay = { upiId: "rahul@okaxis", payeeName: "Rahul", amountPaise: 80000, note: "CricSplit Sky Hawks" };
 
-  it("adds the reference to the end of the note, not as tr", () => {
+  it("puts the reference first in the note, not as tr", () => {
     const link = upiLink({ ...pay, payRef: "CS-7A2F9C" });
-    expect(new URL(link.replace("upi://", "https://x/")).searchParams.get("tn")).toBe("CricSplit Sky Hawks CS-7A2F9C");
+    expect(new URL(link.replace("upi://", "https://x/")).searchParams.get("tn")).toBe("CS-7A2F9C CricSplit Sky Hawks");
     expect(link).not.toContain("tr=");
   });
 
   it("never cuts the reference off a long team name", () => {
     const n = upiNote("CricSplit The Very Long Corporate Cricket Club Name XI", "CS-7A2F9C");
     expect(n.length).toBeLessThanOrEqual(50);
-    expect(n.endsWith(" CS-7A2F9C")).toBe(true);
+    expect(n.startsWith("CS-7A2F9C ")).toBe(true);
+  });
+
+  it("doesn't add the reference twice", () => {
+    expect(upiNote("CS-7A2F9C Sky Hawks v Royal Strikers 4 Nov", "CS-7A2F9C")).toBe("CS-7A2F9C Sky Hawks v Royal Strikers 4 Nov");
   });
 
   it("leaves the note as it was without a reference", () => {
     expect(upiNote("CricSplit Sky Hawks")).toBe("CricSplit Sky Hawks");
     expect(upiNote("CricSplit Sky Hawks", null)).toBe("CricSplit Sky Hawks");
+  });
+});
+
+describe("the short payment note", () => {
+  const open = [
+    { opponent: "Royal Strikers", match_date: "2026-11-04", left_paise: 30000 },
+    { opponent: "Old Boys", match_date: "2026-11-11", left_paise: 45000 },
+    { opponent: "Dues FC", match_date: "2026-11-18", left_paise: 20000 },
+  ];
+
+  it("names the match a payment clears, oldest first", () => {
+    expect(payNote({ payRef: "CS-DB559E", team: "Sky Hawks", matches: matchesCovered(open, 30000) }))
+      .toBe("CS-DB559E Sky Hawks v Royal Strikers 4 Nov");
+    // Part of the oldest match still names it.
+    expect(matchesCovered(open, 15000).map((m) => m.opponent)).toEqual(["Royal Strikers"]);
+  });
+
+  it("counts the matches when a payment clears more than one", () => {
+    expect(payNote({ payRef: "CS-DB559E", team: "Sky Hawks", matches: matchesCovered(open, 95000) }))
+      .toBe("CS-DB559E Sky Hawks, 3 matches");
+    expect(matchesCovered(open, 30001)).toHaveLength(2);
+  });
+
+  it("says CricSplit and the team when the payment isn't for a match", () => {
+    expect(payNote({ payRef: "CS-DB559E", team: "Sky Hawks", matches: [] })).toBe("CS-DB559E CricSplit Sky Hawks");
+    expect(payNote({ team: "Sky Hawks" })).toBe("CricSplit Sky Hawks");
+  });
+
+  it("stays within 50 characters, reference first, both names showing", () => {
+    const n = payNote({ payRef: "CS-DB559E", team: "Mumbai Corporate Cricket Club Thunderbolts",
+      matches: [{ opponent: "Long Named Opposition Cricket Club", match_date: "2026-12-25", left_paise: 100 }] });
+    expect(n.length).toBeLessThanOrEqual(50);
+    expect(n.startsWith("CS-DB559E Mumbai")).toBe(true);
+    expect(n).toContain(" v Long");
+    expect(n.endsWith(" 25 Dec")).toBe(true);
+  });
+
+  it("leaves out marks some UPI apps refuse", () => {
+    expect(payNote({ team: "D'Souza XI & Co", matches: [{ opponent: "St. John's", match_date: "2026-01-02", left_paise: 1 }] }))
+      .toBe("DSouza XI Co v St. Johns 2 Jan");
   });
 });

@@ -108,7 +108,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I pay?",
-    a: "Open your team and tap Pay. Pick your UPI app (Google Pay, PhonePe, Paytm, CRED or BHIM) and it opens with the amount filled in. After paying, come back, choose the app you used, enter the 12-digit UTR and submit. It shows In Review until the captain or treasurer approves it.",
+    a: "Open your team and tap Pay. Pick your UPI app (Google Pay, PhonePe, Paytm or CRED) and tap Make Payment: it opens with the amount filled in. After paying, come back, choose the app you used, enter the 12-digit UTR and submit. It shows In Review until the captain or treasurer approves it.",
   },
   {
     q: "Where do I find the UTR?",

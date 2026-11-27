@@ -43,6 +43,7 @@ export function PayBackList({
             <div className="mt-3 flex flex-wrap gap-2 pl-[50px]">
               {id && (
                 <UpiApps compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
+                  payTo={d.full_name.split(" ")[0]}
                   payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
               )}
               <ActionForm action={recordPayment} className="contents" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}>

@@ -416,6 +416,9 @@ select public.claim_payment(test.id('team_a'), 100, 'upi', 'phonepe', '412345678
 select test.eq((select pay_ref from public.payments where utr = '412345678902'), (select ref from pay_ref_before), 'payment keeps the reference shown on Pay');
 select test.eq(public.my_pay_ref(test.id('team_a')) <> (select ref from pay_ref_before), true, 'next payment gets a new reference');
 select test.eq(public.my_pay_ref(gen_random_uuid()), null::text, 'no reference for a team I am not in');
+-- Open matches for the UPI note (20261127200000): only what's still owed, oldest first, nothing for other teams.
+select test.eq((select count(*) from public.my_open_matches(test.id('team_a')) where left_paise <= 0), 0::bigint, 'open matches list only money still owed');
+select test.eq((select count(*) from public.my_open_matches(gen_random_uuid())), 0::bigint, 'no open matches for a team I am not in');
 select test.expect_error($q$select public.pay_ref_for(gen_random_uuid(), gen_random_uuid())$q$, 'permission denied');
 select test.eq((select count(*) from public.matches where team_id = test.id('team_a')), 1::bigint, 'former member still sees old matches');
 

@@ -76,12 +76,22 @@ The database rules apply already; the app needs the screens (same words from `sh
   (say "You're offline, so this wasn't saved", like the website), and a phone set to Urdu or Arabic (React Native flips
   the layout right-to-left: check the money rows, the tab bar and back arrows still make sense, or force left-to-right).
 
-## 4e. Payment reference and QR code (27 Nov; SQL `20261127170000_payment_reference.sql`)
+## 4e. Paying by UPI: reference, QR code, logos, Make Payment, note (27 Nov; SQL `20261127170000_payment_reference.sql`, `20261127200000_open_matches_for_note.sql`)
 - Pay screen: get the reference with `rpc my_pay_ref { p_team }` and pass it as `payRef` to the UPI links
   (`shared/upi.ts` already adds it to the end of the note; never as `tr`). Show it next to the masked UPI ID ("Reference").
 - Receipt and "Your payments": show `pay_ref` (add it to the payments select). Team payments In Review card: "Note CS-…".
 - "Paying from another phone? Show QR code" under the app buttons, the same `upiLink(...)` (react-native-qrcode-svg or similar).
 - Nothing breaks before this: `claim_payment` didn't change its arguments and stores the reference itself.
+- **Select, then Make Payment (27 Nov evening):** four logo tiles, two by two, on Android and iPhone: Google Pay, PhonePe,
+  Paytm, CRED (logos in `public/upi-apps/*.svg`; copy them into the app's assets). No BHIM, no "Other UPI app" tile.
+  Tapping a tile selects it (green border and tick; also answers "How did you pay?"); the last app used starts selected;
+  **Make Payment ₹X** (disabled until an app is picked) opens it. Same on "Pay players back" and "Hand over"
+  ("Make Payment ₹X to Rahul"). Copy UPI ID and the QR code stay below. Web: `src/components/UpiApps.tsx`.
+- **"How did you pay?":** Google Pay, PhonePe, Paytm, CRED, Other UPI app, Cash (`PAY_OPTIONS`: BHIM gone; old
+  payments still say "BHIM" via `PAY_APP_LABEL`). The database still accepts `bhim` so the current app build works.
+- **Note:** `payNote({ payRef, team, matches: matchesCovered(open, amount) })` with `open` from
+  `rpc my_open_matches { p_team }` (SQL `20261127200000_open_matches_for_note.sql`): "CS-DB559E Sky Hawks v Royal
+  Strikers 4 Nov", "CS-DB559E Sky Hawks, 3 matches", or "CS-DB559E CricSplit Sky Hawks". 50 characters at most.
 
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
