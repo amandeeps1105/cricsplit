@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
@@ -43,8 +44,16 @@ test.describe("WhatsApp messages", () => {
     await expect.poll(() => sqlValue(`select string_agg(status || ':' || amount_paise, ',') from message_log
                                       where template = 'match_due' and match_id = '${m}'`)).toBe("skipped:27300");
     expect(sqlValue(`select player_id from message_log where template = 'match_due' and match_id = '${m}'`)).toBe(ids["Rahul Sharma"]);
-    // The QR image address only answers for a signed token.
+    // The QR image address only answers for a signed token: then a wide PNG (fits WhatsApp's picture strip).
     expect((await request.get("/api/qr/made-up.token.png")).status()).toBe(404);
+    const secret = sqlValue("select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'");
+    const key = createHmac("sha256", secret).update("cricsplit:pay-qr:v1").digest();
+    const body = Buffer.from(JSON.stringify({ u: "amandeep@okhdfc", n: "Amandeep Singh", a: 27300, t: "CS-ABC123 QR XI", e: Date.now() + 60_000 })).toString("base64url");
+    const res = await request.get(`/api/qr/${body}.${createHmac("sha256", key).update(body).digest("base64url")}.png`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("image/png");
+    const png = await res.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 628]);
   });
 
   test("the captain switches automatic reminders off and on", async ({ as }) => {

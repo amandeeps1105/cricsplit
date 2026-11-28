@@ -61,7 +61,15 @@ export function payQrUrl(baseUrl: string, d: PayQrData, now = Date.now(), secret
   return token ? `${baseUrl.replace(/\/$/, "")}/api/qr/${token}.png` : null;
 }
 
-/** The QR code as a PNG: the same UPI details as the Pay screen's QR. */
+/** The QR code as an SVG (for the wide WhatsApp picture). */
+export async function payQrSvg(d: PayQrData): Promise<string> {
+  const QRCode = (await import("qrcode")).default;
+  return QRCode.toString(upiLink({ upiId: d.upiId, payeeName: d.payeeName, amountPaise: d.amountPaise, note: d.note }), {
+    type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b0f14", light: "#ffffff" },
+  });
+}
+
+/** The QR code as a square PNG: the same UPI details as the Pay screen's QR. */
 export async function payQrPng(d: PayQrData): Promise<Buffer> {
   const QRCode = (await import("qrcode")).default;
   return QRCode.toBuffer(upiLink({ upiId: d.upiId, payeeName: d.payeeName, amountPaise: d.amountPaise, note: d.note }), {
