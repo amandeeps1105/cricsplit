@@ -18,6 +18,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
+import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, StatusMark } from "./RowMenu";
 import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
@@ -208,40 +209,90 @@ function PlayerRow({
   coverOptions: { player_id: string; full_name: string }[];
 }) {
   const isMe = r.player_id === me;
+  const types = PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => t.label);
+  const details = [
+    r.phone && captain ? maskPhone(r.phone) : null,
+    types.length ? types.join(", ") : null,
+  ].filter(Boolean).join(" · ");
+  const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
+  const chips = r.role === "captain" || r.role === "treasurer" || r.whatsapp_ok === false || holdsToPass || leaving || notReceived > 0;
   return (
     <li className="px-4 py-3.5">
-      <div className="flex items-center gap-3">
-        <Avatar name={r.full_name} src={r.avatar_url} size={40} />
+      <div className="flex items-start gap-3">
+        <Avatar name={r.full_name} src={r.avatar_url} size={48} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">
-            {r.full_name}
-            {isMe && <span className="font-normal text-muted"> (you)</span>}
+          <p className="relative flex min-w-0 items-center font-semibold">
+            <span className="truncate">{r.full_name}</span>
+            {isMe && <span className="shrink-0 pl-1 font-normal text-muted">(you)</span>}
+            <StatusMark registered={r.verified} />
           </p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
-            {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
-            {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
-            {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
-            {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
-            {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade]}</Chip> : <Chip>New, no history yet</Chip>}
-            {passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer) && (
-              <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>
-            )}
-            {leaving && (
-              <Chip tone="red">
-                Asked to delete account{leaving.owes_paise > 0 ? `, owes ${formatRupees(leaving.owes_paise)}` : leaving.holds_paise > 0 ? `, holds ${formatRupees(leaving.holds_paise)}` : ""}
-              </Chip>
-            )}
-            {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
-            {r.phone && captain && <span className="text-xs text-muted">{maskPhone(r.phone)}</span>}
-          </div>
-          {!isMe && (
-            <Link href={`/report?player=${r.player_id}`} prefetch={false} className="mt-1 inline-block text-xs font-semibold text-muted underline underline-offset-2">Report</Link>
+          {details && <p className="mt-0.5 text-xs text-muted numerals">{details}</p>}
+          <p className={`mt-0.5 text-xs ${r.pay_grade ? "font-semibold text-pitch" : "text-muted"}`}>
+            {r.pay_grade ? `Form ${r.pay_grade}, ${GRADE_LABELS[r.pay_grade]}` : "New, no history yet"}
+          </p>
+          {chips && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
+              {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
+              {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
+              {holdsToPass && <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>}
+              {leaving && (
+                <Chip tone="red">
+                  Asked to delete account{leaving.owes_paise > 0 ? `, owes ${formatRupees(leaving.owes_paise)}` : leaving.holds_paise > 0 ? `, holds ${formatRupees(leaving.holds_paise)}` : ""}
+                </Chip>
+              )}
+              {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
+            </div>
           )}
         </div>
+        {!isMe && (
+          // Keyed by role: once a change saves, the menu starts closed again.
+          <RowMenu key={`${r.role}-${r.verified}`} name={r.full_name}>
+            {captain && (r.role === "treasurer" ? (
+              <ActionForm key="remove-treasurer" action={setTreasurer} className="contents">
+                <input type="hidden" name="team" value={teamId} />
+                <input type="hidden" name="player" value="" />
+                <ConfirmSubmit label="Remove as treasurer" confirmLabel="Remove" className={MENU_ITEM}
+                  question={held > 0
+                    ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
+                    : "You'll collect the money yourself."} />
+              </ActionForm>
+            ) : (
+              <ActionForm key="make-treasurer" action={setTreasurer} className="contents">
+                <input type="hidden" name="team" value={teamId} />
+                <input type="hidden" name="player" value={r.player_id} />
+                {treasurerHolds > 0 ? (
+                  <ConfirmSubmit label="Make treasurer" confirmLabel="Make treasurer" confirmClassName={ui.buttonSmallPrimary} className={MENU_ITEM}
+                    question={`${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`} />
+                ) : (
+                  <SubmitButton className={MENU_ITEM}>Make treasurer</SubmitButton>
+                )}
+              </ActionForm>
+            ))}
+            {captain && r.verified && (
+              <ActionForm action={transferCaptaincy} className="contents">
+                <input type="hidden" name="team" value={teamId} />
+                <input type="hidden" name="player" value={r.player_id} />
+                <ConfirmSubmit label="Make captain" confirmLabel="Hand over" question="You'll stop being captain." className={MENU_ITEM} />
+              </ActionForm>
+            )}
+            <Link href={`/report?player=${r.player_id}`} prefetch={false} className={MENU_ITEM}>Report</Link>
+            {captain && (
+              <>
+                <hr className="my-1 border-line" />
+                <ActionForm action={removePlayer} className="contents">
+                  <input type="hidden" name="team" value={teamId} />
+                  <input type="hidden" name="player" value={r.player_id} />
+                  <ConfirmSubmit label="Remove from team" confirmLabel="Remove" className={MENU_ITEM_DANGER}
+                    question={`Remove ${r.full_name.split(" ")[0]} from the team? Their history and dues stay.`} />
+                </ActionForm>
+              </>
+            )}
+          </RowMenu>
+        )}
       </div>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
-        <ActionForm action={writeOffDues} className="mt-3 space-y-2.5 pl-[52px]" success="Written off. Their account is now deleted.">
+        <ActionForm action={writeOffDues} className="mt-3 space-y-2.5 pl-[60px]" success="Written off. Their account is now deleted.">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="player" value={r.player_id} />
           <p className="text-xs text-muted">
@@ -287,47 +338,12 @@ function PlayerRow({
           </div>
         </ActionForm>
       )}
-      {captain && !isMe && (
-        <div className="mt-3 flex flex-wrap gap-2 pl-[52px]">
-          {invite && (
-            <a href={invite} target="_blank" rel="noopener noreferrer"
-              className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#0a7a4d] !text-white`}>
-              <WhatsAppIcon size={16} /> Invite on WhatsApp
-            </a>
-          )}
-          {r.role === "treasurer" ? (
-            <ActionForm key="remove-treasurer" action={setTreasurer} className="contents">
-              <input type="hidden" name="team" value={teamId} />
-              <input type="hidden" name="player" value="" />
-              <ConfirmSubmit label="Remove as treasurer" confirmLabel="Remove"
-                question={held > 0
-                  ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
-                  : "You'll collect the money yourself."} />
-            </ActionForm>
-          ) : (
-            <ActionForm key="make-treasurer" action={setTreasurer} className="contents">
-              <input type="hidden" name="team" value={teamId} />
-              <input type="hidden" name="player" value={r.player_id} />
-              {treasurerHolds > 0 ? (
-                <ConfirmSubmit label="Make treasurer" confirmLabel="Make treasurer" confirmClassName={ui.buttonSmallPrimary}
-                  question={`${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`} />
-              ) : (
-                <SubmitButton className={ui.buttonSmall}>Make treasurer</SubmitButton>
-              )}
-            </ActionForm>
-          )}
-          {r.verified && (
-            <ActionForm action={transferCaptaincy} className="contents">
-              <input type="hidden" name="team" value={teamId} />
-              <input type="hidden" name="player" value={r.player_id} />
-              <ConfirmSubmit label="Make captain" confirmLabel="Hand over" question="You'll stop being captain." />
-            </ActionForm>
-          )}
-          <ActionForm action={removePlayer} className="contents">
-            <input type="hidden" name="team" value={teamId} />
-            <input type="hidden" name="player" value={r.player_id} />
-            <ConfirmSubmit label="Remove from team" confirmLabel="Remove" question="Their history and dues stay." />
-          </ActionForm>
+      {captain && !isMe && invite && (
+        <div className="mt-3 pl-[60px]">
+          <a href={invite} target="_blank" rel="noopener noreferrer"
+            className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#0a7a4d] !text-white`}>
+            <WhatsAppIcon size={16} /> Invite on WhatsApp
+          </a>
         </div>
       )}
     </li>

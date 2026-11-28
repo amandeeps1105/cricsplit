@@ -54,6 +54,7 @@ test.describe("Security round, group 3b: reports and money disputes", () => {
     const { team } = await makeTeam(cap, "Report XI " + uid(), [{ name: player.name, phone: player.phone }]);
     const page = await as(player);
     await page.goto(`/teams/${team}/players`);
+    await page.getByRole("button", { name: `More options for ${cap.name}` }).click();
     await page.getByRole("link", { name: "Report", exact: true }).click();
     await expect(page.getByTestId("report-about")).toHaveText(cap.name);
     await expect(page.getByText(/Only CricSplit sees this report/)).toBeVisible();

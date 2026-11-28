@@ -93,6 +93,20 @@ The database rules apply already; the app needs the screens (same words from `sh
   `rpc my_open_matches { p_team }` (SQL `20261127200000_open_matches_for_note.sql`): "CS-DB559E Sky Hawks v Royal
   Strikers 4 Nov", "CS-DB559E Sky Hawks, 3 matches", or "CS-DB559E CricSplit Sky Hawks". 50 characters at most.
 
+## 4f. Simpler player cards on the team's Players screen (28 Nov; no SQL)
+- App screen: `mobile/src/app/team/[id]/squad.tsx` (and `mobile/src/__tests__/squad.test.tsx`). Web: `src/app/teams/[id]/players/page.tsx`
+  + `RowMenu.tsx`.
+- Profile picture 48 (was 40). Name, then a green **tick** (registered) or grey **clock** (not registered yet) next to it;
+  tapping it shows "Registered: Has logged in to CricSplit." / "Not registered yet: Hasn't logged in to CricSplit yet."
+  (screen readers hear the words). No "Registered"/"Not registered yet" chips any more.
+- Line 2: masked number (captain only) · player types. Line 3: "Form A+, Exceptional" (green) or "New, no history yet".
+  Chips only for: Captain / Treasurer / Captain & Treasurer, Not on WhatsApp, holds team money, asked to delete, payments
+  not received.
+- A **⋮** button on every card except your own ("More options for <name>"). Captain sees: Make treasurer (or Remove as
+  treasurer), Make captain (registered players only), Report, a line, then **Remove from team** in red with "Remove
+  <first name> from the team? Their history and dues stay." Everyone else sees only Report. "Invite on WhatsApp" stays on
+  the card. The menu closes by tapping elsewhere and starts closed again after a change saves.
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

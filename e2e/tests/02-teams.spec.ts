@@ -4,6 +4,9 @@ import { confirm, expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue
 const alert = (page: import("@playwright/test").Page) => page.locator("[role=alert]:not(#__next-route-announcer__)");
 const playerRow = (page: import("@playwright/test").Page, name: string) =>
   page.locator("li").filter({ hasText: name }).first();
+/** Open the ⋮ menu on a player's card (captain actions and Report live there). */
+const openMenu = (page: import("@playwright/test").Page, name: string) =>
+  page.getByRole("button", { name: `More options for ${name}` }).click();
 
 test.describe("Teams", () => {
   test("a captain creates a team, adds players (sorted A–Z) and renames it", async ({ as }) => {
@@ -56,6 +59,8 @@ test.describe("Teams", () => {
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
     await expect(playerRow(page, "Amandeep Singh")).toContainText("Captain & Treasurer");
+    await expect(playerRow(page, "Neha Kapoor").getByRole("button", { name: "Make treasurer" })).toBeHidden();
+    await openMenu(page, "Neha Kapoor");
     await playerRow(page, "Neha Kapoor").getByRole("button", { name: "Make treasurer" }).click();
     await expect(playerRow(page, "Neha Kapoor")).toContainText("Treasurer", { timeout: 10_000 });
     await expect(playerRow(page, "Amandeep Singh")).not.toContainText("Captain & Treasurer");
@@ -69,6 +74,7 @@ test.describe("Teams", () => {
     const { team } = await makeTeam("amandeep", "Handover " + uid(), [{ name: "Olivia Dsouza", phone: PEOPLE.olivia.phone }]);
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
+    await openMenu(page, "Olivia Dsouza");
     await confirm(page, "Make captain", "Hand over");
     await expect(page.getByRole("button", { name: "Add to team" })).toHaveCount(0);
     expect(sqlValue(`select p.full_name from teams t join profiles p on p.id = t.captain_id where t.id = '${team}'`)).toBe("Olivia Dsouza");
@@ -82,6 +88,7 @@ test.describe("Teams", () => {
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/players`);
     // Never played or paid: gone without a trace.
+    await openMenu(page, "Temp Player");
     await playerRow(page, "Temp Player").getByRole("button", { name: "Remove from team" }).click();
     await press(page, "Remove");
     await expect(playerRow(page, "Temp Player")).toHaveCount(0);
@@ -143,6 +150,11 @@ test.describe("Teams", () => {
     await rahul.goto(`/teams/${team}/players`);
     await expect(rahul.getByRole("heading", { name: "Office XI" })).toBeVisible();
     await expect(rahul.getByRole("button", { name: /Add to team|Remove from team|Make treasurer|Make captain/ })).toHaveCount(0);
+    // A player's ⋮ menu holds only Report.
+    const other = (await rahul.getByRole("button", { name: /^More options for / }).first().getAttribute("aria-label"))!;
+    await rahul.getByRole("button", { name: other }).click();
+    await expect(rahul.getByRole("link", { name: "Report", exact: true })).toBeVisible();
+    await expect(rahul.getByRole("button", { name: /Remove from team|Make treasurer|Make captain/ })).toHaveCount(0);
 
     const olivia = await as("olivia");
     const res = await olivia.goto(`/teams/${team}`);
