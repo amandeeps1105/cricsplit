@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { notifyMatchDue } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
 import { friendly, type ActionResult } from "./result";
@@ -110,6 +112,8 @@ export async function finalizeMatch(_: ActionResult, form: FormData): Promise<Ac
   const supabase = await createClient();
   const { error } = await supabase.rpc("finalize_match", { p_match: match });
   if (error) return { error: friendly(error) };
+  // Each player's QR code on WhatsApp, sent after the page has answered (paying by QR).
+  after(() => notifyMatchDue(supabase, match));
   refresh(match, str(form, "team"));
   redirect(`/matches/${match}?finalized=1`);
 }

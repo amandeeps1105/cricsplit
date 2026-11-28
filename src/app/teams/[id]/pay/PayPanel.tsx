@@ -7,7 +7,7 @@ import { SlideSubmit } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
-import { UpiApps } from "@/components/UpiApps";
+import { PayByQr } from "@/components/PayByQr";
 import { UpiChangedWarning } from "./UpiChangedWarning";
 import { cleanUtr, isValidUtr, matchesCovered, payNote, PAY_OPTIONS, type OpenMatch } from "@/lib/upi";
 
@@ -35,7 +35,8 @@ export function PayPanel({
   const full = owedPaise > 0 ? String(owedPaise / 100) : "";
   const cash = how === "cash";
   const paise = parseRupees(amount) ?? 0;
-  const ready = paise > 0 && how !== "" && (cash || isValidUtr(utr));
+  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
+  const ready = paise > 0 && how !== "" && (cash || utr === "" || isValidUtr(utr));
 
   return (
     <div className="space-y-5">
@@ -88,12 +89,12 @@ export function PayPanel({
               )}
             </div>
             {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
-            <UpiApps
+            <PayByQr
+              payTo={payee.name.split(" ")[0]}
               payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, payRef,
                 note: payNote({ payRef, team: teamName, matches: matchesCovered(openMatches, paise) }) }}
-              onPick={setHow}
             />
-            <p className={`${ui.hint} mt-2`}>Make Payment and the QR code fill in the amount{payRef ? <>, and <span className="whitespace-nowrap">{payRef}</span> in the payment note so {payee.name.split(" ")[0]} can find it</> : null}. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</p>
+            <p className={`${ui.hint} mt-2`}>The QR code fills in the amount{payRef ? <>, and <span className="whitespace-nowrap">{payRef}</span> in the payment note so {payee.name.split(" ")[0]} can find it</> : null}. Copying the UPI ID puts it straight into your clipboard without showing it.</p>
           </>
         ) : (
           <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
@@ -126,15 +127,15 @@ export function PayPanel({
           </div>
           {how !== "" && !cash && (
             <div>
-              <div className="flex items-center"><label htmlFor="utr" className={`${ui.label} mb-0`}>UPI reference (UTR)</label><Tip id="utr" label="the UTR" /></div>
+              <div className="flex items-center"><label htmlFor="utr" className={`${ui.label} mb-0`}>UPI reference (UTR), optional</label><Tip id="utr" label="the UTR" /></div>
               <div className="mb-1.5" />
               <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
-                autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`} required
+                autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`}
                 aria-describedby="utr-hint" />
               <p id="utr-hint" className={`${ui.hint} mt-1.5`}>
                 {utr.length > 0 && utr.length < 12
                   ? `${utr.length} of 12 digits`
-                  : "Open the payment in your UPI app and copy the UPI reference or UTR number."}
+                  : "Helps if there's ever a question. It's in the payment's details in your UPI app."}
               </p>
             </div>
           )}

@@ -54,11 +54,10 @@ test.describe("Account safety: UPI ID (G1)", () => {
     expect(sqlValue(`select string_agg(channel || ':' || status, ',' order by id) from message_log
                      where player_id = '${capId}' and template = 'account_changed'`)).toBe("whatsapp:skipped,email:skipped");
 
-    // Rahul is told to check before paying; the payment link carries the new ID.
+    // Rahul is told to check before paying; the QR code carries the new ID.
     await rahul.reload();
     await expect(rahul.getByText("UPI ID changed recently")).toBeVisible();
-    await rahul.getByRole("radiogroup", { name: "Pay with" }).getByRole("radio", { name: "Google Pay" }).click();
-    await expect(rahul.getByRole("link", { name: /^Make Payment/ })).toHaveAttribute("href", /pa=keeper\.new%40okaxis/);
+    await expect(rahul.getByTestId("pay-qr")).toHaveAttribute("data-upi-link", /pa=keeper\.new%40okaxis/);
     // After 48 hours the warning goes.
     sql(`update profiles set upi_changed_at = now() - interval '49 hours' where id = '${capId}'`);
     await rahul.reload();

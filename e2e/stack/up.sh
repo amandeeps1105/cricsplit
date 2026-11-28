@@ -64,6 +64,8 @@ export RESEND_API_KEY=e2e-only
 export RESEND_API_URL="http://localhost:54321/resend/emails"
 # WhatsApp delivery reports are signed with this (the webhook test signs its own).
 export WHATSAPP_APP_SECRET=e2e-only-app-secret
+# The "match finalized" QR message runs (and is logged as skipped: WhatsApp isn't set up here).
+export WHATSAPP_MATCH_DUE=on
 export CRON_SECRET="$(psql -tA -d "$DB" -c "select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'")"
 cd "$ROOT"
 if [ "${1:-}" != "--no-build" ]; then

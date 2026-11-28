@@ -6,7 +6,7 @@ import { recordPayment } from "@/lib/actions/payments";
 import type { OwedPlayer } from "@/lib/data";
 import { todayIST } from "@/lib/format";
 import { formatRupees } from "@/lib/money/split";
-import { UpiApps } from "@/components/UpiApps";
+import { PayByQr } from "@/components/PayByQr";
 
 /**
  * One card per player the team owes: pay them by UPI (when we're allowed
@@ -42,7 +42,7 @@ export function PayBackList({
             </div>
             <div className="mt-3 flex flex-wrap gap-2 pl-[50px]">
               {id && (
-                <UpiApps compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
+                <PayByQr compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
                   payTo={d.full_name.split(" ")[0]}
                   payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
               )}

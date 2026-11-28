@@ -77,6 +77,7 @@ The database rules apply already; the app needs the screens (same words from `sh
   the layout right-to-left: check the money rows, the tab bar and back arrows still make sense, or force left-to-right).
 
 ## 4e. Paying by UPI: reference, QR code, logos, Make Payment, note (27 Nov; SQL `20261127170000_payment_reference.sql`, `20261127200000_open_matches_for_note.sql`)
+**Replaced by 4g (28 Nov): no logo tiles and no Make Payment.** Keep only the reference, the note and "How did you pay?" from here.
 - Pay screen: get the reference with `rpc my_pay_ref { p_team }` and pass it as `payRef` to the UPI links
   (`shared/upi.ts` puts it at the start of the note; never as `tr`). Show it next to the masked UPI ID ("Reference").
 - Receipt and "Your payments": show `pay_ref` (add it to the payments select). Team payments In Review card: "Note CS-…".
@@ -106,6 +107,23 @@ The database rules apply already; the app needs the screens (same words from `sh
   treasurer), Make captain (registered players only), Report, a line, then **Remove from team** in red with "Remove
   <first name> from the team? Their history and dues stay." Everyone else sees only Report. "Invite on WhatsApp" stays on
   the card. The menu closes by tapping elsewhere and starts closed again after a change saves.
+
+## 4g. Paying by QR (28 Nov 2026; SQL `20261128150000_pay_by_qr.sql`). Replaces 4e's tiles and Make Payment
+On the first real match every UPI app (Google Pay, PhonePe, BHIM, CRED) refused CricSplit's pre-filled payment links to a
+personal UPI ID ("You've exceeded the bank limit"). A QR code the player scans himself works (owner tested ₹1 in PhonePe,
+Google Pay and CRED). The app must never open a UPI app with a pre-filled payment.
+- **Pay screen, Hand over and Pay players back:** remove the logo tiles, Make Payment and every `appPayLink`/`upi://` launch.
+  Show the QR code at once (`upiLink(...)` drawn with react-native-qrcode-svg or similar, caption "₹X to <first name>" and
+  the reference), then **Save QR to gallery** (expo-media-library: save the PNG to Photos), the three steps ("Save the QR
+  code. / In Google Pay, PhonePe, Paytm or any UPI app, tap Scan, then the gallery icon, and pick it. / The amount and
+  reference fill in by themselves. Pay with your PIN."), and "Or copy the UPI ID". Web: `src/components/PayByQr.tsx`.
+- **"How did you pay?":** unchanged choices; nothing is preselected. **UTR is optional** ("UPI reference (UTR), optional";
+  a given UTR must still be 12 digits). The database accepts an empty UTR from now on.
+- **After finalize_match** in the app: call `POST /api/v1/matches/notify-due { matchId }` so players get their QR on WhatsApp
+  (the website does this itself).
+- Admin → Messages: label `match_due` "Match finalized, QR code".
+- Help text comes from `shared/guide.ts` (already updated).
+- Delete `appPayLink`, `UPI_APPS`, `appsFor` and `public/upi-apps/` once the app no longer uses them.
 
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.

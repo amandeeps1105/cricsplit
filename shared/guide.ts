@@ -23,9 +23,9 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     id: "player-pay",
     title: "Pay with your UPI app",
     steps: [
-      "Tap Pay on your team.",
-      "Pick your app: Google Pay, PhonePe, Paytm or CRED. It opens with the amount filled in.",
-      "Pay in the app as usual. Your last app comes first next time.",
+      "Tap Pay on your team, or open the QR code CricSplit sends you on WhatsApp when a match is finalized.",
+      "Save the QR code. In Google Pay, PhonePe, Paytm or any UPI app, tap Scan, then the gallery icon, and pick it.",
+      "The amount and reference fill in by themselves. Pay with your PIN as usual.",
     ],
   },
   {
@@ -33,7 +33,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     title: "Tell the captain you've paid",
     steps: [
       "Come back to CricSplit and choose the app you used.",
-      "Copy the 12-digit UTR from the payment in your app and paste it.",
+      "If you like, paste the 12-digit UTR from the payment in your app (optional).",
       "Submit. It shows In Review until the captain or treasurer approves it.",
     ],
   },
@@ -108,7 +108,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I pay?",
-    a: "Open your team and tap Pay. Pick your UPI app (Google Pay, PhonePe, Paytm or CRED) and tap Make Payment: it opens with the amount filled in. After paying, come back, choose the app you used, enter the 12-digit UTR and submit. It shows In Review until the captain or treasurer approves it.",
+    a: "When a match is finalized, CricSplit sends you a QR code on WhatsApp (it's also on your team's Pay screen). Save it, then in any UPI app tap Scan, then the gallery icon, and pick it: the amount fills in by itself. After paying, tap I've paid (or open Pay), choose the app you used and submit. The 12-digit UTR is optional. It shows In Review until the captain or treasurer approves it.",
   },
   {
     q: "Where do I find the UTR?",

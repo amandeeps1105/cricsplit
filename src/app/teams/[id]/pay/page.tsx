@@ -7,7 +7,7 @@ import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
-import { UpiApps } from "@/components/UpiApps";
+import { PayByQr } from "@/components/PayByQr";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
@@ -171,7 +171,7 @@ export default async function PayPage({
               {payee.upiForLink && (
                 <div className="mt-3">
                   {payee.upiChangedAt && <UpiChangedWarning name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
-                  <UpiApps compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`} payTo={payee.name.split(" ")[0]}
+                  <PayByQr compactLabel={`Hand ${formatRupees(passOn)} to ${payee.name.split(" ")[0]} by UPI`} payTo={payee.name.split(" ")[0]}
                     payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: passOn, note: `CricSplit ${team.name} team money` }} />
                 </div>
               )}

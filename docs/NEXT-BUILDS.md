@@ -767,6 +767,33 @@ restore test. Website part done on beta 27 Nov 2026:
 - Still for the app round and real phones: the same checks in the Android app (its layout flips for right-to-left
   languages; the website stays left-to-right), and on the owner's OnePlus / a folding phone (pre-store item 4).
 
+## P. Paying by QR (owner, 28 Nov 2026; built on beta 28 Nov)
+**Why:** on the first real match (28 Nov) every player's payment failed in Google Pay, PhonePe, BHIM and CRED with
+"You've exceeded the bank limit". UPI apps refuse a payment that another app opens pre-filled when the payee is a
+personal UPI ID (anti-fraud; NPCI ended person-to-person collect requests 1 Oct 2025). Scanning a QR code works because
+the player starts the payment himself: the owner tested a ₹1 QR (amount pre-filled) from WhatsApp in PhonePe, Google Pay
+and CRED, all paid. Considered and set aside: making players type the UPI ID (too much effort), a business UPI ID per
+treasurer (each treasurer must set one up), a payment gateway kitty (CricSplit can't hold money without an RBI licence;
+Razorpay Route to the treasurer is the legal version, kept for later).
+**Decided:**
+- No "Make Payment" and no app logo tiles. Pay screen, Hand over and Pay players back show the QR code first, with
+  **Save QR to gallery** (iPhone: "Save QR to Photos" via the share sheet), the three scan-from-gallery steps and
+  "Or copy the UPI ID". On a laptop: scan with the phone.
+- When a match is finalized, each player who owes (logged in, had a share, not the collector) gets WhatsApp template
+  `cricsplit_match_due`: his own QR code as the image, the match, his share, what he owes in all, and an **I've paid**
+  button to the team's Pay screen. Once per player and match (a failed one can go again). The QR asks for everything he
+  owes; the note names this match when that's all it covers. Off until Meta approves (`WHATSAPP_MATCH_DUE=on`).
+- The QR image is `/api/qr/<token>.png`: details signed with a key from `CRON_SECRET`, valid 7 days, 404 otherwise.
+- UTR optional when a player says he paid by UPI (checked when given).
+- Rule in CLAUDE.md: a real ₹1 payment from a real phone on Beta before any paying change goes Live.
+**Template for Meta** (Utility, English, name `cricsplit_match_due`):
+- Header: Image (sample: any QR picture).
+- Body: `Hi {{1}}, {{2}} is finalized. Your share is ₹{{3}} and you owe ₹{{4}} in all to {{5}}. Save the QR code above, then
+  in any UPI app tap Scan, then the gallery icon, and pick it: the amount fills in by itself. After paying, tap the button
+  below to tell CricSplit how you paid.` Samples: Rahul / Sky Hawks v Delhi Dominators on 28 Nov / 273 / 273 / Amandeep.
+- Button: Visit website, "I've paid", dynamic URL `https://cricsplit.com/{{1}}`, sample `teams/abc/pay`.
+**App:** `docs/APP-ROUND.md` 4g.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:

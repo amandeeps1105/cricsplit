@@ -5,6 +5,9 @@ import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, ty
 import { sendAccountNotices } from "@/lib/account-notice";
 import { emailConfigFromEnv } from "@/lib/email";
 import { sendNotReceived } from "@/lib/not-received";
+import { APP } from "@/config/app";
+import { payQrUrl } from "@/lib/server/pay-qr";
+import { payNote } from "@shared/upi";
 
 /**
  * WhatsApp messages from CricSplit: payment approved, payment not received, team invite, dues reminders.
@@ -24,7 +27,7 @@ export function isBetaTestNumber(phone: string) {
 }
 
 async function deliver(
-  supabase: SupabaseClient, phone: string, kind: TemplateKind, body: string[], log: LogArgs, urlSuffix?: string,
+  supabase: SupabaseClient, phone: string, kind: TemplateKind, body: string[], log: LogArgs, urlSuffix?: string, headerImage?: string,
 ): Promise<Result> {
   const config = messagingConfigFromEnv();
   let status: Result = "sent";
@@ -38,7 +41,7 @@ async function deliver(
     detail = "Beta test number";
   } else {
     try {
-      metaId = await sendTemplate(phone, kind, body, config, urlSuffix);
+      metaId = await sendTemplate(phone, kind, body, config, urlSuffix, fetch, headerImage);
     } catch (e) {
       status = "failed";
       detail = e instanceof WhatsAppSendError ? e.message.slice(0, 300) : "Could not reach WhatsApp";
@@ -106,6 +109,61 @@ export async function notifyAmountChanged(supabase: SupabaseClient, adjustmentId
   } catch {
     /* never block the change */
   }
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "4 Nov" from "2026-11-04". */
+const dayMonth = (iso: string) => {
+  const [, mo, d] = iso.split("-").map(Number);
+  return mo && d ? `${d} ${MONTHS[mo - 1]}` : iso;
+};
+
+type MatchDue = {
+  player_id: string; team_id: string; phone: string; first_name: string; team_name: string; opponent: string | null;
+  match_date: string; share_paise: number; owed_paise: number; pay_ref: string | null; payee_name: string; payee_upi: string;
+};
+
+/** The WhatsApp body values and the QR details for one player (pure, for tests). */
+export function matchDueMessage(d: MatchDue) {
+  const owed = Number(d.owed_paise);
+  const share = Number(d.share_paise);
+  const matchText = `${d.team_name}${d.opponent ? ` v ${d.opponent}` : ""} on ${dayMonth(d.match_date)}`;
+  // The note names this match when the amount is only for it; otherwise the team.
+  const note = payNote({
+    payRef: d.pay_ref, team: d.team_name,
+    matches: owed <= share ? [{ opponent: d.opponent, match_date: d.match_date, left_paise: owed }] : [],
+  });
+  return {
+    body: [d.first_name || "there", matchText, rupeesText(share), rupeesText(owed), d.payee_name.split(" ")[0] || "your treasurer"],
+    qr: { upiId: d.payee_upi, payeeName: d.payee_name, amountPaise: owed, note },
+    urlSuffix: `teams/${d.team_id}/pay`,
+  };
+}
+
+/**
+ * Paying by QR (28 Nov 2026): after a match is finalized, every player who owes gets his own
+ * QR code on WhatsApp (amount and reference filled in), and a button back to Pay to say how he
+ * paid. Waits for Meta to approve the template (WHATSAPP_MATCH_DUE=on). Never blocks finalizing.
+ */
+export async function notifyMatchDue(supabase: SupabaseClient, matchId: string) {
+  if (process.env.WHATSAPP_MATCH_DUE !== "on") return { sent: 0, failed: 0, skipped: 0 };
+  const counts = { sent: 0, failed: 0, skipped: 0 };
+  try {
+    const { data, error } = await supabase.rpc("match_due_message_data", { p_match: matchId });
+    if (error) return counts;
+    for (const d of (data ?? []) as MatchDue[]) {
+      const m = matchDueMessage(d);
+      const image = payQrUrl(APP.url, m.qr);
+      if (!image) break; // no server key here: nothing can be sent
+      const status = await deliver(supabase, d.phone, "match_due", m.body,
+        { p_template: "match_due", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) },
+        m.urlSuffix, image);
+      counts[status] += 1;
+    }
+  } catch {
+    /* never block finalizing */
+  }
+  return counts;
 }
 
 interface DueReminder {

@@ -44,3 +44,18 @@ describe("messageText", () => {
     expect(messageText("a".repeat(300)).length).toBe(250);
   });
 });
+
+describe("match finalized QR message (paying by QR)", () => {
+  it("puts the QR image in the header, then the body and the I've paid button", () => {
+    const m = templateMessage("919876543210", TEMPLATES.match_due, "en", ["Rahul", "Sky Hawks v Delhi on 28 Nov", "273", "273", "Amandeep"],
+      "teams/abc/pay", "https://cricsplit.com/api/qr/x.y.png");
+    expect(m.template.name).toBe("cricsplit_match_due");
+    expect(m.template.components[0]).toEqual({ type: "header", parameters: [{ type: "image", image: { link: "https://cricsplit.com/api/qr/x.y.png" } }] });
+    expect((m.template.components[1] as { type: string }).type).toBe("body");
+    expect(m.template.components[2]).toEqual({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: "teams/abc/pay" }] });
+  });
+  it("refuses an image address that isn't https", async () => {
+    const send = sendTemplate("919876543210", "match_due", ["a", "b", "c", "d", "e"], config, "teams/x/pay", vi.fn() as unknown as typeof fetch, "http://x/y.png");
+    await expect(send).rejects.toThrow("Invalid image address");
+  });
+});

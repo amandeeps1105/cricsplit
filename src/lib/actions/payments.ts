@@ -24,8 +24,9 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
   if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
   if (!PAY_OPTIONS.some((o) => o.value === how)) return { error: "Pick how you paid." };
   const cash = how === "cash";
-  if (!cash && !isValidUtr(utr)) {
-    return { error: "Enter the 12-digit UPI reference (UTR). It's in the payment's details in your UPI app." };
+  // Optional (paying by QR, 28 Nov 2026); when given, it must be the 12 digits.
+  if (!cash && utr !== "" && !isValidUtr(utr)) {
+    return { error: "The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it." };
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("claim_payment", {
@@ -33,7 +34,7 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
     p_amount_paise: amount,
     p_method: cash ? "cash" : "upi",
     p_app: cash ? null : how,
-    p_utr: cash ? null : utr,
+    p_utr: cash || utr === "" ? null : utr,
   });
   if (error) return { error: friendly(error) };
   refresh(team);

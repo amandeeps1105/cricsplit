@@ -48,52 +48,42 @@ test.describe("Payments", () => {
     const rahul = await as("rahul");
     await rahul.goto(`/teams/${team}/pay`);
     await expect(rahul.getByLabel("Amount to pay")).toHaveValue("300");
-    // Four app tiles (no BHIM, no "Other UPI app"): pick one, then Make Payment opens that app.
-    const apps = rahul.getByRole("radiogroup", { name: "Pay with" });
-    await expect(apps.getByRole("radio")).toHaveCount(4);
-    await expect(apps.getByRole("radio", { name: "BHIM" })).toHaveCount(0);
-    await expect(apps.getByRole("radio", { name: "Other UPI app" })).toHaveCount(0);
-    const make = rahul.getByRole("link", { name: /^Make Payment ₹300$/ });
-    await expect(rahul.getByRole("button", { name: /^Make Payment ₹300$/ })).toBeDisabled(); // nothing picked yet on a new phone
-    await apps.getByRole("radio", { name: "Google Pay" }).click();
-    await expect(apps.getByRole("radio", { name: "Google Pay" })).toHaveAttribute("aria-checked", "true");
-    // Picking an app also answers "How did you pay?" below.
-    await expect(howPaid(rahul, "Google Pay")).toHaveAttribute("aria-checked", "true");
-    await expect(make).toHaveAttribute("href",
-      /^intent:\/\/pay\?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=300\.00.*package=com\.google\.android\.apps\.nbu\.paisa\.user;/);
-    await apps.getByRole("radio", { name: "PhonePe" }).click();
-    await expect(make).toHaveAttribute("href", /package=com\.phonepe\.app;S\.browser_fallback_url=/);
-    // Card 2 still has "Other UPI app", and no BHIM.
+    // Paying by QR (28 Nov 2026): no "Make Payment" links (UPI apps refuse them for a personal UPI ID).
+    // The QR code shows at once, with "Save QR to gallery" and the steps; nothing opens a UPI app.
+    await expect(rahul.getByRole("link", { name: /Make Payment/ })).toHaveCount(0);
+    await expect(rahul.getByRole("radiogroup", { name: "Pay with" })).toHaveCount(0);
+    const qr = rahul.getByTestId("pay-qr");
+    await expect(qr.getByRole("img", { name: "UPI QR code: ₹300 to Amandeep" })).toBeVisible();
+    await expect(qr.getByRole("list", { name: "How to pay with the QR code" })).toContainText("gallery");
+    await expect(rahul.locator('a[href^="intent:"], a[href^="upi:"], a[href^="gpay:"], a[href^="phonepe:"]')).toHaveCount(0);
+    const upiLink = async () => (await qr.getAttribute("data-upi-link")) ?? "";
+    expect(await upiLink()).toMatch(/^upi:\/\/pay\?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=300\.00&cu=INR&tn=/);
+    // Saving downloads the picture (it lands in the phone's gallery).
+    const download = rahul.waitForEvent("download");
+    await rahul.getByRole("button", { name: "Save QR to gallery" }).click();
+    expect((await download).suggestedFilename()).toMatch(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png$/);
+    await expect(rahul.getByRole("button", { name: /^Saved\./ })).toBeVisible();
+    // "How did you pay?" has the four apps and "Other UPI app", no BHIM.
     await expect(howPaid(rahul, "Other UPI app")).toBeVisible();
     await expect(howPaid(rahul, "BHIM")).toHaveCount(0);
     // Copy puts the real ID in the clipboard without showing it.
     await rahul.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await rahul.getByRole("button", { name: "Copy UPI ID" }).click();
+    await rahul.getByRole("button", { name: "Or copy the UPI ID" }).click();
     await expect(rahul.getByRole("button", { name: "UPI ID copied" })).toBeVisible();
     expect(await rahul.evaluate(() => navigator.clipboard.readText())).toBe("amandeep@okhdfc");
-    // The last app used starts picked; an app that isn't installed sends the player back with a hint.
-    await rahul.evaluate(() => localStorage.setItem("cs-upi-app", "paytm"));
-    await rahul.reload();
-    await expect(apps.getByRole("radio", { name: "Paytm" })).toHaveAttribute("aria-checked", "true");
-    await expect(make).toHaveAttribute("href", /package=net\.one97\.paytm;/);
-    // What Chrome does when the app isn't installed: comes back to this page with a mark.
-    await rahul.evaluate(() => { location.hash = "#no-upi-app-gpay"; });
-    await expect(rahul.getByText("Google Pay didn't open?")).toBeVisible();
-    await expect(rahul).toHaveURL(new RegExp(`/teams/${team}/pay$`));
-    // The collector's real UPI ID is only inside the payment link, never shown as text.
+    // The collector's real UPI ID is only inside the QR code, never shown as text.
     await expect(rahul.getByText("amandeep@okhdfc")).toHaveCount(0);
-    // This payment's reference goes in the UPI note; a QR code is there for paying from another phone.
+    // This payment's reference goes in the UPI note.
     const ref = (await rahul.getByTestId("pay-ref").locator("p").last().textContent())?.trim() ?? "";
     expect(ref).toMatch(/^CS-[0-9A-F]{6}$/);
     // The note: reference first, then the team and the match this payment clears.
-    const tn = () => make.getAttribute("href").then((h) => decodeURIComponent(/tn=([^&#;]*)/.exec(h ?? "")?.[1] ?? ""));
+    const tn = async () => decodeURIComponent(/tn=([^&#;]*)/.exec(await upiLink())?.[1] ?? "");
     expect(await tn()).toMatch(new RegExp(`^${ref} Pay Test \\w+ v Dues FC \\d{1,2} [A-Z][a-z]{2}$`));
     expect((await tn()).length).toBeLessThanOrEqual(50);
-    await rahul.getByRole("button", { name: /Show QR code/ }).click();
-    await expect(rahul.getByTestId("pay-qr").getByRole("img", { name: "UPI QR code for this payment" })).toBeVisible();
 
-    // A short UTR can't be submitted.
+    // The UTR is optional, but a short one can't be submitted.
     await howPaid(rahul, "PhonePe").click();
+    await expect(rahul.getByRole("button", { name: /for review/ })).toBeEnabled();
     await rahul.getByLabel("UPI reference (UTR)").fill("12345");
     await expect(rahul.getByText("5 of 12 digits")).toBeVisible();
     await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();
@@ -231,13 +221,11 @@ test.describe("Payments", () => {
     // The captain paid the ground upfront: the treasurer pays him back from what he holds.
     await vik.goto(`/teams/${team}/payments`);
     await expect(vik.getByRole("heading", { name: "Pay players back" })).toBeVisible();
-    // Paying back by UPI works like the Pay screen: pick an app, then Make Payment names who gets it.
+    // Paying back by UPI works like the Pay screen: a QR code for who gets it.
     await vik.getByRole("button", { name: /^1\. Pay ₹\d+ by UPI$/ }).click();
-    const backApps = vik.getByRole("radiogroup", { name: "Pay with" });
-    await expect(backApps.getByRole("radio")).toHaveCount(4);
-    await backApps.getByRole("radio", { name: "Google Pay" }).click();
-    await expect(vik.getByRole("link", { name: /^Make Payment ₹\d+ to Amandeep$/ }))
-      .toHaveAttribute("href", /^intent:\/\/pay\?pa=amandeep%40okhdfc.*tn=CricSplit%20Pay%20Test%20\w+%20refund.*package=com\.google\.android\.apps\.nbu\.paisa\.user;/);
+    const backQr = vik.getByTestId("pay-qr");
+    await expect(backQr.getByRole("img", { name: /^UPI QR code: ₹\d+ to Amandeep$/ })).toBeVisible();
+    expect(await backQr.getAttribute("data-upi-link")).toMatch(/^upi:\/\/pay\?pa=amandeep%40okhdfc.*tn=CricSplit%20Pay%20Test%20\w+%20refund$/);
     await press(vik, "Paid in cash");
     await expect(vik.getByText(/paid back\./).first()).toBeVisible();
     await vik.goto(`/teams/${team}`);

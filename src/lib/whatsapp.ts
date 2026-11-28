@@ -106,6 +106,11 @@ export const TEMPLATES = {
   account_changed: "cricsplit_account_changed",
   /** "Your payment of ₹{{2}} to {{3}} was marked as not received by {{4}}. Reason: {{5}}" (H3, approved 23 Nov 2026). */
   payment_not_received: "cricsplit_payment_not_received",
+  /**
+   * Paying by QR (28 Nov 2026): image header = the player's QR code; "Hi {{1}}, {{2}} is finalized. Your share is
+   * ₹{{3}} and you owe ₹{{4}} to {{5}}. …"; button "I've paid" → /{{1}}. Sent only with WHATSAPP_MATCH_DUE=on.
+   */
+  match_due: "cricsplit_match_due",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 
@@ -124,9 +129,14 @@ export function messageText(text: string, max = 250) {
   return cut || "-";
 }
 
-/** A template with plain-text body values and, optionally, the end of a dynamic link button. */
-export function templateMessage(to: string, name: string, language: string, body: string[], urlSuffix?: string) {
-  const components: object[] = [{ type: "body", parameters: body.map((text) => ({ type: "text", text: messageText(text) })) }];
+/**
+ * A template with plain-text body values and, optionally, the end of a dynamic link button
+ * and a header image (a public https address Meta downloads).
+ */
+export function templateMessage(to: string, name: string, language: string, body: string[], urlSuffix?: string, headerImage?: string) {
+  const components: object[] = [];
+  if (headerImage) components.push({ type: "header", parameters: [{ type: "image", image: { link: headerImage } }] });
+  components.push({ type: "body", parameters: body.map((text) => ({ type: "text", text: messageText(text) })) });
   if (urlSuffix) components.push({ type: "button", sub_type: "url", index: "0", parameters: [{ type: "text", text: urlSuffix }] });
   return { messaging_product: "whatsapp", to, type: "template", template: { name, language: { code: language }, components } };
 }
@@ -154,11 +164,13 @@ export async function sendTemplate(
   config: WhatsAppConfig,
   urlSuffix?: string,
   fetchImpl: typeof fetch = fetch,
+  headerImage?: string,
 ): Promise<string | null> {
   const to = phone.replace(/[^0-9]/g, "");
   if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
   if (body.some((t) => !t.trim())) throw new WhatsAppSendError("Empty template value", 400);
-  return postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix), config, fetchImpl);
+  if (headerImage !== undefined && !/^https:\/\/[^\s]+$/.test(headerImage)) throw new WhatsAppSendError("Invalid image address", 400);
+  return postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix, headerImage), config, fetchImpl);
 }
 
 /** Sends a message; returns WhatsApp's message id (its delivery report later names it), if given. */

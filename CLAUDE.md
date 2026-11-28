@@ -63,5 +63,11 @@ npm run e2e:up && npx playwright test   # browser tests on a phone-sized screen;
 cd mobile && npm run typecheck && npm run lint && npm test   # the mobile app (also runs the shared/ tests)
 ```
 
+**Real money (owner, 28 Nov 2026):** before any change to how players pay ships to Live, the owner makes a real ₹1
+payment on Beta from a real phone with each of Google Pay, PhonePe and CRED (and Paytm if at hand). Tests can't
+move money: on 28 Nov every UPI app refused CricSplit's "Make Payment" links to a personal UPI ID, which no test
+could catch. Never open a UPI app with a pre-filled payment for a personal UPI ID (`upi://pay`, `intent://`,
+`gpay://` etc.): UPI apps refuse it. Paying is by QR code (`src/components/PayByQr.tsx`).
+
 After adding a migration: add new function names to the drop list in `supabase/dev/_reset_head.sql`, then run
 `supabase/dev/build_reset.sh` and `supabase/beta/build.sh`.

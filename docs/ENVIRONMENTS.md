@@ -68,6 +68,7 @@ Beta shows a gold "Beta: test data only" strip on every screen and is hidden fro
 | `CRON_SECRET` | Beta's Vault secret `cricsplit_cron_key` (Sensitive). Also the server key for number-change email links and the WhatsApp code sender's check |
 | `RESEND_API_KEY` | Resend key "CricSplit app (Vercel)", sending only (Sensitive). Also set for Production |
 | `WHATSAPP_ACCOUNT_NOTICE` | `on` (Meta approved `cricsplit_account_changed`, 23 Nov). Also set for Production |
+| `WHATSAPP_MATCH_DUE` | `on` once Meta approves `cricsplit_match_due` (paying by QR, 28 Nov). Also set for Production. Needs `CRON_SECRET` (signs the QR image links) and `NEXT_PUBLIC_APP_URL` (the https address Meta downloads the QR from) |
 
 Optional: `EMAIL_FROM` (default `CricSplit <hello@cricsplit.com>`).
 
