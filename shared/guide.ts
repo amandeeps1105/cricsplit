@@ -82,7 +82,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     steps: [
       "Payments players submit appear under In Review on your team's Payments.",
       "Check the money arrived in your UPI app (the UTR helps), then Approve.",
-      "Didn't arrive? Mark it Not received. Cash in hand? Record a cash payment.",
+      "Didn't arrive? Mark it Not received. Paid you directly, in cash or by UPI? Record a payment.",
     ],
   },
   {

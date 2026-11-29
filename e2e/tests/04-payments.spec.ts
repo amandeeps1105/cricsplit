@@ -192,9 +192,35 @@ test.describe("Payments", () => {
     const nehaOption = await cap.locator('select[aria-label="Player"] option', { hasText: "Neha Kapoor" }).getAttribute("value");
     await cap.getByLabel("Player", { exact: true }).selectOption(nehaOption!);
     await cap.getByLabel("Amount", { exact: true }).last().fill("300");
-    await press(cap, "Record cash");
+    // Cash is picked to start with, and there's no details box for cash.
+    await expect(cap.getByRole("radio", { name: "Cash" })).toHaveAttribute("aria-checked", "true");
+    await expect(cap.getByLabel("UPI details (optional)")).toHaveCount(0);
+    await press(cap, "Record payment");
     await expect(cap.getByText("Payment recorded.")).toBeVisible();
     expect(sqlValue(`select net_paise from balances_for('${team}', '${pid(PEOPLE.neha.auth)}')`)).toBe("0");
+  });
+
+  test("the collector records a UPI payment with its details; they show in History", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await expect(cap.getByRole("heading", { name: "Record a payment" })).toBeVisible();
+    const nehaOption = await cap.locator('select[aria-label="Player"] option', { hasText: "Neha Kapoor" }).getAttribute("value");
+    await cap.getByLabel("Player", { exact: true }).selectOption(nehaOption!);
+    await cap.getByLabel("Amount", { exact: true }).last().fill("300");
+    await cap.getByRole("radio", { name: "UPI" }).click();
+    await cap.getByLabel("UPI details (optional)").fill("Google Pay 412345678901");
+    // Back to Cash hides the box; UPI again starts it empty.
+    await cap.getByRole("radio", { name: "Cash" }).click();
+    await expect(cap.getByLabel("UPI details (optional)")).toHaveCount(0);
+    await cap.getByRole("radio", { name: "UPI" }).click();
+    await cap.getByLabel("UPI details (optional)").fill("Google Pay 412345678901");
+    await press(cap, "Record payment");
+    await expect(cap.getByText("Payment recorded.")).toBeVisible();
+    expect(sqlValue(`select method || '|' || note || '|' || status from payments where team_id = '${team}' and player_id = '${pid(PEOPLE.neha.auth)}'`))
+      .toBe("upi|Google Pay 412345678901|confirmed");
+    await cap.reload();
+    await expect(cap.getByText(/UPI, .*\. Google Pay 412345678901/)).toBeVisible();
   });
 
   test("'Who paid?' lists the squad, owing first; people who left only while they owe; never the collector", async ({ as }) => {

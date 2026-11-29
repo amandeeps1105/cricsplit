@@ -125,6 +125,12 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Help text comes from `shared/guide.ts` (already updated).
 - Delete `appPayLink`, `UPI_APPS`, `appsFor` and `public/upi-apps/` once the app no longer uses them.
 
+## 4h. Record a payment: Cash or UPI (owner, 29 Nov 2026; no SQL)
+- Team payments screen (`mobile/src/app/team/[id]/payments.tsx`): "Record a cash payment" becomes **Record a payment**;
+  after the amount, a Cash | UPI switch (Cash first); for UPI an optional line **UPI details (optional)** ("UTR or app,
+  e.g. Google Pay 412345678901", 200 characters, text rules) saved as the payment's note (`record_payment` with
+  `p_method` 'upi' and `p_note`); shown only while UPI is picked. Button **Record payment**. Web: `RecordHow.tsx`.
+
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.

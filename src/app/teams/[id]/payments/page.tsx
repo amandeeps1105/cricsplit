@@ -8,6 +8,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
+import { RecordHow } from "./RecordHow";
 import { confirmPayment, recordHandover, recordPayment, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
@@ -234,11 +235,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           </>
         )}
 
-        <SectionTitle>Record a cash payment</SectionTitle>
+        <SectionTitle>Record a payment</SectionTitle>
         <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded.">
           <input type="hidden" name="team" value={id} />
           <input type="hidden" name="direction" value="in" />
-          <input type="hidden" name="method" value="cash" />
           <select name="player" className={ui.input} required defaultValue="" aria-label="Player">
             <option value="" disabled>Who paid?</option>
             {cashFrom.map((d) => (
@@ -248,11 +248,12 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             ))}
           </select>
           <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+          <RecordHow />
           <label className="block">
             <span className={ui.label}>Date received</span>
             <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date received" />
           </label>
-          <SubmitButton pending="Saving…">Record cash</SubmitButton>
+          <SubmitButton pending="Saving…">Record payment</SubmitButton>
         </ActionForm>
 
 
