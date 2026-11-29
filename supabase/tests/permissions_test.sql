@@ -1919,7 +1919,15 @@ select test.expect_error(format($q$select public.record_payment(%L, %L, 1100, 'i
 select public.record_payment(test.id('team_x'), test.id('oli'), 1200, 'in', 'cash', now(), 'double tap');
 select public.create_match(test.id('team_x'), current_date, 'Twice XI', 'Ground 1', '{}');
 select test.expect_error(format($q$select public.create_match(%L, current_date, 'twice xi', 'Ground 1', '{}')$q$, test.id('team_x')), 'already saved');
+-- One action may still save two alike rows (the same transaction); a second action may not (29 Nov:
+-- "the same action" is the transaction number, not the time, which two taps can share).
+begin;
+select public.record_payment(test.id('team_x'), test.id('oli'), 1300, 'in', 'cash', now(), 'one action');
+select public.record_payment(test.id('team_x'), test.id('oli'), 1300, 'in', 'cash', now(), 'one action');
+commit;
+select test.expect_error(format($q$select public.record_payment(%L, %L, 1300, 'in', 'cash', now(), 'one action')$q$, test.id('team_x'), test.id('oli')), 'already saved');
 reset role;
+select test.eq((select count(*) from public.payments where note = 'one action'), 2::bigint, 'one action saves both; a repeat is refused');
 select test.eq((select count(*) from public.payments where note = 'double tap'), 2::bigint, 'only the two different payments were saved');
 set role authenticated;
 select test.login(test.id('auth_kabir'));

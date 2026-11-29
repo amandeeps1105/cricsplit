@@ -36,7 +36,7 @@ async function copyText(text: string) {
  * The QR code with a caption under it ("₹273 to Amandeep", the reference), so it's easy to
  * find among the photos. Scanners find the code inside the picture, caption and all.
  */
-async function qrImage(payment: UpiPayment, caption: string[]): Promise<string> {
+async function qrImage(payment: UpiPayment, caption: string[]): Promise<{ url: string; blob: Blob | null }> {
   const q = await import("qrcode");
   const size = 640;
   const pad = 48;
@@ -57,12 +57,11 @@ async function qrImage(payment: UpiPayment, caption: string[]): Promise<string> 
     ctx.font = i === 0 ? "600 34px system-ui, sans-serif" : "26px ui-monospace, monospace";
     ctx.fillText(line, canvas.width / 2, size + pad * 2 + i * lineH + 12);
   });
-  return canvas.toDataURL("image/png");
-}
-
-async function dataUrlToFile(url: string, name: string) {
-  const blob = await (await fetch(url)).blob();
-  return new File([blob], name, { type: "image/png" });
+  // The file for "Save QR to Photos" is made here, straight from the drawing, so the tap can open the
+  // share sheet at once: iPhone only allows it right after a tap, and reading a data: address back with
+  // fetch is blocked by our security rules (connect-src). Both broke the button on iPhone (29 Nov 2026).
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
+  return { url: canvas.toDataURL("image/png"), blob };
 }
 
 export function PayByQr({
@@ -82,6 +81,7 @@ export function PayByQr({
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [open, setOpen] = useState(!compactLabel);
   const [src, setSrc] = useState<string | null>(null);
+  const [file, setFile] = useState<File | null>(null);
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<"yes" | "no" | null>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
@@ -98,27 +98,39 @@ export function PayByQr({
     let live = true;
     const caption = [`${formatRupees(payment.amountPaise)} to ${payTo}`, ...(payment.payRef ? [payment.payRef] : [])];
     qrImage(payment, caption)
-      .then((url) => { if (live) { setSrc(url); setFailed(false); } })
+      .then(({ url, blob }) => {
+        if (!live) return;
+        setSrc(url);
+        setFile(blob ? new File([blob], fileName, { type: "image/png" }) : null);
+        setFailed(false);
+      })
       .catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
     // The image depends only on what's in the link and the caption.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, link, payTo, payment.payRef]);
+  }, [open, link, payTo, payment.payRef, fileName]);
 
   async function save() {
     if (!src) return;
-    try {
-      // iPhone: the share sheet's "Save Image" puts it in Photos, where UPI apps look.
-      if (platform === "ios" && typeof navigator.share === "function") {
-        const file = await dataUrlToFile(src, fileName);
-        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+    // iPhone: the share sheet's "Save Image" puts it in Photos, where UPI apps look. Nothing is awaited
+    // before share(), so Safari still counts it as the tap.
+    if (platform === "ios") {
+      if (file && typeof navigator.share === "function" && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
           await navigator.share({ files: [file] });
           setSaved("yes");
           onSaved?.();
-          return;
+        } catch (e) {
+          // Closing the share sheet isn't a failure.
+          if (!(e instanceof DOMException && e.name === "AbortError")) setSaved("no");
         }
+      } else {
+        setSaved("no");
       }
-      // Android (and anything else): a download, which shows up in the gallery.
+      return;
+    }
+    // Android (and anything else): a download, which shows up in the gallery.
+    try {
       const a = document.createElement("a");
       a.href = src;
       a.download = fileName;
@@ -127,9 +139,8 @@ export function PayByQr({
       a.remove();
       setSaved("yes");
       onSaved?.();
-    } catch (e) {
-      // Closing the share sheet isn't a failure.
-      if (!(e instanceof DOMException && e.name === "AbortError")) setSaved("no");
+    } catch {
+      setSaved("no");
     }
   }
 
@@ -149,8 +160,10 @@ export function PayByQr({
 
   const phone = platform === "android" || platform === "ios";
   const small = !!compactLabel;
-  const saveLabel = saved === "yes" ? "Saved. Now scan it in your UPI app" : saved === "no" ? "Couldn't save. Take a screenshot instead"
-    : platform === "ios" ? "Save QR to Photos" : "Save QR to gallery";
+  const ios = platform === "ios";
+  const saveLabel = saved === "yes" ? "Saved. Now scan it in your UPI app"
+    : saved === "no" ? (ios ? "Couldn't save. Press and hold the QR instead" : "Couldn't save. Take a screenshot instead")
+    : ios ? "Save QR to Photos" : "Save QR to gallery";
 
   return (
     <div className={small ? "w-full space-y-2.5" : "mt-4 space-y-2.5"} data-testid="pay-qr" data-upi-link={link ?? undefined}>
@@ -168,7 +181,7 @@ export function PayByQr({
         )}
         {phone ? (
           <ol className="mx-auto mt-3 max-w-xs space-y-1 text-left text-sm text-muted" aria-label="How to pay with the QR code">
-            <li><span className="font-semibold text-ink">1.</span> Save the QR code.</li>
+            <li><span className="font-semibold text-ink">1.</span> Save the QR code{ios ? <> (or press and hold it, then tap <span className="font-semibold text-ink">Save to Photos</span>)</> : null}.</li>
             <li><span className="font-semibold text-ink">2.</span> In Google Pay, PhonePe, Paytm or any UPI app, tap <span className="font-semibold text-ink">Scan</span>, then the <span className="font-semibold text-ink">gallery</span> icon, and pick it.</li>
             <li><span className="font-semibold text-ink">3.</span> The amount{payment.payRef ? " and reference" : ""} fill in by themselves. Pay with your PIN.</li>
           </ol>
@@ -179,7 +192,7 @@ export function PayByQr({
         )}
       </div>
       {phone && ready && !failed && (
-        <button type="button" onClick={save} disabled={!src} className={`${small ? `${ui.buttonSmallPrimary} min-h-11 w-full` : ui.button} normal-case`}>
+        <button type="button" onClick={save} disabled={!src || (ios && !file)} className={`${small ? `${ui.buttonSmallPrimary} min-h-11 w-full` : ui.button} normal-case`}>
           {saveLabel}
         </button>
       )}

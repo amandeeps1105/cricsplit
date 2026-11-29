@@ -119,6 +119,35 @@ test.describe("Payments", () => {
     await expect(alertOn(neha)).toContainText(/UTR|reference/i);
   });
 
+  test("iPhone: Save QR to Photos opens the share sheet with the picture straight from the tap", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const rahul = await as("rahul");
+    // Act as Safari on an iPhone, with a share sheet that records what it was given. Like Safari, it
+    // refuses unless it's called right after the tap (no waiting on other work in between).
+    await rahul.addInitScript(() => {
+      Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+      const w = window as unknown as { shared: string[]; tapAt: number };
+      w.shared = [];
+      w.tapAt = 0;
+      document.addEventListener("click", () => { w.tapAt = performance.now(); }, true);
+      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "share", {
+        value: async (d: { files?: File[] }) => {
+          if (performance.now() - w.tapAt > 50) throw new DOMException("not after a tap", "NotAllowedError");
+          w.shared.push(...(d.files ?? []).map((f) => `${f.name}|${f.type}|${f.size > 1000}`));
+        },
+      });
+    });
+    await rahul.goto(`/teams/${team}/pay`);
+    await expect(rahul.getByText("press and hold it")).toBeVisible();
+    const save = rahul.getByRole("button", { name: "Save QR to Photos" });
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(rahul.getByRole("button", { name: /^Saved\./ })).toBeVisible();
+    expect(await rahul.evaluate(() => (window as unknown as { shared: string[] }).shared))
+      .toEqual([expect.stringMatching(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png\|image\/png\|true$/)]);
+  });
+
   test("Not received gives a late mark; Undo within 7 days restores it", async ({ as }) => {
     const { team } = await teamWithDues();
     const neha = await as("neha");
