@@ -55,7 +55,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
     .filter((r) => r.member_status === "active");
   const myRole = roleOf(team, me);
   const byId = new Map(roster.map((r) => [r.player_id, r]));
-  const unregistered = active.filter((r) => !r.verified).length;
+  const unverified = active.filter((r) => !r.verified).length;
   // Round shortcuts under the dark card, for the jobs done most on this team.
   const shortcuts = [
     manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
@@ -306,9 +306,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                 </span>
               )}
             </div>
-            {unregistered > 0 && (
+            {unverified > 0 && (
               <p className="mt-2 text-xs text-muted">
-                {active.length - unregistered} registered, {unregistered} not yet
+                {active.length - unverified} verified, {unverified} not yet
               </p>
             )}
           </div>

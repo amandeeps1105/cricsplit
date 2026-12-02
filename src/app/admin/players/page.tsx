@@ -35,8 +35,8 @@ interface DupRow { group_name: string; player_id: string; full_name: string; pho
 
 const STATUS = [
   { value: "all", label: "All" },
-  { value: "registered", label: "Registered" },
-  { value: "not_registered", label: "Not registered" },
+  { value: "registered", label: "Verified" },
+  { value: "not_registered", label: "Not verified" },
   { value: "deletion_pending", label: "Deletion pending" },
   { value: "deleted", label: "Deleted" },
   { value: "duplicates", label: "Possible duplicates" },
@@ -44,8 +44,8 @@ const STATUS = [
 ];
 const GRADES = ["any", "A+", "A", "B", "C", "D", "E", "unrated"];
 const STATUS_CHIP: Record<AdminPlayer["status"], { text: string; tone: "green" | "neutral" | "gold" | "red" }> = {
-  registered: { text: "Registered", tone: "green" },
-  not_registered: { text: "Not registered", tone: "neutral" },
+  registered: { text: "Verified", tone: "green" },
+  not_registered: { text: "Not verified", tone: "neutral" },
   deletion_pending: { text: "Deletion pending", tone: "gold" },
   deleted: { text: "Deleted", tone: "red" },
 };
@@ -116,7 +116,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
             <p className="mt-1 text-xs text-muted">
               {edit.login === "none"
                 ? "Fix a number the captain typed wrong. If the right number already has an account, merge the two instead."
-                : "This player has registered, so only they can change their number."}
+                : "This player is verified, so only they can change their number."}
             </p>
           </div>
           <SubmitButton>Save</SubmitButton>
@@ -316,7 +316,7 @@ function MergeSlot({ label, player, clear, clearKey }: { label: string; player: 
           <Avatar name={player.full_name} src={player.avatar_url} size={30} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{player.full_name}</p>
-            <p className="truncate text-xs text-muted">{player.login === "none" ? "Not registered" : "Registered"}{player.teams ? `. ${player.teams}` : ""}</p>
+            <p className="truncate text-xs text-muted">{player.login === "none" ? "Not verified" : "Verified"}{player.teams ? `. ${player.teams}` : ""}</p>
           </div>
           <AdminLink href={clear} change={{ [clearKey]: null }} className="text-xs font-semibold capitalize text-muted">Change</AdminLink>
         </div>

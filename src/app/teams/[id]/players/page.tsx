@@ -18,7 +18,7 @@ import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
-import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, StatusMark } from "./RowMenu";
+import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, VerifiedBadge } from "./RowMenu";
 import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +67,7 @@ export default async function PlayersPage({
     .filter((r) => r.member_status === "active")
   // Only people who left with history here (played, paid or owe); the database leaves out the rest.
   const former = (formerRes.data ?? []) as FormerPlayer[];
-  const unregistered = active.filter((r) => !r.verified).length;
+  const unverified = active.filter((r) => !r.verified).length;
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;
 
   return (
@@ -77,7 +77,7 @@ export default async function PlayersPage({
         <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} canEdit={captain} />
         <p className={`${ui.hint} mt-2 text-center`}>
           {active.length} player{active.length === 1 ? "" : "s"}
-          {unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
+          {unverified > 0 ? `, ${unverified} not verified yet` : ""}
         </p>
 
         {isNew && (
@@ -113,7 +113,7 @@ export default async function PlayersPage({
                 aria-label="Mobile number" />
             </div>
             <p className={ui.hint}>
-              {HINTS.playerName} New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite
+              {HINTS.playerName} New to CricSplit? They show as Verified once they log in with this number. Send them the invite
               from their row below.
             </p>
             {allowance && <AddLimits a={allowance} />}
@@ -224,7 +224,7 @@ function PlayerRow({
           <p className="relative flex min-w-0 items-center font-semibold">
             <span className="truncate">{r.full_name}</span>
             {isMe && <span className="shrink-0 pl-1 font-normal text-muted">(you)</span>}
-            <StatusMark registered={r.verified} />
+            {r.verified && <VerifiedBadge />}
           </p>
           {details && <p className="mt-0.5 text-xs text-muted numerals">{details}</p>}
           <p className={`mt-0.5 text-xs ${r.pay_grade ? "font-semibold text-pitch" : "text-muted"}`}>

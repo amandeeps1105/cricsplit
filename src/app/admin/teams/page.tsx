@@ -79,7 +79,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                 </div>
 
                 <dl className="mt-3 grid grid-cols-4 gap-1.5 text-center">
-                  <Fig label="Players" value={String(t.players)} sub={t.unregistered ? `${t.unregistered} new` : undefined} />
+                  <Fig label="Players" value={String(t.players)} sub={t.unregistered ? `${t.unregistered} not verified` : undefined} />
                   <Fig label="Matches" value={String(t.finalized)} sub={t.drafts ? `${t.drafts} draft${t.drafts === 1 ? "" : "s"}` : undefined} />
                   <Fig label="Costs" value={formatRupees(t.costs_paise)} />
                   <Fig label="Owed" value={formatRupees(t.outstanding_paise)} owe={t.outstanding_paise > 0} />
@@ -117,7 +117,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                           {roster.map((r) => (
                             <option key={r.player_id} value={r.player_id}>
                               {r.full_name}
-                              {r.verified ? "" : " (not registered)"}
+                              {r.verified ? "" : " (not verified)"}
                             </option>
                           ))}
                         </select>

@@ -106,12 +106,12 @@ test.describe("Admin", () => {
     const page = await as("admin");
     await page.goto(`/admin/players?q=Merge+Person+${tag}`);
     const rows = () => page.locator("li[data-player]").filter({ hasText: "Merge Person " + tag });
-    const keepRow = rows().filter({ hasNotText: "Not registered" }).first();
+    const keepRow = rows().filter({ hasNotText: "Not verified" }).first();
     await keepRow.getByText("Manage", { exact: true }).click();
     await keepRow.getByRole("link", { name: "Keep this one" }).click();
     // Once a pick is made, every row's menu is open; the second pick must build on the first.
     await expect(page).toHaveURL(/keep=/);
-    const dupRow = rows().filter({ hasText: "Not registered" }).first();
+    const dupRow = rows().filter({ hasText: "Not verified" }).first();
     await dupRow.getByRole("link", { name: "Merge this one" }).click();
     await confirm(page, "Merge accounts", "Merge");
     await expect(page.getByText("Merged. Everything is now on this player.")).toBeVisible();
@@ -146,7 +146,7 @@ test.describe("Admin dashboard", () => {
     const registered = sqlValue("select count(*) from profiles where auth_user_id is not null and deleted_at is null");
     const teams = sqlValue("select count(*) from teams where closed_at is null");
     const done = sqlValue("select count(*) from matches where status = 'finalized'");
-    await expect(card("Players registered")).toContainText(registered);
+    await expect(card("Players verified")).toContainText(registered);
     await expect(card("Teams")).toContainText(teams);
     await expect(card("Matches completed")).toContainText(done);
     await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
@@ -178,11 +178,11 @@ test.describe("Admin dashboard", () => {
   test("player filters: status, Form and search", async ({ as }) => {
     const page = await as("admin");
     await page.goto("/admin/players");
-    await page.getByRole("group", { name: "Status" }).getByRole("link", { name: "Not registered" }).click();
+    await page.getByRole("group", { name: "Status" }).getByRole("link", { name: "Not verified" }).click();
     await expect(page).toHaveURL(/filter=not_registered/);
     const rows = page.locator("li[data-player]");
     await expect(rows.first()).toBeVisible();
-    expect(await rows.filter({ hasNotText: "Not registered" }).count()).toBe(0);
+    expect(await rows.filter({ hasNotText: "Not verified" }).count()).toBe(0);
 
     await page.getByRole("group", { name: "Form" }).getByRole("link", { name: "New, no history" }).click();
     await expect(page).toHaveURL(/filter=not_registered/);

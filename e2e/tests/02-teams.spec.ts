@@ -35,7 +35,15 @@ test.describe("Teams", () => {
     const names = await page.locator("ul").first().locator("li p.truncate").allInnerTexts();
     const clean = names.map((n) => n.replace(" (you)", ""));
     expect(clean).toEqual([...clean].sort((a, b) => a.localeCompare(b)));
-    await expect(playerRow(page, "Zara Khan")).toContainText("Not registered yet");
+    // Verified (logged in with his WhatsApp code) shows a green tick in a circle; not verified, nothing.
+    await expect(playerRow(page, "Zara Khan").getByRole("button", { name: "Verified" })).toHaveCount(0);
+    await expect(playerRow(page, "Zara Khan").getByRole("link", { name: /Invite on WhatsApp/ })).toBeVisible();
+    // The captain (you) has logged in, so his card is the one verified.
+    const verified = page.getByRole("button", { name: "Verified" });
+    await expect(verified).toHaveCount(1);
+    await verified.click();
+    await expect(page.getByRole("note")).toContainText("has logged in with his WhatsApp number");
+    await expect(page.getByText(/not verified yet/)).toBeVisible();
 
     const renamed = name + " FC";
     await page.getByLabel("Team name").fill(renamed);

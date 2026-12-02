@@ -59,8 +59,8 @@ export default async function AdminOverviewPage() {
     <>
       <h2 className="sr-only">Overview</h2>
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        <StatCard label="Players registered" value={String(o.players_registered)} href="/admin/players?filter=registered"
-          sub={<>{o.players_not_registered} not registered yet</>} />
+        <StatCard label="Players verified" value={String(o.players_registered)} href="/admin/players?filter=registered"
+          sub={<>{o.players_not_registered} not verified yet</>} />
         <StatCard label="Active this week" value={String(o.active_players_7d)}
           sub={<>{o.new_players_7d} new this week</>} />
         <StatCard label="Teams" value={String(o.teams_active)} href="/admin/teams"

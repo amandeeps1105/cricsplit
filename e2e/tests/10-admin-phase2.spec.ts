@@ -12,7 +12,7 @@ test.describe("Admin panel, phase 2", () => {
     await page.goto("/admin");
     await expect(page.getByText("Locked. Confirm it's you to open it.")).toBeVisible();
     await expect(page.getByRole("navigation", { name: /admin/i })).toHaveCount(0);
-    await expect(page.getByText("Players registered")).toHaveCount(0);
+    await expect(page.getByText("Players verified")).toHaveCount(0);
     // The database refuses admin data too, whatever the page shows.
     await expect(rpc("admin", "admin_overview")).rejects.toThrow(/admins only/i);
 
@@ -21,14 +21,14 @@ test.describe("Admin panel, phase 2", () => {
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     // A new admin login also needs a code sent to the admin's email (security round, group 2).
     await expect(page.getByText("One more step: your email")).toBeVisible();
-    await expect(page.getByText("Players registered")).toHaveCount(0);
+    await expect(page.getByText("Players verified")).toHaveCount(0);
     await page.getByRole("button", { name: "Email me a code" }).click();
     await page.getByLabel(/Enter the code we emailed/).fill("000000");
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("That code didn't work.")).toBeVisible();
     await page.getByLabel(/Enter the code we emailed/).fill(await lastEmailCode(admin.email));
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText("Players registered")).toBeVisible();
+    await expect(page.getByText("Players verified")).toBeVisible();
     await expect(page.getByText(/Unlocked until/)).toBeVisible();
   });
 
