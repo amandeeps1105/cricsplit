@@ -103,6 +103,7 @@ The database rules apply already; the app needs the screens (same words from `sh
 - Line 2: masked number (captain only) · player types. Line 3: "Form A+, Exceptional" (green) or "New, no history yet".
   Chips only for: Captain / Treasurer / Captain & Treasurer, Not on WhatsApp, holds team money, asked to delete, payments
   not received.
+- (Tick/clock replaced by 4i: green circle tick for verified, nothing otherwise.)
 - A **⋮** button on every card except your own ("More options for <name>"). Captain sees: Make treasurer (or Remove as
   treasurer), Make captain (registered players only), Report, a line, then **Remove from team** in red with "Remove
   <first name> from the team? Their history and dues stay." Everyone else sees only Report. "Invite on WhatsApp" stays on
@@ -130,6 +131,15 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   after the amount, a Cash | UPI switch (Cash first); for UPI an optional line **UPI details (optional)** ("UTR or app,
   e.g. Google Pay 412345678901", 200 characters, text rules) saved as the payment's note (`record_payment` with
   `p_method` 'upi' and `p_note`); shown only while UPI is picked. Button **Record payment**. Web: `RecordHow.tsx`.
+
+## 4i. "Verified" instead of "Registered" (owner, 2 Dec 2026; no SQL)
+- Verified = the player has logged in with his WhatsApp code (`verified_at` set / `team_roster.verified`); email not needed.
+- Player cards (team squad screen): a **green circle with a white tick** after the name for verified players (tap:
+  "Verified: has logged in with his WhatsApp number."; screen readers "Verified"). **Nothing** for players who aren't
+  (no "Not registered" chip, no clock); their card keeps "Invite on WhatsApp". Replaces 4f's tick/clock.
+- Wording: "N verified, N not yet" (team), "N not verified yet" (squad count), add-player hint "They show as Verified
+  once they log in with this number", Admin (M7): "Players verified", "Not verified", "Verified".
+- Web: `VerifiedBadge` in `src/app/teams/[id]/players/RowMenu.tsx`.
 
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
