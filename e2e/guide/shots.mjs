@@ -31,7 +31,9 @@ if (sql(`select count(*) from payments where team_id = '${team}' and status = 'c
 
 const shots = [
   { id: "player-owe", who: "player", url: `/teams/${team}`, clip: { top: 0, height: 640 } },
-  { id: "player-pay", who: "player", url: `/teams/${team}/pay`, el: (p) => p.locator("section").first() },
+  // The QR code step (paying by QR, 28 Nov 2026), not the summary card above it.
+  { id: "player-pay", who: "player", url: `/teams/${team}/pay`,
+    el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
   { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => p.getByRole("radio", { name: "PhonePe" }).click(),
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
   { id: "player-form", who: "player", url: "/profile", el: (p) => p.getByRole("heading", { name: /What Form means/ }).locator("xpath=ancestor::div[1]/following-sibling::ul[1]") },
@@ -39,7 +41,8 @@ const shots = [
   { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, clip: { top: 0, height: 700 } },
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
-  { id: "captain-team", who: "captain", url: `/teams/${team}/players`, clip: { top: 0, height: 700 } },
+  // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
+  { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), clip: { height: 700 } },
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -58,9 +61,18 @@ for (const s of shots) {
   if (s.before) await s.before(page);
   // Hide the bottom tab bar and anything pinned to the bottom so it doesn't cover the content.
   await page.addStyleTag({ content: "nav[aria-label='Main'], [data-bottom-bar] { display: none !important; }" });
+  // The QR code in a guide picture must never be scannable: the test UPI ID is made up, but a real
+  // person could own it, and a player scanning Help would pay him (paying by QR, 3 Dec 2026).
+  await page.addStyleTag({ content: "[data-testid='pay-qr'] img { filter: blur(7px) !important; }" });
   let png;
   if (s.el) {
+    await s.el(page).waitFor();
+    // Pictures drawn in the page (the QR code) need a moment.
+    await page.waitForTimeout(400);
     png = await s.el(page).screenshot();
+  } else if (s.from) {
+    const box = await s.from(page).boundingBox();
+    png = await page.screenshot({ fullPage: true, clip: { x: 0, y: Math.max(0, box.y - 16), width: 412, height: s.clip.height } });
   } else {
     png = await page.screenshot({ clip: { x: 0, y: s.clip.top, width: 412, height: s.clip.height } });
   }

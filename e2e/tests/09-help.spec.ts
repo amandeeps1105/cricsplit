@@ -80,7 +80,7 @@ test.describe("Help", () => {
     const dialog = page.getByRole("dialog", { name: "This is what you owe" });
     await expect(dialog).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
-    await expect(page.getByRole("dialog", { name: "Tap Pay, pick your UPI app" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Tap Pay, save the QR code" })).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();
     await page.getByRole("button", { name: "Got it" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
