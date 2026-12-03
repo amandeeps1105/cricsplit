@@ -53,7 +53,23 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   The app is `mobile/` (Expo, its own package.json; how to build and install: `docs/MOBILE-APP.md`). Code both apps use
   lives in `shared/` (no React/Next/Node imports; web imports `@shared/*`, old `src/lib` paths re-export it).
 
-## Checks (all must pass before pushing)
+## Checks (owner's rules, 3 Dec 2026)
+
+**Before every push to `beta`**, always: code checks + unit tests, database tests, and the mobile app tests (GitHub
+does NOT run the mobile/`shared/` tests, so they are never skipped). Browser tests:
+- **Small changes** (wording, layout, admin pages, docs-adjacent UI): only the browser tests for the screens touched.
+  GitHub then runs the full set (normal and `E2E_SLOW=1`) on every push; tell the owner at once if a beta run fails.
+- **Risky areas** (money maths, paying, login/account safety, permissions/RLS, notifications, migrations): the full
+  browser tests locally, normal and `E2E_SLOW=1`, before pushing.
+
+**"Ship it":**
+1. Before: GitHub tests passed on `beta` for the exact commit being shipped; any SQL for this ship confirmed on Live
+   (`cricsplit`) with a read-only query. Paying changes also need the owner's ₹1 test (below).
+2. Ship by fast-forwarding `main` to that commit (`git push origin origin/beta:refs/heads/main`). If `main` has
+   anything `beta` doesn't, stop and wait for GitHub's full run on `main`.
+3. After, a quick Live check: Vercel **Production** deploy READY on that commit; cricsplit.com home, login and a team
+   page load; no new errors in Vercel runtime logs or Sentry.
+4. Don't wait for GitHub's re-run on `main` (same commit, same tests); check its result later, report only a failure.
 
 ```sh
 export PGHOST=localhost PGPORT=54329 PGUSER=postgres POSTGREST_BIN=/var/tmp/e2e/bin/postgrest

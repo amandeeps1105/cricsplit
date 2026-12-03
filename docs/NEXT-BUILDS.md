@@ -794,6 +794,31 @@ Razorpay Route to the treasurer is the legal version, kept for later).
 - Button: Visit website, "I've paid", dynamic URL `https://cricsplit.com/{{1}}`, sample `teams/abc/pay`.
 **App:** `docs/APP-ROUND.md` 4g.
 
+## Q. Last seen and WhatsApp delivery ticks (owner, 3 Dec 2026; agreed, GO given)
+
+**Last seen**
+- `profiles.last_seen_at`: set by a cheap function at most once an hour per player (middleware, after the response,
+  guarded by a short cookie so most requests skip it). Only the latest time is kept, no visit history.
+- Admin → Players: "Last seen …" per player, sortable; Admin home: "Active this week: N of M verified".
+  Before it exists for a player, show his last login (`auth.users.last_sign_in_at`).
+- Captains and treasurers: "Last seen …" on their own squad's cards (View & Manage), never other teams, never shown
+  to players. Behind a new admin switch (Admin → App switches) "Captains and treasurers can see Last seen",
+  **off** by default. The database enforces the switch (the read function returns nothing to captains while off);
+  tests for both positions.
+- Privacy page line, shown only while the switch is on: "Your team's captain and treasurer can see when you last
+  opened CricSplit."
+- Android app: call the same function on app open/foreground → APP-ROUND item 4j.
+
+**Delivery ticks (admin only)**
+- `message_log`: add delivered_at, read_at (failures already via `whatsapp_undeliverable`). Webhook
+  (`src/app/api/whatsapp/webhook/route.ts`, `src/lib/whatsapp-webhook.ts`) also passes delivered/read statuses to a new
+  security-definer function keyed by `meta_id` + `CRON_SECRET`. No Meta change (field "messages" already subscribed).
+- Fix: `account_changed` sends don't save `meta_id` (0 of 6 on Live, 3 Dec), so they can't get ticks.
+- Admin → Messages: Sent / Delivered / Read / Failed (reason in plain words) per message; top line "Last 30 days:
+  X sent, Y delivered, Z read". "Read" needs the player's read receipts on; older messages stay "Sent".
+
+One SQL file (Beta, then Live). Not a paying change, so no ₹1 test. Update the Feature Guide after the ship.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
