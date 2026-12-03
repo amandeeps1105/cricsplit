@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen, T } from "@/components/pavilion";
 import { createTeam } from "@/lib/actions";
 import { loadAccess } from "@/lib/data";
@@ -54,7 +56,10 @@ export default function NewTeam() {
           <>
             <Hint>You'll be the captain. Next, you'll add your squad by mobile number.</Hint>
             <Card style={{ padding: 18, gap: 14 }}>
-              <Field label="Team name" value={name} onChangeText={setName} placeholder="Office XI" maxLength={60} autoFocus testID="team-name" />
+              <View style={{ gap: 6 }}>
+                <Field label="Team name" value={name} onChangeText={setName} placeholder="Office XI" maxLength={LIMITS.teamName} autoFocus testID="team-name" />
+                <Hint>{HINTS.teamName}</Hint>
+              </View>
               <ErrorText>{error}</ErrorText>
               <Button title="Create team" busyTitle="Creating…" busy={busy} disabled={!name.trim()} onPress={create} testID="create-team" />
             </Card>

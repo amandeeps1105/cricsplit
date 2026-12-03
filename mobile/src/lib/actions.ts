@@ -4,6 +4,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { friendly } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
 import { recordedAt } from "@shared/payments";
+import { checkText } from "@shared/text-rules";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
 import { CONFIG } from "./config";
@@ -151,6 +152,9 @@ export async function createMatch(input: { teamId: string; date: string; opponen
   Promise<{ error: string } | { matchId: string }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { error: "Pick the match date." };
   if (input.players.length === 0) return { error: "Tick at least one player who played." };
+  // Opponent and ground are required (security round, group 1); the database refuses bad text too.
+  const bad = checkText("opponent", input.opponent) ?? checkText("ground", input.venue);
+  if (bad) return { error: bad };
   const { data, error } = await supabase.rpc("create_match", {
     p_team: input.teamId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players,
   });
@@ -159,6 +163,8 @@ export async function createMatch(input: { teamId: string; date: string; opponen
 
 export async function updateMatch(input: { matchId: string; date: string; opponent: string; venue: string; players: string[] }): Promise<Result> {
   if (input.players.length === 0) return { error: "At least one player has to have played." };
+  const bad = checkText("opponent", input.opponent) ?? checkText("ground", input.venue);
+  if (bad) return { error: bad };
   const r = await rpc("update_match", { p_match: input.matchId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim() });
   if (r.error) return r;
   return rpc("set_participants", { p_match: input.matchId, p_players: input.players });

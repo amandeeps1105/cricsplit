@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
@@ -365,7 +366,10 @@ function Details({ p }: { p: ProfileData }) {
 
   return (
     <Card style={{ padding: 18, gap: 16 }} testID="details">
-      <Field label="Name" value={name} onChangeText={(t) => { setName(t); setSaved(false); }} maxLength={80} testID="profile-name" />
+      <View style={{ gap: 6 }}>
+        <Field label="Name" value={name} onChangeText={(t) => { setName(t); setSaved(false); }} maxLength={LIMITS.playerName} testID="profile-name" />
+        <Hint>{HINTS.playerName}</Hint>
+      </View>
       <View style={{ gap: 8 }}>
         <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>Player type</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>

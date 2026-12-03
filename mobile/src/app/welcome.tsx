@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, Note, T } from "@/components/pavilion";
 import { useAppSession } from "@/lib/session";
@@ -55,8 +56,11 @@ export default function Welcome() {
         {addedByCaptain && (
           <Note tone="green">Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.</Note>
         )}
-        <Field label="Your name" value={name} onChangeText={setName} maxLength={80} autoComplete="name"
-          textContentType="name" testID="name-input" />
+        <View style={{ gap: 6 }}>
+          <Field label="Your name" value={name} onChangeText={setName} maxLength={LIMITS.playerName} autoComplete="name"
+            textContentType="name" testID="name-input" />
+          <Hint>{HINTS.playerName}</Hint>
+        </View>
         <View style={{ gap: 6 }}>
           <Field label="UPI ID" optional value={upi} onChangeText={setUpi} placeholder="yourname@okaxis" autoCapitalize="none"
             autoCorrect={false} spellCheck={false} testID="upi-input" />

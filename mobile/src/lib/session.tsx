@@ -89,11 +89,15 @@ async function loadStanding(): Promise<string | null> {
 
 interface LoginState { signOut: boolean; check: EmailCheck; heldUntil: string | null }
 
-/** The login check and the hold, together; never fails. */
+/**
+ * The login check and the hold, together; never fails. Also "Last seen" (section Q): the database writes
+ * it at most once an hour, so telling it each time the app opens or comes back is fine; errors are ignored.
+ */
 async function loginState(): Promise<LoginState> {
   const [r, held] = await Promise.all([
     checkLogin().catch(() => ({ signOut: false, check: null as EmailCheck })),
     loadStanding().catch(() => null),
+    Promise.resolve(supabase.rpc("touch_last_seen")).catch(() => null),
   ]);
   return { ...r, heldUntil: held };
 }

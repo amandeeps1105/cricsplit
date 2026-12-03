@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
+import { LIMITS } from "@shared/text-rules";
 import { ago, PER_PAGE, type AdminPlayer, type AdminTeamRow } from "@shared/admin";
 import { shortDate } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
@@ -260,7 +261,7 @@ function FixPlayer({ p, onClose, refresh }: { p: FoundPlayer; onClose: () => voi
         <T style={{ fontFamily: font.semibold, textTransform: "capitalize" }}>Fix player details</T>
         <Pressable onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Pressable>
       </View>
-      <Field label="Name" value={name} onChangeText={setName} maxLength={80} />
+      <Field label="Name" value={name} onChangeText={setName} maxLength={LIMITS.playerName} />
       <View>
         <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={p.login === "none"}
           placeholder={p.phone ? `Now ${p.phone}. Type the right number` : "Mobile number"} />
@@ -389,7 +390,7 @@ function FixTeam({ t, refresh }: { t: AdminTeamRow; refresh: () => Promise<unkno
       <View style={block}>
         {label("Team name")}
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-          <View style={{ flex: 1 }}><Field label="Team name" placeholderOnly value={name} onChangeText={setName} maxLength={60} /></View>
+          <View style={{ flex: 1 }}><Field label="Team name" placeholderOnly value={name} onChangeText={setName} maxLength={LIMITS.teamName} /></View>
           <SmallButton title="Save" busy={busy === "name"} onPress={() => run("name", () => A.adminRenameTeam(t.team_id, name), "Team renamed.")} />
         </View>
       </View>
@@ -404,7 +405,7 @@ function FixTeam({ t, refresh }: { t: AdminTeamRow; refresh: () => Promise<unkno
       {!t.closed_at && (
         <View style={block}>
           {label("Add a player")}
-          <Field label="Name" placeholderOnly value={newName} onChangeText={setNewName} maxLength={80} />
+          <Field label="Name" placeholderOnly value={newName} onChangeText={setNewName} maxLength={LIMITS.playerName} />
           <Field label="Mobile number" placeholderOnly value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" />
           <View style={{ alignItems: "flex-start" }}>
             <SmallButton title={busy === "add" ? "Adding…" : `Add to ${t.name}`} busy={busy === "add"} onPress={async () => {

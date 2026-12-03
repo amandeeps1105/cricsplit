@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
+import { LIMITS } from "@shared/text-rules";
 import { padPress, perHead } from "@shared/match-view";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
 import { saveExpense, type ExpenseInput } from "@/lib/actions";
@@ -161,7 +162,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
             );
           })}
         </View>
-        <TextInput value={description} onChangeText={setDescription} maxLength={200} placeholder="Note (optional), e.g. Lunch at the canteen"
+        <TextInput value={description} onChangeText={setDescription} maxLength={LIMITS.costDescription} placeholder="Note (optional), e.g. Lunch at the canteen"
           placeholderTextColor={c.muted + "b3"} accessibilityLabel="Note" testID="note"
           style={{ marginTop: 8, minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, fontFamily: font.medium, color: c.ink }} />
       </View>

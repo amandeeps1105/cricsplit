@@ -51,7 +51,7 @@ export default function TeamScreen() {
   const { team, role } = d;
   const byId = new Map(d.roster.map((r) => [r.player_id, r]));
   const active = d.roster.filter((r) => r.member_status === "active");
-  const unregistered = active.filter((r) => !r.verified).length;
+  const unverified = active.filter((r) => !r.verified).length;
   const eyebrow = team.closed_at
     ? "Closed team"
     : role === "captain" && !team.treasurer_id
@@ -214,7 +214,7 @@ export default function TeamScreen() {
                       </View>
                     )}
                   </View>
-                  {unregistered > 0 && <T style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>{active.length - unregistered} registered, {unregistered} not yet</T>}
+                  {unverified > 0 && <T style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>{active.length - unverified} verified, {unverified} not yet</T>}
                 </View>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 10 }}>
                   <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{role === "captain" ? "View & Manage" : "View Squad"}</Text>

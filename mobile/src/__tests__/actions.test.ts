@@ -1,7 +1,7 @@
 /**
  * The app's own checks before a database call (src/lib/actions.ts): paying by QR (28 Nov 2026).
  */
-import { claimPayment, finalizeMatch, recordPayment } from "@/lib/actions";
+import { claimPayment, createMatch, finalizeMatch, recordPayment, updateMatch } from "@/lib/actions";
 
 const mockRpc = jest.fn();
 const mockApi = jest.fn();
@@ -51,5 +51,23 @@ describe("recordPayment", () => {
   it("saves the UPI details as the payment's note", async () => {
     await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "upi", amount: "400", date: "2026-12-03", note: " Google Pay 412345678901 " });
     expect(mockRpc).toHaveBeenCalledWith("record_payment", expect.objectContaining({ p_method: "upi", p_amount_paise: 40000, p_note: "Google Pay 412345678901" }));
+  });
+});
+
+describe("new and edited matches: opponent and ground are required (security round, group 1)", () => {
+  const base = { teamId: "t1", date: "2026-12-06", players: ["p1"] };
+  it("asks for the opponent and the ground before the database does", async () => {
+    expect(await createMatch({ ...base, opponent: " ", venue: "Sector 21" })).toEqual({ error: "Enter the opponent's name." });
+    expect(await createMatch({ ...base, opponent: "Royal Strikers", venue: "" })).toEqual({ error: "Enter the ground." });
+    expect(await updateMatch({ matchId: "m1", date: "2026-12-06", opponent: "Royal Strikers", venue: "", players: ["p1"] })).toEqual({ error: "Enter the ground." });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+  it("refuses emojis in the opponent's name", async () => {
+    const r = await createMatch({ ...base, opponent: "Strikers 🔥", venue: "Sector 21" });
+    expect("error" in r && r.error).toMatch(/can only use English letters/);
+  });
+  it("sends good text on", async () => {
+    mockRpc.mockResolvedValue({ data: "m9", error: null });
+    expect(await createMatch({ ...base, opponent: "Royal Strikers", venue: "Sector 21 ground" })).toEqual({ matchId: "m9" });
   });
 });

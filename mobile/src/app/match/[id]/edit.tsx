@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { HeaderBell } from "@/components/HeaderBell";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { DateField, PlayerPicker } from "@/components/match-kit";
 import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen } from "@/components/pavilion";
 import { updateMatch } from "@/lib/actions";
@@ -46,9 +48,15 @@ function Form({ d }: { d: MatchData }) {
       <HeroHeader back eyebrow="Edit match" title={match.opponent ? `vs ${match.opponent}` : "Match"} tall={false} bell={<HeaderBell />} />
       <Body style={{ gap: 18 }}>
         <Card style={{ padding: 16, gap: 16 }}>
-          <Field label="Opponent" value={opponent} onChangeText={setOpponent} maxLength={80} testID="opponent" />
+          <View style={{ gap: 6 }}>
+            <Field label="Opponent" value={opponent} onChangeText={setOpponent} maxLength={LIMITS.opponent} testID="opponent" />
+            <Hint>{HINTS.teamName}</Hint>
+          </View>
           <DateField label="Date" value={date} onChange={setDate} testID="match-date" />
-          <Field label="Ground" value={venue} onChangeText={setVenue} maxLength={120} testID="venue" />
+          <View style={{ gap: 6 }}>
+            <Field label="Ground" value={venue} onChangeText={setVenue} maxLength={LIMITS.ground} testID="venue" />
+            <Hint>{HINTS.ground}</Hint>
+          </View>
         </Card>
         <Card style={{ padding: 16, gap: 12 }}>
           <PlayerPicker players={players} picked={picked} onChange={setPicked} />

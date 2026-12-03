@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { HeaderBell } from "@/components/HeaderBell";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { todayIST } from "@shared/format";
 import { DateField, MatchesPaused, PlayerPicker } from "@/components/match-kit";
 import { Body, Button, Card, EmptyState, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen } from "@/components/pavilion";
@@ -60,9 +62,15 @@ function Form({ teamId, data }: { teamId: string; data: NonNullable<Awaited<Retu
       <HeroHeader back eyebrow={`New match · ${team.name}`} title="Who played, and where?" tall={false} bell={<HeaderBell />} />
       <Body style={{ gap: 18 }}>
         <Card style={{ padding: 16, gap: 16 }}>
-          <Field label="Opponent" value={opponent} onChangeText={setOpponent} placeholder="Home XI" maxLength={80} testID="opponent" />
+          <View style={{ gap: 6 }}>
+            <Field label="Opponent" value={opponent} onChangeText={setOpponent} placeholder="Home XI" maxLength={LIMITS.opponent} testID="opponent" />
+            <Hint>{HINTS.teamName}</Hint>
+          </View>
           <DateField label="Date" value={date} onChange={setDate} testID="match-date" />
-          <Field label="Ground" optional value={venue} onChangeText={setVenue} placeholder="Sector 21 ground" maxLength={120} testID="venue" />
+          <View style={{ gap: 6 }}>
+            <Field label="Ground" value={venue} onChangeText={setVenue} placeholder="Sector 21 ground" maxLength={LIMITS.ground} testID="venue" />
+            <Hint>{HINTS.ground}</Hint>
+          </View>
         </Card>
         <Card style={{ padding: 16 }}>
           <PlayerPicker players={players.map((p) => ({ id: p.player_id, name: p.full_name, avatar: p.avatar_url }))} picked={picked} onChange={setPicked}

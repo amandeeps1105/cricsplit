@@ -3,21 +3,24 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { lastSeenText } from "@shared/admin";
 import { maskPhone, shortDate } from "@shared/format";
 import { GRADE_LABELS, type Grade } from "@shared/money/payScore";
 import { formatRupees } from "@shared/money/split";
 import { PLAYER_TYPES } from "@shared/profile";
 import { inviteText, waLink } from "@shared/share";
 import { closeBlockers } from "@shared/teams";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronDownIcon, WhatsAppIcon } from "@/components/icons";
+import { PlayerMenu, VerifiedBadge, type MenuItem } from "@/components/PlayerMenu";
 import {
   Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, HeroHeader, Row,
   Select, SectionTitle, SmallButton, SwitchRow, T, TeamBadge,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
-import { loadSquad, type DeletionRequest, type RosterRow } from "@/lib/data";
+import { loadSquad, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -55,7 +58,7 @@ export default function Squad() {
   const treasurerHolds = team.treasurer_id ? (held.get(team.treasurer_id) ?? 0) : 0;
   const captainName = d.roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;
   const active = d.roster.filter((r) => r.member_status === "active");
-  const unregistered = active.filter((r) => !r.verified).length;
+  const unverified = active.filter((r) => !r.verified).length;
 
   return (
     <PavilionScreen testID="squad-screen" onRefresh={() => q.refetch()} tabBar="teams">
@@ -65,7 +68,7 @@ export default function Squad() {
       <View style={{ alignItems: "center", gap: 10 }}>
         <TeamLogo teamId={id} name={team.name} logoUrl={team.logo_url} canEdit={captain} />
         <T style={{ color: c.muted, fontSize: 14 }}>
-          {active.length} player{active.length === 1 ? "" : "s"}{unregistered > 0 ? `, ${unregistered} not registered yet` : ""}
+          {active.length} player{active.length === 1 ? "" : "s"}{unverified > 0 ? `, ${unverified} not verified yet` : ""}
         </T>
       </View>
 
@@ -81,7 +84,7 @@ export default function Squad() {
         </Card>
       )}
 
-      {captain && !team.closed_at && <AddPlayer teamId={id} />}
+      {captain && !team.closed_at && <AddPlayer teamId={id} allowance={d.allowance} />}
       </View>
 
       <SectionTitle>Players</SectionTitle>
@@ -91,6 +94,7 @@ export default function Squad() {
             held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0} treasurerHolds={treasurerHolds}
             treasurerName={treasurerName} notReceived={d.notReceived.get(r.player_id) ?? 0} leaving={d.leaving.get(r.player_id) ?? null}
             cover={d.coverOptions.get(r.player_id) ?? []}
+            lastSeen={r.player_id === d.myId ? null : d.lastSeen.get(r.player_id) ?? null}
             invite={captain && !r.verified && r.phone
               ? waLink(inviteText(CONFIG.site, { name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
             act={act} />
@@ -184,7 +188,7 @@ function TeamLogo({ teamId, name, logoUrl, canEdit }: { teamId: string; name: st
   );
 }
 
-function AddPlayer({ teamId }: { teamId: string }) {
+function AddPlayer({ teamId, allowance }: { teamId: string; allowance: AddAllowance | null }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
@@ -193,9 +197,11 @@ function AddPlayer({ teamId }: { teamId: string }) {
   return (
     <Card style={{ padding: 18, gap: 12 }} testID="add-player">
       <T style={{ fontFamily: font.semibold, fontSize: 19, textTransform: "capitalize" }}>Add a player</T>
-      <Field label="Name" placeholderOnly value={name} onChangeText={(t) => { setName(t); setDone(false); }} maxLength={80} testID="add-name" />
-      <Field label="Mobile number" placeholderOnly value={phone} onChangeText={(t) => { setPhone(t); setDone(false); }} keyboardType="phone-pad" testID="add-phone" />
-      <Hint>New to CricSplit? They show as “Not registered yet” until they log in with this number. Send them the invite from their row below.</Hint>
+      <Field label="Name" placeholderOnly value={name} onChangeText={(t) => { setName(t); setDone(false); }} maxLength={LIMITS.playerName} testID="add-name" />
+      <Field label="Mobile number" placeholderOnly value={phone} onChangeText={(t) => { setPhone(t); setDone(false); }} keyboardType="phone-pad"
+        textContentType="telephoneNumber" maxLength={16} testID="add-phone" />
+      <Hint>{`${HINTS.playerName} New to CricSplit? They show as Verified once they log in with this number. Send them the invite from their row below.`}</Hint>
+      {allowance && <AddLimits a={allowance} />}
       <ErrorText>{error}</ErrorText>
       {done && <Note tone="green" role="status">Player added.</Note>}
       <Button title="Add to team" busyTitle="Adding…" busy={busy} testID="add-submit" onPress={async () => {
@@ -213,68 +219,124 @@ function AddPlayer({ teamId }: { teamId: string }) {
   );
 }
 
-function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act, cover }: {
+/** Indian time, e.g. "27 Nov, 9:40 pm". */
+const pauseTime = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
+
+/** How many more players the captain can add (limits from the database; the website's AddLimits). */
+function AddLimits({ a }: { a: AddAllowance }) {
+  const c = useColors();
+  if (a.paused_until) {
+    return (
+      <T accessibilityRole="alert" testID="add-paused" style={{ color: c.owe, fontSize: 14 }}>
+        {`Adding players is paused until ${pauseTime(a.paused_until)}: 3 numbers you added couldn't get WhatsApp messages. Check the numbers with your players.`}
+      </T>
+    );
+  }
+  const teamLeft = Math.max(0, a.team_max - a.team_count);
+  return (
+    <View testID="add-limits"><Hint>
+      {teamLeft === 0
+        ? `This team has ${a.team_max} players, the most allowed. Remove someone who has left to make room.`
+        : `${a.team_count} of ${a.team_max} places used. You can add ${Math.min(a.hour_left, a.day_left, teamLeft)} more right now `
+          + "(up to 20 an hour and 30 a day)."}
+    </Hint></View>
+  );
+}
+
+/** Asks first (the website's ConfirmSubmit), then saves; any error in a dialog. */
+function confirmThen(title: string, question: string, confirmLabel: string, run: () => Promise<A.Result>, danger?: boolean) {
+  Alert.alert(title, question, [
+    { text: "Cancel", style: "cancel" },
+    { text: confirmLabel, style: danger ? "destructive" : "default", onPress: async () => {
+      const r = await run();
+      if (r.error) Alert.alert("Couldn't do that", r.error);
+    } },
+  ]);
+}
+
+function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act, cover, lastSeen }: {
   r: RosterRow; first: boolean; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null; act: (p: Promise<A.Result>) => Promise<A.Result>;
   /** Who can cover a write-off of this player's dues. */
   cover: { player_id: string; full_name: string }[];
+  /** Captain/treasurer only, while the admin's switch is on. */
+  lastSeen: string | null;
 }) {
   const c = useColors();
   const isMe = r.player_id === me;
+  const first_ = r.full_name.split(" ")[0];
+  const types = PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => t.label);
+  const details = [r.phone && captain ? maskPhone(r.phone) : null, types.length ? types.join(", ") : null].filter(Boolean).join(" · ");
+  const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
+  const chips = r.role === "captain" || r.role === "treasurer" || r.whatsapp_ok === false || holdsToPass || !!leaving || notReceived > 0;
+
+  // The ⋮ menu (simpler player cards, 28 Nov): the captain's actions; Report is added with the reports screens.
+  const items: MenuItem[] = [];
+  if (captain) {
+    if (r.role === "treasurer") {
+      items.push({ label: "Remove as treasurer", testID: "remove-treasurer", onPress: () => confirmThen("Remove as treasurer", held > 0
+        ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
+        : "You'll collect the money yourself.", "Remove", () => act(A.setTreasurer(teamId, null))) });
+    } else {
+      items.push({ label: "Make treasurer", testID: "make-treasurer", onPress: () => treasurerHolds > 0
+        ? confirmThen("Make treasurer", `${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`,
+          "Make treasurer", () => act(A.setTreasurer(teamId, r.player_id)))
+        : void act(A.setTreasurer(teamId, r.player_id)).then((res) => { if (res.error) Alert.alert("Couldn't do that", res.error); }) });
+    }
+    if (r.verified) {
+      items.push({ label: "Make captain", testID: "make-captain", onPress: () => confirmThen("Make captain", "You'll stop being captain.", "Hand over", async () => {
+        const res = await act(A.transferCaptaincy(teamId, r.player_id));
+        if (res.ok) router.replace(`/team/${teamId}`);
+        return res;
+      }) });
+    }
+    items.push({ label: "Remove from team", danger: true, testID: "remove-player", onPress: () => confirmThen("Remove from team",
+      `Remove ${first_} from the team? Their history and dues stay.`, "Remove", () => act(A.removePlayer(teamId, r.player_id)), true) });
+  }
+
   return (
-    <Row first={first} chevron={false} testID={`player-${r.player_id}`} left={<Avatar name={r.full_name} src={r.avatar_url} size={40} />}
-      title={<T style={{ fontFamily: font.semibold, fontSize: 16.5 }}>{r.full_name}{isMe ? <T style={{ color: c.muted, fontFamily: font.regular }}> (you)</T> : null}</T>}
-      subtitle={
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>
-          {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
-          {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
-          {r.verified ? <Chip tone="green">Registered</Chip> : <Chip tone="red">Not registered yet</Chip>}
-          {PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => <Chip key={t.value}>{t.label}</Chip>)}
-          {r.pay_grade ? <Chip tone="green">Form {r.pay_grade}, {GRADE_LABELS[r.pay_grade as Grade]}</Chip> : <Chip>New, no history yet</Chip>}
-          {passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer) && (
-            <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>
+    <View testID={`player-${r.player_id}`} style={{ paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+        <Avatar name={r.full_name} src={r.avatar_url} size={48} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", minWidth: 0 }}>
+            <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.semibold, fontSize: 16.5 }}>{r.full_name}</T>
+            {isMe ? <T style={{ color: c.muted, paddingLeft: 4 }}>(you)</T> : null}
+            {r.verified && <VerifiedBadge />}
+          </View>
+          {details ? <T style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{details}</T> : null}
+          <T style={{ color: r.pay_grade ? c.pitch : c.muted, fontFamily: r.pay_grade ? font.semibold : font.regular, fontSize: 12, marginTop: 2 }}>
+            {r.pay_grade ? `Form ${r.pay_grade}, ${GRADE_LABELS[r.pay_grade as Grade]}` : "New, no history yet"}
+          </T>
+          {lastSeen ? <T testID="last-seen" style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{lastSeenText(lastSeen)}</T> : null}
+          {chips && (
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+              {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
+              {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
+              {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
+              {holdsToPass && <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>}
+              {leaving && (
+                <Chip tone="red">
+                  Asked to delete account{leaving.owes_paise > 0 ? `, owes ${formatRupees(leaving.owes_paise)}` : leaving.holds_paise > 0 ? `, holds ${formatRupees(leaving.holds_paise)}` : ""}
+                </Chip>
+              )}
+              {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
+            </View>
           )}
-          {leaving && (
-            <Chip tone="red">
-              Asked to delete account{leaving.owes_paise > 0 ? `, owes ${formatRupees(leaving.owes_paise)}` : leaving.holds_paise > 0 ? `, holds ${formatRupees(leaving.holds_paise)}` : ""}
-            </Chip>
-          )}
-          {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
-          {r.phone && captain ? <T style={{ color: c.muted, fontSize: 12, alignSelf: "center" }}>{maskPhone(r.phone)}</T> : null}
         </View>
-      }>
+        {!isMe && <PlayerMenu name={r.full_name} items={items} />}
+      </View>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
         <WriteOff teamId={teamId} player={r} owes={leaving.owes_paise} cover={cover} me={me} act={act} />
       )}
-      {captain && !isMe && (
-        <View style={{ paddingLeft: 52, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {invite && <SmallButton whatsapp title="Invite on WhatsApp" icon={<WhatsAppIcon size={16} color="#fff" />} onPress={() => Linking.openURL(invite)} testID="invite" />}
-          {r.role === "treasurer" ? (
-            <ConfirmButton title="Remove as treasurer" confirmLabel="Remove" run={() => act(A.setTreasurer(teamId, null))}
-              question={held > 0
-                ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
-                : "You'll collect the money yourself."} testID="remove-treasurer" />
-          ) : treasurerHolds > 0 ? (
-            <ConfirmButton title="Make treasurer" confirmLabel="Make treasurer" run={() => act(A.setTreasurer(teamId, r.player_id))}
-              question={`${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`}
-              testID="make-treasurer" />
-          ) : (
-            <MakeTreasurer onPress={() => act(A.setTreasurer(teamId, r.player_id))} />
-          )}
-          {r.verified && (
-            <ConfirmButton title="Make captain" confirmLabel="Hand over" question="You'll stop being captain."
-              run={async () => {
-                const res = await act(A.transferCaptaincy(teamId, r.player_id));
-                if (res.ok) router.replace(`/team/${teamId}`);
-                return res;
-              }} />
-          )}
-          <ConfirmButton title="Remove from team" confirmLabel="Remove" danger question="Their history and dues stay."
-            run={() => act(A.removePlayer(teamId, r.player_id))} />
+      {captain && !isMe && invite && (
+        <View style={{ paddingLeft: 60, flexDirection: "row" }}>
+          <SmallButton whatsapp title="Invite on WhatsApp" icon={<WhatsAppIcon size={16} color="#fff" />} onPress={() => Linking.openURL(invite)} testID="invite" />
         </View>
       )}
-    </Row>
+    </View>
   );
 }
 
@@ -313,7 +375,7 @@ function WriteOff({ teamId, player, owes, cover, me, act }: {
     } },
   ]);
   return (
-    <View style={{ paddingLeft: 52, gap: 10 }} testID="write-off">
+    <View style={{ paddingLeft: 60, gap: 10 }} testID="write-off">
       <T style={{ color: c.muted, fontSize: 12 }}>
         Their account is deleted once they pay. If they won't, you can write off the {formatRupees(owes)}, and choose who covers it.
       </T>
@@ -344,25 +406,13 @@ function WriteOff({ teamId, player, owes, cover, me, act }: {
   );
 }
 
-function MakeTreasurer({ onPress }: { onPress: () => Promise<A.Result> }) {
-  const [busy, setBusy] = useState(false);
-  return (
-    <SmallButton title="Make treasurer" busy={busy} testID="make-treasurer" onPress={async () => {
-      setBusy(true);
-      const r = await onPress();
-      setBusy(false);
-      if (r.error) Alert.alert("Couldn't do that", r.error);
-    }} />
-  );
-}
-
 function Rename({ teamId, current }: { teamId: string; current: string }) {
   const [name, setName] = useState(current);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok?: boolean; error?: string } | null>(null);
   return (
     <Card style={{ padding: 14, gap: 10 }}>
-      <Field label="Team name" value={name} onChangeText={(t) => { setName(t); setMsg(null); }} maxLength={60} testID="rename" />
+      <Field label="Team name" value={name} onChangeText={(t) => { setName(t); setMsg(null); }} maxLength={LIMITS.teamName} testID="rename" />
       <ErrorText>{msg?.error}</ErrorText>
       {msg?.ok && <Note tone="green" role="status">Saved.</Note>}
       <SmallButton title="Save" busy={busy} disabled={name.trim() === current} onPress={async () => {

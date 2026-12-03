@@ -40,6 +40,13 @@ export interface RosterRow {
   player_types: PlayerType[];
   pay_grade: string | null;
   dues_count: number;
+  /** Captain/treasurer only: false when WhatsApp messages to this number keep failing. */
+  whatsapp_ok?: boolean | null;
+}
+
+/** How many more players the captain can add (add_player_allowance; security round, group 2). */
+export interface AddAllowance {
+  team_max: number; team_count: number; hour_left: number; day_left: number; paused_until: string | null;
 }
 
 export interface ActivityRow {
@@ -245,7 +252,7 @@ export async function loadSquad(teamId: string) {
   const role = roleOf(team, myId);
   const manager = role !== "player";
   const captain = role === "captain";
-  const [players, notReceivedRows, dues, life, leaving, former] = await Promise.all([
+  const [players, notReceivedRows, dues, life, leaving, former, allowance, lastSeenRows] = await Promise.all([
     roster(teamId),
     manager ? supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true).then((r) => r.data)
       : Promise.resolve([]),
@@ -255,7 +262,14 @@ export async function loadSquad(teamId: string) {
     manager ? supabase.rpc("team_deletion_requests", { p_team: teamId }).then((r) => (r.data ?? []) as DeletionRequest[])
       : Promise.resolve([] as DeletionRequest[]),
     supabase.rpc("team_former_players", { p_team: teamId }).then((r) => (r.data ?? []) as FormerPlayer[]),
+    captain && !team.closed_at
+      ? supabase.rpc("add_player_allowance", { p_team: teamId }).then((r) => (r.data as AddAllowance | null) ?? null)
+      : Promise.resolve(null),
+    // Empty unless the admin's "Captains and treasurers can see Last seen" switch is on (the database decides).
+    manager ? supabase.rpc("team_last_seen", { p_team: teamId }).then((r) => (r.data ?? []) as { player_id: string; last_seen: string | null }[])
+      : Promise.resolve([]),
   ]);
+  const lastSeen = new Map(lastSeenRows.filter((r) => r.last_seen).map((r) => [r.player_id, r.last_seen as string]));
   const notReceived = new Map<string, number>();
   for (const r of (notReceivedRows ?? []) as { player_id: string }[]) notReceived.set(r.player_id, (notReceived.get(r.player_id) ?? 0) + 1);
   // Who can cover each write-off: players who played the match(es) still unpaid.
@@ -267,7 +281,7 @@ export async function loadSquad(teamId: string) {
     }));
   }
   return {
-    team, myId, role, manager, captain, roster: players, notReceived, dues, life, coverOptions,
+    team, myId, role, manager, captain, roster: players, notReceived, dues, life, coverOptions, allowance, lastSeen,
     leaving: new Map(leaving.map((l) => [l.player_id, { ...l, owes_paise: Number(l.owes_paise), holds_paise: Number(l.holds_paise) }])),
     former: former.map((f) => ({ ...f, owes_paise: Number(f.owes_paise), owed_paise: Number(f.owed_paise) })),
   };

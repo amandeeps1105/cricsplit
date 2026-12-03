@@ -55,6 +55,7 @@ describe("the login check", () => {
     await renderSession();
     expect(await screen.findByText("home -")).toBeOnTheScreen();
     expect(mockApi).toHaveBeenCalledWith("/api/v1/account/session", { method: "POST" });
+    expect(mockRpc).toHaveBeenCalledWith("touch_last_seen");
     expect(mockSignOut).not.toHaveBeenCalled();
   });
 
