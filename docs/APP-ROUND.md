@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 4 Dec 2026 (app round: batches 1 to 3 on `beta`).
+Last updated: 4 Dec 2026 (app round: batches 1 to 4 on `beta`).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -29,7 +29,12 @@ from the first batch not marked done.
   (`add_player_allowance`); "verified" wording on the team page and squad count; `touch_last_seen` with the login check;
   `LIMITS`/`HINTS` on every form (welcome, profile, new team, new/edit match, costs, admin names); new/edit match need
   the opponent and ground (`checkText` in the app's actions). The menu's **Report** item comes with batch 4.
-- Batch 4, reports and disputes (4c, plus Report in the player ⋮ menu): to do.
+- **Batch 4, reports and disputes (4c): done on `beta`.** Report screen `mobile/src/app/report.tsx` (`?payment=` /
+  `?match=` / `?player=`; `report_target`, `raise_report`, reasons and words from `shared/reports.ts`, note required
+  for "Something else"); `ReportLink` under each of Your payments (Pay screen and Payments tab) and at the foot of the
+  match; Report in every player ⋮ menu; Profile → Your reports (`mobile/src/app/account/reports.tsx`, Take it back);
+  Disputes list on team payments (`team_disputes`); bell: `/profile/reports` opens Your reports, icons for
+  `dispute_raised` and `report_closed`. Admin Needs attention "Report" was already in the app.
 - Batch 5, Payments tab, Notifications, Last seen, Admin (1, 2, 4j, admin parts incl. Warn/Hold/Ban/Lift): to do.
 - Batch 6, real phones and small checks (4d, 5), app version bump: to do.
 

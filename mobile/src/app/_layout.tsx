@@ -99,6 +99,8 @@ function Gated() {
           <Stack.Screen name="account/number" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/delete" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/logins" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="account/reports" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="report" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/[id]/payments" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="match/[id]/edit" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/cost/new" options={{ animation: "slide_from_bottom" }} />

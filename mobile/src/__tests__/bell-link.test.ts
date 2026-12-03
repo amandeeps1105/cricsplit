@@ -8,6 +8,8 @@ describe("where a bell item opens", () => {
     expect(bellTarget(`/teams/${T}`)).toEqual({ app: `/team/${T}` });
     expect(bellTarget(`/teams/${T}/players`)).toEqual({ app: `/team/${T}/squad` });
     expect(bellTarget("/profile")).toEqual({ app: "/profile" });
+    // A report or dispute was closed: Your reports (security round 3b).
+    expect(bellTarget("/profile/reports")).toEqual({ app: "/account/reports" });
   });
   it("the rest open on the website", () => {
     expect(bellTarget("/terms")).toEqual({ web: "/terms" });

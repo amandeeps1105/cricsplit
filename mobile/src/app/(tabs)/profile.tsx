@@ -143,6 +143,7 @@ export default function Profile() {
           <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => router.push("/legal/privacy")} />
           <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => router.push("/legal/terms")} />
           <LinkRow icon={<ShieldIcon size={19} />} title="Your logins" subtitle="Where you're logged in, and logging out the others" onPress={() => router.push("/account/logins")} />
+          <LinkRow icon={<HelpIcon size={19} />} title="Your reports" subtitle="Problems you reported, and what came of them" onPress={() => router.push("/account/reports")} />
           <Row title={<T style={{ color: c.owe, fontFamily: font.semibold, fontSize: 16 }}>Log out</T>} testID="log-out" chevron={false}
             left={<IconWell bg={c.ballSoft}><LogoutIcon size={19} color={c.owe} /></IconWell>}
             onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [

@@ -34,6 +34,8 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
     case "amount_changed": case "adjustment_questioned": case "question_answered": return { icon: ReceiptIcon, ...gold };
     case "write_off": return { icon: ReceiptIcon, ...plain };
     case "account_changed": return { icon: ShieldIcon, ...gold };
+    case "dispute_raised": return { icon: AlertIcon, ...gold };
+    case "report_closed": return { icon: CheckIcon, ...plain };
     case "team_closed": return { icon: LockIcon, ...plain };
     case "role_changed": return { icon: UserIcon, ...plain };
     default: return { icon: PeopleIcon, ...plain };

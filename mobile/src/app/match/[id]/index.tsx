@@ -23,6 +23,7 @@ import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
+import { ReportLink } from "@/components/ReportLink";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
@@ -266,6 +267,10 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         )}
 
         {d.adminAccount && !draft && <MatchPdf matchId={id} unlocked={d.admin} />}
+
+        <View style={{ alignItems: "center", marginTop: 32 }}>
+          <ReportLink match={id} title="Report a problem with this match" size={14} />
+        </View>
 
         {editable && (
           <Pressable accessibilityRole="button" testID="delete-match" style={{ alignSelf: "center", marginTop: 32, minHeight: 44, justifyContent: "center" }}

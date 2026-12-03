@@ -13,6 +13,7 @@ import { keys } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { ReportLink } from "@/components/ReportLink";
 
 const STATUS = {
   claimed: { label: "In Review", tone: "gold" },
@@ -84,6 +85,7 @@ export default function PaymentsTab() {
                   <T style={{ color: c.muted, fontSize: 12 }}>
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
                   </T>
+                  {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
                   <T style={{ fontFamily: font.semibold }}>{formatRupees(p.amount_paise)}</T>

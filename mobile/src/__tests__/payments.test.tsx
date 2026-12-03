@@ -61,6 +61,17 @@ describe("Pay your dues", () => {
     for (const v of ["gpay", "phonepe", "paytm", "cred", "other_upi", "cash"]) expect(screen.getByTestId(`how-${v}`)).not.toBeChecked();
   });
 
+  it("each payment you made has Report a problem; money paid back to you doesn't", async () => {
+    const user = userEvent.setup();
+    const d = payData();
+    d.mine = [payment({ id: "m1" }), payment({ id: "m2", direction: "out" })];
+    mockLoad.pay.mockResolvedValue(d);
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("report-payment-m1"));
+    expect(router.push).toHaveBeenCalledWith("/report?payment=m1");
+    expect(screen.queryByTestId("report-payment-m2")).toBeNull();
+  });
+
   it("saves the QR to the gallery, asking only to add photos", async () => {
     const user = userEvent.setup();
     mockLoad.pay.mockResolvedValue(payData());
@@ -135,10 +146,30 @@ const teamPay = (o: Record<string, unknown> = {}) => ({
   payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
   cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
-  notReceived: new Map([["p1", 1]]), payBackUpi: {}, ...o,
+  notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], ...o,
 });
 
 describe("A team's Payments", () => {
+  it("lists the team's money disputes for the captain and treasurer", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ disputes: [{
+      id: "d1", target_kind: "payment", reason: "paid_not_counted", note: "Paid on Sunday", status: "looking", resolution: null,
+      created_at: "2026-11-30T05:00:00Z", closed_at: null, reporter_name: "Dev Patel", label: "₹400 payment, 29 Nov",
+    }] }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByText("Disputes")).toBeOnTheScreen();
+    const d = screen.getByTestId("dispute-d1");
+    expect(within(d).getByText("Dev Patel: I paid, but it isn't counted")).toBeOnTheScreen();
+    expect(within(d).getByText("Looking into it")).toBeOnTheScreen();
+    expect(within(d).getByText("“Paid on Sunday”")).toBeOnTheScreen();
+  });
+
+  it("no Disputes section when there are none", async () => {
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    await screen.findByText("Record a payment");
+    expect(screen.queryByText("Disputes")).toBeNull();
+  });
+
   it("approves a payment (through our server, so the player is told)", async () => {
     const user = userEvent.setup();
     mockLoad.team.mockResolvedValue(teamPay());

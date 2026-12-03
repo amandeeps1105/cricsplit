@@ -449,3 +449,13 @@ export async function checkMyEmailCode(code: string): Promise<Result> {
 
 /** Ends every OTHER login of this account; this phone stays logged in (Your logins). */
 export const logOutOthers = () => rpc("log_out_everywhere");
+
+// Reports and money disputes (security round 3b; src/lib/actions/reports.ts). The database checks who may report what,
+// the reasons and the limits (5 a day).
+
+export async function raiseReport(x: { target: "payment" | "match" | "player"; id: string; reason: string; note: string }): Promise<Result> {
+  if (!x.reason) return { error: "Pick what the problem is." };
+  return rpc("raise_report", { p_target_kind: x.target, p_target: x.id, p_reason: x.reason, p_note: x.note.trim() || null });
+}
+
+export const withdrawReport = (id: string) => rpc("withdraw_report", { p_id: id });

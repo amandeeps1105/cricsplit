@@ -272,8 +272,9 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
   const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
   const chips = r.role === "captain" || r.role === "treasurer" || r.whatsapp_ok === false || holdsToPass || !!leaving || notReceived > 0;
 
-  // The ⋮ menu (simpler player cards, 28 Nov): the captain's actions; Report is added with the reports screens.
+  // The ⋮ menu (simpler player cards, 28 Nov): the captain's actions and Report; everyone else sees only Report.
   const items: MenuItem[] = [];
+  const report: MenuItem = { label: "Report", testID: "report-player", onPress: () => router.push(`/report?player=${r.player_id}` as never) };
   if (captain) {
     if (r.role === "treasurer") {
       items.push({ label: "Remove as treasurer", testID: "remove-treasurer", onPress: () => confirmThen("Remove as treasurer", held > 0
@@ -292,8 +293,11 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
         return res;
       }) });
     }
+    items.push(report);
     items.push({ label: "Remove from team", danger: true, testID: "remove-player", onPress: () => confirmThen("Remove from team",
       `Remove ${first_} from the team? Their history and dues stay.`, "Remove", () => act(A.removePlayer(teamId, r.player_id)), true) });
+  } else {
+    items.push(report);
   }
 
   return (

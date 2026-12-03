@@ -1,5 +1,5 @@
 import { screen, userEvent, within } from "@testing-library/react-native";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
 import Squad from "@/app/team/[id]/squad";
 import { renderScreen } from "../../test/render";
@@ -98,6 +98,17 @@ describe("Team profile (captain)", () => {
     expect(mockActions.removePlayer).toHaveBeenCalledWith("t1", "p2");
   });
 
+  it("Report is in every ⋮ menu, and opens the Report screen for that player", async () => {
+    const user = userEvent.setup();
+    mockSquad.mockResolvedValue(squad("player"));
+    await renderScreen(<Squad />);
+    await user.press(await screen.findByRole("button", { name: "More options for Dev Patel" }));
+    expect(screen.queryByTestId("make-treasurer")).toBeNull();
+    expect(screen.queryByTestId("remove-player")).toBeNull();
+    await user.press(screen.getByTestId("report-player"));
+    expect(router.push).toHaveBeenCalledWith("/report?player=p2");
+  });
+
   it("Last seen under the Form line, when the admin's switch lets captains see it (never on your own card)", async () => {
     mockSquad.mockResolvedValue({ ...squad("captain"), lastSeen: new Map([["p1", new Date(Date.now() - 3 * 86400000).toISOString()]]) });
     await renderScreen(<Squad />);
@@ -141,7 +152,7 @@ describe("Team profile (player)", () => {
     expect(within(screen.getByTestId("player-p1")).getByText("(you)")).toBeOnTheScreen();
     expect(screen.getByText("Form A, Excellent")).toBeOnTheScreen();
     expect(screen.queryByText("Add a player")).not.toBeOnTheScreen();
-    expect(screen.queryByRole("button", { name: /More options/ })).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId("player-p1")).queryByRole("button", { name: /More options/ })).not.toBeOnTheScreen();
     expect(within(screen.getByTestId("player-p2")).queryByText("+91 ••••• •0000")).toBeNull();
     expect(screen.queryByText("WhatsApp reminders")).not.toBeOnTheScreen();
   });

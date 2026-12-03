@@ -11,6 +11,7 @@ import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMeth
 import { HeaderBell } from "@/components/HeaderBell";
 import { PayBackList } from "@/components/PayBackList";
 import { PayByQr } from "@/components/PayByQr";
+import { ReportLink } from "@/components/ReportLink";
 import { AlertIcon, CheckIcon, ClockIcon, LockIcon, WhatsAppIcon } from "@/components/icons";
 import {
   Avatar, Body, Button, Card, Chip, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen,
@@ -131,6 +132,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
                       <T style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>
                         {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                       </T>
+                      {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                     </View>
                     <View style={{ alignItems: "flex-end", gap: 4 }}>
                       <T style={{ fontFamily: font.semibold, fontSize: 17 }}>{formatRupees(p.amount_paise)}</T>

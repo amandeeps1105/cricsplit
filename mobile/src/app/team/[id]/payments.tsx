@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, Vie
 import { shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
+import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -15,7 +16,7 @@ import {
   ObsCard, ObsRule, PavilionScreen, SectionTitle, Select, SmallButton, T,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
-import { loadTeamPayments, type TeamPaymentsData } from "@/lib/data";
+import { loadTeamPayments, type TeamDispute, type TeamPaymentsData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -117,6 +118,8 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
             <RecordPayment teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} />
           </>
         )}
+
+        {d.disputes.length > 0 && <Disputes disputes={d.disputes} />}
 
         <SectionTitle>History</SectionTitle>
         {history.length === 0 ? <EmptyState title="No payments yet" /> : (
@@ -342,6 +345,30 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
         </>
       )}
     </Card>
+  );
+}
+
+/** The team's money disputes (the website's Disputes list). CricSplit decides; the captain fixes amounts with an adjustment. */
+function Disputes({ disputes }: { disputes: TeamDispute[] }) {
+  const c = useColors();
+  return (
+    <>
+      <SectionTitle>Disputes</SectionTitle>
+      <ListCard label="Disputes">
+        {disputes.map((x, i) => (
+          <View key={x.id} testID={`dispute-${x.id}`} style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              <T style={{ fontFamily: font.semibold, flexShrink: 1 }}>{`${x.reporter_name}: ${reasonLabel(x.target_kind, x.reason)}`}</T>
+              <Chip tone={REPORT_STATUS[x.status].tone}>{REPORT_STATUS[x.status].label}</Chip>
+            </View>
+            <T style={{ color: c.muted, fontSize: 14 }}>{`${x.label}. Raised ${shortDateTime(x.created_at)}.`}</T>
+            {x.note ? <T style={{ fontSize: 14 }}>{`“${x.note}”`}</T> : null}
+            {x.resolution ? <T style={{ fontSize: 14 }}><T style={{ fontFamily: font.semibold, fontSize: 14 }}>CricSplit:</T> {x.resolution}</T> : null}
+          </View>
+        ))}
+      </ListCard>
+      <Hint style={{ marginTop: 8 }}>CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.</Hint>
+    </>
   );
 }
 
