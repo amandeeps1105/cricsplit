@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 27 Nov 2026 (after group 3a shipped).
+Last updated: 3 Dec 2026 (4j Last seen added).
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
@@ -140,6 +140,22 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Wording: "N verified, N not yet" (team), "N not verified yet" (squad count), add-player hint "They show as Verified
   once they log in with this number", Admin (M7): "Players verified", "Not verified", "Verified".
 - Web: `VerifiedBadge` in `src/app/teams/[id]/players/RowMenu.tsx`.
+
+## 4j. Last seen (section Q, 3 Dec 2026; SQL `20261203100000_last_seen_and_ticks.sql`)
+- **On app open and whenever it comes back to the front:** `rpc touch_last_seen()` (no arguments; the database writes
+  at most once an hour, so calling it often is fine). Ignore errors.
+- **Team squad screen (captain/treasurer only):** `rpc team_last_seen({ p_team })` → `{ player_id, last_seen }[]`; under
+  the Form line on each card except your own, small muted text `lastSeenText(last_seen)` from `shared/admin.ts`
+  ("Last seen 3 days ago"). The list is empty unless the admin's switch is on (the database decides): show nothing then.
+- **Admin (M7):** People: replace "Last active …" with `lastSeenText(p.last_active)` (skip for not-verified players) and
+  add the sort pills `PLAYER_SORTS` (pass `sort` to `getAdminPlayers`). Overview: "Active this week" value
+  "`active_players_7d` of `players_registered`", sub "verified players seen in 7 days, N new". App switches: a fourth
+  switch `last_seen_captains`, "Captains and treasurers can see Last seen" (extend `adminSetSwitch`'s key type;
+  `access.lastSeenCaptains` from `creationAccess`). Messages: chips Sent ✓ / Delivered ✓✓ / Read ✓✓ / Failed / Skipped
+  from `delivered_at`/`read_at`, the top line from `rpc admin_message_totals({ p_days: 30 })`, and failed reasons in
+  plain words (copy `failReason` from `src/lib/whatsapp-webhook.ts` into `shared/` when doing this).
+- **Privacy notice:** show `privacyNow(shared)` (from `shared/legal.ts`) with `shared` from `rpc last_seen_shared()`,
+  so the line "Your team's captain and treasurer can see when you last opened CricSplit" appears while the switch is on.
 
 ## 5. Small checks
 - Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.

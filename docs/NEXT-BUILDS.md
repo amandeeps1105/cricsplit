@@ -794,7 +794,12 @@ Razorpay Route to the treasurer is the legal version, kept for later).
 - Button: Visit website, "I've paid", dynamic URL `https://cricsplit.com/{{1}}`, sample `teams/abc/pay`.
 **App:** `docs/APP-ROUND.md` 4g.
 
-## Q. Last seen and WhatsApp delivery ticks (owner, 3 Dec 2026; agreed, GO given)
+## Q. Last seen and WhatsApp delivery ticks (owner, 3 Dec 2026; agreed, GO given; built on beta 3 Dec)
+
+Built as below. SQL `20261203100000_last_seen_and_ticks.sql`; tests `supabase/tests/last_seen_test.sql`,
+`e2e/tests/24-last-seen.spec.ts`. Extras: the admin can sort Admin → Players by Last seen / Longest away / Name;
+failed messages show Meta's code in plain words; the Privacy notice's admin line now says the admin sees when each
+player last opened CricSplit (notice dated 3 Dec 2026). App: APP-ROUND 4j.
 
 **Last seen**
 - `profiles.last_seen_at`: set by a cheap function at most once an hour per player (middleware, after the response,

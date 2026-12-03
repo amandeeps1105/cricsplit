@@ -19,7 +19,9 @@ export interface AdminPlayer {
   status: "registered" | "not_registered" | "deletion_pending" | "deleted";
   phone: string | null; phone_verified: boolean; email: string | null; email_verified: boolean;
   teams: string | null; team_count: number; pay_grade: string | null; dues_count: number;
-  owes_paise: number; joined_at: string; last_active: string | null; total: number;
+  owes_paise: number; joined_at: string;
+  /** Last seen (section Q), or the last login before that. */
+  last_active: string | null; total: number;
 }
 
 export interface AdminTeamRow {
@@ -59,9 +61,12 @@ export async function getAdminOverview(supabase: SupabaseClient): Promise<AdminO
   return Object.fromEntries(Object.entries(data as Record<string, unknown>).map(([k, v]) => [k, Number(v ?? 0)])) as unknown as AdminOverview;
 }
 
-export async function getAdminPlayers(supabase: SupabaseClient, o: { q?: string; filter?: string; grade?: string; page: number; perPage: number }) {
+export async function getAdminPlayers(
+  supabase: SupabaseClient, o: { q?: string; filter?: string; grade?: string; page: number; perPage: number; sort?: PlayerSort },
+) {
   const { data } = await supabase.rpc("admin_players", {
     p_query: o.q ?? null, p_filter: o.filter ?? "all", p_grade: o.grade ?? null, p_limit: o.perPage, p_offset: (o.page - 1) * o.perPage,
+    ...(o.sort && o.sort !== "recent" ? { p_sort: o.sort } : {}),
   });
   const rows = ((data ?? []) as AdminPlayer[]).map((r) => num(r, ["owes_paise", "total", "dues_count", "team_count"]));
   return { rows, total: rows[0]?.total ?? 0 };
@@ -104,6 +109,24 @@ export function ago(iso: string | null, now = Date.now()) {
   if (d < 30) return `${Math.round(d)} day${Math.round(d) === 1 ? "" : "s"} ago`;
   return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 }
+
+/**
+ * "Last seen 3 days ago", "Last seen just now", "Last seen 12 Nov 2026" (section Q). Before a player's first
+ * visit is recorded it's his last login; null: "Not seen yet".
+ */
+export function lastSeenText(iso: string | null, now = Date.now()) {
+  if (!iso) return "Not seen yet";
+  const when = ago(iso, now);
+  return `Last seen ${/ago$|^Just now$/.test(when) ? when.toLowerCase() : `on ${when}`}`;
+}
+
+/** How Admin → Players can be sorted. */
+export const PLAYER_SORTS = [
+  { value: "recent", label: "Last seen" },
+  { value: "away", label: "Longest away" },
+  { value: "name", label: "Name" },
+] as const;
+export type PlayerSort = (typeof PLAYER_SORTS)[number]["value"];
 
 export const PER_PAGE = 30;
 

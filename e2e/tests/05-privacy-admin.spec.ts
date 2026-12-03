@@ -218,7 +218,7 @@ test.describe("App switches", () => {
         await sw.click();
         await expect(sw).toHaveAttribute("aria-checked", "false");
       }
-      expect(sqlValue("select count(*) from app_settings where on_value and key <> 'signups_open'")).toBe("0");
+      expect(sqlValue("select count(*) from app_settings where on_value and key in ('teams_open', 'matches_open')")).toBe("0");
 
       // A captain can't, and the screens say why.
       const kabir = await as("kabir");

@@ -8,13 +8,14 @@ import { formatRupees } from "@/lib/money/split";
 import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams, adminSetStanding } from "@/lib/actions/admin";
 import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
-import { FilterPills, PER_PAGE, Pager, SearchBox, ago, pageOf, withParams } from "../kit";
+import { FilterPills, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
+import { PLAYER_SORTS, lastSeenText, type PlayerSort } from "@shared/admin";
 import { LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players · Admin" };
 
-type Params = { q?: string; filter?: string; grade?: string; page?: string; edit?: string; keep?: string; remove?: string; merged?: string; standing?: string };
+type Params = { q?: string; filter?: string; grade?: string; sort?: string; page?: string; edit?: string; keep?: string; remove?: string; merged?: string; standing?: string };
 
 /** Security round 3a: anyone with a warning, hold or ban on record, or a flag. */
 interface StandingRow {
@@ -55,9 +56,10 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const supabase = await createClient();
   const filter = STATUS.some((s) => s.value === params.filter) ? params.filter! : "all";
   const grade = GRADES.includes(params.grade ?? "") && params.grade !== "any" ? params.grade : undefined;
+  const sort: PlayerSort = PLAYER_SORTS.find((s) => s.value === params.sort)?.value ?? "recent";
   const page = pageOf(params.page);
   const q = (params.q ?? "").trim();
-  const keepParams = { q: q || undefined, filter: filter === "all" ? undefined : filter, grade, page: page > 1 ? String(page) : undefined,
+  const keepParams = { q: q || undefined, filter: filter === "all" ? undefined : filter, grade, sort: sort === "recent" ? undefined : sort, page: page > 1 ? String(page) : undefined,
     edit: params.edit, keep: params.keep, remove: params.remove, standing: params.standing };
   const link = (change: Partial<Params>) => withParams("/admin/players", keepParams, { ...change, merged: undefined });
 
@@ -66,7 +68,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const dupMode = filter === "duplicates";
   const standingMode = filter === "standing";
   const [list, dupRes, edit, keep, remove, blockedRes, standingRes, standingFor, historyRes] = await Promise.all([
-    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE }),
+    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE, sort }),
     dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
     one(params.edit),
     one(params.keep),
@@ -93,6 +95,10 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           <FilterPills label="Form" active={grade ?? "any"}
             options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))}
             hrefFor={(v) => link({ grade: v === "any" ? undefined : v, page: undefined })} />
+        )}
+        {!dupMode && !standingMode && (
+          <FilterPills label="Sort" active={sort} options={[...PLAYER_SORTS]}
+            hrefFor={(v) => link({ sort: v === "recent" ? undefined : v, page: undefined })} />
         )}
       </div>
 
@@ -239,7 +245,7 @@ function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; param
           </div>
           <p className="mt-0.5 truncate text-xs text-muted">
             {p.teams || "No teams"}
-            {p.rated && <>. Last active {ago(p.last_active).toLowerCase()}</>}
+            {p.rated && p.status !== "not_registered" && <>. {lastSeenText(p.last_active)}</>}
           </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">

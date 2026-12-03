@@ -30,6 +30,14 @@ describe("account change notices", () => {
     expect(sentTo).toEqual(["919800000001", "919800000002", ["vikram@example.com"]]);
     expect(logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["whatsapp:sent", "whatsapp:sent", "email:sent"]);
     expect(noticeContent({ ...notice, kind: "phone_changed" }).whatsapp[1]).toBe("login number");
+  });
+
+  it("keeps WhatsApp's message id so the delivered/read ticks can find it", async () => {
+    const { db, logs } = fakeDb([notice]);
+    const fetchImpl = vi.fn(async (url: string) => new Response(
+      url.includes("graph.facebook.com") ? JSON.stringify({ messages: [{ id: "wamid.XYZ" }] }) : "{}", { status: 200 }));
+    await sendAccountNotices(db, { whatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(logs.map((l) => `${l.p_channel}:${l.p_meta_id ?? "-"}`)).toEqual(["whatsapp:wamid.XYZ", "email:-"]);
     expect(noticeContent({ ...notice, kind: "email_added" }).subject).toBe("Your CricSplit email was added");
   });
 

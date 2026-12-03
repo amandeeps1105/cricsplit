@@ -61,8 +61,8 @@ export default async function AdminOverviewPage() {
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <StatCard label="Players verified" value={String(o.players_registered)} href="/admin/players?filter=registered"
           sub={<>{o.players_not_registered} not verified yet</>} />
-        <StatCard label="Active this week" value={String(o.active_players_7d)}
-          sub={<>{o.new_players_7d} new this week</>} />
+        <StatCard label="Active this week" value={`${o.active_players_7d} of ${o.players_registered}`} href="/admin/players?filter=registered"
+          sub={<>verified players seen in 7 days, {o.new_players_7d} new</>} />
         <StatCard label="Teams" value={String(o.teams_active)} href="/admin/teams"
           sub={o.teams_closed ? <>{o.teams_closed} closed</> : "None closed"} />
         <StatCard label="Matches completed" value={String(o.matches_finalized)} href="/admin/matches?status=finalized"
@@ -122,7 +122,7 @@ export default async function AdminOverviewPage() {
       )}
 
       <SectionTitle>App switches</SectionTitle>
-      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} />
+      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} lastSeenCaptains={access.lastSeenCaptains} />
 
       <SectionTitle>Mobile app versions</SectionTitle>
       <AppVersions rows={(versionRows ?? []) as AppVersionRow[]} />

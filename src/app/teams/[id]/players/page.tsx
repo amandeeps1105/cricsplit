@@ -6,7 +6,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getAddAllowance, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
+import { canManage, getAddAllowance, getMe, getNotReceivedCounts, getRoster, getTeamLastSeen, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { closeBlockers } from "@shared/teams";
@@ -20,6 +20,7 @@ import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
 import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, VerifiedBadge } from "./RowMenu";
 import { HINTS, LIMITS } from "@shared/text-rules";
+import { lastSeenText } from "@shared/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +42,7 @@ export default async function PlayersPage({
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const captain = roleOf(team, me) === "captain";
-  const [roster, notReceived, dues, life, leaving, formerRes, allowance] = await Promise.all([
+  const [roster, notReceived, dues, life, leaving, formerRes, allowance, lastSeen] = await Promise.all([
     getRoster(supabase, id),
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
     canManage(team, me) ? getTeamDues(supabase, id) : Promise.resolve([]),
@@ -49,6 +50,7 @@ export default async function PlayersPage({
     canManage(team, me) ? getTeamDeletionRequests(supabase, id) : Promise.resolve(new Map<string, DeletionRequest>()),
     supabase.rpc("team_former_players", { p_team: id }),
     captain && !team.closed_at ? getAddAllowance(supabase, id) : Promise.resolve(null),
+    canManage(team, me) ? getTeamLastSeen(supabase, id) : Promise.resolve(new Map<string, string>()),
   ]);
   // Who can cover each write-off: players who played the match(es) still unpaid.
   const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
@@ -128,6 +130,7 @@ export default async function PlayersPage({
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={notReceived.get(r.player_id) ?? 0}
               leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []}
+              lastSeen={r.player_id === me ? null : lastSeen.get(r.player_id) ?? null}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
@@ -201,12 +204,14 @@ export default async function PlayersPage({
 }
 
 function PlayerRow({
-  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions,
+  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions, lastSeen,
 }: {
   r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null;
   coverOptions: { player_id: string; full_name: string }[];
+  /** Captain/treasurer only, while the admin's switch is on. */
+  lastSeen: string | null;
 }) {
   const isMe = r.player_id === me;
   const types = PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => t.label);
@@ -230,6 +235,7 @@ function PlayerRow({
           <p className={`mt-0.5 text-xs ${r.pay_grade ? "font-semibold text-pitch" : "text-muted"}`}>
             {r.pay_grade ? `Form ${r.pay_grade}, ${GRADE_LABELS[r.pay_grade]}` : "New, no history yet"}
           </p>
+          {lastSeen && <p className="mt-0.5 text-xs text-muted" data-testid="last-seen">{lastSeenText(lastSeen)}</p>}
           {chips && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}

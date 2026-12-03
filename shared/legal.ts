@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "27 November 2026",
+  updated: "3 December 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -184,7 +184,7 @@ export const PRIVACY: LegalDoc = {
        "**Captains and treasurers** of teams you play for, now or in the past, see your payment history across your teams.",
        "**Phone numbers and UPI IDs are always shown masked** (like +91 ••••• •3210 and ra••••@okaxis), to everyone except you, including the CricSplit admin. Your number is used only inside your captain's WhatsApp reminder button, and your UPI ID only inside a payment link when someone pays you.",
        "**Other CricSplit players** can look up your public card: name, photo and Form only.",
-       "**The admin** (Amandeep Singh) can see players, teams and matches to fix problems, always with numbers and UPI IDs masked. Every admin change is recorded.",
+       "**The admin** (Amandeep Singh) can see players, teams and matches, and when each player last opened CricSplit, to fix problems, always with numbers and UPI IDs masked. Every admin change is recorded.",
        "**Nobody** can download a list of players. We never sell your data."
       ]
      }
@@ -272,6 +272,25 @@ export const PRIVACY: LegalDoc = {
    }
   ],
 };
+/** Shown under "Who can see what" only while the admin lets captains and treasurers see "Last seen" (section Q). */
+export const LAST_SEEN_LINE = "**Your team's captain and treasurer** can see when you last opened CricSplit.";
+
+/** The Privacy notice as it stands now: with the Last seen line while that switch is on. */
+export function privacyNow(lastSeenShared: boolean): LegalDoc {
+  if (!lastSeenShared) return PRIVACY;
+  return {
+    ...PRIVACY,
+    sections: PRIVACY.sections.map((s) => s.title !== "Who can see what" ? s : {
+      ...s,
+      blocks: s.blocks.map((b) => {
+        if (!("ul" in b)) return b;
+        const at = b.ul.findIndex((t) => t.startsWith("**Captains and treasurers**"));
+        return { ul: [...b.ul.slice(0, at + 1), LAST_SEEN_LINE, ...b.ul.slice(at + 1)] };
+      }),
+    }),
+  };
+}
+
 
 export const TERMS: LegalDoc = {
   title: "Terms of Service",

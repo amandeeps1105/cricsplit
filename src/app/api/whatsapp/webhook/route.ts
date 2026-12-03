@@ -1,13 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import { safeEqual } from "@/lib/auth/safe-equal";
-import { failedDeliveries, metaSignatureOk } from "@/lib/whatsapp-webhook";
+import { deliveryUpdates, failedDeliveries, metaSignatureOk } from "@/lib/whatsapp-webhook";
 
 export const dynamic = "force-dynamic";
 
 /**
  * WhatsApp delivery reports (Meta app → WhatsApp → Configuration → Webhook, field
- * "messages"). Only failures matter: a team invite that never arrived marks the
- * number "not on WhatsApp". Needs WHATSAPP_APP_SECRET (Meta app secret, to check
+ * "messages"). A team invite that never arrived marks the number "not on WhatsApp";
+ * delivered and read reports become the ticks on Admin → Messages (section Q). Needs WHATSAPP_APP_SECRET (Meta app secret, to check
  * each call), WHATSAPP_WEBHOOK_VERIFY_TOKEN (any long random text, typed into Meta
  * too) and CRON_SECRET (proves the report to the database).
  */
@@ -39,6 +39,9 @@ export async function POST(request: Request) {
   const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   for (const f of failedDeliveries(body)) {
     await supabase.rpc("whatsapp_undeliverable", { p_key: key, p_meta_id: f.id, p_code: f.code });
+  }
+  for (const u of deliveryUpdates(body)) {
+    await supabase.rpc("whatsapp_status", { p_key: key, p_meta_id: u.id, p_status: u.status, p_at: u.at });
   }
   // Always 200 once the signature is good, or Meta keeps retrying.
   return new Response("ok", { status: 200 });

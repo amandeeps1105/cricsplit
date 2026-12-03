@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
 import { loginEnded, WAS_LOGGED_IN } from "@/lib/auth/ended";
 
@@ -10,10 +10,13 @@ const BEFORE_EMAIL_CODE = ["/email-check", "/privacy", "/terms", "/licences", "/
 /** This browser's login was checked recently (its id); checked again after this many seconds. */
 const SESSION_COOKIE = "cs-sid";
 const SESSION_RECHECK_SECONDS = 300;
+/** "Last seen" (section Q): written at most once an hour; this cookie skips the call meanwhile. */
+const SEEN_COOKIE = "cs-seen";
+const SEEN_EVERY_SECONDS = 60 * 60;
 /** Pages a signed-in Google user can open before verifying a mobile number. */
 const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change"];
 
-export async function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   // One address for the app: www.cricsplit.com -> cricsplit.com. Logins are
   // saved per address, so mixing the two looks like being logged out.
   const host = request.headers.get("host") ?? "";
@@ -129,6 +132,14 @@ export async function middleware(request: NextRequest) {
     verify.search = "";
     if (path !== "/dashboard") verify.searchParams.set("next", path);
     return redirectTo(verify);
+  }
+  // Last seen: page loads only, at most once an hour per browser, after the response (never slows the page).
+  if (user && request.method === "GET" && !request.cookies.get(SEEN_COOKIE)) {
+    response.cookies.set(SEEN_COOKIE, "1", {
+      httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: SEEN_EVERY_SECONDS,
+    });
+    const touch = Promise.resolve(supabase.rpc("touch_last_seen")).then(() => undefined, () => undefined);
+    if (event) event.waitUntil(touch);
   }
   return response;
 }

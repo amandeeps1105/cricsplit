@@ -28,6 +28,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       restore_former_player: "A returning player's history was brought back",
       admin_set_switch: d.key === "signups_open"
         ? `Admin switched ${d.on ? "on" : "off"} sign-ups for new players`
+        : d.key === "last_seen_captains"
+        ? `Admin switched ${d.on ? "on" : "off"} "Last seen" for captains and treasurers`
         : `Admin switched ${d.on ? "on" : "off"} ${d.key === "teams_open" ? "starting new teams" : "adding new matches"} for everyone`,
       admin_add_player: d.name ? `Admin added ${String(d.name)} to the team` : "Admin added a player to the team",
       admin_remove_player: d.name ? `Admin removed ${String(d.name)} from the team` : "Admin removed a player from the team",

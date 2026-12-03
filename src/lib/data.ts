@@ -114,6 +114,16 @@ export async function getRoster(supabase: SupabaseClient, teamId: string): Promi
     .sort((a, b) => (a.member_status === b.member_status ? 0 : a.member_status === "active" ? -1 : 1) || byName(a.full_name, b.full_name));
 }
 
+/**
+ * "Last seen" for the team's verified players (section Q). Empty unless the signed-in person is the
+ * captain or treasurer and the admin's switch is on (the database decides).
+ */
+export async function getTeamLastSeen(supabase: SupabaseClient, teamId: string): Promise<Map<string, string>> {
+  const { data } = await supabase.rpc("team_last_seen", { p_team: teamId });
+  return new Map(((data ?? []) as { player_id: string; last_seen: string | null }[])
+    .filter((r) => r.last_seen).map((r) => [r.player_id, r.last_seen as string]));
+}
+
 export async function getTeamMatches(supabase: SupabaseClient, teamId: string): Promise<Match[]> {
   const { data } = await supabase
     .from("matches")

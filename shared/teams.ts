@@ -202,6 +202,8 @@ export function creationAccess(settings: { key: string; on_value: boolean }[], a
     teamsOpen,
     matchesOpen,
     signupsOpen: on.get("signups_open") ?? true,
+    /** Captains and treasurers can see "Last seen" on their squad (section Q; off unless switched on). */
+    lastSeenCaptains: on.get("last_seen_captains") ?? false,
     teamsBlocked,
     canCreateTeam: admin || (teamsOpen && !teamsBlocked),
     canCreateMatch: admin || matchesOpen,

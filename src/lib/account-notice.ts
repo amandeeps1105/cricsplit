@@ -151,10 +151,12 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
   const counts = { sent: 0, failed: 0, skipped: 0 };
   const { data, error } = await supabase.rpc("claim_account_notices", { p_key: key ?? null });
   if (error) throw new Error(error.message);
-  const log = (n: Notice, channel: "whatsapp" | "email", status: Status, detail: string | null) => {
+  const log = (n: Notice, channel: "whatsapp" | "email", status: Status, detail: string | null, metaId: string | null = null) => {
     counts[status] += 1;
     return supabase.rpc("log_account_notice", {
       p_notice: n.id, p_channel: channel, p_status: status, p_detail: detail, p_key: key ?? null,
+      // Meta's message id: the delivered/read ticks on Admin → Messages find the message by it.
+      ...(metaId ? { p_meta_id: metaId } : {}),
     });
   };
   for (const n of (data ?? []) as Notice[]) {
@@ -170,8 +172,8 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
       else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");
       else {
         try {
-          await sendTemplate(phone, "account_changed", words.whatsapp, senders.whatsapp, undefined, senders.fetchImpl);
-          await log(n, "whatsapp", "sent", null);
+          const metaId = await sendTemplate(phone, "account_changed", words.whatsapp, senders.whatsapp, undefined, senders.fetchImpl);
+          await log(n, "whatsapp", "sent", null, metaId);
         } catch (e) {
           await log(n, "whatsapp", "failed", e instanceof WhatsAppSendError ? e.message : "Could not reach WhatsApp");
         }

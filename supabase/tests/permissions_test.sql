@@ -1158,7 +1158,7 @@ select test.expect_error($q$select public.admin_set_switch('teams_open', false)$
 select test.login(test.id('auth_aman'));
 select public.admin_set_switch('teams_open', false);
 select public.admin_set_switch('matches_open', false);
-select test.eq((select count(*) from public.app_settings where on_value and key <> 'signups_open'), 0::bigint, 'both switched off');
+select test.eq((select count(*) from public.app_settings where on_value and key in ('teams_open', 'matches_open')), 0::bigint, 'both switched off');
 select test.eq((select count(*) from public.audit_log where action = 'admin_set_switch'), 2::bigint, 'switches are logged');
 -- The admin still can.
 select test.eq(public.create_team('Admin Only XI') is not null, true, 'admin can still start a team');

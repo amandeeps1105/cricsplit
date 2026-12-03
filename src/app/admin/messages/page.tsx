@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { adminRunReminders } from "@/lib/actions/admin";
+import { failReason } from "@/lib/whatsapp-webhook";
 import { PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 
 export const dynamic = "force-dynamic";
@@ -15,8 +16,9 @@ export const metadata: Metadata = { title: "Messages · Admin" };
 interface Row {
   id: number; created_at: string; template: keyof typeof WHAT;
   player_name: string; team_name: string | null; stage: number | null; amount_paise: number | null;
-  status: "sent" | "failed" | "skipped"; detail: string | null; total: number;
+  status: "sent" | "failed" | "skipped"; detail: string | null; delivered_at: string | null; read_at: string | null; total: number;
 }
+interface Totals { sent: number; delivered: number; read: number; failed: number }
 
 const WHAT = {
   payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite", amount_changed: "Amount changed",
@@ -24,14 +26,27 @@ const WHAT = {
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 } as const;
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];
-const TONE = { sent: "green", failed: "red", skipped: "neutral" } as const;
+/** Sent / Delivered / Read (WhatsApp's ticks, section Q) / Failed / Skipped. Emails have no ticks. */
+function tick(r: Row) {
+  if (r.status === "failed") return { text: "Failed", tone: "red" as const, marks: "" };
+  if (r.status === "skipped") return { text: "Skipped", tone: "neutral" as const, marks: "" };
+  if (r.template.endsWith("_email")) return { text: "Sent", tone: "green" as const, marks: "" };
+  if (r.read_at) return { text: "Read", tone: "green" as const, marks: "✓✓" };
+  if (r.delivered_at) return { text: "Delivered", tone: "green" as const, marks: "✓✓" };
+  return { text: "Sent", tone: "neutral" as const, marks: "✓" };
+}
 
 export default async function AdminMessagesPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { page: p } = await searchParams;
   const page = pageOf(p);
   const supabase = await createClient();
-  const { data } = await supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE });
+  const [{ data }, { data: totalsData }] = await Promise.all([
+    supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE }),
+    supabase.rpc("admin_message_totals", { p_days: 30 }),
+  ]);
   const rows = (data ?? []) as Row[];
+  const t = ((totalsData ?? []) as Totals[])[0];
+  const totals = t ? { sent: Number(t.sent), delivered: Number(t.delivered), read: Number(t.read), failed: Number(t.failed) } : null;
   const total = Number(rows[0]?.total ?? 0);
 
   return (
@@ -44,6 +59,19 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
         </p>
         <SubmitButton className={ui.buttonSmall} pending="Sending…">Send due reminders now</SubmitButton>
       </ActionForm>
+
+      {totals && (
+        <section aria-label="Last 30 days" className={`${ui.card} mt-4 p-4`}>
+          <p className="font-semibold" data-testid="message-totals">
+            Last 30 days: {totals.sent} sent, {totals.delivered} delivered, {totals.read} read
+            {totals.failed > 0 ? <span className="text-owe">, {totals.failed} failed</span> : null}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            WhatsApp only. Delivered includes read. &ldquo;Read&rdquo; shows only for players with read receipts on; messages sent
+            before 3 Dec 2026 stay &ldquo;Sent&rdquo;.
+          </p>
+        </section>
+      )}
 
       {rows.length === 0 ? (
         <div className="mt-4"><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></div>
@@ -61,11 +89,19 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                   <p className="truncate text-xs text-muted">
                     {r.template.startsWith("account_changed") ? "Account safety notice" : r.team_name ?? "Team deleted"}
                     {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}
-                    {r.detail ? `. ${r.detail}` : ""}
+                    {r.detail ? `. ${r.status === "failed" ? failReason(r.detail) : r.detail}` : ""}
                   </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
-                  <Chip tone={TONE[r.status]}>{r.status === "sent" ? "Sent" : r.status === "failed" ? "Failed" : "Skipped"}</Chip>
+                  {(() => {
+                    const k = tick(r);
+                    const when = r.read_at ?? r.delivered_at;
+                    return (
+                      <span title={when ? `${k.text} ${shortDateTime(when)}` : undefined}>
+                        <Chip tone={k.tone}>{k.marks && <span aria-hidden className="tracking-[-0.2em]">{k.marks}</span>}<span>{k.text}</span></Chip>
+                      </span>
+                    );
+                  })()}
                   <time dateTime={r.created_at} title={shortDateTime(r.created_at)} className="text-xs text-muted">{ago(r.created_at)}</time>
                 </div>
               </li>
