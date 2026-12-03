@@ -5,6 +5,7 @@ import { Overview } from "@/components/admin/Overview";
 import { Players, Teams } from "@/components/admin/People";
 import { Activity, Announcements, Logins, Matches, Messages } from "@/components/admin/Logs";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
+import { EmailCodeCheck } from "@/components/EmailCodeCheck";
 import { HeaderBell } from "@/components/HeaderBell";
 import { Body, HeroHeader, Hint, ListSkeleton, Loading, PavilionScreen, T } from "@/components/pavilion";
 import { loadAdminCheck, loadAdminOverview } from "@/lib/data";
@@ -29,15 +30,16 @@ const FILTER_KEYS = ["filter", "grade", "q", "page", "team", "status"] as const;
 const time = (iso: string) => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 /**
- * Admin (src/app/admin/layout.tsx): admins only, and only within 30 minutes of a fresh WhatsApp code.
- * The database checks both again for every read and change.
+ * Admin (src/app/admin/layout.tsx): admins only, only within 30 minutes of a fresh WhatsApp code, and only
+ * after this login's email code (security round, group 2). The database checks all three again for every read and change.
  */
 export default function Admin() {
   const c = useColors();
   const params = useLocalSearchParams<Record<string, string>>();
   const section: Section = SECTIONS.some((s) => s.id === params.s) ? (params.s as Section) : "overview";
   const check = useQuery({ queryKey: ["admin", "check"], queryFn: loadAdminCheck });
-  const open = Boolean(check.data?.fresh_until);
+  const fresh = Boolean(check.data?.fresh_until);
+  const open = fresh && check.data?.email_ok === true;
   const overview = useQuery({ queryKey: ["admin", "overview"], queryFn: loadAdminOverview, enabled: open && section === "overview" });
 
   if (check.data && !check.data.admin) return <Redirect href="/profile" />;
@@ -59,7 +61,11 @@ export default function Admin() {
         {open ? <AdminNav active={section} onChange={(s) => go(s)} /> : <View style={{ height: 16 }} />}
       </View>
       <Body style={{ paddingTop: 20 }}>
-        {!open ? (
+        {!open && fresh ? (
+          <EmailCodeCheck email={check.data.email ?? null} title="One more step: your email"
+            intro="Each new admin login also needs a code sent to your email, so a lost phone alone can't open the admin pages."
+            onDone={async () => { await check.refetch(); }} />
+        ) : !open ? (
           <View style={{ gap: 12 }}>
             <ConfirmItsYou phone={check.data.login_phone ?? null} title="Confirm it's you" codeLabel="Enter the code we just sent to open the admin pages"
               onConfirmed={() => check.refetch()} />

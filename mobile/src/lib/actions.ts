@@ -425,3 +425,21 @@ export async function removeAvatar(oldUrl: string | null): Promise<Result> {
   if (old) void supabase.storage.from("avatars").remove([old]);
   return { ok: true };
 }
+
+// Account safety (security round, group 2; src/lib/actions/sessions.ts). The email code needs the server's key.
+
+/** Emails a 6-digit code to the account's own email (number unused 6 months, or a new admin login). */
+export async function sendMyEmailCode(): Promise<Result> {
+  const r = await api("/api/v1/account/email-code", { method: "POST" });
+  return r.error !== undefined ? { error: r.error } : { ok: true };
+}
+
+/** Checks the emailed code. */
+export async function checkMyEmailCode(code: string): Promise<Result> {
+  if (!/^[0-9]{6}$/.test(code)) return { error: "Enter the 6-digit code from the email." };
+  const r = await api("/api/v1/account/email-code/check", { body: { code } });
+  return r.error !== undefined ? { error: r.error } : { ok: true };
+}
+
+/** Ends every OTHER login of this account; this phone stays logged in (Your logins). */
+export const logOutOthers = () => rpc("log_out_everywhere");

@@ -5,13 +5,7 @@ import { useRouter } from "next/navigation";
 import { ui } from "@/components/ui";
 import { toast } from "@/components/Toaster";
 import { logOutEverywhere } from "@/lib/actions/sessions";
-
-/** What the other logins are, so the button can say what it ends. */
-export function otherLoginsLabel(others: { kind: "app" | "web" | null }[]) {
-  if (others.length === 1 && others[0].kind === "app") return { button: "Log out the app", what: "the CricSplit app" };
-  if (others.length === 1 && others[0].kind === "web") return { button: "Log out the other browser", what: "the other browser" };
-  return { button: "Log out your other logins", what: "your other logins" };
-}
+import { otherLoginsLabel } from "@shared/login";
 
 /**
  * Ends every other login of the account (this one stays), after a second tap. Only shown when

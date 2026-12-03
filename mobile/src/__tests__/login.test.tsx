@@ -40,57 +40,65 @@ describe("Login", () => {
     expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
   });
 
+  it("a made-up number is refused without asking Supabase (like the website)", async () => {
+    for (const n of ["9999999999", "9876543210"]) {
+      await enterNumber(n);
+      expect(await screen.findByText(LOGIN_TEXT.junkNumber)).toBeOnTheScreen();
+    }
+    expect(mockAuth.signInWithOtp).not.toHaveBeenCalled();
+  });
+
   it("10 digits means +91; then the code screen with the WhatsApp note", async () => {
-    await enterNumber("98765 43210");
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210" });
-    expect(await screen.findByLabelText("Enter the code sent to +91 9876543210")).toBeOnTheScreen();
+    await enterNumber("98110 22334");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334" });
+    expect(await screen.findByLabelText("Enter the code sent to +91 9811022334")).toBeOnTheScreen();
     expect(screen.getByText(/It's on WhatsApp from CricSplit \(\+91 92057 01105\)/)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: /Resend in \d+s/ })).toBeDisabled();
   });
 
   it("bot check switched off: no answer is sent, and the check isn't shown", async () => {
-    await enterNumber("9876543210");
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210" });
+    await enterNumber("9811022334");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334" });
     expect(screen.queryByTestId("bot-check")).toBeNull();
   });
 
   it("bot check on: its answer goes with the code request, and a fresh one is fetched", async () => {
     (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
-    await enterNumber("9876543210");
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210", options: { captchaToken: "tok-1" } });
+    await enterNumber("9811022334");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334", options: { captchaToken: "tok-1" } });
     expect(screen.getByTestId("bot-check")).toBeOnTheScreen();
   });
 
   it("bot check failed: Supabase refuses and the player is told", async () => {
     (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: null });
     mockAuth.signInWithOtp.mockResolvedValue({ error: { status: 400, message: "captcha protection: request disallowed" } });
-    await enterNumber("9876543210");
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919876543210", options: { captchaToken: "" } });
+    await enterNumber("9811022334");
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334", options: { captchaToken: "" } });
     expect(await screen.findByText(LOGIN_TEXT.botCheck)).toBeOnTheScreen();
   });
 
   it("too many attempts", async () => {
     mockAuth.signInWithOtp.mockResolvedValue({ error: { status: 429, message: "rate" } });
-    await enterNumber("9876543210");
+    await enterNumber("9811022334");
     expect(await screen.findByText(LOGIN_TEXT.tooMany)).toBeOnTheScreen();
   });
 
   it("sign-ups paused (asks signups_open)", async () => {
     mockAuth.signInWithOtp.mockResolvedValue({ error: { status: 500, message: "Database error saving new user" } });
     mockRpc.mockResolvedValue({ data: false, error: null });
-    await enterNumber("9876543210");
+    await enterNumber("9811022334");
     expect(await screen.findByText(SIGNUPS_PAUSED)).toBeOnTheScreen();
     expect(mockRpc).toHaveBeenCalledWith("signups_open");
   });
 
   it("a number on a 7-day hold", async () => {
     mockAuth.signInWithOtp.mockResolvedValue({ error: { status: 500, message: "Database error saving new user" } });
-    await enterNumber("9876543210");
+    await enterNumber("9811022334");
     expect(await screen.findByText(LOGIN_TEXT.held)).toBeOnTheScreen();
   });
 
   it("wrong code, then the right one", async () => {
-    const user = await enterNumber("9876543210");
+    const user = await enterNumber("9811022334");
     const code = await screen.findByLabelText(/Enter the code sent to/);
     expect(screen.getByRole("button", { name: "Log in" })).toBeDisabled();
     mockAuth.verifyOtp.mockResolvedValueOnce({ error: { message: "Token has expired or is invalid" } });
@@ -100,11 +108,11 @@ describe("Login", () => {
     await user.clear(code);
     await user.type(code, "123456");
     await user.press(screen.getByRole("button", { name: "Log in" }));
-    expect(mockAuth.verifyOtp).toHaveBeenLastCalledWith({ phone: "+919876543210", token: "123456", type: "sms" });
+    expect(mockAuth.verifyOtp).toHaveBeenLastCalledWith({ phone: "+919811022334", token: "123456", type: "sms" });
   });
 
   it("Change number goes back", async () => {
-    const user = await enterNumber("9876543210");
+    const user = await enterNumber("9811022334");
     await user.press(await screen.findByRole("button", { name: "Change number" }));
     expect(screen.getByLabelText("Mobile number")).toBeOnTheScreen();
   });

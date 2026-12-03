@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 3 Dec 2026 (app round started: batch 1 on `beta`).
+Last updated: 3 Dec 2026 (app round: batches 1 and 2 on `beta`).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -16,8 +16,13 @@ from the first batch not marked done.
   to add photos); Pay screen, Hand over, Pay players back; reference and note; UTR optional; nothing preselected;
   notify-due after finalize; Record a payment Cash | UPI; Admin → Messages `match_due` label. Removed `UpiApps`,
   `appPayLink`, `UPI_APPS`, `appsFor`, `public/upi-apps/` and expo-intent-launcher.
-- Batch 2, account safety (4, 4b): to do.
-- Batch 3, team and players (3, 4f, 4i, 4j captain part, add player): to do.
+- **Batch 2, account safety (4, 4b without the admin parts): done on `beta`.** Login check in `mobile/src/lib/session.tsx`
+  (`checkLogin`: after login and on coming back to the front; `ended` or a 401 signs out this phone, no message; no
+  internet never locks out); `email-check` gate and screen (`mobile/src/app/email-check.tsx`, `EmailCodeCheck`); admin
+  screens ask for the email code after the WhatsApp code (`admin_check.email_ok`); hold strip (`HoldStrip`, `my_standing`);
+  Profile → Your logins (`mobile/src/app/account/logins.tsx`, `otherLoginsLabel` moved to `shared/login.ts`); junk numbers
+  refused at login; delete screen "Signing up again". Add player allowance and "Not on WhatsApp" moved to batch 3.
+- Batch 3, team and players (3, 4f, 4i, 4j captain part, add player allowance and Indian mobiles, "Not on WhatsApp"): to do.
 - Batch 4, reports and disputes (4c): to do.
 - Batch 5, Payments tab, Notifications, Last seen, Admin (1, 2, 4j, admin parts incl. Warn/Hold/Ban/Lift): to do.
 - Batch 6, real phones and small checks (4d, 5), app version bump: to do.

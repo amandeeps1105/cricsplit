@@ -10,7 +10,7 @@ const SOMETHING_WRONG = "Something went wrong. Please try again.";
  */
 export async function api<T extends object = { ok: true }>(
   path: `/api/v1/${string}`, init: { method?: "GET" | "POST"; body?: unknown } = {},
-): Promise<(T & { error?: undefined }) | { error: string }> {
+): Promise<(T & { error?: undefined }) | { error: string; status?: number }> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { error: "Please log in again." };
@@ -25,8 +25,9 @@ export async function api<T extends object = { ok: true }>(
       body: init.body ? JSON.stringify(init.body) : undefined,
     });
     const json = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
-    if (!json) return { error: SOMETHING_WRONG };
-    if (!res.ok || json.error) return { error: json.error ?? SOMETHING_WRONG };
+    if (!json) return { error: SOMETHING_WRONG, status: res.status };
+    // status: 401 means this login no longer works (ended elsewhere, or the account was banned).
+    if (!res.ok || json.error) return { error: json.error ?? SOMETHING_WRONG, status: res.status };
     return json as T & { error?: undefined };
   } catch {
     return { error: "No internet connection. Check it and try again." };

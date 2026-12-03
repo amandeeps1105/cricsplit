@@ -55,3 +55,13 @@ export function codeScreenNumber(e164: string) {
 export function codeRequest(phone: string, captchaToken: string | undefined) {
   return captchaToken === undefined ? { phone } : { phone, options: { captchaToken } };
 }
+
+/** One of the account's logins (my_logins): the phone app or a browser. */
+export interface LoginRow { kind: "app" | "web" | null; label: string; created_at: string; last_active_at: string; this_one: boolean }
+
+/** What the other logins are, so the "log out the others" button can say what it ends (Your logins). */
+export function otherLoginsLabel(others: { kind: "app" | "web" | null }[]) {
+  if (others.length === 1 && others[0].kind === "app") return { button: "Log out the app", what: "the CricSplit app" };
+  if (others.length === 1 && others[0].kind === "web") return { button: "Log out the other browser", what: "the other browser" };
+  return { button: "Log out your other logins", what: "your other logins" };
+}

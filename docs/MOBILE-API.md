@@ -69,7 +69,8 @@ login), `SpeedCheck` timings (web only).
 3. `profiles.history_consent_at` empty → Welcome. Direct.
 0. (Security round, group 2) `POST /api/v1/account/session` first: `ended` → sign out; `check: "dormant"` → the email-code
    screen (`/email-check` on the web), nothing else works until then (`me()` is empty). "Your logins": `rpc my_logins`;
-   "Log out everywhere": `rpc log_out_everywhere` then sign out locally (both direct).
+   "Log out the others": `rpc log_out_everywhere`, which ends every OTHER login, so the phone stays logged in (both
+   direct). In the app: `checkLogin` in `mobile/src/lib/session.tsx` (a 401 also signs out: the login has gone).
 
 ## Server actions
 

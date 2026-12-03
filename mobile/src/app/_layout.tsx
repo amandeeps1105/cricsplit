@@ -6,6 +6,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { HoldStrip } from "@/components/HoldStrip";
 import { BetaStrip } from "@/components/pavilion";
 import { Splash } from "@/components/Splash";
 import { UpdateRequired } from "@/components/UpdateRequired";
@@ -27,7 +28,8 @@ const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new", "h
 
 /**
  * Every screen sits behind the same gates as the website: too old an app →
- * "Please update"; not logged in → Login; on hold → On hold; no consent yet →
+ * "Please update"; not logged in → Login; number unused 6 months → Confirm it's you
+ * (email code); on hold → On hold; no consent yet →
  * Welcome; otherwise Home. Screens that don't apply are taken out of the stack.
  */
 function Gated() {
@@ -69,9 +71,13 @@ function Gated() {
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }}>
       <StatusBar style={c.dark ? "light" : "dark"} />
+      {gate === "home" && <HoldStrip />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.chalk }, animation: "fade" }}>
         <Stack.Protected guard={gate === "login"}>
           <Stack.Screen name="login" />
+        </Stack.Protected>
+        <Stack.Protected guard={gate === "email-check"}>
+          <Stack.Screen name="email-check" />
         </Stack.Protected>
         <Stack.Protected guard={gate === "on-hold"}>
           <Stack.Screen name="on-hold" />
@@ -92,6 +98,7 @@ function Gated() {
           <Stack.Screen name="help" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/number" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/delete" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="account/logins" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/[id]/payments" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="match/[id]/edit" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/cost/new" options={{ animation: "slide_from_bottom" }} />

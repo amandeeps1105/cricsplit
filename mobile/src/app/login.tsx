@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
-import { toE164 } from "@shared/phone";
+import { isJunkMobile, toE164 } from "@shared/phone";
 import { useBotCheck } from "@/components/BotCheck";
 import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
 import { useFocusAfterSplash } from "@/lib/splash";
@@ -63,6 +63,11 @@ export default function Login() {
     const e164 = toE164(phoneInput);
     if (!e164) {
       setError(LOGIN_TEXT.badNumber);
+      return;
+    }
+    // Made-up numbers (9999999999, 1234567890...) are refused before a code is sent, like the website.
+    if (isJunkMobile(e164)) {
+      setError(LOGIN_TEXT.junkNumber);
       return;
     }
     setPhone(e164);

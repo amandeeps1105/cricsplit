@@ -589,7 +589,7 @@ export async function loadDeletionCheck(): Promise<DeletionCheck | null> {
 
 // Admin (slice 7). The same reads as the website's /admin pages (shared/admin.ts); the database checks is_admin each time.
 
-export interface AdminCheck { admin: boolean; fresh_until?: string | null; login_phone?: string | null }
+export interface AdminCheck { admin: boolean; fresh_until?: string | null; login_phone?: string | null; email_ok?: boolean; email?: string | null }
 export async function loadAdminCheck(): Promise<AdminCheck> {
   const { data } = await supabase.rpc("admin_check");
   return (data ?? { admin: false }) as AdminCheck;

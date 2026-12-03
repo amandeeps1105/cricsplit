@@ -74,6 +74,8 @@ describe("Delete your account", () => {
     mockLoad.deletion.mockResolvedValue(check());
     mockActions.deleteMyAccount.mockResolvedValue({ deleted: true });
     await renderScreen(<DeleteAccount />);
+    expect(await screen.findByText("This number can't sign up again for 30 days after you delete, and a number can be deleted at most twice in 12 months."))
+      .toBeOnTheScreen();
     await user.press(await screen.findByTestId("confirm-send"));
     await user.type(screen.getByTestId("confirm-code"), "123456");
     await user.press(screen.getByTestId("confirm-check"));

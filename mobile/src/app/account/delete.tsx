@@ -77,6 +77,7 @@ export default function DeleteAccount() {
           {para("What stays", "Past match amounts and payments stay, without your name (shown as \"Former player\"), so your teams' totals still add up.")}
           {para("What we remember for 12 months",
             "A scrambled fingerprint of your number, which can't be turned back into it. If a team gave up on money you owed and this number comes back within 12 months, that record and your Form come back with it, and the number can't do anything for 6 months unless you settle it. Otherwise it starts fresh; email us if you'd like your history back.")}
+          {para("Signing up again", "This number can't sign up again for 30 days after you delete, and a number can be deleted at most twice in 12 months.")}
         </Card>
 
         {blocked && (

@@ -5,7 +5,7 @@ import Admin from "@/app/admin";
 import { renderScreen } from "../../test/render";
 
 const mockActions = {
-  sendConfirmCode: jest.fn(), checkConfirmCode: jest.fn(), adminSetSwitch: jest.fn(), adminRefreshGrades: jest.fn(), adminSetAppVersion: jest.fn(),
+  sendConfirmCode: jest.fn(), checkConfirmCode: jest.fn(), sendMyEmailCode: jest.fn(), checkMyEmailCode: jest.fn(), adminSetSwitch: jest.fn(), adminRefreshGrades: jest.fn(), adminSetAppVersion: jest.fn(),
   adminRunReminders: jest.fn(), adminUndoContactChange: jest.fn(), adminPostAnnouncement: jest.fn(), adminEndAnnouncement: jest.fn(),
   adminSetCanCreateTeams: jest.fn(), adminDeletePlayer: jest.fn(), adminRenameTeam: jest.fn(),
 };
@@ -21,7 +21,7 @@ jest.mock("@/lib/data", () => ({
   loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null),
 }));
 
-const OPEN = { admin: true, fresh_until: "2099-01-01T10:00:00Z", login_phone: "919205701105" };
+const OPEN = { admin: true, fresh_until: "2099-01-01T10:00:00Z", login_phone: "919205701105", email_ok: true, email: "am•••@gmail.com" };
 const overview = {
   o: {
     players_registered: 42, players_not_registered: 7, players_deleted: 1, new_players_7d: 3, active_players_7d: 18, teams_active: 4, teams_closed: 1,
@@ -54,6 +54,21 @@ describe("Admin", () => {
     expect(await screen.findByText("Locked. Confirm it's you to open it.")).toBeOnTheScreen();
     expect(screen.queryByTestId("admin-nav-players")).toBeNull();
     expect(mockLoad.overview).not.toHaveBeenCalled();
+  });
+
+  it("after the WhatsApp code, a new admin login also needs the email code (security round, group 2)", async () => {
+    const user = userEvent.setup();
+    mockLoad.check.mockResolvedValueOnce({ ...OPEN, email_ok: false }).mockResolvedValue(OPEN);
+    mockLoad.overview.mockResolvedValue(overview);
+    await renderScreen(<Admin />);
+    expect(await screen.findByText("One more step: your email")).toBeOnTheScreen();
+    expect(mockLoad.overview).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("email-code-send"));
+    expect(mockActions.sendMyEmailCode).toHaveBeenCalled();
+    await user.type(screen.getByTestId("email-code"), "123456");
+    await user.press(screen.getByTestId("email-code-confirm"));
+    expect(mockActions.checkMyEmailCode).toHaveBeenCalledWith("123456");
+    expect(await screen.findByText("42")).toBeOnTheScreen();
   });
 
   it("Overview: figures, needs attention, and the switches", async () => {

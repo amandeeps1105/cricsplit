@@ -13,6 +13,11 @@ describe("which screen a player sees (same order as the website)", () => {
     expect(gateFor({ ...base, loggedIn: false })).toBe("login");
     expect(gateFor({ ...base, hasProfile: false })).toBe("login");
   });
+  it("a number unused for 6 months: the email code before anything else (the database shows nothing until then)", () => {
+    expect(gateFor({ ...base, emailCheck: true, hasProfile: false })).toBe("email-check");
+    expect(gateFor({ ...base, emailCheck: true, onHold: true })).toBe("email-check");
+    expect(gateFor({ ...base, emailCheck: true, loggedIn: false })).toBe("login");
+  });
   it("on hold beats Welcome", () => {
     expect(gateFor({ ...base, onHold: true, consented: false })).toBe("on-hold");
   });
