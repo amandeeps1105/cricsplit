@@ -7,10 +7,10 @@ import { shortDateTime } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { paymentStatus } from "@shared/payments";
 import { waLink } from "@shared/share";
-import { cleanUtr, isValidUtr, PAY_OPTIONS, paymentMethodLabel } from "@shared/upi";
+import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
 import { PayBackList } from "@/components/PayBackList";
-import { UpiApps } from "@/components/UpiApps";
+import { PayByQr } from "@/components/PayByQr";
 import { AlertIcon, CheckIcon, ClockIcon, LockIcon, WhatsAppIcon } from "@/components/icons";
 import {
   Avatar, Body, Button, Card, Chip, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen,
@@ -24,7 +24,7 @@ import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
 
-/** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by UPI, then submit it for review. */
+/** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by scanning the QR, then submit it for review. */
 export default function PayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: keys.pay(id), queryFn: () => loadPay(id) });
@@ -101,7 +101,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
               {payee.upiForLink && (
                 <>
                   {payee.upiChangedAt && <UpiChanged name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
-                  <UpiApps compactLabel={`Hand ${formatRupees(pos.passOn)} to ${first} by UPI`}
+                  <PayByQr compactLabel={`Hand ${formatRupees(pos.passOn)} to ${first} by UPI`} payTo={first}
                     payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: pos.passOn, note: `CricSplit ${team.name} team money` }} />
                 </>
               )}
@@ -129,7 +129,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
                     <View style={{ flex: 1 }}>
                       <T style={{ fontFamily: font.semibold }}>{p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}</T>
                       <T style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>
-                        {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+                        {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                       </T>
                     </View>
                     <View style={{ alignItems: "flex-end", gap: 4 }}>
@@ -164,7 +164,7 @@ function UpiChanged({ name, role, at }: { name: string; role: string; at: string
 /** Step 1, pay by UPI; step 2, say you've paid (PayPanel.tsx). */
 function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
   const c = useColors();
-  const { team, payee, pos } = d;
+  const { team, payee, pos, payRef, openMatches } = d;
   const first = payee.name.split(" ")[0];
   const full = String(pos.toPay / 100);
   const [amount, setAmount] = useState(full);
@@ -175,7 +175,8 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
   const box = useRef<InputRef>(null);
   const paise = parseRupees(amount) ?? 0;
   const cash = how === "cash";
-  const ready = paise > 0 && how !== "" && (cash || isValidUtr(utr));
+  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
+  const ready = paise > 0 && how !== "" && (cash || utr === "" || isValidUtr(utr));
 
   async function submit() {
     setBusy(true);
@@ -220,10 +221,20 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
                 <T style={{ color: c.muted, fontSize: 12 }}>{payee.role}'s UPI ID</T>
                 <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{payee.upiMasked}</T>
               </View>
+              {payRef && (
+                <View style={{ alignItems: "flex-end" }} testID="pay-ref">
+                  <T style={{ color: c.muted, fontSize: 12 }}>Reference</T>
+                  <LabelMono color={c.ink} style={{ fontSize: 13, textTransform: "none" }}>{payRef}</LabelMono>
+                </View>
+              )}
             </View>
             {payee.upiChangedAt && <UpiChanged name={payee.name} role={payee.role} at={payee.upiChangedAt} />}
-            <UpiApps payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, note: `CricSplit ${team.name}` }} onPick={setHow} />
-            <Hint style={{ marginTop: 8 }}>Each button opens that app with the amount filled in. UPI IDs stay private: copying puts it straight into your clipboard without showing it.</Hint>
+            <PayByQr payTo={first}
+              payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, payRef,
+                note: payNote({ payRef, team: team.name, matches: matchesCovered(openMatches, paise) }) }} />
+            <Hint style={{ marginTop: 8 }}>
+              {`The QR code fills in the amount${payRef ? `, and ${payRef} in the payment note so ${first} can find it` : ""}. Copying the UPI ID puts it straight into your clipboard without showing it.`}
+            </Hint>
           </>
         ) : (
           <View style={{ marginTop: 16 }}>
@@ -252,13 +263,13 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
         {how !== "" && !cash && (
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>UPI reference (UTR)</Text>
+              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>UPI reference (UTR), optional</Text>
               <InfoTip id="utr" label="the UTR" />
             </View>
             <TextInput value={utr} onChangeText={(t) => setUtr(cleanUtr(t))} keyboardType="number-pad" placeholder="12-digit number" placeholderTextColor={c.muted + "b3"}
-              accessibilityLabel="UPI reference (UTR)" testID="utr"
+              accessibilityLabel="UPI reference (UTR), optional" testID="utr"
               style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, letterSpacing: 1.5, fontFamily: font.medium, color: c.ink }} />
-            <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "Open the payment in your UPI app and copy the UPI reference or UTR number."}</Hint>
+            <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "Helps if there's ever a question. It's in the payment's details in your UPI app."}</Hint>
           </View>
         )}
         {cash && <Hint>{first} will approve it once they have the cash.</Hint>}
@@ -307,10 +318,11 @@ function Receipt({ d, lastClaim }: { d: PayData; lastClaim?: PayData["mine"][num
           <View style={{ marginHorizontal: 20, borderTopWidth: 2, borderStyle: "dashed", borderTopColor: c.line }} />
           <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
             {[["To", d.payee.name], ["Team", d.team.name], ["How", paymentMethodLabel(lastClaim)], ...(lastClaim.utr ? [["UTR", lastClaim.utr]] : []),
+              ...(lastClaim.pay_ref ? [["Reference", lastClaim.pay_ref]] : []),
               ["Time locked", shortDateTime(lastClaim.paid_at)]].map(([k, v]) => (
               <View key={k} style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, paddingVertical: 6 }}>
                 <T style={{ color: c.muted, fontSize: 14 }}>{k}</T>
-                {k === "UTR" || k === "Time locked" ? <LabelMono color={c.ink} style={{ fontSize: 12 }}>{v}</LabelMono>
+                {k === "UTR" || k === "Reference" || k === "Time locked" ? <LabelMono color={c.ink} style={{ fontSize: 12 }}>{v}</LabelMono>
                   : <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 14 }}>{v}</T>}
               </View>
             ))}

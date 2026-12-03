@@ -4,7 +4,23 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 3 Dec 2026 (4j Last seen added).
+Last updated: 3 Dec 2026 (app round started: batch 1 on `beta`).
+
+## Progress (app round, started 3 Dec 2026)
+Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
+from the first batch not marked done.
+- Owner's decisions (3 Dec): save the QR with expo-media-library (as below); **include** Warn / Hold / Ban / Lift in
+  the app's Admin (4b); login code expiry wording **5 minutes** in both the app and the Feature Guide (section 5).
+- **Batch 1, paying by QR (4g, 4e reference/note, 4h): done on `beta`.** `mobile/src/components/PayByQr.tsx` (QR drawn
+  with react-native-qrcode-svg, captioned picture via react-native-view-shot, saved with expo-media-library asking only
+  to add photos); Pay screen, Hand over, Pay players back; reference and note; UTR optional; nothing preselected;
+  notify-due after finalize; Record a payment Cash | UPI; Admin → Messages `match_due` label. Removed `UpiApps`,
+  `appPayLink`, `UPI_APPS`, `appsFor`, `public/upi-apps/` and expo-intent-launcher.
+- Batch 2, account safety (4, 4b): to do.
+- Batch 3, team and players (3, 4f, 4i, 4j captain part, add player): to do.
+- Batch 4, reports and disputes (4c): to do.
+- Batch 5, Payments tab, Notifications, Last seen, Admin (1, 2, 4j, admin parts incl. Warn/Hold/Ban/Lift): to do.
+- Batch 6, real phones and small checks (4d, 5), app version bump: to do.
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:

@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, Vie
 import { shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
+import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
 import { DateField } from "@/components/match-kit";
@@ -21,7 +22,7 @@ import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
 
-/** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record cash and refunds, the history. */
+/** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record payments and refunds, the history. */
 export default function TeamPayments() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: keys.teamPayments(id), queryFn: () => loadTeamPayments(id) });
@@ -112,8 +113,8 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
               </>
             )}
 
-            <SectionTitle>Record a cash payment</SectionTitle>
-            <RecordCash teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} />
+            <SectionTitle>Record a payment</SectionTitle>
+            <RecordPayment teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} />
           </>
         )}
 
@@ -170,6 +171,7 @@ function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, team
           <View style={{ alignItems: "flex-end" }}>
             <T style={{ fontFamily: font.semibold, fontSize: 13 }}>{paymentMethodLabel(p)}</T>
             {p.utr ? <LabelMono style={{ letterSpacing: 1 }}>UTR {p.utr}</LabelMono> : null}
+            {p.pay_ref ? <LabelMono style={{ letterSpacing: 1, textTransform: "none" }}>{`Note ${p.pay_ref}`}</LabelMono> : null}
           </View>
         </View>
       </View>
@@ -343,9 +345,16 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
   );
 }
 
-function RecordCash({ teamId, cashFrom, owing }: { teamId: string; cashFrom: TeamPaymentsData["cashFrom"]; owing: Set<string> }) {
+/**
+ * "Record a payment" (RecordHow.tsx; owner, 29 Nov 2026): Cash or UPI. For UPI, an optional line for the
+ * details (UTR, app), saved as the payment's note and shown in History. Only there while UPI is picked.
+ */
+function RecordPayment({ teamId, cashFrom, owing }: { teamId: string; cashFrom: TeamPaymentsData["cashFrom"]; owing: Set<string> }) {
+  const c = useColors();
   const [player, setPlayer] = useState("");
   const [amount, setAmount] = useState("");
+  const [how, setHow] = useState<"cash" | "upi">("cash");
+  const [details, setDetails] = useState("");
   const [date, setDate] = useState(todayIST());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -354,11 +363,12 @@ function RecordCash({ teamId, cashFrom, owing }: { teamId: string; cashFrom: Tea
     setBusy(true);
     setError(null);
     setOk(false);
-    const r = await A.recordPayment({ teamId, playerId: player, direction: "in", method: "cash", amount, date });
+    const r = await A.recordPayment({ teamId, playerId: player, direction: "in", method: how, amount, date, note: how === "upi" ? details : "" });
     setBusy(false);
     if (r.error) return setError(r.error);
     setPlayer("");
     setAmount("");
+    setDetails("");
     setOk(true);
     await refreshTeam(teamId);
   }
@@ -367,10 +377,29 @@ function RecordCash({ teamId, cashFrom, owing }: { teamId: string; cashFrom: Tea
       <Select label="Who paid?" placeholder="Who paid?" value={player} onChange={(v) => { setPlayer(v); setOk(false); }} testID="cash-player"
         options={cashFrom.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}${owing.has(x.player_id) ? `, owes ${formatRupees(x.net_paise)}` : ""}` }))} />
       <Field label="Amount" placeholderOnly placeholder="Amount, ₹" value={amount} onChangeText={(t) => { setAmount(t.replace(/[^0-9.]/g, "")); setOk(false); }} keyboardType="decimal-pad" testID="cash-amount" />
+      <View accessibilityRole="radiogroup" accessibilityLabel="How was it paid?" style={{ flexDirection: "row", gap: 4, borderRadius: 16, backgroundColor: c.wash, padding: 4 }}>
+        {([{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }] as const).map((o) => {
+          const on = how === o.id;
+          return (
+            <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`record-how-${o.id}`} onPress={() => { setHow(o.id); setOk(false); }}
+              style={[{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+                on && { backgroundColor: c.card, shadowColor: "#0b0f14", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 }]}>
+              <T style={{ color: on ? c.ink : c.muted, fontFamily: font.semibold, fontSize: 14 }}>{o.label}</T>
+            </Pressable>
+          );
+        })}
+      </View>
+      {how === "upi" && (
+        <View style={{ gap: 4 }}>
+          <Field label="UPI details (optional)" value={details} onChangeText={setDetails} maxLength={LIMITS.reason} autoComplete="off"
+            placeholder="UTR or app, e.g. Google Pay 412345678901" testID="record-upi-details" />
+          <Hint style={{ fontSize: 12 }}>{`${HINTS.text} Shown in History.`}</Hint>
+        </View>
+      )}
       <DateField label="Date received" value={date} onChange={setDate} />
       <ErrorText>{error}</ErrorText>
       {ok && <Note tone="green" role="status">Payment recorded.</Note>}
-      <Button title="Record cash" busyTitle="Saving…" busy={busy} onPress={() => void save()} testID="cash-save" />
+      <Button title="Record payment" busyTitle="Saving…" busy={busy} onPress={() => void save()} testID="cash-save" />
     </Card>
   );
 }
@@ -385,7 +414,7 @@ function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentR
         <View style={{ flex: 1 }}>
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}{p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}</T>
           <T style={{ color: c.muted, fontSize: 12 }}>
-            {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+            {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>

@@ -136,7 +136,7 @@ export function Activity({ params, go }: { params: Params; go: Go }) {
 
 const WHAT: Record<string, string> = {
   payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite", amount_changed: "Amount changed",
-  payment_not_received: "Payment not received",
+  payment_not_received: "Payment not received", match_due: "Match finalized, QR code",
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 };
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];

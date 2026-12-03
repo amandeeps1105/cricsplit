@@ -184,7 +184,15 @@ export async function saveExpense(x: ExpenseInput): Promise<Result> {
 }
 
 export const deleteExpense = (expenseId: string) => rpc("delete_expense", { p_expense: expenseId });
-export const finalizeMatch = (matchId: string) => rpc("finalize_match", { p_match: matchId });
+/**
+ * Finalize, then ask our server to send each player who owes his QR code on WhatsApp (paying by QR;
+ * the website does this itself). The match is already final, so a failed message never shows as an error.
+ */
+export async function finalizeMatch(matchId: string): Promise<Result> {
+  const r = await rpc("finalize_match", { p_match: matchId });
+  if (!r.error) void api("/api/v1/matches/notify-due", { body: { matchId } }).catch(() => {});
+  return r;
+}
 export const deleteMatch = (matchId: string) => rpc("delete_match", { p_match: matchId });
 export const reopenMatch = (matchId: string) => rpc("reopen_match", { p_match: matchId });
 export const archiveMatch = (matchId: string) => rpc("archive_match", { p_match: matchId });
@@ -197,8 +205,11 @@ export async function claimPayment(x: { teamId: string; amount: string; how: str
   if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
   if (!PAY_OPTIONS.some((o) => o.value === x.how)) return { error: "Pick how you paid." };
   const cash = x.how === "cash";
-  if (!cash && !isValidUtr(utr)) return { error: "Enter the 12-digit UPI reference (UTR). It's in the payment's details in your UPI app." };
-  return rpc("claim_payment", { p_team: x.teamId, p_amount_paise: amount, p_method: cash ? "cash" : "upi", p_app: cash ? null : x.how, p_utr: cash ? null : utr });
+  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
+  if (!cash && utr !== "" && !isValidUtr(utr)) {
+    return { error: "The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it." };
+  }
+  return rpc("claim_payment", { p_team: x.teamId, p_amount_paise: amount, p_method: cash ? "cash" : "upi", p_app: cash ? null : x.how, p_utr: cash || utr === "" ? null : utr });
 }
 
 export async function confirmPayment(paymentId: string): Promise<Result> {

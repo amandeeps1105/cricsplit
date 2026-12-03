@@ -14,6 +14,8 @@ export interface PaymentRow {
   write_off_kind?: "forgive" | "give_up" | null;
   pay_app: string | null;
   utr: string | null;
+  /** The player's CricSplit reference for the team ("CS-7K2Q9A"), stored with each payment he submits. */
+  pay_ref?: string | null;
   note: string | null;
   status: "claimed" | "confirmed" | "rejected";
   paid_at: string;

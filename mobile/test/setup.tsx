@@ -36,3 +36,15 @@ jest.mock("react-native-webview", () => {
   };
   return { WebView };
 });
+
+// Paying by QR: the QR is drawn as a plain view (its link kept on testID-able props), the picture
+// capture hands back a file, and saving to Photos is granted unless a test says otherwise.
+jest.mock("react-native-qrcode-svg", () => {
+  const { View } = require("react-native");
+  return { __esModule: true, default: ({ value }: { value: string }) => <View testID="qr-code" accessibilityHint={value} /> };
+});
+jest.mock("react-native-view-shot", () => ({ captureRef: jest.fn(() => Promise.resolve("file:///tmp/qr.png")) }));
+jest.mock("expo-media-library", () => ({
+  requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
+  Asset: { create: jest.fn(() => Promise.resolve({})) },
+}));

@@ -6,6 +6,7 @@ import {
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
 import { leftToPay, payPosition, teamPaymentsView, type PaymentRow } from "@shared/payments";
+import type { OpenMatch } from "@shared/upi";
 import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer } from "@shared/admin";
 import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
@@ -459,7 +460,7 @@ export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
 
-const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received";
+const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received";
 const toPayments = (rows: unknown) => ((rows ?? []) as PaymentRow[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
 
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
@@ -498,17 +499,22 @@ export async function loadPay(teamId: string) {
   const pos = payPosition({
     balance: Number(row?.balance_paise ?? 0), pending: Number(row?.pending_claims_paise ?? 0), held: Number(row?.held_paise ?? 0), net: Number(row?.net_paise ?? 0),
   }, iCollect);
-  const [payeeUpi, { data: changed }, { data: owedRows }] = await Promise.all([
+  const [payeeUpi, { data: changed }, { data: owedRows }, { data: ref }, { data: open }] = await Promise.all([
     upiFor(teamId, collector),
     iCollect ? Promise.resolve({ data: null }) : supabase.rpc("upi_recently_changed", { p_team: teamId, p_player: collector }),
     pos.passOn > 0 ? supabase.rpc("players_owed", { p_team: teamId }) : Promise.resolve({ data: [] }),
+    // This player's reference for this team ("CS-7K2Q9A") and the matches he still owes for, for the UPI note.
+    iCollect ? Promise.resolve({ data: null }) : supabase.rpc("my_pay_ref", { p_team: teamId }),
+    iCollect ? Promise.resolve({ data: [] }) : supabase.rpc("my_open_matches", { p_team: teamId }),
   ]);
+  const payRef = typeof ref === "string" && /^CS-[0-9A-F]{6}$/.test(ref) ? ref : null;
+  const openMatches = (Array.isArray(open) ? (open as OpenMatch[]) : []).map((m) => ({ ...m, left_paise: Number(m.left_paise) }));
   const owed = ((owedRows ?? []) as OwedPlayer[]).map((o) => ({ ...o, owed_paise: Number(o.owed_paise) }))
     .filter((o) => o.player_id !== myId && o.player_id !== collector);
   const owedUpi = Object.fromEntries(await Promise.all(owed.map(async (o) => [o.player_id, await upiFor(teamId, o.player_id)] as const)));
   const payeeRow = players.find((r) => r.player_id === collector);
   return {
-    team, myId, iCollect, pos, owed, owedUpi,
+    team, myId, iCollect, pos, owed, owedUpi, payRef, openMatches,
     payee: {
       id: collector, name: payeeRow?.full_name ?? "the treasurer", avatar: payeeRow?.avatar_url ?? null, upiMasked: payeeRow?.upi_id ?? null,
       upiForLink: payeeUpi, role: team.treasurer_id ? "Treasurer" : "Captain", upiChangedAt: typeof changed === "string" ? changed : null,

@@ -69,6 +69,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-web-browser",
       // Profile photos come from the photo library only (no camera or microphone).
       ["expo-image-picker", { photosPermission: "CricSplit uses your photos so you can choose a profile picture.", cameraPermission: false, microphonePermission: false }],
+      // Paying by QR: "Save QR to gallery" only adds a picture (never reads other photos or their locations).
+      ["expo-media-library", {
+        photosPermission: "CricSplit uses your photos so you can choose a profile picture.",
+        savePhotosPermission: "CricSplit saves the payment QR code to your photos, so you can scan it in your UPI app.",
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ["photo"],
+      }],
       [
         "expo-splash-screen",
         // The launch frame: split ball with "CricSplit" below (scripts/app-splash-icon.mjs). The opening animation

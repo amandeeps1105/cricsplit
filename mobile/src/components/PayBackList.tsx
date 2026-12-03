@@ -8,10 +8,10 @@ import { refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { Avatar, Card, SmallButton, T } from "./pavilion";
-import { UpiApps } from "./UpiApps";
+import { PayByQr } from "./PayByQr";
 
 /**
- * One card per player the team owes (PayBackList.tsx): pay them by UPI (when we're
+ * One card per player the team owes (PayBackList.tsx): pay them by scanning the QR (when we're
  * allowed their real UPI ID, i.e. we hold the money), then record it in one tap.
  */
 export function PayBackList({ teamId, teamName, owed, upi, holdingHint }: {
@@ -43,7 +43,7 @@ function Item({ d, upiId, teamId, teamName, holdingHint }: { d: OwedPlayer; upiI
       </View>
       <View style={{ marginTop: 12, paddingLeft: 50, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {upiId && (
-          <UpiApps compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
+          <PayByQr compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`} payTo={d.full_name.split(" ")[0]}
             payment={{ upiId, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
         )}
         <SmallButton title={`${upiId ? "2. " : ""}Mark paid by UPI`} busy={busy === "upi"} disabled={!!busy} onPress={() => void mark("upi")} testID="payback-upi" />

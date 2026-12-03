@@ -1,0 +1,55 @@
+/**
+ * The app's own checks before a database call (src/lib/actions.ts): paying by QR (28 Nov 2026).
+ */
+import { claimPayment, finalizeMatch, recordPayment } from "@/lib/actions";
+
+const mockRpc = jest.fn();
+const mockApi = jest.fn();
+jest.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+jest.mock("@/lib/api", () => ({ api: (...a: unknown[]) => mockApi(...a) }));
+jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" } }));
+jest.mock("expo-sharing", () => ({}));
+
+beforeEach(() => {
+  mockRpc.mockReset().mockResolvedValue({ error: null });
+  mockApi.mockReset().mockResolvedValue({ ok: true });
+});
+
+describe("finalizeMatch", () => {
+  it("finalizes, then asks our server to send each player his QR on WhatsApp", async () => {
+    expect(await finalizeMatch("m1")).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenCalledWith("finalize_match", { p_match: "m1" });
+    expect(mockApi).toHaveBeenCalledWith("/api/v1/matches/notify-due", { body: { matchId: "m1" } });
+  });
+
+  it("sends nothing when finalizing failed", async () => {
+    mockRpc.mockResolvedValue({ error: { message: "Only the captain or treasurer can do that." } });
+    expect((await finalizeMatch("m1")).error).toBeTruthy();
+    expect(mockApi).not.toHaveBeenCalled();
+  });
+
+  it("a failed message doesn't turn a finalized match into an error", async () => {
+    mockApi.mockRejectedValue(new Error("offline"));
+    expect(await finalizeMatch("m1")).toEqual({ ok: true });
+  });
+});
+
+describe("claimPayment", () => {
+  it("the UTR is optional for UPI", async () => {
+    await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "" });
+    expect(mockRpc).toHaveBeenCalledWith("claim_payment", { p_team: "t1", p_amount_paise: 50000, p_method: "upi", p_app: "gpay", p_utr: null });
+  });
+
+  it("a UTR that's given must be the 12 digits", async () => {
+    const r = await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "1234" });
+    expect(r.error).toBe("The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it.");
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("recordPayment", () => {
+  it("saves the UPI details as the payment's note", async () => {
+    await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "upi", amount: "400", date: "2026-12-03", note: " Google Pay 412345678901 " });
+    expect(mockRpc).toHaveBeenCalledWith("record_payment", expect.objectContaining({ p_method: "upi", p_amount_paise: 40000, p_note: "Google Pay 412345678901" }));
+  });
+});

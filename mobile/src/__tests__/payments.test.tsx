@@ -4,6 +4,7 @@ import { Alert } from "react-native";
 import PaymentsTab from "@/app/(tabs)/payments";
 import PayScreen from "@/app/team/[id]/pay";
 import TeamPayments from "@/app/team/[id]/payments";
+import { Asset, requestPermissionsAsync } from "expo-media-library";
 import { renderScreen } from "../../test/render";
 
 const mockActions = {
@@ -16,7 +17,6 @@ jest.mock("@/lib/query", () => ({
   refreshTeam: jest.fn(),
 }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
-jest.mock("expo-intent-launcher", () => ({ startActivityAsync: jest.fn(() => Promise.resolve()) }));
 const mockLoad = { pay: jest.fn(), team: jest.fn(), tab: jest.fn() };
 jest.mock("@/lib/data", () => ({
   loadPay: () => mockLoad.pay(), loadTeamPayments: () => mockLoad.team(), loadPaymentsTab: () => mockLoad.tab(),
@@ -30,7 +30,8 @@ const payment = (o: Record<string, unknown>) => ({
   claimed_by_player: true, not_received: false, ...o,
 });
 const payData = () => ({
-  team, myId: "p1", iCollect: false, owed: [], owedUpi: {},
+  team, myId: "p1", iCollect: false, owed: [], owedUpi: {}, payRef: "CS-DB559E" as string | null,
+  openMatches: [{ opponent: "Royal Strikers", match_date: "2026-11-04", left_paise: 110500 }],
   pos: { balance: 110500, holding: 0, heldByMe: 0, passOn: 0, teamOwesMe: 0, toPay: 110500, pending: 0 },
   payee: { id: "cap", name: "Amandeep Singh", avatar: null, upiMasked: "am•••@okhdfc", upiForLink: "amandeep@okhdfc", role: "Captain", upiChangedAt: null },
   mine: [] as ReturnType<typeof payment>[],
@@ -43,6 +44,54 @@ beforeEach(() => {
 });
 
 describe("Pay your dues", () => {
+  it("shows the QR code with the reference and note, and never a UPI app button (paying by QR)", async () => {
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    const qr = await screen.findByTestId("qr-code");
+    const link = qr.props.accessibilityHint as string;
+    expect(link.startsWith("upi://pay?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=1105.00&cu=INR&tn=")).toBe(true);
+    expect(decodeURIComponent(link.split("tn=")[1])).toBe("CS-DB559E Office XI v Royal Strikers 4 Nov");
+    expect(screen.getByText("₹1,105 to Amandeep")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("pay-ref")).getByText("CS-DB559E")).toBeOnTheScreen();
+    expect(screen.getByText(/^Save QR to (gallery|Photos)$/)).toBeOnTheScreen();
+    expect(screen.getByText("Or copy the UPI ID")).toBeOnTheScreen();
+    expect(screen.queryByText("Make Payment", { exact: false })).toBeNull();
+    expect(screen.queryByTestId("upi-gpay")).toBeNull();
+    // Nothing is picked for "How did you pay?".
+    for (const v of ["gpay", "phonepe", "paytm", "cred", "other_upi", "cash"]) expect(screen.getByTestId(`how-${v}`)).not.toBeChecked();
+  });
+
+  it("saves the QR to the gallery, asking only to add photos", async () => {
+    const user = userEvent.setup();
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("save-qr"));
+    expect(requestPermissionsAsync).toHaveBeenCalledWith(true, ["photo"]);
+    expect(Asset.create).toHaveBeenCalledWith("file:///tmp/qr.png");
+    expect(await screen.findByText("Saved. Now scan it in your UPI app")).toBeOnTheScreen();
+  });
+
+  it("says so when the player doesn't allow adding photos", async () => {
+    const user = userEvent.setup();
+    (requestPermissionsAsync as jest.Mock).mockResolvedValueOnce({ granted: false });
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("save-qr"));
+    expect(await screen.findByText("Allow CricSplit to add photos, or take a screenshot")).toBeOnTheScreen();
+  });
+
+  it("the UTR is optional; a part-typed one isn't accepted", async () => {
+    const user = userEvent.setup();
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("how-gpay"));
+    expect(screen.getByText("UPI reference (UTR), optional")).toBeOnTheScreen();
+    expect(screen.getByTestId("submit-payment")).not.toBeDisabled();
+    await user.type(screen.getByTestId("utr"), "1234");
+    expect(screen.getByTestId("submit-payment")).toBeDisabled();
+    expect(screen.getByText("4 of 12 digits")).toBeOnTheScreen();
+  });
+
   it("pays by UPI, then submits the UTR for review and shows the receipt", async () => {
     const user = userEvent.setup();
     const d = payData();
@@ -54,10 +103,11 @@ describe("Pay your dues", () => {
     expect(screen.getByTestId("submit-payment")).toBeDisabled();
     await user.press(screen.getByTestId("how-phonepe"));
     await user.type(screen.getByTestId("utr"), "1234 5678 9012");
-    d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe" })];
+    d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe", pay_ref: "CS-DB559E" })];
     fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
     expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012" });
     expect(await screen.findByText("Sent for review")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("receipt")).getByText("CS-DB559E")).toBeOnTheScreen();
   });
 
   it("cash needs no UTR; a part payment says what's left", async () => {
@@ -122,6 +172,22 @@ describe("A team's Payments", () => {
     await user.press(screen.getByTestId("cash-save"));
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400" }));
     expect(await screen.findByText("Payment recorded.")).toBeOnTheScreen();
+  });
+
+  it("records a UPI payment with optional details (Record a payment, Cash | UPI)", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByText("Record a payment")).toBeOnTheScreen();
+    expect(screen.getByTestId("record-cash")).toBeOnTheScreen();
+    expect(screen.queryByTestId("record-upi-details")).toBeNull();
+    await user.press(screen.getByTestId("cash-player"));
+    await user.press(screen.getByText("Dev Patel, owes ₹400"));
+    await user.type(screen.getByTestId("cash-amount"), "400");
+    await user.press(screen.getByTestId("record-how-upi"));
+    await user.type(screen.getByTestId("record-upi-details"), "Google Pay 412345678901");
+    await user.press(screen.getByText("Record payment"));
+    expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ direction: "in", method: "upi", amount: "400", note: "Google Pay 412345678901" }));
   });
 
   it("the admin can't approve or record", async () => {

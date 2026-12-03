@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { appPayLink, appsFor, cleanUtr, detectPlatform, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel, upiLink, upiNote } from "./upi";
+import { cleanUtr, detectPlatform, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel, upiLink, upiNote } from "./upi";
 
 describe("upiLink", () => {
   it("builds a UPI deep link with the amount in rupees", () => {
@@ -18,28 +18,7 @@ describe("UTR", () => {
   });
 });
 
-describe("appPayLink", () => {
-  const pay = { upiId: "vikram@okhdfc", payeeName: "Vikram Rao", amountPaise: 30000, note: "CricSplit Office XI" };
-  const q = "pa=vikram%40okhdfc&pn=Vikram%20Rao&am=300.00&cu=INR&tn=CricSplit%20Office%20XI";
-  it("opens one app on Android, falling back to our page", () => {
-    expect(appPayLink("phonepe", "android", pay, "https://cricsplit.com/teams/x/pay#no-app")).toBe(
-      `intent://pay?${q}#Intent;scheme=upi;package=com.phonepe.app;S.browser_fallback_url=https%3A%2F%2Fcricsplit.com%2Fteams%2Fx%2Fpay%23no-app;end`,
-    );
-  });
-  it("uses each app's own link on iPhone", () => {
-    expect(appPayLink("gpay", "ios", pay)).toBe(`gpay://upi/pay?${q}`);
-    expect(appPayLink("phonepe", "ios", pay)).toBe(`phonepe://pay?${q}`);
-    expect(appPayLink("paytm", "ios", pay)).toBe(`paytmmp://pay?${q}`);
-    expect(appPayLink("cred", "ios", pay)).toBe(`credpay://upi/pay?${q}`);
-  });
-  it("falls back to the plain UPI link", () => {
-    expect(appPayLink("bhim", "ios", pay)).toBe(`upi://pay?${q}`);
-    expect(appPayLink("other_upi", "android", pay)).toBe(`upi://pay?${q}`);
-  });
-  it("offers the same four apps on Android and iPhone, no BHIM (27 Nov 2026)", () => {
-    expect(appsFor("android").map((a) => a.id)).toEqual(["gpay", "phonepe", "paytm", "cred"]);
-    expect(appsFor("ios").map((a) => a.id)).toEqual(["gpay", "phonepe", "paytm", "cred"]);
-  });
+describe("pay options and phones", () => {
   it("still names BHIM on old payments, but doesn't offer it as a choice", () => {
     expect(PAY_OPTIONS.map((o) => o.value)).not.toContain("bhim");
     expect(PAY_OPTIONS.map((o) => o.value)).toContain("other_upi");

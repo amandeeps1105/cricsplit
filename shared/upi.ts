@@ -83,47 +83,15 @@ function upiQuery(opts: UpiPayment) {
 }
 
 /**
- * Plain UPI payment link (NPCI deep link). The phone decides which app opens it,
- * which is often WhatsApp, so the Pay screen prefers the per-app links below.
+ * Plain UPI payment link (NPCI deep link), drawn as the QR code the player scans in his own
+ * UPI app. Never opened from CricSplit: UPI apps refuse a payment another app starts to a
+ * personal UPI ID (28 Nov 2026), so the old per-app links were removed.
  */
 export function upiLink(opts: UpiPayment) {
   return `upi://pay?${upiQuery(opts)}`;
 }
 
 export type Platform = "android" | "ios" | "other";
-
-/**
- * UPI apps that can be opened directly, so the phone's default app doesn't matter. BHIM was
- * dropped 27 Nov 2026 (no reliable iPhone link); old payments still say "BHIM".
- */
-export const UPI_APPS: { id: PayApp; label: string; android: string; ios: string | null }[] = [
-  { id: "gpay", label: "Google Pay", android: "com.google.android.apps.nbu.paisa.user", ios: "gpay://upi/pay" },
-  { id: "phonepe", label: "PhonePe", android: "com.phonepe.app", ios: "phonepe://pay" },
-  { id: "paytm", label: "Paytm", android: "net.one97.paytm", ios: "paytmmp://pay" },
-  { id: "cred", label: "CRED", android: "com.dreamplug.androidapp", ios: "credpay://upi/pay" },
-];
-
-/** Which UPI apps can be offered on this phone (an app without an iPhone link is left out there). */
-export function appsFor(platform: Platform) {
-  return platform === "ios" ? UPI_APPS.filter((a) => a.ios) : UPI_APPS;
-}
-
-/**
- * A link that opens one particular UPI app with everything filled in.
- * Android: an intent naming the app; if it isn't installed, Chrome goes to `fallbackUrl`
- * (our own page) instead of the Play Store. iPhone: the app's own link.
- */
-export function appPayLink(app: PayApp, platform: Platform, opts: UpiPayment, fallbackUrl?: string) {
-  const a = UPI_APPS.find((x) => x.id === app);
-  const q = upiQuery(opts);
-  if (!a) return `upi://pay?${q}`;
-  if (platform === "android") {
-    const fallback = fallbackUrl ? `S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};` : "";
-    return `intent://pay?${q}#Intent;scheme=upi;package=${a.android};${fallback}end`;
-  }
-  if (platform === "ios" && a.ios) return `${a.ios}?${q}`;
-  return `upi://pay?${q}`;
-}
 
 /** Android, iPhone/iPad (iPads can say "Macintosh"), or anything else. */
 export function detectPlatform(ua: string, touchPoints = 0): Platform {
