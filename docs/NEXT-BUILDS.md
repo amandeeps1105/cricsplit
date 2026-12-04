@@ -856,19 +856,17 @@ fallback; screenshot only, UTR only, or both all work. Cash unchanged (no screen
    if you can't"). Only **PNG and JPG** accepted.
 2. Screenshots kept **30 days** after the payment is approved or marked Not received (never deleted while a dispute
    about that payment is open).
-3. The admin sees a screenshot **only in a dispute**. Owner suggested an OTP to the captain; Claude suggested consent
-   from whoever raises the dispute instead (see "Admin view" below). **Still to decide.**
+3. The admin sees a screenshot **only in a dispute**, with the tick box (decided 17:47, see "Admin view" below).
 4. The player can **replace** his screenshot while In Review, not after approval. The payment keeps the time of the
    **first** upload; the treasurer sees "Screenshot changed" (old file deleted). At most 3 changes.
 
-**Security (Claude's suggestion, owner to confirm):** upload through CricSplit's server, not straight to storage.
+**Security (decided 17:47):** upload through CricSplit's server, not straight to storage.
 The server checks the file's first bytes really are PNG or JPG (not just the name), re-draws the picture (drops anything
 hidden in it and the photo's location data), and stores the clean copy. Players get no direct write access to storage.
 Plus: at most 10 uploads an hour per player; shown only through 5-minute signed links.
 
-**Admin view (to decide):** owner's idea: the admin asks, an OTP goes to the captain, the admin enters it. Claude's
-concern: the captain or treasurer is often one side of the dispute and could just not share the code, it costs a
-WhatsApp message each time, and the screenshot is the player's. Claude's suggestion: when a player or captain raises
+**Admin view (decided 17:47; an OTP to the captain was set aside: he may be one side of the dispute, and the
+screenshot is the player's):** when a player or captain raises
 a dispute about a payment, a tick box "Let the CricSplit admin see the payment screenshot". Only then, and only while
 the dispute is open, the admin can open it; every view is logged and both the player and the captain get a bell
 "The admin viewed the payment screenshot for your dispute".
@@ -927,7 +925,11 @@ the dispute is open, the admin can open it; every view is logged and both the pl
 - Before Live: owner's real ₹1 payment on Beta, then upload the real screenshot from an Android phone (Chrome) and an
   iPhone (Safari), and approve it as treasurer.
 
-**Size:** about 1 day. One SQL file (Beta, then Live). Feature Guide and START-HERE updated after "ship it".
+**Scale:** each upload is about 0.2–0.4 MB and under a second of server work; Vercel runs many at once. Rough
+sum: 100 teams × 15 players × 2 matches a week ≈ 3,000 uploads a week, ≈ 4 GB stored at most with 30-day deletion.
+Check the Supabase storage allowance (Free 1 GB, Pro 100 GB) before Live; Admin home could show storage used.
+
+**Size:** about 1–1.5 days. One SQL file (Beta, then Live). Feature Guide and START-HERE updated after "ship it".
 
 ## Start each session with
 
