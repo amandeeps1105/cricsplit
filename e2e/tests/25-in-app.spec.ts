@@ -39,3 +39,13 @@ test.describe("Links opened inside WhatsApp", () => {
     await expect(page.getByTestId("in-app-strip")).toHaveCount(0);
   });
 });
+
+test("the site proves the Android app is ours (App Links), with no login redirect", async ({ as }) => {
+  const page = await as(null);
+  const res = await page.request.get("/.well-known/assetlinks.json", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/json");
+  const body = await res.json();
+  expect(body[0].target.package_name).toBe("com.cricsplit.app.beta");
+  expect(body[0].target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+});

@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.cricsplit.app.beta",
+      "sha256_cert_fingerprints": ["84:C6:FC:62:F0:E4:96:E1:8F:99:B3:8C:7D:24:3F:BB:59:F8:19:EF:85:C7:7C:20:ED:58:C2:A9:DA:13:70:97"]
+    }
+  }
+]
