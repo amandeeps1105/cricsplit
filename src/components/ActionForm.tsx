@@ -5,9 +5,10 @@ import type { ActionResult } from "@/lib/actions/result";
 import { FormError } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
 import { toast } from "./Toaster";
+import { OFFLINE } from "@shared/errors";
 
-/** Shown when a form can't reach CricSplit (no signal). Nothing was saved. */
-export const OFFLINE = "You're offline, so this wasn't saved. Check your internet and try again.";
+/** Shown when a form can't reach CricSplit (no signal). Nothing was saved. The words live in shared/ (the app uses them too). */
+export { OFFLINE };
 
 /**
  * A form wired to a server action that returns { error?, ok? }. Shows the

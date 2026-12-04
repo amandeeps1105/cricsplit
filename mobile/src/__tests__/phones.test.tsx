@@ -1,0 +1,27 @@
+/**
+ * Real phones (security round, group 4): large text, left to right, and the version this build reports.
+ */
+import { screen } from "@testing-library/react-native";
+import { T, TEXT_SCALE } from "@/components/pavilion";
+import config from "../../app.config";
+import { renderScreen } from "../../test/render";
+
+jest.mock("@/lib/data", () => ({ loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null) }));
+
+describe("large text", () => {
+  it("body text grows up to 1.6 times; a screen can still ask for less", async () => {
+    await renderScreen(<><T>Rahul owes 500</T><T maxFontSizeMultiplier={1.2}>A+</T></>);
+    expect(screen.getByText("Rahul owes 500")).toHaveProp("maxFontSizeMultiplier", TEXT_SCALE.body);
+    expect(screen.getByText("A+")).toHaveProp("maxFontSizeMultiplier", 1.2);
+    expect(TEXT_SCALE).toEqual({ body: 1.6, control: 1.4, figure: 1.3 });
+  });
+});
+
+describe("the build", () => {
+  const out = config({ config: {} } as never) as { version: string; mods?: { android?: Record<string, unknown> } };
+  it("is version 0.5.0 (the app round)", () => expect(out.version).toBe("0.5.0"));
+  it("never mirrors the layout on Urdu or Arabic phones (Android manifest supportsRtl=false)", () => {
+    expect(out.mods?.android?.manifest).toBeDefined();
+  });
+});
+

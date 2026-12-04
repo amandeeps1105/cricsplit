@@ -159,7 +159,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               disabled={busy}
               autoFocus
             />
-            <p className={`${ui.hint} mt-2`}>Check WhatsApp for a message from CricSplit. The code expires in 10 minutes.</p>
+            <p className={`${ui.hint} mt-2`}>Check WhatsApp for a message from CricSplit. The code expires in 5 minutes.</p>
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button className={ui.button} disabled={busy || code.length !== 6}>

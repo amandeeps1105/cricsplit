@@ -71,3 +71,16 @@ describe("new and edited matches: opponent and ground are required (security rou
     expect(await createMatch({ ...base, opponent: "Royal Strikers", venue: "Sector 21 ground" })).toEqual({ matchId: "m9" });
   });
 });
+
+describe("no signal (security round, group 4)", () => {
+  it("a save that never reached CricSplit says so, like the website", async () => {
+    mockRpc.mockResolvedValue({ error: { message: "TypeError: Network request failed" } });
+    expect(await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", note: "" }))
+      .toEqual({ error: "You're offline, so this wasn't saved. Check your internet and try again." });
+  });
+  it("the database's own messages still come through", async () => {
+    mockRpc.mockResolvedValue({ error: { message: "only the captain or treasurer can do that" } });
+    expect(await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", note: "" }))
+      .toEqual({ error: "Only the captain or treasurer can do that." });
+  });
+});

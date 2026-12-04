@@ -119,7 +119,7 @@ export default function Login() {
               style={{ textAlign: "center", fontSize: 26, letterSpacing: 12, fontFamily: font.medium }} />
             <Hint>
               It's on WhatsApp from {APP_INFO.name} ({APP_INFO.whatsappNumber}). Save the number so you always recognise it.
-              The code expires in 10 minutes.
+              The code expires in 5 minutes.
             </Hint>
             <ErrorText>{error}</ErrorText>
             <Button title="Log in" busyTitle="Checking…" busy={busy} disabled={code.length !== 6} onPress={onLogIn} testID="log-in" />

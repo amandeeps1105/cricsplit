@@ -39,7 +39,7 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
       <Pressable key={name} onPress={() => go(name)} accessibilityRole="tab" accessibilityState={{ selected: on }}
         accessibilityLabel={label} testID={`tab-${name}`} style={styles.item}>
         <Icon size={23} color={on ? c.ink : c.muted} strokeWidth={on ? 2 : 1.8} />
-        <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 11.5 }}>{label}</Text>
+        <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 11.5 }}>{label}</Text>
         <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: on ? c.ink : "transparent" }} />
       </Pressable>
     );

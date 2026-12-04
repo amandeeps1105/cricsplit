@@ -29,10 +29,16 @@ export const GLOW = require("../../assets/obs-glow.png");
 // Text
 
 /** Text in Urbanist; any ₹ inside is drawn with the website's ₹ font (Urbanist has none). */
+/**
+ * Large text (security round, group 4): text grows with the phone's font size up to 1.6 times, enough for "largest"
+ * on most phones while rows, amounts and buttons still fit. Big numbers, labels and buttons stop a little earlier.
+ */
+export const TEXT_SCALE = { body: 1.6, control: 1.4, figure: 1.3 } as const;
+
 export function T({ children, style, ...rest }: TextProps & { children?: React.ReactNode }) {
   const c = useColors();
   return (
-    <Text {...rest} style={[{ color: c.ink, fontFamily: font.regular, fontSize: 16 }, style]}>
+    <Text maxFontSizeMultiplier={TEXT_SCALE.body} {...rest} style={[{ color: c.ink, fontFamily: font.regular, fontSize: 16 }, style]}>
       {withRupee(children)}
     </Text>
   );
@@ -50,7 +56,7 @@ function withRupee(children: React.ReactNode): React.ReactNode {
 export function LabelMono({ children, color, style }: { children: React.ReactNode; color?: string; style?: StyleProp<TextStyle> }) {
   const c = useColors();
   return (
-    <Text style={[{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: color ?? c.muted }, style]}>
+    <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={[{ fontFamily: font.mono, fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: color ?? c.muted }, style]}>
       {children}
     </Text>
   );
@@ -69,8 +75,8 @@ export function HeroAmount({ paise, size = 44, decimals = true, color, hidden, t
   const label = `${neg ? "minus " : ""}₹${rupees}${decimals ? `.${rest}` : ""}`;
   return (
     <View style={{ flexDirection: "row", alignItems: "flex-start" }} accessible accessibilityLabel={hidden ? "Amount hidden" : label} testID={testID}>
-      <Text style={{ color: ink, fontFamily: font.rupee, fontSize: size * 0.56, marginTop: size * 0.12, marginRight: size * 0.1 }}>{neg ? "−₹" : "₹"}</Text>
-      <Text style={{ color: ink, fontFamily: font.light, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.045 }}>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.figure} style={{ color: ink, fontFamily: font.rupee, fontSize: size * 0.56, marginTop: size * 0.12, marginRight: size * 0.1 }}>{neg ? "−₹" : "₹"}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.figure} style={{ color: ink, fontFamily: font.light, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.045 }}>
         {hidden ? "••••" : rupees}
         {decimals && !hidden ? <Text style={{ opacity: 0.42 }}>.{rest}</Text> : null}
       </Text>
@@ -487,7 +493,7 @@ export function Chip({ children, tone: t = "neutral" }: { children: React.ReactN
   const [bg, fg] = tone(c, t);
   return (
     <View style={{ backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2.5, alignSelf: "flex-start" }}>
-      <T style={{ color: fg, fontFamily: font.bold, fontSize: 12, textTransform: "capitalize" }}>{children}</T>
+      <T maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.bold, fontSize: 12, textTransform: "capitalize" }}>{children}</T>
     </View>
   );
 }
@@ -616,7 +622,7 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
       style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : styles.buttonShadow]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
-      <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
       {busy ? null : iconAfter}
     </Pressable>
   );
@@ -634,7 +640,7 @@ export function SmallButton({ title, onPress, primary, danger, whatsapp, disable
       style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
         backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
-      <Text style={{ color: fg, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
     </Pressable>
   );
 }
@@ -678,7 +684,7 @@ export function Field({ label, prefix, optional, style, inputRef, placeholderOnl
             <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 16 }}>{prefix}</Text>
           </View>
         ) : null}
-        <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} {...input}
+        <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} maxFontSizeMultiplier={TEXT_SCALE.control} {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
           style={[{ flex: 1, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.card, borderRadius: 16,
             paddingHorizontal: 16, fontSize: 16, fontFamily: font.medium, color: c.ink }, style]} />

@@ -4,7 +4,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { View } from "react-native";
+import { I18nManager, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { HoldStrip } from "@/components/HoldStrip";
 import { BetaStrip } from "@/components/pavilion";
@@ -21,6 +21,9 @@ import { FONT_FILES } from "@/theme/fonts";
 
 initSentry();
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Never mirror the layout on phones set to Urdu or Arabic (security round, group 4; see withLeftToRight in app.config.ts).
+I18nManager.allowRTL(false);
+I18nManager.forceRTL(false);
 wirePrefetch();
 
 /** The first part of the route for every signed-in screen (the gate's "home"). */

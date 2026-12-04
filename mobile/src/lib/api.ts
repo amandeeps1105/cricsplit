@@ -1,5 +1,6 @@
 import { APP_HEADER, CONFIG } from "./config";
 import { supabase } from "./supabase";
+import { OFFLINE } from "@shared/errors";
 
 const SOMETHING_WRONG = "Something went wrong. Please try again.";
 
@@ -30,6 +31,7 @@ export async function api<T extends object = { ok: true }>(
     if (!res.ok || json.error) return { error: json.error ?? SOMETHING_WRONG, status: res.status };
     return json as T & { error?: undefined };
   } catch {
-    return { error: "No internet connection. Check it and try again." };
+    // No signal, or the connection dropped mid-save (security round, group 4: same words as the website).
+    return { error: OFFLINE };
   }
 }

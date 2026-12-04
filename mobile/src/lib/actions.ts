@@ -1,7 +1,7 @@
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
-import { friendly } from "@shared/errors";
+import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
 import { recordedAt } from "@shared/payments";
 import { checkText } from "@shared/text-rules";
@@ -9,6 +9,9 @@ import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
 import { CONFIG } from "./config";
 import { supabase } from "./supabase";
+
+/** The database's message in plain words; no signal says so (nothing was saved), like the website's forms. */
+const friendly = (error: { message?: string; code?: string } | null) => (isNetworkError(error) ? OFFLINE : wordsFor(error));
 
 /**
  * The app's changes. Most call the same database function as the website's
@@ -113,8 +116,8 @@ export async function uploadAvatar(playerId: string, pickedUri: string, oldUrl: 
     const old = storagePath(oldUrl, "avatars");
     if (old) void supabase.storage.from("avatars").remove([old]);
     return { ok: true };
-  } catch {
-    return { error: "The photo couldn't be uploaded. Try another one." };
+  } catch (e) {
+    return { error: isNetworkError(e as Error) ? OFFLINE : "The photo couldn't be uploaded. Try another one." };
   }
 }
 
@@ -135,8 +138,8 @@ export async function uploadTeamLogo(teamId: string, pickedUri: string, oldUrl: 
     const old = storagePath(oldUrl, "team-logos");
     if (old) void supabase.storage.from("team-logos").remove([old]);
     return { ok: true };
-  } catch {
-    return { error: "The logo couldn't be uploaded. Try another image." };
+  } catch (e) {
+    return { error: isNetworkError(e as Error) ? OFFLINE : "The logo couldn't be uploaded. Try another image." };
   }
 }
 

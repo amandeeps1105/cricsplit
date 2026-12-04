@@ -63,7 +63,7 @@ for the browser when Android asks, and install **CricSplit Beta**. A newer previ
 
 Admin page → **Mobile app versions**. "Oldest allowed": any app older than this shows only "Please update
 CricSplit" with a button to the update link (for now the latest APK link from expo.dev; later the Play listing).
-The app's own version is `version` in `mobile/app.config.ts` (0.2.0 from slice 2). Raise "Oldest allowed" only when an old
+The app's own version is `version` in `mobile/app.config.ts` (0.5.0 from the app round, 4 Dec 2026). Raise "Oldest allowed" only when an old
 app would break.
 
 ## Checks

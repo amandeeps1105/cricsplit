@@ -74,7 +74,7 @@ describe("the login check", () => {
   });
 
   it("no internet never locks anyone out", async () => {
-    mockApi.mockResolvedValue({ error: "No internet connection. Check it and try again." });
+    mockApi.mockResolvedValue({ error: "You're offline, so this wasn't saved. Check your internet and try again." });
     await renderSession();
     expect(await screen.findByText("home -")).toBeOnTheScreen();
     expect(mockSignOut).not.toHaveBeenCalled();

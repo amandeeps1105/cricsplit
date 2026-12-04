@@ -1,4 +1,16 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
+import { withAndroidManifest, type ConfigPlugin } from "expo/config-plugins";
+
+/**
+ * Always left to right (security round, group 4): on a phone set to Urdu or Arabic, Android would otherwise flip the
+ * layout (money rows, the tab bar, back arrows). CricSplit is English-only, so it never mirrors. iPhones follow the app's
+ * own languages (English only), and src/app/_layout.tsx tells React Native the same at start-up.
+ */
+const withLeftToRight: ConfigPlugin = (cfg) => withAndroidManifest(cfg, (c) => {
+  const app = c.modResults.manifest.application?.[0];
+  if (app) app.$["android:supportsRtl"] = "false";
+  return c;
+});
 
 /**
  * Two copies of the app, picked by APP_VARIANT when building:
@@ -34,12 +46,12 @@ const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = ENV[VARIANT];
-  return {
+  return withLeftToRight({
     ...config,
     name: env.name,
     slug: "cricsplit",
     owner: "cricsplits-team",
-    version: "0.4.0",
+    version: "0.5.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     // Deep links are reserved, not wired yet. Separate schemes so Beta and Live can sit side by side.
@@ -95,5 +107,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
       eas: { projectId: EAS_PROJECT_ID },
     },
-  };
+  });
 };

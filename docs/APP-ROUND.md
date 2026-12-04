@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 4 Dec 2026 (app round: batches 1 to 5 on `beta`).
+Last updated: 4 Dec 2026 (app round: all six batches on `beta`; ready for the Android build).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -42,7 +42,14 @@ from the first batch not marked done.
   `last_seen_captains`, People `lastSeenText` + `PLAYER_SORTS` + "Warned, held, banned or flagged" + **Warn / Hold / Ban /
   Lift** with history (`adminSetStanding`, `admin_standings`, `admin_player_standing`; emails by the daily run), Teams
   "Needs a captain" and "not verified", Messages ticks + 30-day totals + `failReason` (moved to `shared/whatsapp.ts`).
-- Batch 6, real phones and small checks (4d, 5), app version bump: to do.
+- **Batch 6, real phones and small checks (4d, 5): done on `beta`.** Always left to right (`withLeftToRight` in
+  `mobile/app.config.ts`: Android `supportsRtl=false`; `I18nManager.allowRTL(false)` at start-up); no signal on a save
+  says "You're offline, so this wasn't saved…" (`OFFLINE`/`isNetworkError` in `shared/errors.ts`, used by the app's
+  actions, `api()` and uploads; the website's `ActionForm` uses the same words); large text: body text grows up to 1.6x,
+  buttons, chips, fields and labels 1.4x, big amounts 1.3x, tab labels 1.3x (`TEXT_SCALE` in pavilion); login code
+  wording "expires in 5 minutes" in the app and on the website (owner, 3 Dec); app version **0.5.0**.
+- **Next (owner):** the Android build and phone test (section 6). On the phone also check: largest font size, a phone set
+  to Urdu or Arabic, aeroplane mode then a save, and the ₹1 QR payment with Google Pay, PhonePe and CRED.
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
@@ -196,7 +203,8 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   so the line "Your team's captain and treasurer can see when you last opened CricSplit" appears while the switch is on.
 
 ## 5. Small checks
-- Login code expiry wording: the app says 10 minutes, the Feature Guide 5; check the Supabase setting and make both match.
+- Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
+  Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.
 - Dependabot: the app's warnings are build/test tools only (glob, minimatch); update only when Expo/Jest do.
 
 ## 6. After the build (owner)
