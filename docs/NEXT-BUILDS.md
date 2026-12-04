@@ -851,30 +851,44 @@ screenshot) kept for later, it reuses everything below.
 **Owner's decisions (4 Dec):** screenshot is the main proof for UPI payments; the UTR box stays as an optional
 fallback; screenshot only, UTR only, or both all work. Cash unchanged (no screenshot).
 
-**Open, with suggested answers (owner to confirm before building):**
-1. UPI payment with **neither** screenshot nor UTR: suggested **refuse** ("Add your payment screenshot, or the UTR if
-   you can't"). Today both are optional.
-2. Screenshots kept **60 days** after the payment is approved or marked Not received, then deleted.
-3. The **admin does not** see screenshots (same as masked numbers/UPI IDs). Only the player and that team's
-   captain and treasurer.
-4. The player can **replace** his screenshot while the payment is In Review (not after).
+**Owner's answers (4 Dec, 17:42):**
+1. A UPI payment needs **at least one**: screenshot or UTR. Neither → refused ("Add your payment screenshot, or the UTR
+   if you can't"). Only **PNG and JPG** accepted.
+2. Screenshots kept **30 days** after the payment is approved or marked Not received (never deleted while a dispute
+   about that payment is open).
+3. The admin sees a screenshot **only in a dispute**. Owner suggested an OTP to the captain; Claude suggested consent
+   from whoever raises the dispute instead (see "Admin view" below). **Still to decide.**
+4. The player can **replace** his screenshot while In Review, not after approval. The payment keeps the time of the
+   **first** upload; the treasurer sees "Screenshot changed" (old file deleted). At most 3 changes.
+
+**Security (Claude's suggestion, owner to confirm):** upload through CricSplit's server, not straight to storage.
+The server checks the file's first bytes really are PNG or JPG (not just the name), re-draws the picture (drops anything
+hidden in it and the photo's location data), and stores the clean copy. Players get no direct write access to storage.
+Plus: at most 10 uploads an hour per player; shown only through 5-minute signed links.
+
+**Admin view (to decide):** owner's idea: the admin asks, an OTP goes to the captain, the admin enters it. Claude's
+concern: the captain or treasurer is often one side of the dispute and could just not share the code, it costs a
+WhatsApp message each time, and the screenshot is the player's. Claude's suggestion: when a player or captain raises
+a dispute about a payment, a tick box "Let the CricSplit admin see the payment screenshot". Only then, and only while
+the dispute is open, the admin can open it; every view is logged and both the player and the captain get a bell
+"The admin viewed the payment screenshot for your dispute".
 
 **Player: Pay page** (`src/app/teams/[id]/pay/PayPanel.tsx`)
 - With an app picked under "How did you pay?" (UPI), first: **Add payment screenshot** (big button, picks from the
-  gallery; camera not offered). Hint: "The screenshot from your UPI app after paying. It shows the amount and the UTR."
+  gallery; camera not offered; PNG or JPG only). Hint: "The screenshot from your UPI app after paying. It shows the amount and the UTR."
 - After picking: a small preview with **Change** and **Remove**; "Uploading…" then a tick.
 - Under it a quiet link **Can't upload? Enter the UTR instead** that opens today's UTR box (open by default if he
   removed the screenshot). Both filled: fine.
-- Shrunk on the phone before upload: longest side 1600 px, WebP ~80% (text stays readable), usually 150–400 KB.
-  Only JPG/PNG/WebP/HEIC in; anything else: "Pick a screenshot (a picture)." Over 15 MB before shrinking: refused.
+- Shrunk on the phone before upload: longest side 1600 px (text stays readable), usually 150–400 KB.
+  Only PNG/JPG in; anything else: "Pick a PNG or JPG screenshot." Over 15 MB before shrinking: refused.
 - Submit stays disabled while uploading. The "In Review until X approves" text stays.
 - Welcome tour step 3 and Help: "Then add the screenshot and submit. The captain approves it."; retake the Help pictures
   (`node e2e/guide/shots.mjs`) in the same ship (rule).
 
 **Storage and database** (one SQL file, e.g. `20261205100000_payment_screenshot.sql`)
-- Private bucket `payment-proofs` (not public), 2 MB cap, image/webp only (we always upload WebP).
-- Upload first, to `<team_id>/<player_id>/<random>.webp`; policy: a player may insert only under his own
-  `<player_id>` folder in a team he's in. No update; delete only his own while not yet attached.
+- Private bucket `payment-proofs` (not public), 2 MB cap, image/jpeg only (the server's clean copy).
+- Upload first, through `/api/payments/screenshot` (web) and `/api/v1/payments/screenshot` (app): checks, re-draws
+  (sharp), stores `<team_id>/<player_id>/<random>.jpg` with the server key. No storage write policy for players.
 - `payments.proof_path text`, `payments.proof_hash text` (SHA-256 of the original file, worked out on the phone), and
   `proof_deleted_at timestamptz`.
 - `claim_payment(..., p_proof text default null, p_proof_hash text default null)`: replaces the 5-argument version
@@ -886,7 +900,7 @@ fallback; screenshot only, UTR only, or both all work. Cash unchanged (no screen
   The website shows it through a short-lived signed link (5 minutes), never a public URL.
 - Not received / approved: nothing changes in the flow. The bell for the treasurer reads "… paid ₹X (screenshot
   added)" when there is one.
-- Clean-up: the nightly job (`/api/cron/reminders`) deletes files 60 days after approval/Not received, plus unattached
+- Clean-up: the nightly job (`/api/cron/reminders`) deletes files 30 days after approval/Not received, plus unattached
   uploads older than a day, through the Storage API (not by deleting rows), and sets `proof_deleted_at`.
   Account deletion removes the player's files too.
 - Add new function names to `supabase/dev/_reset_head.sql`, then `build_reset.sh` and `supabase/beta/build.sh`.
@@ -894,12 +908,12 @@ fallback; screenshot only, UTR only, or both all work. Cash unchanged (no screen
 **Captain/treasurer: Payments** (`src/app/teams/[id]/payments/page.tsx`)
 - Each In Review card: small screenshot thumbnail next to Approve / Not received; tap opens it full screen (pinch to
   zoom, close button). No screenshot: "No screenshot" and the UTR if given.
-- History: "View screenshot" while it's kept; afterwards "Screenshot deleted after 60 days".
+- History: "View screenshot" while it's kept; afterwards "Screenshot deleted after 30 days".
 - The player sees his own screenshot on his payment in Payments too.
 
 **Privacy and Terms**
 - Privacy notice (dated the ship day): "If you add a payment screenshot, only you and your team's captain and
-  treasurer can see it. It's deleted 60 days after the payment is approved or marked not received." Screenshots are
+  treasurer can see it. It's deleted 30 days after the payment is approved or marked not received." Screenshots are
   not in the nightly database backup (files live in storage).
 
 **App:** new APP-ROUND item 4l (next app round): same flow with expo-image-picker (gallery) and expo-image-manipulator
