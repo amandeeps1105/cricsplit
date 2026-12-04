@@ -224,5 +224,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **WhatsApp links**: Android App Links for the screens the app has (needs `public/.well-known/assetlinks.json` live
   before installing 0.5.1; see MOBILE-APP.md). The website hands a page opened inside WhatsApp to the phone's
   browser (Android) or shows how to open it in Safari (iPhone). iPhone App Links come with the iOS release.
+- **Expo packages** brought to SDK 58.1.1's versions (the 8 the build's expo doctor warned about: expo, metro-runtime,
+  Sentry, dev-client, file-system, router, sharing, splash-screen, plus jest-expo). React Native unchanged (0.88.1).
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
