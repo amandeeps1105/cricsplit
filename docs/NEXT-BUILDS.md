@@ -841,6 +841,80 @@ Set aside first: per-match collectors (whoever paid the costs collects, no treas
   `supabase/tests/treasurer_upi_test.sql`, `e2e/tests/02-teams.spec.ts`. Help: "He needs a UPI ID in his Profile first".
   App: APP-ROUND 4k.
 
+## T. Payment screenshot on the Pay page (owner, 4 Dec 2026; plan written, not built)
+
+**Why:** Google Pay and PhonePe don't let players copy the 12-digit UTR, so few give one. A screenshot of the
+payment already shows the UTR, amount, date and who was paid, and players can take it in one tap. Options weighed in
+the project doc "Payment & Approval flow": **B (this) now**; A (player replies to the WhatsApp message with the
+screenshot) kept for later, it reuses everything below.
+
+**Owner's decisions (4 Dec):** screenshot is the main proof for UPI payments; the UTR box stays as an optional
+fallback; screenshot only, UTR only, or both all work. Cash unchanged (no screenshot).
+
+**Open, with suggested answers (owner to confirm before building):**
+1. UPI payment with **neither** screenshot nor UTR: suggested **refuse** ("Add your payment screenshot, or the UTR if
+   you can't"). Today both are optional.
+2. Screenshots kept **60 days** after the payment is approved or marked Not received, then deleted.
+3. The **admin does not** see screenshots (same as masked numbers/UPI IDs). Only the player and that team's
+   captain and treasurer.
+4. The player can **replace** his screenshot while the payment is In Review (not after).
+
+**Player: Pay page** (`src/app/teams/[id]/pay/PayPanel.tsx`)
+- With an app picked under "How did you pay?" (UPI), first: **Add payment screenshot** (big button, picks from the
+  gallery; camera not offered). Hint: "The screenshot from your UPI app after paying. It shows the amount and the UTR."
+- After picking: a small preview with **Change** and **Remove**; "Uploading…" then a tick.
+- Under it a quiet link **Can't upload? Enter the UTR instead** that opens today's UTR box (open by default if he
+  removed the screenshot). Both filled: fine.
+- Shrunk on the phone before upload: longest side 1600 px, WebP ~80% (text stays readable), usually 150–400 KB.
+  Only JPG/PNG/WebP/HEIC in; anything else: "Pick a screenshot (a picture)." Over 15 MB before shrinking: refused.
+- Submit stays disabled while uploading. The "In Review until X approves" text stays.
+- Welcome tour step 3 and Help: "Then add the screenshot and submit. The captain approves it."; retake the Help pictures
+  (`node e2e/guide/shots.mjs`) in the same ship (rule).
+
+**Storage and database** (one SQL file, e.g. `20261205100000_payment_screenshot.sql`)
+- Private bucket `payment-proofs` (not public), 2 MB cap, image/webp only (we always upload WebP).
+- Upload first, to `<team_id>/<player_id>/<random>.webp`; policy: a player may insert only under his own
+  `<player_id>` folder in a team he's in. No update; delete only his own while not yet attached.
+- `payments.proof_path text`, `payments.proof_hash text` (SHA-256 of the original file, worked out on the phone), and
+  `proof_deleted_at timestamptz`.
+- `claim_payment(..., p_proof text default null, p_proof_hash text default null)`: replaces the 5-argument version
+  (drop it; old app builds still work as named arguments with defaults). For UPI it checks the file exists in the
+  bucket, is his, isn't attached to another payment, and the hash wasn't used on another non-rejected payment
+  ("This screenshot was already used for another payment"). Cash: proof ignored. Open question 1 enforced here.
+- `replace_payment_proof(p_payment, p_proof, p_hash)`: his own payment, only while In Review.
+- Reading: storage select policy `can_see_payment_proof(name)`: the player himself, or `is_manager(team)` of that team.
+  The website shows it through a short-lived signed link (5 minutes), never a public URL.
+- Not received / approved: nothing changes in the flow. The bell for the treasurer reads "… paid ₹X (screenshot
+  added)" when there is one.
+- Clean-up: the nightly job (`/api/cron/reminders`) deletes files 60 days after approval/Not received, plus unattached
+  uploads older than a day, through the Storage API (not by deleting rows), and sets `proof_deleted_at`.
+  Account deletion removes the player's files too.
+- Add new function names to `supabase/dev/_reset_head.sql`, then `build_reset.sh` and `supabase/beta/build.sh`.
+
+**Captain/treasurer: Payments** (`src/app/teams/[id]/payments/page.tsx`)
+- Each In Review card: small screenshot thumbnail next to Approve / Not received; tap opens it full screen (pinch to
+  zoom, close button). No screenshot: "No screenshot" and the UTR if given.
+- History: "View screenshot" while it's kept; afterwards "Screenshot deleted after 60 days".
+- The player sees his own screenshot on his payment in Payments too.
+
+**Privacy and Terms**
+- Privacy notice (dated the ship day): "If you add a payment screenshot, only you and your team's captain and
+  treasurer can see it. It's deleted 60 days after the payment is approved or marked not received." Screenshots are
+  not in the nightly database backup (files live in storage).
+
+**App:** new APP-ROUND item 4l (next app round): same flow with expo-image-picker (gallery) and expo-image-manipulator
+(already installed), the new `claim_payment` arguments, thumbnail + full-screen view on the team Payments screen.
+
+**Tests and checks** (paying area, so the full set)
+- Database: another team's captain can't read a screenshot; a player can't attach someone else's file or a used one;
+  same hash refused; cash ignores it; replace only while In Review; rule 1; clean-up function.
+- Browser: upload, change, remove, UTR fallback, both, captain sees thumbnail and full view; normal and `E2E_SLOW=1`.
+- Mobile tests (unchanged app, but `claim_payment` args) and `shared/` tests.
+- Before Live: owner's real ₹1 payment on Beta, then upload the real screenshot from an Android phone (Chrome) and an
+  iPhone (Safari), and approve it as treasurer.
+
+**Size:** about 1 day. One SQL file (Beta, then Live). Feature Guide and START-HERE updated after "ship it".
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:
@@ -854,3 +928,4 @@ Open a new session in the CricSplit project and paste one line:
 - M1: `Read the project docs CricSplit-MOBILE-PLAN.md and CricSplit-NEXT-BUILDS.md (section M1). Copy section M1 into docs/NEXT-BUILDS.md, then build it on beta, starting with M1a. Ask me for my Expo account name when you need it.`
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
 - M7: done (24 Nov 2026). Next: the one preview phone build for the full check.
+- T: `Build section T of docs/NEXT-BUILDS.md on beta. Ask me the open questions first.`
