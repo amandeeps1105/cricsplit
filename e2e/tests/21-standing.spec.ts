@@ -44,6 +44,8 @@ test.describe("Security round, group 3a: warnings, holds and bans", () => {
     const cap = withEmail(`Hold Captain ${uid()}`);
     const tre = newPerson(`Hold Treasurer ${uid()}`);
     const { team, ids } = await makeTeam(cap, "Hold XI " + uid(), [{ name: tre.name, phone: tre.phone }]);
+    // A treasurer needs a UPI ID (4 Dec 2026).
+    await rpc(tre, "update_my_profile", { p_full_name: tre.name, p_upi_id: "holdtre@okaxis" });
     await rpc(cap, "set_treasurer", { p_team: team, p_player: ids[tre.name] });
 
     const admin = await as("admin");

@@ -824,6 +824,23 @@ player last opened CricSplit (notice dated 3 Dec 2026). App: APP-ROUND 4j.
 
 One SQL file (Beta, then Live). Not a paying change, so no ₹1 test. Update the Feature Guide after the ship.
 
+## R. A treasurer needs a UPI ID (owner, 4 Dec 2026; GO given; built on beta 4 Dec)
+
+Set aside first: per-match collectors (whoever paid the costs collects, no treasurer). Owner kept the treasurer as it is.
+- **Making someone treasurer** works only if he has saved a UPI ID (so only verified players). Otherwise nothing
+  changes; his card's ⋮ shows "Make treasurer" greyed with "<Name> hasn't added a UPI ID yet. He needs one to collect
+  money. Ask him to add it in Profile, then make him treasurer." and **Remind on WhatsApp** (not logged in yet: "Once he
+  logs in and adds a UPI ID, you can make him treasurer"; his card keeps Invite on WhatsApp). The database refuses too.
+- **A treasurer can change his UPI ID but not remove it** while he's treasurer of an open team: "You're the treasurer of
+  X. Players pay you by this UPI ID, so you can change it but not remove it. Ask the captain to pick another treasurer
+  first." Removing the treasurer is always allowed.
+- **Team page reminder** when the collector (treasurer, or the captain with no treasurer) has no UPI ID: to him "Add your
+  UPI ID so players can pay you" (link to Profile); to the captain when it's his treasurer: "<Name>, your treasurer,
+  hasn't added a UPI ID, so players can't pay yet" + Remind on WhatsApp + Pick another treasurer.
+- Existing treasurers are left as they are (Live had none on 4 Dec). SQL `20261204100000_treasurer_needs_upi.sql`; tests
+  `supabase/tests/treasurer_upi_test.sql`, `e2e/tests/02-teams.spec.ts`. Help: "He needs a UPI ID in his Profile first".
+  App: APP-ROUND 4k.
+
 ## Start each session with
 
 Open a new session in the CricSplit project and paste one line:

@@ -90,7 +90,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     title: "Run your squad",
     steps: [
       "Team profile: add players by mobile number; new players get a WhatsApp invite. A green tick shows they're Verified (logged in).",
-      "Pick a treasurer if someone else collects the money.",
+      "Pick a treasurer if someone else collects the money. He needs a UPI ID in his Profile first, because players pay him by it.",
       "Switch automatic WhatsApp reminders on or off for your team.",
     ],
   },

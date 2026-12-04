@@ -78,6 +78,60 @@ test.describe("Teams", () => {
     expect(sqlValue(`select treasurer_id is null from teams where id = '${team}'`)).toBe("t");
   });
 
+  test("a treasurer needs a UPI ID: the captain is told, can remind him, and the treasurer can't remove his", async ({ as }) => {
+    const newbie = "Newbie " + uid();
+    const { team, ids } = await makeTeam("amandeep", "Upi Treasurer " + uid(), [
+      { name: "Olivia Dsouza", phone: PEOPLE.olivia.phone }, { name: "Neha Kapoor", phone: PEOPLE.neha.phone },
+      { name: newbie, phone: "9198" + String(Date.now()).slice(-8) },
+    ]);
+    const page = await as("amandeep");
+    await page.goto(`/teams/${team}/players`);
+
+    // Olivia is verified but has no UPI ID: no button, the reason, and a WhatsApp reminder.
+    await openMenu(page, "Olivia Dsouza");
+    const olivia = playerRow(page, "Olivia Dsouza");
+    await expect(olivia.getByRole("button", { name: "Make treasurer" })).toHaveCount(0);
+    await expect(olivia.getByTestId("treasurer-needs-upi")).toContainText("Olivia hasn't added a UPI ID yet");
+    await expect(olivia.getByRole("link", { name: "Remind on WhatsApp" })).toHaveAttribute("href", /wa\.me\/.*add%20your%20UPI%20ID/);
+    // Not logged in yet: he has to log in first.
+    await page.keyboard.press("Escape");
+    await openMenu(page, newbie);
+    await expect(playerRow(page, newbie).getByTestId("treasurer-needs-upi")).toContainText("hasn't logged in yet");
+    // The database says no too (old app versions).
+    await expect(rpc("amandeep", "set_treasurer", { p_team: team, p_player: ids["Olivia Dsouza"] })).rejects.toThrow(/hasn't added a UPI ID/);
+
+    // Neha has one: she becomes treasurer at once, and then can change her UPI ID but not remove it.
+    await page.keyboard.press("Escape");
+    await openMenu(page, "Neha Kapoor");
+    await playerRow(page, "Neha Kapoor").getByRole("button", { name: "Make treasurer" }).click();
+    await expect(playerRow(page, "Neha Kapoor")).toContainText("Treasurer", { timeout: 10_000 });
+    await expect(rpc("neha", "update_my_profile", { p_full_name: "Neha Kapoor", p_upi_id: "" })).rejects.toThrow(/treasurer of Upi Treasurer/);
+    expect(sqlValue(`select upi_enc is not null from profiles where id = '${ids["Neha Kapoor"]}'`)).toBe("t");
+    await rpc("amandeep", "set_treasurer", { p_team: team, p_player: null });
+  });
+
+  test("the team page reminds a collector with no UPI ID, and the captain whose treasurer has none", async ({ as }) => {
+    const cap = newPerson("Noupi Cap " + uid());
+    const tre = newPerson("Noupi Tre " + uid());
+    const { team, ids } = await makeTeam(cap, "No Upi XI " + uid(), [{ name: tre.name, phone: tre.phone }]);
+    const c = await as(cap);
+    await c.goto(`/teams/${team}`);
+    await expect(c.getByTestId("collector-needs-upi")).toContainText("Add your UPI ID so players can pay you");
+    await expect(c.getByTestId("collector-needs-upi").getByRole("link", { name: "Add UPI ID" })).toHaveAttribute("href", "/profile");
+
+    // A treasurer from before this rule, with no UPI ID: the captain sees who, can remind him or pick another.
+    sql(`update teams set treasurer_id = '${ids[tre.name]}' where id = '${team}'`);
+    await c.goto(`/teams/${team}`);
+    const note = c.getByTestId("collector-needs-upi");
+    await expect(note).toContainText(`${tre.name}, your treasurer, hasn't added a UPI ID`);
+    await expect(note.getByRole("link", { name: "Remind on WhatsApp" })).toBeVisible();
+    await expect(note.getByRole("link", { name: "Pick another treasurer" })).toHaveAttribute("href", `/teams/${team}/players`);
+    // The treasurer himself is asked to add it.
+    const t = await as(tre);
+    await t.goto(`/teams/${team}`);
+    await expect(t.getByTestId("collector-needs-upi")).toContainText("Add your UPI ID so players can pay you");
+  });
+
   test("captaincy can be handed over; the old captain loses captain controls", async ({ as }) => {
     const { team } = await makeTeam("amandeep", "Handover " + uid(), [{ name: "Olivia Dsouza", phone: PEOPLE.olivia.phone }]);
     const page = await as("amandeep");

@@ -5,5 +5,6 @@ import * as S from "@shared/share";
 export const matchShareText = (opts: Parameters<typeof S.matchShareText>[1]) => S.matchShareText(APP.url, opts);
 export const matchReminderText = (opts: Parameters<typeof S.matchReminderText>[1]) => S.matchReminderText(APP.url, opts);
 export const reminderText = (opts: Parameters<typeof S.reminderText>[1]) => S.reminderText(APP.url, opts);
+export const upiReminderText = (opts: Parameters<typeof S.upiReminderText>[1]) => S.upiReminderText(APP.url, opts);
 export const inviteText = (opts: Parameters<typeof S.inviteText>[1]) => S.inviteText(APP.url, opts);
 export const waLink = S.waLink;

@@ -34,6 +34,14 @@ grant select on test.ids to authenticated, service_role;
 create function test.id(p text) returns uuid language sql stable as $$ select id from test.ids where name = p $$;
 grant execute on function test.id(text) to authenticated, service_role;
 
+-- A treasurer needs a UPI ID (4 Dec 2026): give a test player one, as if he had saved it in Profile.
+create function test.give_upi(p_player uuid, p_upi text) returns void
+language sql security definer set search_path = public as $$
+  update public.profiles set upi_id = public.mask_upi(p_upi), upi_enc = extensions.pgp_sym_encrypt(p_upi, public.upi_key())
+   where id = p_player
+$$;
+grant execute on function test.give_upi(uuid, text) to authenticated, service_role;
+
 -- Act as a signed-in user. Admins (and anyone given a test login row: auth.sessions
 -- id = their auth id) also carry it as their session, like a real token, and the
 -- admin's email code counts as done (admin powers need it).
@@ -118,6 +126,9 @@ select test.expect_error(format($q$select public.set_treasurer(%L, %L)$q$, test.
 select test.expect_error(format($q$select public.add_player(%L, 'Z', '9111122223')$q$, test.id('team_a')), 'only the captain');
 
 select test.login(test.id('auth_aman'));
+-- Without a UPI ID he can't be made treasurer; with one he can.
+select test.expect_error(format($q$select public.set_treasurer(%L, %L)$q$, test.id('team_a'), test.id('Vikram')), 'hasn''t added a UPI ID');
+select test.give_upi(test.id('Vikram'), 'vikram@okhdfc');
 select public.set_treasurer(test.id('team_a'), test.id('Vikram'));
 
 select test.login(test.id('auth_vikram'));
@@ -878,6 +889,7 @@ begin
   t := public.create_team('Holders XI');
   perform public.add_player(t, 'Vikram', '9000000002');
   perform public.add_player(t, 'Sunil', '9000000004');
+  perform test.give_upi(v, 'vikram@okhdfc');
   perform public.set_treasurer(t, v);
   m := public.create_match(t, current_date, 'Holders test', 'Test Ground', array[k, v, s]);
   perform public.save_expense(null, m, 300000, 'ground', null, k, 'all', '[]');

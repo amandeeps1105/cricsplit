@@ -48,6 +48,8 @@ from the first batch not marked done.
   actions, `api()` and uploads; the website's `ActionForm` uses the same words); large text: body text grows up to 1.6x,
   buttons, chips, fields and labels 1.4x, big amounts 1.3x, tab labels 1.3x (`TEXT_SCALE` in pavilion); login code
   wording "expires in 5 minutes" in the app and on the website (owner, 3 Dec); app version **0.5.0**.
+- **4k, a treasurer needs a UPI ID (added 4 Dec, after batch 6): not done yet.** Small: the squad ⋮ message + Remind on
+  WhatsApp and the team-screen note. Until then the app shows the database's own message, so nothing breaks.
 - **Next (owner):** the Android build and phone test (section 6). On the phone also check: largest font size, a phone set
   to Urdu or Arabic, aeroplane mode then a save, and the ₹1 QR payment with Google Pay, PhonePe and CRED.
 
@@ -201,6 +203,18 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   plain words (copy `failReason` from `src/lib/whatsapp-webhook.ts` into `shared/` when doing this).
 - **Privacy notice:** show `privacyNow(shared)` (from `shared/legal.ts`) with `shared` from `rpc last_seen_shared()`,
   so the line "Your team's captain and treasurer can see when you last opened CricSplit" appears while the switch is on.
+
+## 4k. A treasurer needs a UPI ID (owner, 4 Dec 2026; SQL `20261204100000_treasurer_needs_upi.sql`)
+- The database already refuses a treasurer with no UPI ID, and refuses a treasurer removing his: the app just shows the
+  error today. Make it as clear as the website (`docs/NEXT-BUILDS.md` R):
+- **Squad screen ⋮ (captain):** for a player whose `upi_id` is empty, no "Make treasurer" button: a greyed "Make
+  treasurer" with "<First name> hasn't added a UPI ID yet. He needs one to collect money. Ask him to add it in Profile,
+  then make him treasurer." and **Remind on WhatsApp** (`upiReminderText` from `shared/share.ts`, his phone; verified
+  players only). Not verified: "<First name> hasn't logged in yet. Once he logs in and adds a UPI ID, you can make him
+  treasurer."
+- **Team screen:** the gold note when the collector has no UPI ID (to him: "Add your UPI ID so players can pay you" →
+  Profile; to the captain about his treasurer: name, Remind on WhatsApp, Pick another treasurer). Web: `src/app/teams/[id]/page.tsx`.
+- Help text comes from `shared/guide.ts` (already updated).
 
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check

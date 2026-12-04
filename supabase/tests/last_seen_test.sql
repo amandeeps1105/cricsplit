@@ -17,6 +17,7 @@ insert into test.ids select 'team_seen', public.create_team('Seen XI');
 select public.add_player(test.id('team_seen'), 'Seen Treasurer', '9300910002');
 select public.add_player(test.id('team_seen'), 'Seen Player', '9300910003');
 select public.add_player(test.id('team_seen'), 'Never Seen', '9300910005');
+select test.give_upi(test.id('Seen_Treasurer'), 'seen@okaxis');
 select public.set_treasurer(test.id('team_seen'), test.id('Seen_Treasurer'));
 select test.login('c9b00000-0000-0000-0000-000000000004');
 insert into test.ids select 'team_other', public.create_team('Other XI');

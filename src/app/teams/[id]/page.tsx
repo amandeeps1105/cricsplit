@@ -13,7 +13,7 @@ import {
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { collectSummary, myTeamPosition } from "@shared/teams";
-import { reminderText, waLink } from "@/lib/share";
+import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
 import { Tip } from "@/components/Tip";
@@ -56,6 +56,13 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const myRole = roleOf(team, me);
   const byId = new Map(roster.map((r) => [r.player_id, r]));
   const unverified = active.filter((r) => !r.verified).length;
+  // Players pay the collector by his UPI ID: without one there's no QR code on their Pay screen (4 Dec 2026).
+  const collectorRow = byId.get(collector);
+  const collectorNeedsUpi = !team.closed_at && !!collectorRow && !collectorRow.upi_id;
+  const treasurerUpiReminder = collectorNeedsUpi && myRole === "captain" && !iCollect && collectorRow?.phone
+    ? waLink(upiReminderText({ name: collectorRow.full_name, teamName: team.name, captainName: byId.get(team.captain_id)?.full_name }),
+        collectorRow.phone.replace(/\D/g, ""))
+    : null;
   // Round shortcuts under the dark card, for the jobs done most on this team.
   const shortcuts = [
     manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
@@ -155,6 +162,33 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             </div>
           )}
         </HeroCard>
+
+        {collectorNeedsUpi && (iCollect || myRole === "captain") && (
+          <div className="mt-5 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink" data-testid="collector-needs-upi">
+            {iCollect ? (
+              <>
+                <p><strong className="font-semibold">Add your UPI ID so players can pay you.</strong> Until you do, there&apos;s no QR code on their Pay screen.</p>
+                <Link href="/profile" className="mt-2 inline-block font-semibold underline decoration-gold-ink/30 underline-offset-4">Add UPI ID</Link>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong className="font-semibold">{collectorRow?.full_name}, your treasurer, hasn&apos;t added a UPI ID</strong>, so players
+                  can&apos;t pay yet. Remind him, or pick another treasurer.
+                </p>
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+                  {treasurerUpiReminder && (
+                    <a href={treasurerUpiReminder} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 underline decoration-gold-ink/30 underline-offset-4">
+                      <WhatsAppIcon size={15} /> Remind on WhatsApp
+                    </a>
+                  )}
+                  <Link href={`/teams/${id}/players`} className="underline decoration-gold-ink/30 underline-offset-4">Pick another treasurer</Link>
+                </div>
+              </>
+            )}
+          </div>
+        )}
 
 
         {shortcuts.length > 0 && (

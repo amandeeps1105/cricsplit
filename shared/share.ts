@@ -62,6 +62,19 @@ export function waLink(text: string, phoneDigits?: string | null) {
 }
 
 /** WhatsApp invite the captain sends to a player who hasn't registered yet. */
+/**
+ * Asking a player to add his UPI ID (4 Dec 2026): a treasurer needs one, because players pay him by it.
+ * Sent by the captain from the player's card, or the team page when his treasurer has none.
+ */
+export function upiReminderText(site: string, opts: { name: string; teamName: string; captainName?: string | null }) {
+  const who = opts.captainName ? opts.captainName.split(" ")[0] : "Your captain";
+  return [
+    `Hi ${opts.name.split(" ")[0]}, ${who} wants you to collect the money for ${opts.teamName} on CricSplit 🏏`,
+    "Please add your UPI ID in Profile so players can pay you:",
+    `${site}/profile`,
+  ].join("\n");
+}
+
 export function inviteText(site: string, opts: { name: string; teamName: string; captainName?: string | null }) {
   const who = opts.captainName ? opts.captainName.split(" ")[0] : "Your captain";
   return [

@@ -17,6 +17,7 @@ select test.login('c3000000-0000-0000-0000-000000000001');
 insert into test.ids select 'team_st', public.create_team('Standing XI');
 select public.add_player(test.id('team_st'), 'Tre Steady', '9300700002');
 select public.add_player(test.id('team_st'), 'Pat Banned', '9300700003');
+select test.give_upi(test.id('Tre_Steady'), 'tre@okaxis');
 select public.set_treasurer(test.id('team_st'), test.id('Tre_Steady'));
 select test.login('c3000000-0000-0000-0000-000000000004');
 insert into test.ids select 'team_dv', public.create_team('Alone XI');
@@ -67,6 +68,7 @@ select public.mark_notifications_read(null, true);
 -- Nobody can make him captain or treasurer while it lasts.
 select test.login('c3000000-0000-0000-0000-000000000002');
 select test.expect_error(format($q$select public.transfer_captaincy(%L, %L)$q$, test.id('team_st'), test.id('Cap_Held')), 'can''t be captain');
+select test.give_upi(test.id('Cap_Held'), 'capheld@okaxis');  -- so the hold is what stops it
 select test.expect_error(format($q$select public.set_treasurer(%L, %L)$q$, test.id('team_st'), test.id('Cap_Held')), 'can''t be treasurer');
 select public.create_match(test.id('team_st'), current_date, 'Rivals', 'Main Ground', array[test.id('Tre_Steady'), test.id('Pat_Banned')]) is not null;
 

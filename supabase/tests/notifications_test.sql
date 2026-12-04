@@ -29,6 +29,7 @@ select public.add_player(test.id('team_bell'), 'Tara Treasurer', '9555000002');
 select public.add_player(test.id('team_bell'), 'Pia Player', '9555000003');
 select public.add_player(test.id('team_bell'), 'Raj Waived', '9555000004');
 insert into test.ids select 'Uma_Unreg', public.add_player(test.id('team_bell'), 'Uma Unreg', '9555000005');
+select test.give_upi(test.id('Tara_Treasurer'), 'tara@okaxis');
 select public.set_treasurer(test.id('team_bell'), test.id('Tara_Treasurer'));
 reset role;
 

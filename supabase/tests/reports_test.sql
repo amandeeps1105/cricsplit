@@ -17,6 +17,7 @@ select test.login('c4000000-0000-0000-0000-000000000001');
 insert into test.ids select 'team_rep', public.create_team('Report XI');
 select public.add_player(test.id('team_rep'), 'Rep Treasurer', '9300800002');
 select public.add_player(test.id('team_rep'), 'Rep Player', '9300800003');
+select test.give_upi(test.id('Rep_Treasurer'), 'rep@okaxis');
 select public.set_treasurer(test.id('team_rep'), test.id('Rep_Treasurer'));
 insert into test.ids select 'match_rep', public.create_match(test.id('team_rep'), current_date, 'Rivals', 'Main Ground',
   array[test.id('Rep_Captain'), test.id('Rep_Treasurer'), test.id('Rep_Player')]);

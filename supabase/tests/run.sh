@@ -15,6 +15,7 @@ psql -q -t -v ON_ERROR_STOP=1 -d $DB -f standing_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f reports_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f pay_qr_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f last_seen_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f treasurer_upi_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f safe_update_check.sql
 # App split logic vs database split logic, on thousands of random cases.
 NODE_NO_WARNINGS=1 node split_parity.mjs > /tmp/cricsplit_parity.sql

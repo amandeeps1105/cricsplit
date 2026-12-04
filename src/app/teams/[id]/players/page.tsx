@@ -13,7 +13,7 @@ import { closeBlockers } from "@shared/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
-import { inviteText, waLink } from "@/lib/share";
+import { inviteText, upiReminderText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
@@ -131,7 +131,8 @@ export default async function PlayersPage({
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={notReceived.get(r.player_id) ?? 0}
               leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []}
               lastSeen={r.player_id === me ? null : lastSeen.get(r.player_id) ?? null}
-              invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
+              invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
+              upiReminder={captain && r.verified && !r.upi_id && r.phone ? waLink(upiReminderText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
         </ul>
 
@@ -204,9 +205,11 @@ export default async function PlayersPage({
 }
 
 function PlayerRow({
-  r, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions, lastSeen,
+  r, teamId, me, captain, invite, upiReminder, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions, lastSeen,
 }: {
-  r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
+  r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null;
+  /** Captain only: WhatsApp link asking a verified player with no UPI ID to add one (he can't be treasurer without it). */
+  upiReminder: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null;
   coverOptions: { player_id: string; full_name: string }[];
@@ -263,6 +266,22 @@ function PlayerRow({
                     ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
                     : "You'll collect the money yourself."} />
               </ActionForm>
+            ) : !r.upi_id ? (
+              // A treasurer needs a UPI ID: players pay him by it (the database refuses otherwise too).
+              <div key="needs-upi" className="rounded-xl px-3 py-2" data-testid="treasurer-needs-upi">
+                <p className="text-sm font-semibold text-muted">Make treasurer</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {r.verified
+                    ? `${r.full_name.split(" ")[0]} hasn't added a UPI ID yet. He needs one to collect money. Ask him to add it in Profile, then make him treasurer.`
+                    : `${r.full_name.split(" ")[0]} hasn't logged in yet. Once he logs in and adds a UPI ID, you can make him treasurer.`}
+                </p>
+                {upiReminder && (
+                  <a href={upiReminder} target="_blank" rel="noopener noreferrer"
+                    className="mt-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-pitch underline decoration-pitch/30 underline-offset-4">
+                    <WhatsAppIcon size={15} /> Remind on WhatsApp
+                  </a>
+                )}
+              </div>
             ) : (
               <ActionForm key="make-treasurer" action={setTreasurer} className="contents">
                 <input type="hidden" name="team" value={teamId} />
