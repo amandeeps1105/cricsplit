@@ -12,6 +12,7 @@ export async function announcementSeenAt(): Promise<string | null> {
   return AsyncStorage.getItem(BELL_SEEN).catch(() => null);
 }
 
+/** The bell drops its +1 on this phone (the database side is markAnnouncementsSeenEverywhere in actions). */
 export async function markAnnouncementsSeen(newest: string | null) {
   if (newest) await AsyncStorage.setItem(BELL_SEEN, newest).catch(() => {});
 }

@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { shortDateTime } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
+import { paidForLabel } from "@shared/payments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronIcon } from "@/components/icons";
 import {
@@ -28,7 +29,7 @@ export default function PaymentsTab() {
   useScreenTiming("/app/payments", !!q.data);
   const shown = useCountUp(q.data?.owe ?? 0);
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Payments" eyebrow="Pay and get paid" />;
-  const { owing, owe, managed, toConfirm, mine, teams } = q.data;
+  const { owing, owe, managed, toConfirm, mine, teams, paidFor } = q.data;
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   return (
     <PavilionScreen testID="payments-screen" onRefresh={() => q.refetch()}>
@@ -85,6 +86,9 @@ export default function PaymentsTab() {
                   <T style={{ color: c.muted, fontSize: 12 }}>
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
                   </T>
+                  {paidForLabel(p, paidFor.get(p.id)) ? (
+                    <T numberOfLines={1} testID="paid-for" style={{ color: c.muted, fontSize: 12 }}>{paidForLabel(p, paidFor.get(p.id))}</T>
+                  ) : null}
                   {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>

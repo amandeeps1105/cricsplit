@@ -44,9 +44,10 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
   return (
     <View>
       <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>
-        <StatCard label="Players registered" value={String(o.players_registered)} sub={`${o.players_not_registered} not registered yet`}
+        <StatCard label="Players verified" value={String(o.players_registered)} sub={`${o.players_not_registered} not verified yet`}
           onPress={() => go("players", { filter: "registered" })} />
-        <StatCard label="Active this week" value={String(o.active_players_7d)} sub={`${o.new_players_7d} new this week`} />
+        <StatCard label="Active this week" value={`${o.active_players_7d} of ${o.players_registered}`}
+          sub={`verified players seen in 7 days, ${o.new_players_7d} new`} onPress={() => go("players", { filter: "registered" })} />
         <StatCard label="Teams" value={String(o.teams_active)} sub={o.teams_closed ? `${o.teams_closed} closed` : "None closed"} onPress={() => go("teams")} />
         <StatCard label="Matches completed" value={String(o.matches_finalized)} onPress={() => go("matches", { status: "finalized" })}
           sub={`${o.matches_draft} draft${o.matches_draft === 1 ? "" : "s"}, ${o.matches_7d} this week`} />
@@ -163,11 +164,17 @@ const SWITCHES = [
   { key: "teams_open", title: "Anyone can start a team", hint: "Off: only you can create teams." },
   { key: "matches_open", title: "Captains can add matches", hint: "Off: only you can add matches, in your own teams." },
   { key: "signups_open", title: "New players can sign up", hint: "Off: only numbers already on CricSplit can log in." },
+  { key: "last_seen_captains", title: "Captains and treasurers can see Last seen", hint: "Off: only you see when players last opened CricSplit." },
 ] as const;
+
+const ON_TEXT: Partial<Record<(typeof SWITCHES)[number]["key"], string>> = {
+  signups_open: "On: any number can create an account.",
+  last_seen_captains: "On: shown on their own squad's cards (never other teams, never to players). The Privacy page says so.",
+};
 
 function AppSwitches({ access, refresh }: { access: Data["access"]; refresh: () => Promise<unknown> }) {
   const c = useColors();
-  const value = { teams_open: access.teamsOpen, matches_open: access.matchesOpen, signups_open: access.signupsOpen };
+  const value = { teams_open: access.teamsOpen, matches_open: access.matchesOpen, signups_open: access.signupsOpen, last_seen_captains: access.lastSeenCaptains };
   return (
     <ListCard label="App switches">
       {SWITCHES.map((s, i) => {
@@ -175,7 +182,7 @@ function AppSwitches({ access, refresh }: { access: Data["access"]; refresh: () 
         return (
           <View key={s.key} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
             <SwitchRow title={s.title} value={on} testID={`switch-${s.key}`}
-              hint={on ? (s.key === "signups_open" ? "On: any number can create an account." : "On: everyone can.") : s.hint}
+              hint={on ? (ON_TEXT[s.key] ?? "On: everyone can.") : s.hint}
               onChange={async (next) => {
                 const r = await A.adminSetSwitch(s.key, next);
                 if (r.error) Alert.alert("Couldn't do that", r.error);

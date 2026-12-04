@@ -3,13 +3,13 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { LIMITS } from "@shared/text-rules";
-import { ago, PER_PAGE, type AdminPlayer, type AdminTeamRow } from "@shared/admin";
+import { ago, lastSeenText, PER_PAGE, PLAYER_SORTS, type AdminPlayer, type AdminTeamRow, type PlayerSort } from "@shared/admin";
 import { shortDate } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { CheckIcon } from "@/components/icons";
 import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, Field, GradeBadge, Hint, ListCard, ListSkeleton, SectionTitle, Select, SmallButton, T, TeamBadge } from "@/components/pavilion";
 import * as A from "@/lib/actions";
-import { findAdminPlayer, loadAdminPlayers, loadAdminRoster, loadAdminTeams, type FoundPlayer } from "@/lib/data";
+import { findAdminPlayer, loadAdminPlayers, loadAdminRoster, loadAdminStanding, loadAdminTeams, type FoundPlayer, type StandingEvent, type StandingRow } from "@/lib/data";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { FilterPills, Pager, SearchBox } from "./kit";
@@ -17,19 +17,25 @@ import type { Go } from "./Overview";
 
 const STATUS = [
   { value: "all", label: "All" },
-  { value: "registered", label: "Registered" },
-  { value: "not_registered", label: "Not registered" },
+  { value: "registered", label: "Verified" },
+  { value: "not_registered", label: "Not verified" },
   { value: "deletion_pending", label: "Deletion pending" },
   { value: "deleted", label: "Deleted" },
   { value: "duplicates", label: "Possible duplicates" },
+  { value: "standing", label: "Warned, held, banned or flagged" },
 ];
 const GRADES = ["any", "A+", "A", "B", "C", "D", "E", "unrated"];
 const STATUS_CHIP: Record<AdminPlayer["status"], { text: string; tone: "green" | "neutral" | "gold" | "red" }> = {
-  registered: { text: "Registered", tone: "green" },
-  not_registered: { text: "Not registered", tone: "neutral" },
+  registered: { text: "Verified", tone: "green" },
+  not_registered: { text: "Not verified", tone: "neutral" },
   deletion_pending: { text: "Deletion pending", tone: "gold" },
   deleted: { text: "Deleted", tone: "red" },
 };
+
+const EVENT: Record<StandingEvent["kind"], string> = {
+  warning: "Warning", hold: "Hold, 14 days", ban: "Ban", hold_lifted: "Hold lifted", ban_lifted: "Ban lifted",
+};
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 const usePicked = (id: string | null) =>
   useQuery({ queryKey: ["admin", "player", id], queryFn: () => (id ? findAdminPlayer(id) : null), enabled: !!id });
@@ -37,29 +43,40 @@ const usePicked = (id: string | null) =>
 type RowPlayer = Pick<AdminPlayer, "player_id" | "full_name" | "avatar_url" | "phone" | "phone_verified" | "email" | "email_verified"
   | "status" | "teams" | "pay_grade" | "owes_paise" | "last_active"> & { rated: boolean };
 
-/** Admin Players (src/app/admin/players/page.tsx): search, filters, fix, merge, block, delete. Numbers and emails come masked. */
+/**
+ * Admin Players (src/app/admin/players/page.tsx): search, filters, sort by Last seen, fix, merge, block, delete, and
+ * warn / hold / ban / lift. Numbers and emails come masked.
+ */
 export function Players({ params, go }: { params: Record<string, string | undefined>; go: Go }) {
   const c = useColors();
   const filter = STATUS.some((s) => s.value === params.filter) ? params.filter! : "all";
   const grade = GRADES.includes(params.grade ?? "") && params.grade !== "any" ? params.grade : undefined;
   const q = params.q ?? "";
   const page = Math.max(1, Number(params.page) || 1);
+  const sort: PlayerSort = PLAYER_SORTS.find((x) => x.value === params.sort)?.value ?? "recent";
   const [edit, setEdit] = useState<string | null>(null);
+  const [standingFor, setStandingFor] = useState<string | null>(null);
   const [keep, setKeep] = useState<string | null>(null);
   const [remove, setRemove] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
-  const list = useQuery({ queryKey: ["admin", "players", filter, grade, q, page], queryFn: () => loadAdminPlayers({ q, filter, grade, page }) });
-  const editQ = usePicked(edit), keepQ = usePicked(keep), removeQ = usePicked(remove);
-  const set = (change: Record<string, string | undefined>) => go("players", { filter: filter === "all" ? undefined : filter, grade, q: q || undefined, page: undefined, ...change });
+  const list = useQuery({ queryKey: ["admin", "players", filter, grade, q, page, sort], queryFn: () => loadAdminPlayers({ q, filter, grade, page, sort }) });
+  const editQ = usePicked(edit), keepQ = usePicked(keep), removeQ = usePicked(remove), standingQ = usePicked(standingFor);
+  const set = (change: Record<string, string | undefined>) => go("players", {
+    filter: filter === "all" ? undefined : filter, grade, q: q || undefined, sort: sort === "recent" ? undefined : sort, page: undefined, ...change,
+  });
   const refresh = () => list.refetch();
   const dupMode = filter === "duplicates";
+  const standingMode = filter === "standing";
 
   const header = (
     <View style={{ gap: 8 }}>
       <SearchBox value={q} placeholder="Search by name or number" onSearch={(v) => set({ q: v || undefined })} />
       <View style={{ marginTop: 4, gap: 8 }}>
         <FilterPills label="Status" options={STATUS} active={filter} onChange={(v) => set({ filter: v === "all" ? undefined : v })} />
-        {!dupMode && (
+        {!dupMode && !standingMode && (
+          <FilterPills label="Sort" options={[...PLAYER_SORTS]} active={sort} onChange={(v) => set({ sort: v === "recent" ? undefined : v })} />
+        )}
+        {!dupMode && !standingMode && (
           <FilterPills label="Form" active={grade ?? "any"} onChange={(v) => set({ grade: v === "any" ? undefined : v })}
             options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))} />
         )}
@@ -67,11 +84,13 @@ export function Players({ params, go }: { params: Record<string, string | undefi
     </View>
   );
   if (!list.data) return <View>{header}<ListSkeleton error={list.error} onRetry={() => list.refetch()} /></View>;
-  const { rows, total, dups, blocked } = list.data;
+  const { rows, total, dups, blocked, standings } = list.data;
+  const standingOf = new Map(standings.map((x) => [x.player_id, x]));
   const groups = [...new Set(dups.map((d) => d.group_name))].map((g) => dups.filter((d) => d.group_name === g));
 
   const row = (p: RowPlayer, i: number) => (
     <PlayerRow key={p.player_id} p={p} first={i === 0} now={now} blocked={blocked.has(p.player_id)} isKeep={keep === p.player_id} isRemove={remove === p.player_id}
+      standing={standingOf.get(p.player_id)} onStanding={() => setStandingFor(p.player_id)}
       merging={!!(keep || remove)} onEdit={() => setEdit(p.player_id)} onKeep={() => setKeep(p.player_id)} onRemove={() => setRemove(p.player_id)} refresh={refresh} />
   );
 
@@ -79,6 +98,10 @@ export function Players({ params, go }: { params: Record<string, string | undefi
     <View>
       {header}
       {edit && editQ.data && <FixPlayer key={edit} p={editQ.data} onClose={() => setEdit(null)} refresh={refresh} />}
+      {standingFor && standingQ.data && (
+        <StandingPanel key={standingFor} player={standingQ.data} row={standingOf.get(standingFor) ?? null}
+          onClose={() => setStandingFor(null)} refresh={refresh} />
+      )}
       {(keep || remove) && (
         <Card style={{ padding: 16, marginTop: 16, gap: 12, borderColor: c.goldLine }}>
           <T style={{ fontFamily: font.semibold, textTransform: "capitalize" }}>Merge duplicate accounts</T>
@@ -106,7 +129,33 @@ export function Players({ params, go }: { params: Record<string, string | undefi
         </Card>
       )}
 
-      {dupMode ? (
+      {standingMode ? (
+        <>
+          <SectionTitle>Warned, held, banned or flagged</SectionTitle>
+          {standings.length === 0 ? (
+            <EmptyState title="Nobody here">Players with a warning, hold or ban in the last 12 months, or a flag, show up here.</EmptyState>
+          ) : (
+            <ListCard label="Standing">
+              {standings.map((x, i) => (
+                <View key={x.player_id} testID={`standing-${x.player_id}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                  <Avatar name={x.full_name} src={x.avatar_url} size={40} />
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
+                      <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{x.full_name}</T>
+                      <StandingChips row={x} />
+                    </View>
+                    {x.last_kind && x.last_at ? (
+                      <T style={{ color: c.muted, fontSize: 14 }}>{`${EVENT[x.last_kind as StandingEvent["kind"]] ?? x.last_kind}, ${day(x.last_at)}: ${x.last_reason}`}</T>
+                    ) : null}
+                    {(x.flags ?? []).length > 0 && <T style={{ color: c.goldInk, fontSize: 12 }}>{`Flags: ${(x.flags ?? []).join(". ")}`}</T>}
+                  </View>
+                  <SmallButton title="Open" onPress={() => setStandingFor(x.player_id)} testID={`standing-open-${x.player_id}`} />
+                </View>
+              ))}
+            </ListCard>
+          )}
+        </>
+      ) : dupMode ? (
         <>
           <SectionTitle>Same name, maybe the same person</SectionTitle>
           {groups.length === 0 ? <EmptyState title="None found">Players with the same name show up here.</EmptyState> : (
@@ -137,9 +186,10 @@ export function Players({ params, go }: { params: Record<string, string | undefi
   );
 }
 
-function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, onKeep, onRemove, refresh }: {
+function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, onKeep, onRemove, refresh, standing, onStanding }: {
   p: RowPlayer; first: boolean; now: number; blocked: boolean; isKeep: boolean; isRemove: boolean; merging: boolean;
   onEdit: () => void; onKeep: () => void; onRemove: () => void; refresh: () => Promise<unknown>;
+  standing?: StandingRow; onStanding: () => void;
 }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
@@ -156,13 +206,14 @@ function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, 
             <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{p.full_name}</T>
             <Chip tone={chip.tone}>{chip.text}</Chip>
             {blocked && !gone && <Chip tone="red">Can&apos;t start teams</Chip>}
+            {standing && !gone && <StandingChips row={standing} />}
           </View>
           <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 2 }}>
             <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
             {p.email ? <Contact value={p.email} verified={p.email_verified} /> : null}
           </View>
           <T numberOfLines={1} style={{ marginTop: 2, color: c.muted, fontSize: 12 }}>
-            {p.teams || "No teams"}{p.rated ? `. Last active ${ago(p.last_active, now).toLowerCase()}` : ""}
+            {p.teams || "No teams"}{p.rated && p.status !== "not_registered" ? `. ${lastSeenText(p.last_active, now)}` : ""}
           </T>
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>
@@ -180,6 +231,7 @@ function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, 
           {showTools && (
             <View style={{ marginTop: 6, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <SmallButton title="Fix details" onPress={onEdit} />
+              <SmallButton title="Warn, hold or ban" onPress={onStanding} testID={`standing-${p.player_id}-open`} />
               {!isRemove && <SmallButton title={isKeep ? "Keeping" : "Keep this one"} onPress={onKeep} />}
               {!isKeep && <SmallButton title={isRemove ? "Merging" : "Merge this one"} onPress={onRemove} />}
               <BlockButton id={p.player_id} blocked={blocked} refresh={refresh} />
@@ -198,6 +250,98 @@ function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, 
         </View>
       )}
     </View>
+  );
+}
+
+function StandingChips({ row }: { row: StandingRow }) {
+  return (
+    <>
+      {row.state === "banned" && <Chip tone="red">Banned</Chip>}
+      {row.state === "held" && row.until && <Chip tone="gold">{`On hold until ${day(row.until)}`}</Chip>}
+      {row.warnings > 0 && <Chip tone="neutral">{row.warnings === 1 ? "1 warning" : `${row.warnings} warnings`}</Chip>}
+      {(row.flags ?? []).length > 0 && <Chip tone="gold">Flagged</Chip>}
+    </>
+  );
+}
+
+const WHAT = [
+  { value: "warn", label: "Warning (nothing else changes)" },
+  { value: "hold", label: "Hold for 14 days (can see and pay, nothing else)" },
+  { value: "ban", label: "Ban (logged out, can't log in again)" },
+] as const;
+
+/**
+ * Warn, hold for 14 days, ban, or lift (security round 3a; StandingPanel on the website). Only the admin; every step needs a
+ * reason, is logged, and emails the player (by the daily run from the app). Appeals come by email; answer them with Lift.
+ */
+function StandingPanel({ player, row, onClose, refresh }: { player: FoundPlayer; row: StandingRow | null; onClose: () => void; refresh: () => Promise<unknown> }) {
+  const c = useColors();
+  const state = row?.state ?? "ok";
+  const history = useQuery({ queryKey: ["admin", "standing", player.player_id], queryFn: () => loadAdminStanding(player.player_id) });
+  const [what, setWhat] = useState<"warn" | "hold" | "ban">("warn");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  // The error shows in the panel (next to the reason), not in a dialog.
+  const run = (kind: "warn" | "hold" | "ban" | "lift") => async (): Promise<{ error?: string }> => {
+    setError(null);
+    const r = await A.adminSetStanding(kind, player.player_id, reason);
+    if (r.error) {
+      setError(r.error);
+      return {};
+    }
+    setReason("");
+    setSaved(true);
+    await Promise.all([refresh(), history.refetch()]);
+    return {};
+  };
+  return (
+    <Card style={{ padding: 16, marginTop: 16, gap: 12 }} testID="standing-panel">
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flex: 1, minWidth: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+          <Avatar name={player.full_name} src={player.avatar_url} size={30} />
+          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{player.full_name}</T>
+          {row && <StandingChips row={row} />}
+        </View>
+        <Pressable onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Pressable>
+      </View>
+      {(row?.flags ?? []).length > 0 && <T style={{ color: c.goldInk, fontSize: 14 }}>{`Flags (nothing happens by itself): ${(row?.flags ?? []).join(". ")}.`}</T>}
+      {saved && <T accessibilityRole="alert" style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14 }}>Saved. He'll be emailed.</T>}
+      {state === "ok" ? (
+        <View style={{ gap: 10 }}>
+          <Select label="What" value={what} onChange={(v) => setWhat(v as typeof what)} options={WHAT.map((w) => ({ value: w.value, label: w.label }))} testID="standing-what" />
+          <Field label="Reason (he sees this in the email)" value={reason} onChangeText={(t) => { setReason(t); setSaved(false); }} maxLength={LIMITS.reason}
+            multiline numberOfLines={3} testID="standing-reason" />
+          <Hint>A held or banned captain's treasurer takes over the team; with no treasurer, pick a captain in Teams. His dues stay as they are.</Hint>
+          {error ? <T style={{ color: c.owe, fontSize: 14 }}>{error}</T> : null}
+          <View style={{ flexDirection: "row" }}>
+            <ConfirmButton title="Continue" confirmLabel="Yes, do it" question="He'll be emailed." primary danger={what === "ban"} run={run(what)} testID="standing-save" />
+          </View>
+        </View>
+      ) : (
+        <View style={{ gap: 10 }}>
+          <Field label="Note (he sees this in the email)" value={reason} onChangeText={(t) => { setReason(t); setSaved(false); }} maxLength={LIMITS.reason}
+            multiline numberOfLines={2} placeholder="e.g. Appeal by email accepted" testID="standing-reason" />
+          {error ? <T style={{ color: c.owe, fontSize: 14 }}>{error}</T> : null}
+          <View style={{ flexDirection: "row" }}>
+            <ConfirmButton title={state === "banned" ? "Lift the ban" : "Lift the hold"} confirmLabel="Lift" primary
+              question={state === "banned" ? "He can log in again." : "He can use everything again."} run={run("lift")} testID="standing-lift" />
+          </View>
+        </View>
+      )}
+      <View style={{ gap: 4 }}>
+        <T style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold, textTransform: "capitalize" }}>History (kept 12 months)</T>
+        {(history.data ?? []).length === 0 ? (
+          <T style={{ color: c.muted, fontSize: 14 }}>{history.data ? "Nothing on record." : "Loading…"}</T>
+        ) : (history.data ?? []).map((h, i) => (
+          <T key={i} style={{ fontSize: 14 }} testID="standing-event">
+            <T style={{ fontFamily: font.semibold, fontSize: 14 }}>{EVENT[h.kind]}</T>
+            {`, ${day(h.created_at)}${h.kind === "hold" && h.until ? ` (until ${day(h.until)})` : ""}${h.by_name ? `, by ${h.by_name}` : ""}: `}
+            <T style={{ color: c.muted, fontSize: 14 }}>{h.reason}</T>
+          </T>
+        ))}
+      </View>
+    </Card>
   );
 }
 
@@ -241,7 +385,7 @@ function MergeSlot({ label, player, onChange }: { label: string; player: FoundPl
           <Avatar name={player.full_name} src={player.avatar_url} size={30} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{player.full_name}</T>
-            <T numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>{player.login === "none" ? "Not registered" : "Registered"}{player.teams ? `. ${player.teams}` : ""}</T>
+            <T numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>{player.login === "none" ? "Not verified" : "Verified"}{player.teams ? `. ${player.teams}` : ""}</T>
           </View>
           <Pressable onPress={onChange} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold }}>Change</T></Pressable>
         </View>
@@ -268,7 +412,7 @@ function FixPlayer({ p, onClose, refresh }: { p: FoundPlayer; onClose: () => voi
         <Hint style={{ marginTop: 4 }}>
           {p.login === "none"
             ? "Fix a number the captain typed wrong. If the right number already has an account, merge the two instead."
-            : "This player has registered, so only they can change their number."}
+            : "This player is verified, so only they can change their number."}
         </Hint>
       </View>
       <View>
@@ -341,11 +485,12 @@ function TeamCard({ t, now, open, onToggle, go, refresh }: { t: AdminTeamRow; no
         <View style={{ alignItems: "flex-end", gap: 4 }}>
           {t.closed_at && <Chip>Closed</Chip>}
           {!t.captain_can_login && !t.closed_at && <Chip tone="red">Captain can&apos;t log in</Chip>}
+          {t.captain_standing && !t.closed_at && <Chip tone="red">Needs a captain</Chip>}
           {t.in_review > 0 && <Chip tone="gold">{t.in_review} In Review</Chip>}
         </View>
       </View>
       <View style={{ marginTop: 12, flexDirection: "row", gap: 6 }}>
-        <Fig label="Players" value={String(t.players)} sub={t.unregistered ? `${t.unregistered} new` : undefined} />
+        <Fig label="Players" value={String(t.players)} sub={t.unregistered ? `${t.unregistered} not verified` : undefined} />
         <Fig label="Matches" value={String(t.finalized)} sub={t.drafts ? `${t.drafts} draft${t.drafts === 1 ? "" : "s"}` : undefined} />
         <Fig label="Costs" value={formatRupees(t.costs_paise)} />
         <Fig label="Owed" value={formatRupees(t.outstanding_paise)} owe={t.outstanding_paise > 0} />
@@ -396,7 +541,7 @@ function FixTeam({ t, refresh }: { t: AdminTeamRow; refresh: () => Promise<unkno
       </View>
       <View style={{ gap: 8, marginTop: 16 }}>
         <Select label="Captain" value={captain} onChange={setCaptain}
-          options={players.map((r) => ({ value: r.player_id, label: `${r.full_name}${r.verified ? "" : " (not registered)"}` }))} />
+          options={players.map((r) => ({ value: r.player_id, label: `${r.full_name}${r.verified ? "" : " (not verified)"}` }))} />
         <View style={{ alignItems: "flex-start" }}>
           <SmallButton title="Change" busy={busy === "cap"} onPress={() => run("cap", () => A.adminSetCaptain(t.team_id, captain), "Captain changed.")} />
         </View>

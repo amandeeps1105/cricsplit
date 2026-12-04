@@ -30,7 +30,7 @@ describe("Confirm it's you (number unused for 6 months)", () => {
     mockRpc.mockResolvedValue({ data: { needed: "dormant", email: "am•••@gmail.com" } });
     await renderScreen(<EmailCheck />);
     expect(await screen.findByText(/This number hasn't been used on CricSplit for over 6 months/)).toBeOnTheScreen();
-    expect(screen.getByText("am•••@gmail.com")).toBeOnTheScreen();
+    expect(await screen.findByText("am•••@gmail.com")).toBeOnTheScreen();
     await user.press(screen.getByTestId("email-code-send"));
     expect(mockActions.sendMyEmailCode).toHaveBeenCalled();
     await user.type(screen.getByTestId("email-code"), "654321");

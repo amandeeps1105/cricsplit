@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 4 Dec 2026 (app round: batches 1 to 4 on `beta`).
+Last updated: 4 Dec 2026 (app round: batches 1 to 5 on `beta`).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -35,7 +35,13 @@ from the first batch not marked done.
   match; Report in every player ⋮ menu; Profile → Your reports (`mobile/src/app/account/reports.tsx`, Take it back);
   Disputes list on team payments (`team_disputes`); bell: `/profile/reports` opens Your reports, icons for
   `dispute_raised` and `report_closed`. Admin Needs attention "Report" was already in the app.
-- Batch 5, Payments tab, Notifications, Last seen, Admin (1, 2, 4j, admin parts incl. Warn/Hold/Ban/Lift): to do.
+- **Batch 5, Payments tab, Notifications, Last seen, Admin (1, 2, 4j, admin parts): done on `beta`.** Paid-for lines
+  (`my_payment_matches`, `paidForLabel`) on the Payments tab and Pay screen; Notifications: unseen announcements pinned
+  under From CricSplit, seen ones in Earlier by date, `mark_announcements_seen` on opening (up to 10, from the database);
+  privacy notice `privacyNow(last_seen_shared())`; Admin: "Players verified", "Active this week N of M", fourth switch
+  `last_seen_captains`, People `lastSeenText` + `PLAYER_SORTS` + "Warned, held, banned or flagged" + **Warn / Hold / Ban /
+  Lift** with history (`adminSetStanding`, `admin_standings`, `admin_player_standing`; emails by the daily run), Teams
+  "Needs a captain" and "not verified", Messages ticks + 30-day totals + `failReason` (moved to `shared/whatsapp.ts`).
 - Batch 6, real phones and small checks (4d, 5), app version bump: to do.
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)

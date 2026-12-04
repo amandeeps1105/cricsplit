@@ -9,9 +9,9 @@ import {
   WalletIcon,
 } from "@/components/icons";
 import { BackButton, Body, EmptyState, LabelMono, ListCard, Loading, PavilionScreen, SectionTitle, SkyPill, T } from "@/components/pavilion";
-import { markAllRead, openNotification } from "@/lib/actions";
+import { markAllRead, markAnnouncementsSeenEverywhere, openNotification } from "@/lib/actions";
 import { bellTarget } from "@/lib/bell-link";
-import { loadNotifications, type NotificationItem } from "@/lib/data";
+import { loadNotifications, type NewsItem, type NotificationItem } from "@/lib/data";
 import { openSite } from "@/lib/links";
 import { keys, queryClient } from "@/lib/query";
 import { markAnnouncementsSeen } from "@/lib/seen";
@@ -42,7 +42,10 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
   }
 }
 
-/** The bell's list: New (bold, tinted, red dot), Earlier (faded) and From CricSplit. Kept 90 days. */
+/**
+ * The bell's list (src/app/notifications/page.tsx): announcements not seen yet sit at the very top under From CricSplit;
+ * then New (bold, tinted, red dot) and Earlier (faded), where seen announcements join by date. Kept 90 days.
+ */
 export default function Notifications() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.notifications, queryFn: loadNotifications });
@@ -50,16 +53,20 @@ export default function Notifications() {
   const [marking, setMarking] = useState(false);
   const newest = q.data?.announcements[0]?.created_at ?? null;
 
-  // Opening this screen counts as seeing the announcements (the bell drops its +1).
+  // Opening this screen counts as seeing the announcements: the bell drops its +1, and in the database unseen ones move
+  // off the top next time, on every device.
   useEffect(() => {
     if (!q.data) return;
     void markAnnouncementsSeen(newest).then(() => queryClient.invalidateQueries({ queryKey: keys.bell }));
+    if (newest) void markAnnouncementsSeenEverywhere(newest).catch(() => {});
   }, [q.data, newest]);
 
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={6} />;
   const { items, announcements } = q.data;
+  const pinned = announcements.filter((a) => a.seen === false);
   const fresh = items.filter((n) => !n.read_at);
-  const earlier = items.filter((n) => n.read_at);
+  const earlier: (NotificationItem | NewsItem)[] = [...items.filter((n) => n.read_at), ...announcements.filter((a) => a.seen !== false)]
+    .sort((x, y) => y.created_at.localeCompare(x.created_at));
 
   const refresh = () => Promise.all([q.refetch(), queryClient.invalidateQueries({ queryKey: keys.bell })]);
   const open = async (n: NotificationItem) => {
@@ -90,6 +97,12 @@ export default function Notifications() {
         <EmptyState title="Nothing yet">Payments, match costs and team news show up here. Kept for 90 days.</EmptyState>
       ) : (
         <>
+          {pinned.length > 0 && (
+            <>
+              <SectionTitle>From CricSplit</SectionTitle>
+              <ListCard label="New from CricSplit">{pinned.map((a, i) => <News key={a.id} a={a} first={i === 0} />)}</ListCard>
+            </>
+          )}
           {fresh.length > 0 && (
             <>
               <SectionTitle>New</SectionTitle>
@@ -99,14 +112,10 @@ export default function Notifications() {
           {earlier.length > 0 && (
             <>
               <SectionTitle>Earlier</SectionTitle>
-              <ListCard label="Earlier notifications">{earlier.map((n, i) => <Item key={n.id} n={n} first={i === 0} onPress={() => open(n)} />)}</ListCard>
-            </>
-          )}
-          {announcements.length > 0 && (
-            <>
-              <SectionTitle>From CricSplit</SectionTitle>
-              <ListCard>
-                {announcements.map((a, i) => <News key={a.id} a={a} first={i === 0} />)}
+              <ListCard label="Earlier notifications">
+                {earlier.map((n, i) => "kind" in n
+                  ? <Item key={n.id} n={n} first={i === 0} onPress={() => open(n)} />
+                  : <News key={n.id} a={n} first={i === 0} />)}
               </ListCard>
             </>
           )}
@@ -141,16 +150,20 @@ function Item({ n, first, onPress }: { n: NotificationItem; first: boolean; onPr
   );
 }
 
-function News({ a, first }: { a: { title: string; body: string; created_at: string; showing: boolean }; first: boolean }) {
+/** An announcement from CricSplit: tinted while not seen yet, gold megaphone while new or still showing on Home ("Now"). */
+function News({ a, first }: { a: NewsItem; first: boolean }) {
   const c = useColors();
+  const unseen = a.seen === false;
+  const bright = a.showing || unseen;
   return (
-    <View style={{ flexDirection: "row", gap: 12, padding: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
-      <View style={{ width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: a.showing ? c.goldSoft : c.wash }}>
-        <MegaphoneIcon size={19} color={a.showing ? c.goldInk : c.muted} />
+    <View testID="announcement" accessibilityLabel={`${unseen ? "New: " : ""}${a.title}. ${a.body}`}
+      style={{ flexDirection: "row", gap: 12, padding: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, backgroundColor: unseen ? c.goldSoft : "transparent" }}>
+      <View style={{ width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: bright ? c.goldSoft : c.wash }}>
+        <MegaphoneIcon size={19} color={bright ? c.goldInk : c.muted} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-          <T style={{ flex: 1, fontFamily: font.semibold, fontSize: 16 }}>{a.title}</T>
+          <T style={{ flex: 1, fontFamily: unseen ? font.bold : font.semibold, fontSize: 16 }}>{a.title}</T>
           <LabelMono style={{ fontSize: 10.5, marginTop: 3 }}>{a.showing ? "Now" : shortDateTime(a.created_at)}</LabelMono>
         </View>
         <T style={{ color: c.muted, fontSize: 14.5, lineHeight: 21 }}>{a.body}</T>

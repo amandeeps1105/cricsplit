@@ -6,6 +6,7 @@ import { Alert, Platform, Pressable, View } from "react-native";
 import { ago, PER_PAGE } from "@shared/admin";
 import { shortDate, shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
+import { failReason } from "@shared/whatsapp";
 import { CheckIcon } from "@/components/icons";
 import { Button, Card, Chip, EmptyState, Field, Hint, ListCard, ListSkeleton, SectionTitle, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -140,9 +141,18 @@ const WHAT: Record<string, string> = {
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 };
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];
-const TONE = { sent: "green", failed: "red", skipped: "neutral" } as const;
 
 /** Admin Messages (src/app/admin/messages/page.tsx): the WhatsApp log, and send due reminders now. */
+/** Sent / Delivered / Read (WhatsApp's ticks, section Q) / Failed / Skipped, as on the website. Emails have no ticks. */
+function tick(r: AdminMessage): { text: string; tone: "green" | "neutral" | "red"; marks: string } {
+  if (r.status === "failed") return { text: "Failed", tone: "red", marks: "" };
+  if (r.status === "skipped") return { text: "Skipped", tone: "neutral", marks: "" };
+  if (r.template.endsWith("_email")) return { text: "Sent", tone: "green", marks: "" };
+  if (r.read_at) return { text: "Read", tone: "green", marks: "✓✓" };
+  if (r.delivered_at) return { text: "Delivered", tone: "green", marks: "✓✓" };
+  return { text: "Sent", tone: "neutral", marks: "✓" };
+}
+
 export function Messages({ params, go }: { params: Params; go: Go }) {
   const c = useColors();
   const page = pageOf(params.page);
@@ -164,6 +174,17 @@ export function Messages({ params, go }: { params: Params; go: Go }) {
           Alert.alert(r.error ? "Couldn't send" : "Done", r.error ?? "Any reminders that were due are listed below.");
         }} />
       </Card>
+      {list.data?.totals && (
+        <Card style={{ padding: 16, marginTop: 16, gap: 4 }}>
+          <T style={{ fontFamily: font.semibold }} testID="message-totals">
+            {`Last 30 days: ${list.data.totals.sent} sent, ${list.data.totals.delivered} delivered, ${list.data.totals.read} read`}
+            {list.data.totals.failed > 0 ? <T style={{ color: c.owe, fontFamily: font.semibold }}>{`, ${list.data.totals.failed} failed`}</T> : null}
+          </T>
+          <T style={{ color: c.muted, fontSize: 12 }}>
+            WhatsApp only. Delivered includes read. “Read” shows only for players with read receipts on; messages sent before 3 Dec 2026 stay “Sent”.
+          </T>
+        </Card>
+      )}
       {!list.data ? <ListSkeleton error={list.error} onRetry={() => list.refetch()} /> : list.data.rows.length === 0 ? (
         <View style={{ marginTop: 16 }}><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></View>
       ) : (
@@ -178,11 +199,14 @@ export function Messages({ params, go }: { params: Params; go: Go }) {
                   </T>
                   <T numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>
                     {r.template.startsWith("account_changed") ? "Account safety notice" : r.team_name ?? "Team deleted"}
-                    {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}{r.detail ? `. ${r.detail}` : ""}
+                    {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}{r.detail ? `. ${r.status === "failed" ? failReason(r.detail) : r.detail}` : ""}
                   </T>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
-                  <Chip tone={TONE[r.status]}>{r.status === "sent" ? "Sent" : r.status === "failed" ? "Failed" : "Skipped"}</Chip>
+                  {(() => {
+                    const k = tick(r);
+                    return <Chip tone={k.tone}>{k.marks ? `${k.marks} ${k.text}` : k.text}</Chip>;
+                  })()}
                   <T style={{ color: c.muted, fontSize: 12 }}>{ago(r.created_at, now)}</T>
                 </View>
               </View>

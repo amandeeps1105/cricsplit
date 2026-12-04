@@ -7,6 +7,8 @@ import { renderScreen } from "../../test/render";
 jest.mock("@/lib/session", () => ({ useAppSession: () => ({ gate: "home" }) }));
 jest.mock("@/lib/data", () => ({ loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn() }));
+const mockRpc = jest.fn(async () => ({ data: false }));
+jest.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...(a as [])) } }));
 
 describe("Privacy notice and Terms in the app", () => {
   it("shows the website's Privacy notice, every section", async () => {
@@ -14,6 +16,16 @@ describe("Privacy notice and Terms in the app", () => {
     await renderScreen(<Legal />);
     for (const s of PRIVACY.sections) expect(screen.getByText(s.title)).toBeOnTheScreen();
     expect(screen.getByText(/Last updated 3 December 2026/)).toBeOnTheScreen();
+  });
+
+  it("says captains and treasurers can see Last seen only while the admin's switch is on", async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ doc: "privacy" });
+    await renderScreen(<Legal />);
+    expect(screen.queryByText(/can see when you last opened CricSplit/)).toBeNull();
+    mockRpc.mockResolvedValue({ data: true });
+    await renderScreen(<Legal />);
+    expect(await screen.findByText(/can see when you last opened CricSplit/)).toBeOnTheScreen();
+    expect(mockRpc).toHaveBeenCalledWith("last_seen_shared");
   });
 
   it("links from the Privacy notice to the Terms inside the app", async () => {

@@ -5,9 +5,9 @@ import {
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
-import { leftToPay, payPosition, teamPaymentsView, type PaymentRow } from "@shared/payments";
+import { leftToPay, payPosition, teamPaymentsView, type PaidFor, type PaymentRow } from "@shared/payments";
 import type { OpenMatch } from "@shared/upi";
-import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer } from "@shared/admin";
+import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer, type PlayerSort } from "@shared/admin";
 import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
 import { supabase } from "./supabase";
@@ -370,14 +370,15 @@ export async function loadBell(): Promise<BellStatus | null> {
 }
 
 export interface NotificationItem { id: string; kind: string; title: string; body: string; created_at: string; read_at: string | null }
-export interface NewsItem { id: string; title: string; body: string; created_at: string; showing: boolean }
+export interface NewsItem { id: string; title: string; body: string; created_at: string; showing: boolean; seen?: boolean }
 
 export async function loadNotifications() {
   const [{ data: rows }, { data: news }] = await Promise.all([
     supabase.from("notifications").select("id, kind, title, body, created_at, read_at").order("created_at", { ascending: false }).limit(100),
     supabase.rpc("recent_announcements"),
   ]);
-  return { items: (rows ?? []) as NotificationItem[], announcements: ((news ?? []) as NewsItem[]).slice(0, 3) };
+  // Up to 10 announcements from the last 90 days (the database decides), each with whether this player has seen it.
+  return { items: (rows ?? []) as NotificationItem[], announcements: (news ?? []) as NewsItem[] };
 }
 
 // Matches (slice 3)
@@ -491,10 +492,17 @@ async function upiFor(teamId: string, playerId: string) {
 }
 
 /** The Payments tab (src/app/payments/page.tsx). */
+/** Which match(es) each of my payments paid for ("Your payments"; W1 item 4), by payment id. */
+async function myPaymentMatches(teamId?: string): Promise<Map<string, PaidFor[]>> {
+  const { data } = await supabase.rpc("my_payment_matches", teamId ? { p_team: teamId } : {});
+  return new Map(((data ?? []) as { payment_id: string; matches: PaidFor[] }[]).map((r) => [r.payment_id, r.matches]));
+}
+
 export async function loadPaymentsTab() {
   const myId = await me();
-  const [teams, { data: dues }, { data: pays }] = await Promise.all([
+  const [teams, { data: dues }, { data: pays }, paidFor] = await Promise.all([
     myTeams(myId), supabase.rpc("player_dues"), supabase.from("payments").select(PAY_COLS).order("paid_at", { ascending: false }).limit(60),
+    myPaymentMatches(),
   ]);
   const collects = new Set(teams.filter((t) => collectorOf(t) === myId).map((t) => t.id));
   const { owing, owe } = leftToPay(((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[]), collects);
@@ -503,14 +511,15 @@ export async function loadPaymentsTab() {
   const managedIds = new Set(managed.map((t) => t.id));
   const toConfirm = new Map<string, number>();
   for (const p of payments) if (p.status === "claimed" && p.team_id && managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
-  return { teams, managed, owing, owe, toConfirm, mine: payments.filter((p) => p.player_id === myId).slice(0, 15) };
+  return { teams, managed, owing, owe, toConfirm, paidFor, mine: payments.filter((p) => p.player_id === myId).slice(0, 15) };
 }
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx). */
 export async function loadPay(teamId: string) {
-  const [team, myId, players, { data: dues }, { data: pays }] = await Promise.all([
+  const [team, myId, players, { data: dues }, { data: pays }, paidFor] = await Promise.all([
     teamRow(teamId), me(), roster(teamId), supabase.rpc("player_dues"),
     supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(20),
+    myPaymentMatches(teamId),
   ]);
   if (!team || !myId) return null;
   const collector = collectorOf(team);
@@ -535,7 +544,7 @@ export async function loadPay(teamId: string) {
   const owedUpi = Object.fromEntries(await Promise.all(owed.map(async (o) => [o.player_id, await upiFor(teamId, o.player_id)] as const)));
   const payeeRow = players.find((r) => r.player_id === collector);
   return {
-    team, myId, iCollect, pos, owed, owedUpi, payRef, openMatches,
+    team, myId, iCollect, pos, owed, owedUpi, payRef, openMatches, paidFor,
     payee: {
       id: collector, name: payeeRow?.full_name ?? "the treasurer", avatar: payeeRow?.avatar_url ?? null, upiMasked: payeeRow?.upi_id ?? null,
       upiForLink: payeeUpi, role: team.treasurer_id ? "Treasurer" : "Captain", upiChangedAt: typeof changed === "string" ? changed : null,
@@ -642,14 +651,31 @@ export interface FoundPlayer {
 }
 export interface DupRow { group_name: string; player_id: string; full_name: string; phone: string | null; login: "phone" | "google" | "none"; teams: string | null }
 
-export async function loadAdminPlayers(o: { q: string; filter: string; grade?: string; page: number }) {
+/** Security round 3a: anyone with a warning, hold or ban on record (12 months), or a flag (admin_standings). */
+export interface StandingRow {
+  player_id: string; full_name: string; avatar_url: string | null; state: "ok" | "held" | "banned"; until: string | null;
+  warnings: number; flags: string[] | null; last_kind: string | null; last_reason: string | null; last_at: string | null;
+}
+export interface StandingEvent { kind: "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted"; reason: string; until: string | null; created_at: string; by_name: string | null }
+
+export async function loadAdminPlayers(o: { q: string; filter: string; grade?: string; page: number; sort?: PlayerSort }) {
   const dupMode = o.filter === "duplicates";
-  const [list, dup, { data: blocked }] = await Promise.all([
-    dupMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q: o.q, filter: o.filter, grade: o.grade, page: o.page, perPage: PER_PAGE }),
+  const standingMode = o.filter === "standing";
+  const [list, dup, { data: blocked }, { data: standing }] = await Promise.all([
+    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 })
+      : getAdminPlayers(supabase, { q: o.q, filter: o.filter, grade: o.grade, page: o.page, perPage: PER_PAGE, sort: o.sort }),
     dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
     supabase.rpc("admin_blocked_from_teams"),
+    supabase.rpc("admin_standings"),
   ]);
-  return { ...list, dups: (dup.data ?? []) as DupRow[], blocked: new Set(((blocked ?? []) as string[]).map(String)) };
+  const standings = ((standing ?? []) as StandingRow[]).map((s) => ({ ...s, warnings: Number(s.warnings ?? 0) }));
+  return { ...list, dups: (dup.data ?? []) as DupRow[], blocked: new Set(((blocked ?? []) as string[]).map(String)), standings };
+}
+
+/** One player's warnings, holds and bans (kept 12 months), newest first. */
+export async function loadAdminStanding(playerId: string): Promise<StandingEvent[]> {
+  const { data } = await supabase.rpc("admin_player_standing", { p_player: playerId });
+  return (data ?? []) as StandingEvent[];
 }
 
 export async function findAdminPlayer(id: string): Promise<FoundPlayer | null> {
@@ -669,11 +695,19 @@ export async function loadAdminActivity(o: { team?: string; page: number }) {
 export interface AdminMessage {
   id: number; created_at: string; template: string; player_name: string; team_name: string | null; stage: number | null;
   amount_paise: number | null; status: "sent" | "failed" | "skipped"; detail: string | null; total: number;
+  /** WhatsApp's ticks (section Q): when Meta said it was delivered / read. */
+  delivered_at?: string | null; read_at?: string | null;
 }
+export interface MessageTotals { sent: number; delivered: number; read: number; failed: number }
 export async function loadAdminMessages(page: number) {
-  const { data } = await supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE });
+  const [{ data }, { data: totalsData }] = await Promise.all([
+    supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE }),
+    supabase.rpc("admin_message_totals", { p_days: 30 }),
+  ]);
   const rows = (data ?? []) as AdminMessage[];
-  return { rows, total: Number(rows[0]?.total ?? 0) };
+  const t = ((totalsData ?? []) as MessageTotals[])[0];
+  const totals: MessageTotals | null = t ? { sent: Number(t.sent), delivered: Number(t.delivered), read: Number(t.read), failed: Number(t.failed) } : null;
+  return { rows, total: Number(rows[0]?.total ?? 0), totals };
 }
 
 export interface ContactChange {

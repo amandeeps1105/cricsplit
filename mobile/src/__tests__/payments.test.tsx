@@ -31,6 +31,7 @@ const payment = (o: Record<string, unknown>) => ({
 });
 const payData = () => ({
   team, myId: "p1", iCollect: false, owed: [], owedUpi: {}, payRef: "CS-DB559E" as string | null,
+  paidFor: new Map<string, { opponent: string | null; match_date: string }[]>(),
   openMatches: [{ opponent: "Royal Strikers", match_date: "2026-11-04", left_paise: 110500 }],
   pos: { balance: 110500, holding: 0, heldByMe: 0, passOn: 0, teamOwesMe: 0, toPay: 110500, pending: 0 },
   payee: { id: "cap", name: "Amandeep Singh", avatar: null, upiMasked: "am•••@okhdfc", upiForLink: "amandeep@okhdfc", role: "Captain", upiChangedAt: null },
@@ -64,12 +65,16 @@ describe("Pay your dues", () => {
   it("each payment you made has Report a problem; money paid back to you doesn't", async () => {
     const user = userEvent.setup();
     const d = payData();
-    d.mine = [payment({ id: "m1" }), payment({ id: "m2", direction: "out" })];
+    d.mine = [payment({ id: "m1" }), payment({ id: "m2", direction: "out" }), payment({ id: "m3" })];
+    d.paidFor = new Map([["m1", [{ opponent: "A", match_date: "2026-11-04" }, { opponent: "B", match_date: "2026-11-11" }, { opponent: "C", match_date: "2026-11-18" }]]]);
     mockLoad.pay.mockResolvedValue(d);
     await renderScreen(<PayScreen />);
     await user.press(await screen.findByTestId("report-payment-m1"));
     expect(router.push).toHaveBeenCalledWith("/report?payment=m1");
     expect(screen.queryByTestId("report-payment-m2")).toBeNull();
+    // What each payment paid for: three matches; nothing matched yet means it paid ahead.
+    expect(screen.getByText("For 3 matches")).toBeOnTheScreen();
+    expect(screen.getByText("Paid ahead")).toBeOnTheScreen();
   });
 
   it("saves the QR to the gallery, asking only to add photos", async () => {
@@ -247,10 +252,13 @@ describe("The Payments tab", () => {
     const user = userEvent.setup();
     mockLoad.tab.mockResolvedValue({
       teams: [team], managed: [team], owing: [{ team_id: "t2", team_name: "Weekend Warriors", owe: 70000 }], owe: 70000,
-      toConfirm: new Map([["t1", 2]]), mine: [payment({ status: "confirmed" })],
+      toConfirm: new Map([["t1", 2]]), mine: [payment({ id: "m1", status: "confirmed" })],
+      paidFor: new Map([["m1", [{ opponent: "Royal Strikers", match_date: "2026-11-04" }]]]),
     });
     await renderScreen(<PaymentsTab />);
     expect(await screen.findByText("2 In Review")).toBeOnTheScreen();
+    // Which match each payment paid for (W1 item 4).
+    expect(screen.getByText("For Royal Strikers · 4 Nov")).toBeOnTheScreen();
     await user.press(screen.getByTestId("pay-t2"));
     expect(router.push).toHaveBeenCalledWith("/team/t2/pay");
     await user.press(screen.getByTestId("collect-t1"));

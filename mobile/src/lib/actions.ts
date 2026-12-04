@@ -55,6 +55,8 @@ export const deleteTeam = (teamId: string) => rpc("delete_team", { p_team: teamI
 // Notifications
 
 export const markAllRead = () => rpc("mark_notifications_read", { p_ids: null, p_all: true });
+/** Opening Notifications: announcements up to this one stop sitting on top, on every device (W2). */
+export const markAnnouncementsSeenEverywhere = (upto: string) => rpc("mark_announcements_seen", { p_upto: upto });
 
 /** Marks the item read and says where it points (a website path), or null if it isn't yours. */
 export async function openNotification(id: string): Promise<string | null> {
@@ -364,7 +366,7 @@ export const adminSetCaptain = (teamId: string, playerId: string) =>
 export const adminFixPlayer = (playerId: string, name: string, phone: string) => rpc("admin_fix_player", { p_player: playerId, p_full_name: name.trim(), p_phone: phone.trim() });
 export const adminMergePlayers = (keep: string, remove: string) => rpc("admin_merge_players", { p_keep: keep, p_remove: remove });
 export const adminRefreshGrades = () => rpc("admin_refresh_grades");
-export const adminSetSwitch = (key: "teams_open" | "matches_open" | "signups_open", on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
+export const adminSetSwitch = (key: "teams_open" | "matches_open" | "signups_open" | "last_seen_captains", on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
 export const adminSetCanCreateTeams = (playerId: string, on: boolean) => rpc("admin_set_can_create_teams", { p_player: playerId, p_on: on });
 export const adminEndAnnouncement = (id: string) => rpc("admin_end_announcement", { p_id: id });
 
@@ -459,3 +461,21 @@ export async function raiseReport(x: { target: "payment" | "match" | "player"; i
 }
 
 export const withdrawReport = (id: string) => rpc("withdraw_report", { p_id: id });
+
+/**
+ * Admin: warn, hold for 14 days, ban, or lift (security round 3a; adminSetStanding on the website). The database checks it's
+ * the admin and logs it; the player is emailed by the daily run (the website sends it at once).
+ */
+const STANDING = {
+  warn: { fn: "admin_warn", arg: "p_reason" },
+  hold: { fn: "admin_hold", arg: "p_reason" },
+  ban: { fn: "admin_ban", arg: "p_reason" },
+  lift: { fn: "admin_lift", arg: "p_note" },
+} as const;
+export async function adminSetStanding(what: keyof typeof STANDING, playerId: string, reason: string): Promise<Result> {
+  const step = STANDING[what];
+  if (!step) return { error: "Pick warn, hold, ban or lift." };
+  const text = reason.trim();
+  if (text.length < 5) return { error: what === "lift" ? "Add a short note (at least 5 characters)." : "Give a reason (at least 5 characters)." };
+  return rpc(step.fn, { p_player: playerId, [step.arg]: text });
+}

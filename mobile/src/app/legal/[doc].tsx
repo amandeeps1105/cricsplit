@@ -1,15 +1,21 @@
+import { useQuery } from "@tanstack/react-query";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Linking, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { inline, PRIVACY, TERMS } from "@shared/legal";
+import { inline, privacyNow, TERMS } from "@shared/legal";
 import { HeaderBell } from "@/components/HeaderBell";
 import { Body, CompactHeader, Hint, PavilionScreen } from "@/components/pavilion";
 import { openSite } from "@/lib/links";
 import { useAppSession } from "@/lib/session";
+import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
-const DOCS = { privacy: PRIVACY, terms: TERMS };
+/** Whether captains and treasurers can see "Last seen" (an admin switch): the privacy notice says so while it's on. */
+async function lastSeenShared(): Promise<boolean> {
+  const { data } = await supabase.rpc("last_seen_shared");
+  return data === true;
+}
 
 // The mark next to the name (src/config/brand.mjs, the website's <Brand />): the two halves, pulled apart.
 const R = 150, C = 256, D = R / Math.SQRT2, G = 15;
@@ -32,7 +38,8 @@ export default function Legal() {
   const c = useColors();
   const { gate } = useAppSession();
   const { doc: key } = useLocalSearchParams<{ doc: string }>();
-  const doc = DOCS[key as keyof typeof DOCS];
+  const shared = useQuery({ queryKey: ["last-seen-shared"], queryFn: lastSeenShared, enabled: key === "privacy" });
+  const doc = key === "privacy" ? privacyNow(shared.data === true) : key === "terms" ? TERMS : null;
   if (!doc) return <Redirect href="/" />;
   const signedIn = gate === "home";
 
