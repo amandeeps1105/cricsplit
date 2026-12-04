@@ -150,12 +150,21 @@ function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, team
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   async function approve() {
     setBusy(true);
     const r = await A.confirmPayment(p.id);
     setBusy(false);
     if (r.error) return Alert.alert("Couldn't do that", r.error);
-    await refreshTeam(teamId);
+    setDone(true);
+    void refreshTeam(teamId, "none");
+  }
+  if (done) {
+    return (
+      <Card style={{ padding: 16 }} testID={`review-${p.id}`}>
+        <Note tone="green" role="status">{`Approved. ${name.split(" ")[0]}'s payment counts now.`}</Note>
+      </Card>
+    );
   }
   return (
     <Card style={{ padding: 16 }} testID={`review-${p.id}`}>
@@ -223,7 +232,7 @@ function Reject({ paymentId, teamId, label, small, askWhy }: { paymentId: string
     setBusy(false);
     if (r.error) return setError(r.error);
     setOpen(false);
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, keys.teamPayments(teamId));
   }
   const option = (v: "never_arrived" | "mistake", title: string, hint: string) => (
     <Pressable key={v} onPress={() => setWhy(v)} accessibilityRole="radio" accessibilityState={{ checked: why === v }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
@@ -269,7 +278,7 @@ function Holder({ h, photo, teamId }: { h: TeamPaymentsData["holders"][number]; 
     setBusy(null);
     if (r.error) return Alert.alert("Couldn't do that", r.error);
     Alert.alert("Recorded", `You received ${amt === (h.passOn / 100).toFixed(2) ? formatRupees(h.passOn) : `₹${amt}`} from ${h.full_name.split(" ")[0]}.`);
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, "none");
   }
   const full = (h.passOn / 100).toFixed(2);
   return (
@@ -322,7 +331,7 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
     setPlayer("");
     setAmount("");
     Alert.alert("Refund recorded.");
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, "none");
   }
   return (
     <Card style={{ marginTop: 10, padding: 16, gap: 12 }}>
@@ -397,7 +406,7 @@ function RecordPayment({ teamId, cashFrom, owing }: { teamId: string; cashFrom: 
     setAmount("");
     setDetails("");
     setOk(true);
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, "none");
   }
   return (
     <Card style={{ padding: 16, gap: 12 }} testID="record-cash">

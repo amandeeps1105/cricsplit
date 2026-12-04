@@ -48,7 +48,8 @@ export default function Squad() {
   /** Run a change, then refresh this team everywhere; returns the error for the dialog. */
   const act = async (p: Promise<A.Result>) => {
     const r = await p;
-    if (r.ok) await refreshTeam(id);
+    // Wait only for this screen; the rest of the app catches up behind it.
+    if (r.ok) await refreshTeam(id, keys.squad(id));
     return r;
   };
   const held = new Map(d.dues.map((x) => [x.player_id, x.held_paise]));
@@ -161,7 +162,7 @@ function TeamLogo({ teamId, name, logoUrl, canEdit }: { teamId: string; name: st
     const r = await p;
     setBusy(false);
     if (r.error) setError(r.error);
-    else await refreshTeam(teamId);
+    else void refreshTeam(teamId, keys.squad(teamId));
   }
   async function pick() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
@@ -213,7 +214,7 @@ function AddPlayer({ teamId, allowance }: { teamId: string; allowance: AddAllowa
         setName("");
         setPhone("");
         setDone(true);
-        await refreshTeam(teamId);
+        void refreshTeam(teamId, keys.squad(teamId));
       }} />
     </Card>
   );
@@ -424,7 +425,7 @@ function Rename({ teamId, current }: { teamId: string; current: string }) {
         const r = await A.renameTeam(teamId, name);
         setBusy(false);
         setMsg(r);
-        if (r.ok) await refreshTeam(teamId);
+        if (r.ok) void refreshTeam(teamId, keys.squad(teamId));
       }} />
     </Card>
   );

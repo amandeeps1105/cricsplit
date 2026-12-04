@@ -191,9 +191,10 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
       setBusy(false);
       return setError(r.error);
     }
-    await refreshTeam(team.id);
+    // Show the receipt now; the balances refresh behind it.
     setBusy(false);
     onSent();
+    void refreshTeam(team.id, "none");
   }
 
   return (

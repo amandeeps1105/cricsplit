@@ -1,4 +1,4 @@
-import { badgeText, bellTarget } from "@/lib/bell-link";
+import { appLinkTarget, badgeText, bellTarget } from "@/lib/bell-link";
 
 const T = "0b5e3f1a-1111-4222-8333-944455556666";
 
@@ -32,5 +32,21 @@ describe("where a bell item opens", () => {
   it("count stops at 9+", () => {
     expect(badgeText(3)).toBe("3");
     expect(badgeText(12)).toBe("9+");
+  });
+});
+
+describe("website links that open the app (App Links)", () => {
+  const SITE = "https://beta.cricsplit.com";
+  it("opens the same screen in the app", () => {
+    expect(appLinkTarget(`${SITE}/teams/${T}/pay`, SITE)).toBe(`/team/${T}/pay`);
+    expect(appLinkTarget(`${SITE}/teams/${T}/pay?from=wa`, SITE)).toBe(`/team/${T}/pay`);
+    expect(appLinkTarget(`${SITE}/matches/${T}/`, SITE)).toBe(`/match/${T}`);
+    expect(appLinkTarget(`${SITE}/dashboard`, SITE)).toBe("/home");
+  });
+  it("anything else goes Home; other sites and app paths are left alone", () => {
+    expect(appLinkTarget(`${SITE}/teams/${T}/settings`, SITE)).toBe("/home");
+    expect(appLinkTarget(`https://cricsplit.com/teams/${T}/pay`, SITE)).toBeNull();
+    expect(appLinkTarget("/team/abc", SITE)).toBeNull();
+    expect(appLinkTarget("cricsplitbeta://home", SITE)).toBeNull();
   });
 });

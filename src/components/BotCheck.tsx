@@ -48,6 +48,7 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
   // The latest answer: a token, null if the check failed, or none yet.
   const latest = useRef<{ token: string | null } | null>(null);
   const waiting = useRef<((t: string | null) => void)[]>([]);
+  const used = useRef(false);
   const onAnswerRef = useRef(onAnswer);
   useEffect(() => { onAnswerRef.current = onAnswer; }, [onAnswer]);
 
@@ -84,6 +85,13 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
 
   const getToken = useCallback(async (): Promise<string | undefined> => {
     if (!BOT_CHECK_ON) return undefined;
+    // The last answer was used for the previous code ("Resend code"): ask afresh now, not
+    // straight after sending, so the code step shows no second check.
+    if (used.current) {
+      used.current = false;
+      latest.current = null;
+      if (widget.current) window.turnstile?.reset(widget.current);
+    }
     let t = latest.current ? latest.current.token : null;
     if (!latest.current) {
       t = await new Promise<string | null>((resolve) => {
@@ -91,9 +99,9 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
         setTimeout(() => resolve(null), WAIT_MS);
       });
     }
-    // Each answer works once: get a fresh one ready for "Resend code".
+    // Each answer works once; the next getToken asks for a fresh one.
     latest.current = null;
-    if (widget.current) window.turnstile?.reset(widget.current);
+    used.current = true;
     return t ?? "";
   }, []);
 

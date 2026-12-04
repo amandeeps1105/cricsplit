@@ -50,8 +50,17 @@ started by hand, never on every push.
    value as the website's `NEXT_PUBLIC_SENTRY_DSN`; plain text, all environments). Without it, the app sends no
    error alerts. Source maps need `SENTRY_AUTH_TOKEN` (secret) too; later.
 
-The signing key's SHA-256 (expo.dev → project → Credentials → Android) must later go into
-`public/.well-known/assetlinks.json` and the WhatsApp one-tap template, alongside Play's own key.
+The signing key's SHA-256 (expo.dev → project → Credentials → Android) goes into
+`public/.well-known/assetlinks.json` and the WhatsApp one-tap template, alongside Play's own key later.
+
+**App Links (0.5.1, 4 Dec 2026).** Website links to the screens the app has (`/dashboard`, `/notifications`,
+`/payments`, `/teams`, `/teams/<id>`, `/teams/<id>/pay|payments|players`, `/matches/<id>`) open the app when it's
+installed; the list is `APP_LINK_PATHS` in `mobile/app.config.ts`, and `src/app/+native-intent.tsx` turns each into its
+app screen. Login, number-change and other links still open on the website. Android checks
+`https://<site>/.well-known/assetlinks.json` when the app is **installed**, so that file (both packages with their
+SHA-256, a public fingerprint, not a secret) must be live on the site before the build is installed; if a link still
+opens the browser, reinstall the app. Opened inside WhatsApp's own browser without the app, the website hands the page
+to the phone's browser (Android) or shows how to open it in Safari (iPhone): `src/components/InAppBrowser.tsx`.
 
 ## Install on the OnePlus
 
@@ -63,7 +72,7 @@ for the browser when Android asks, and install **CricSplit Beta**. A newer previ
 
 Admin page → **Mobile app versions**. "Oldest allowed": any app older than this shows only "Please update
 CricSplit" with a button to the update link (for now the latest APK link from expo.dev; later the Play listing).
-The app's own version is `version` in `mobile/app.config.ts` (0.5.0 from the app round, 4 Dec 2026). Raise "Oldest allowed" only when an old
+The app's own version is `version` in `mobile/app.config.ts` (0.5.1 on 4 Dec 2026: login check once, faster saves, App Links). Raise "Oldest allowed" only when an old
 app would break.
 
 ## Checks

@@ -41,6 +41,19 @@ const ENV = {
   },
 } as const;
 
+/**
+ * Website pages the app opens itself (Android App Links). Android matches the whole path; "."
+ * is any one character, so a 36-character team or match id is spelled out exactly and
+ * /teams/<id>/settings (not in the app) still opens on the website. Keep in step with
+ * src/app/+native-intent.tsx (which turns these into app screens).
+ */
+const ID = "....................................";
+const APP_LINK_PATHS = [
+  { path: "/dashboard" }, { path: "/notifications" }, { path: "/payments" }, { path: "/teams" },
+  { pathPattern: `/teams/${ID}` }, { pathPattern: `/teams/${ID}/pay` }, { pathPattern: `/teams/${ID}/payments` },
+  { pathPattern: `/teams/${ID}/players` }, { pathPattern: `/matches/${ID}` },
+];
+
 /** The Expo project: expo.dev → cricsplits-team → cricsplit → Project details (not a secret). */
 const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
@@ -51,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: env.name,
     slug: "cricsplit",
     owner: "cricsplits-team",
-    version: "0.5.0",
+    version: "0.5.1",
     orientation: "portrait",
     icon: "./assets/icon.png",
     // Deep links are reserved, not wired yet. Separate schemes so Beta and Live can sit side by side.
@@ -73,6 +86,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       },
       // Only what the app needs: the internet (added by default). No contacts, camera, microphone or location.
       blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.CAMERA"],
+      // App Links (4 Dec 2026): links to these website pages open the app when it's installed
+      // (the site proves the app is ours in /.well-known/assetlinks.json). Only screens the app
+      // has: login, number-change and other links keep opening on the website.
+      intentFilters: [{
+        action: "VIEW",
+        autoVerify: true,
+        category: ["BROWSABLE", "DEFAULT"],
+        data: APP_LINK_PATHS.map((p) => ({ scheme: "https", host: new URL(env.site).host, ...p })),
+      }],
     },
     plugins: [
       "expo-router",

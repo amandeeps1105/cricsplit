@@ -36,3 +36,16 @@ export function bellTarget(link: string | null | undefined): BellTarget {
 
 /** The bell's count: "9+" once there are more than nine. */
 export const badgeText = (n: number) => (n > 9 ? "9+" : String(n));
+
+/**
+ * A website link the phone handed to the app (Android App Links, 4 Dec 2026), as an app screen.
+ * Only links to our own site are turned round; anything the app has no screen for goes Home
+ * (Android only hands over the pages listed in app.config.ts, so that's a safety net).
+ */
+export function appLinkTarget(url: string, site: string): string | null {
+  let u: URL;
+  try { u = new URL(url); } catch { return null; }
+  if (u.protocol !== "https:" || u.host !== new URL(site).host) return null;
+  const t = bellTarget(u.pathname.replace(/\/+$/, "") || "/");
+  return "app" in t ? t.app : "/home";
+}

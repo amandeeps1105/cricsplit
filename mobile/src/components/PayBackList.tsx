@@ -29,7 +29,7 @@ function Item({ d, upiId, teamId, teamName, holdingHint }: { d: OwedPlayer; upiI
     setBusy(null);
     if (r.error) return Alert.alert("Couldn't do that", r.error);
     Alert.alert("Recorded", `${formatRupees(d.owed_paise)} paid back.`);
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, "none");
   }
   return (
     <Card style={{ padding: 16 }} testID={`payback-${d.player_id}`}>

@@ -34,3 +34,12 @@ export function gateFor(f: GateFacts): Gate {
   if (!f.consented) return "welcome";
   return "home";
 }
+
+/**
+ * The first part of the route for every signed-in screen. A logged-in player on any other
+ * screen is sent to Home, so every screen inside the "home" gate in app/_layout.tsx must be
+ * listed here (src/__tests__/gate.test.ts checks this).
+ */
+export const SIGNED_IN = new Set([
+  "(tabs)", "team", "notifications", "match", "new", "help", "account", "admin", "report",
+]);

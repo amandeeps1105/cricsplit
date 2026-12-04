@@ -9,6 +9,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors";
+import { withTap } from "@/lib/haptics";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
 import { StackTabBar, type TabName } from "./TabBar";
@@ -610,7 +611,7 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   const label = busy && busyTitle ? busyTitle : title;
   if (variant === "link") {
     return (
-      <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off }} hitSlop={10} testID={testID} style={{ minHeight: 44, justifyContent: "center" }}>
+      <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off }} hitSlop={10} testID={testID} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ color: off ? c.muted : c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize", textDecorationLine: off ? "none" : "underline", textDecorationColor: c.line }}>{label}</Text>
       </Pressable>
     );
@@ -618,8 +619,8 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   const bg = variant === "primary" ? c.cta : variant === "whatsapp" ? "#0a7a4d" : c.card;
   const fg = variant === "primary" ? c.ctaInk : variant === "whatsapp" ? "#fff" : c.ink;
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
+    <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
+      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : styles.buttonShadow]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
@@ -636,9 +637,9 @@ export function SmallButton({ title, onPress, primary, danger, whatsapp, disable
   const bg = whatsapp ? "#0a7a4d" : danger ? c.ball : primary ? c.cta : c.card;
   const fg = whatsapp || danger ? "#fff" : primary ? c.ctaInk : c.ink;
   return (
-    <Pressable onPress={onPress} disabled={off} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
+    <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
       style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
-        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
     </Pressable>

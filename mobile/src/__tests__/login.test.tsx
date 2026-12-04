@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from "@testing-library/react-native";
+import { act, render, screen, userEvent } from "@testing-library/react-native";
 import { LOGIN_TEXT, SIGNUPS_PAUSED } from "@shared/login";
 import Login from "@/app/login";
 import { setSplashState } from "@/lib/splash";
@@ -62,11 +62,39 @@ describe("Login", () => {
     expect(screen.queryByTestId("bot-check")).toBeNull();
   });
 
-  it("bot check on: its answer goes with the code request, and a fresh one is fetched", async () => {
+  it("bot check on: shown on the number screen only, and its answer goes with the code request", async () => {
     (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
-    await enterNumber("9811022334");
-    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334", options: { captchaToken: "tok-1" } });
+    await render(<Login />);
     expect(screen.getByTestId("bot-check")).toBeOnTheScreen();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Mobile number"), "9811022334");
+    await user.press(screen.getByRole("button", { name: "Send code on WhatsApp" }));
+    expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334", options: { captchaToken: "tok-1" } });
+    // The code screen has no check: typing the code needs none.
+    expect(await screen.findByLabelText(/Enter the code sent to/)).toBeOnTheScreen();
+    expect(screen.queryByTestId("bot-check")).toBeNull();
+    // Back to the number: a fresh check.
+    await user.press(screen.getByRole("button", { name: "Change number" }));
+    expect(screen.getByTestId("bot-check")).toBeOnTheScreen();
+  });
+
+  it("bot check on: Resend code fetches a fresh answer, then the check goes away again", async () => {
+    jest.useFakeTimers();
+    try {
+      (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await render(<Login />);
+      await user.type(screen.getByLabelText("Mobile number"), "9811022334");
+      await user.press(screen.getByRole("button", { name: "Send code on WhatsApp" }));
+      await screen.findByLabelText(/Enter the code sent to/);
+      (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-2" });
+      for (let i = 0; i < 31; i++) await act(() => { jest.advanceTimersByTime(1000); });
+      await user.press(screen.getByRole("button", { name: "Resend code" }));
+      expect(mockAuth.signInWithOtp).toHaveBeenLastCalledWith({ phone: "+919811022334", options: { captchaToken: "tok-2" } });
+      expect(screen.queryByTestId("bot-check")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("bot check failed: Supabase refuses and the player is told", async () => {

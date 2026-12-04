@@ -19,7 +19,15 @@ describe("large text", () => {
 
 describe("the build", () => {
   const out = config({ config: {} } as never) as { version: string; mods?: { android?: Record<string, unknown> } };
-  it("is version 0.5.0 (the app round)", () => expect(out.version).toBe("0.5.0"));
+  it("is version 0.5.1 (login check once, faster saves, App Links)", () => expect(out.version).toBe("0.5.1"));
+  it("opens only the website pages the app has (App Links), never login or number-change links", () => {
+    const f = (out as unknown as { android: { intentFilters: { autoVerify: boolean; data: { host: string; path?: string; pathPattern?: string }[] }[] } }).android.intentFilters[0];
+    expect(f.autoVerify).toBe(true);
+    expect(new Set(f.data.map((d) => d.host))).toEqual(new Set(["beta.cricsplit.com"]));
+    const paths = f.data.map((d) => d.path ?? d.pathPattern ?? "");
+    expect(paths).toContain(`/teams/${".".repeat(36)}/pay`);
+    for (const p of paths) expect(p).not.toMatch(/login|check|account|auth|profile/);
+  });
   it("never mirrors the layout on Urdu or Arabic phones (Android manifest supportsRtl=false)", () => {
     expect(out.mods?.android?.manifest).toBeDefined();
   });

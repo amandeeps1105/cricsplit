@@ -212,4 +212,17 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Test on the phone, including the bot check. Then switch CAPTCHA protection on in Supabase `cricsplit-beta`
   (secret key) and log in once on the website and the app (see "Bot check switch-on" in CricSplit-START-HERE).
 
+## 7. Fixes after the 0.5.0 phone test (owner, 4 Dec 2026) → app 0.5.1
+- **Report bounced to Home**: the Report screen wasn't on the signed-in list (now `SIGNED_IN` in `mobile/src/lib/gate.ts`;
+  a test checks every signed-in screen is on it). Affected the squad ⋮ menu, payments and the match screen.
+- **Bot check twice**: it now shows on the number screen only; the code screen has none (typing the code needs no
+  check). "Resend code" fetches a fresh answer and shows the box only if Cloudflare wants a tick. Website the same.
+- **Slow saves**: results show as soon as the save succeeds and the rest of the app refreshes behind it
+  (`refreshTeam(id, wait)`); Pay, team Payments, the squad and the team screen load in one round instead of two or
+  three; every button gives a light vibration and a clearer pressed look. Beta timings before: team Payments
+  1.1–1.8 s, match 0.8 s (Admin → Speed); compare after 0.5.1.
+- **WhatsApp links**: Android App Links for the screens the app has (needs `public/.well-known/assetlinks.json` live
+  before installing 0.5.1; see MOBILE-APP.md). The website hands a page opened inside WhatsApp to the phone's
+  browser (Android) or shows how to open it in Safari (iPhone). iPhone App Links come with the iOS release.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { focusManager, QueryClient } from "@tanstack/react-query";
+import { focusManager, QueryClient, type QueryKey } from "@tanstack/react-query";
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { AppState, Platform } from "react-native";
 import { CONFIG } from "./config";
@@ -84,18 +84,20 @@ export function refreshMatch(matchId: string, teamId: string) {
   return Promise.all([queryClient.invalidateQueries({ queryKey: keys.match(matchId) }), refreshTeam(teamId)]);
 }
 
-/** After something changed in a team: that team, its squad, the lists and Home. */
-export function refreshTeam(teamId: string) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: keys.team(teamId) }),
-    queryClient.invalidateQueries({ queryKey: keys.squad(teamId) }),
-    queryClient.invalidateQueries({ queryKey: keys.teams }),
-    queryClient.invalidateQueries({ queryKey: keys.home }),
-    queryClient.invalidateQueries({ queryKey: keys.pay(teamId) }),
-    queryClient.invalidateQueries({ queryKey: keys.teamPayments(teamId) }),
-    queryClient.invalidateQueries({ queryKey: keys.paymentsTab }),
-    queryClient.invalidateQueries({ queryKey: ["match"] }),
-    queryClient.invalidateQueries({ queryKey: keys.managesTeam }),
-    queryClient.invalidateQueries({ queryKey: keys.chooser }),
-  ]);
+/**
+ * After something changed in a team: that team, its squad, the lists and Home.
+ * `wait` says what the caller waits for (speed, 4 Dec 2026): "all" (the default), only the
+ * screen in front of the player (its query key; the rest refresh behind it), or "none" when
+ * the screen already shows the result itself. Waiting for every open screen made saves feel slow.
+ */
+export function refreshTeam(teamId: string, wait: "all" | "none" | QueryKey = "all"): Promise<unknown> {
+  const all = [
+    keys.team(teamId), keys.squad(teamId), keys.teams, keys.home, keys.pay(teamId), keys.teamPayments(teamId),
+    keys.paymentsTab, ["match"], keys.managesTeam, keys.chooser,
+  ] as QueryKey[];
+  const jobs = all.map((k) => queryClient.invalidateQueries({ queryKey: k }));
+  if (wait === "all") return Promise.all(jobs);
+  jobs.forEach((j) => j.catch(() => {}));
+  if (wait === "none") return Promise.resolve();
+  return queryClient.refetchQueries({ queryKey: wait, exact: true, type: "active" }, { cancelRefetch: false });
 }

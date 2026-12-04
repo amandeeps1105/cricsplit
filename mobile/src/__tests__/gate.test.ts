@@ -1,4 +1,6 @@
-import { gateFor, type GateFacts } from "@/lib/gate";
+import { readFileSync } from "fs";
+import { join } from "path";
+import { gateFor, SIGNED_IN, type GateFacts } from "@/lib/gate";
 
 const base: GateFacts = { loading: false, updateRequired: false, loggedIn: true, hasProfile: true, onHold: false, consented: true };
 
@@ -24,5 +26,18 @@ describe("which screen a player sees (same order as the website)", () => {
   it("no consent yet → Welcome; otherwise Home", () => {
     expect(gateFor({ ...base, consented: false })).toBe("welcome");
     expect(gateFor(base)).toBe("home");
+  });
+});
+
+describe("signed-in screens", () => {
+  // A screen inside the "home" gate but missing from SIGNED_IN bounces a logged-in player to
+  // Home the moment it opens (the Report screen did this in 0.5.0).
+  it("lists every screen the layout puts behind the home gate", () => {
+    const layout = readFileSync(join(__dirname, "../app/_layout.tsx"), "utf8");
+    const block = layout.split('guard={gate === "home"}>')[1].split("</Stack.Protected>")[0];
+    const names = [...block.matchAll(/Stack\.Screen name="([^"]+)"/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(10);
+    const missing = names.filter((n) => !SIGNED_IN.has(n.split("/")[0]));
+    expect(missing).toEqual([]);
   });
 });

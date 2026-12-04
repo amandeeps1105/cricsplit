@@ -48,3 +48,9 @@ jest.mock("expo-media-library", () => ({
   requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })),
   Asset: { create: jest.fn(() => Promise.resolve({})) },
 }));
+
+// Button taps vibrate lightly on phones; in tests they just record the call.
+jest.mock("expo-haptics", () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
+}));

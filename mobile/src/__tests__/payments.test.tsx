@@ -183,6 +183,8 @@ describe("A team's Payments", () => {
     expect(within(card).getByText("1 earlier payment not received")).toBeOnTheScreen();
     await user.press(within(card).getByTestId("approve"));
     expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1");
+    // Shown at once, before the team's numbers finish refreshing.
+    expect(await within(screen.getByTestId("review-c1")).findByText(/^Approved\./)).toBeOnTheScreen();
   });
 
   it("'Not received' needs a reason", async () => {

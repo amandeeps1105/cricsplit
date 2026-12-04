@@ -53,7 +53,7 @@ function Form({ teamId, data }: { teamId: string; data: NonNullable<Awaited<Retu
       setBusy(false);
       return setError(r.error);
     }
-    await refreshTeam(teamId);
+    void refreshTeam(teamId, "none");
     router.replace(`/match/${r.matchId}`);
   }
 

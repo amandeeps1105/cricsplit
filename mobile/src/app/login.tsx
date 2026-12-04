@@ -124,7 +124,7 @@ export default function Login() {
             <ErrorText>{error}</ErrorText>
             <Button title="Log in" busyTitle="Checking…" busy={busy} disabled={code.length !== 6} onPress={onLogIn} testID="log-in" />
             <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Button variant="link" title="Change number" onPress={() => { setStep("phone"); setError(null); }} testID="change-number" />
+              <Button variant="link" title="Change number" onPress={() => { setStep("phone"); setError(null); botCheck.prepare(); }} testID="change-number" />
               <Button variant="link" title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} disabled={busy || resendIn > 0}
                 onPress={() => sendCode(phone)} testID="resend-code" />
             </View>

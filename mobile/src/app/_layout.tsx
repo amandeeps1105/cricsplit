@@ -10,6 +10,7 @@ import { HoldStrip } from "@/components/HoldStrip";
 import { BetaStrip } from "@/components/pavilion";
 import { Splash } from "@/components/Splash";
 import { UpdateRequired } from "@/components/UpdateRequired";
+import { SIGNED_IN } from "@/lib/gate";
 import { preloadTabs, wirePrefetch } from "@/lib/prefetch";
 import { persistOptions, queryClient } from "@/lib/query";
 import { resetSpeed } from "@/lib/speed";
@@ -25,9 +26,6 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 I18nManager.allowRTL(false);
 I18nManager.forceRTL(false);
 wirePrefetch();
-
-/** The first part of the route for every signed-in screen (the gate's "home"). */
-const SIGNED_IN = new Set(["(tabs)", "team", "notifications", "match", "new", "help", "account", "admin"]);
 
 /**
  * Every screen sits behind the same gates as the website: too old an app →

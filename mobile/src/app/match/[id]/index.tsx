@@ -279,7 +279,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
               { text: "Delete", style: "destructive", onPress: async () => {
                 const r = await A.deleteMatch(id);
                 if (r.error) return Alert.alert("Couldn't do that", r.error);
-                await refreshTeam(team.id);
+                void refreshTeam(team.id, "none");
                 router.replace(`/team/${team.id}`);
               } },
             ])}>
