@@ -13,6 +13,9 @@ import { confirmPayment, recordHandover, recordPayment, restorePayment, settleWr
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
+import { ProofView } from "@/components/ProofView";
+import { proofLinks } from "@/lib/server/payment-proof";
+import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
@@ -57,6 +60,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     collector === me
       ? await Promise.all(owed.map(async (d) => ({ ...d, upi: await upiForPayment(supabase, id, d.player_id) })))
       : [];
+  // Section T: 5-minute links to the screenshots (captain and treasurer only; the database checks).
+  const proofs = manager
+    ? await proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id))
+    : new Map<string, string>();
   const now = Date.now();
   const undoable = (p: { status: string; rejected_at: string | null }) => canUndo(p, now);
 
@@ -119,6 +126,21 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     </span>
                   </div>
                 </div>
+                {p.method === "upi" && (
+                  <div className="mt-2 flex items-center gap-3" data-testid="proof-row">
+                    {proofs.get(p.id) ? (
+                      <>
+                        <ProofView url={proofs.get(p.id)} label={`Payment screenshot from ${name.get(p.player_id) ?? "the player"}`} />
+                        <span className="text-sm">
+                          <b className="block font-semibold">Payment screenshot</b>
+                          <span className="text-xs text-muted">Tap to open{p.proof_changes ? `. ${PROOF_TEXT.changed}` : ""}</span>
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted" data-testid="no-proof">{PROOF_TEXT.none}</span>
+                    )}
+                  </div>
+                )}
                 {(notReceived.get(p.player_id) ?? 0) > 0 && (
                   <p className="mt-2 text-xs font-semibold text-owe">
                     {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
@@ -301,6 +323,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.note ? `. ${p.note}` : ""}
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
+                    {proofs.get(p.id) ? (
+                      <ProofView url={proofs.get(p.id)} variant="link" />
+                    ) : proofStatus(p) === "deleted" ? (
+                      <p className="text-xs text-faint">{PROOF_TEXT.deleted}</p>
+                    ) : null}
                   </div>
                   <div className="text-right">
                     <p className={`numerals text-lg font-bold ${p.status === "rejected" ? "line-through" : ""}`}>

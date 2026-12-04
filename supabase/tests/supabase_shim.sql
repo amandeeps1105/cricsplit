@@ -58,7 +58,7 @@ create table storage.objects (
   owner uuid default nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 );
 alter table storage.objects enable row level security;
-grant select, insert, update, delete on storage.objects to authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
 grant select on storage.buckets to anon, authenticated;
 
 -- Minimal stand-ins for Supabase's "extensions" schema (pgcrypto) and Vault.

@@ -27,6 +27,8 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("report_target", { p_target_kind: target, p_target: id });
   const row = ((data ?? []) as { label: string; team_name: string }[])[0];
+  // Section T: a payment with a screenshot offers "Let the CricSplit admin see the payment screenshot".
+  const hasProof = target === "payment" && row ? (await supabase.rpc("payment_has_proof", { p_payment: id })).data === true : false;
 
   return (
     <>
@@ -43,7 +45,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
                 <p className="font-semibold" data-testid="report-about">{row.label}</p>
                 <p className={`${ui.hint} mt-1`}>{REPORT_INTRO[target]}</p>
               </div>
-              <ReportFields target={target} />
+              <ReportFields target={target} hasProof={hasProof} />
               <SubmitButton pending="Sending…">Send to CricSplit</SubmitButton>
               <p className="text-xs text-muted">Up to {REPORT_LIMITS.perDay} reports a day. False reports can lead to a warning.</p>
             </ActionForm>

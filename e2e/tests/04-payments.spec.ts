@@ -30,10 +30,11 @@ async function teamWithDues(opts: { treasurer?: boolean } = {}) {
 /** A choice in card 2, "How did you pay?" (card 1's app tiles have the same names). */
 const howPaid = (page: Page, name: string) => page.getByRole("radiogroup", { name: "How did you pay?" }).getByRole("radio", { name });
 
-/** The player submits a UPI payment with a UTR on the Pay screen. */
+/** The player submits a UPI payment with a UTR (no screenshot) on the Pay screen. */
 async function payByUpi(page: Page, team: string, code: string, app = "Google Pay") {
   await page.goto(`/teams/${team}/pay`);
   await howPaid(page, app).click();
+  await page.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
   await page.getByLabel("UPI reference (UTR)").fill(code);
   await press(page, /^Submit .*for review$/);
 }
@@ -81,9 +82,12 @@ test.describe("Payments", () => {
     expect(await tn()).toMatch(new RegExp(`^${ref} Pay Test \\w+ v Dues FC \\d{1,2} [A-Z][a-z]{2}$`));
     expect((await tn()).length).toBeLessThanOrEqual(50);
 
-    // The UTR is optional, but a short one can't be submitted.
+    // Section T: UPI needs a screenshot or the UTR; a short UTR can't be submitted.
     await howPaid(rahul, "PhonePe").click();
-    await expect(rahul.getByRole("button", { name: /for review/ })).toBeEnabled();
+    await expect(rahul.getByRole("button", { name: "Add payment screenshot" })).toBeVisible();
+    await expect(rahul.getByTestId("proof-needed")).toHaveText("Add your payment screenshot, or the UTR if you can't.");
+    await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();
+    await rahul.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
     await rahul.getByLabel("UPI reference (UTR)").fill("12345");
     await expect(rahul.getByText("5 of 12 digits")).toBeVisible();
     await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();

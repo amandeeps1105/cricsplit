@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
+import { adminProofLink } from "@/lib/server/payment-proof";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -14,6 +15,7 @@ export async function raiseReport(_: ActionResult, form: FormData): Promise<Acti
   const supabase = await createClient();
   const { error } = await supabase.rpc("raise_report", {
     p_target_kind: str(form, "target"), p_target: str(form, "id"), p_reason: reason, p_note: str(form, "note") || null,
+    p_share_proof: form.get("share_proof") === "on",
   });
   if (error) return { error: friendly(error) };
   redirect("/profile/reports?sent=1");
@@ -37,4 +39,9 @@ export async function adminSetReport(_: ActionResult, form: FormData): Promise<A
   if (error) return { error: friendly(error) };
   revalidatePath("/admin/reports");
   return { ok: true };
+}
+
+/** Admin: open the payment screenshot of a dispute that allowed it (logged; player and captain told). */
+export async function adminViewProof(reportId: string): Promise<{ error?: string; url?: string }> {
+  return adminProofLink(await createClient(), reportId);
 }

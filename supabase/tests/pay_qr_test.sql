@@ -46,15 +46,20 @@ select test.eq((select pay_ref from public.match_due_message_data(test.id('match
 select test.login('c9a00000-0000-0000-0000-000000000002');
 select test.expect_error(format($q$select * from public.match_due_message_data(%L)$q$, test.id('match_qr')), 'not allowed');
 
--- UTR is optional for UPI; still checked when given.
+-- The UTR is checked when given. Since section T (5 Dec) a UPI claim needs a screenshot or a UTR
+-- (screenshot cases: payment_proof_test.sql).
 select test.expect_error(format($q$select public.claim_payment(%L, 10000, 'upi', 'gpay', '123')$q$, test.id('team_qr')), '12-digit');
-select public.claim_payment(test.id('team_qr'), 10000, 'upi', 'phonepe', null);
-select public.claim_payment(test.id('team_qr'), 5000, 'upi', 'gpay', '  ');
+select test.expect_error(format($q$select public.claim_payment(%L, 10000, 'upi', 'phonepe', null)$q$, test.id('team_qr')),
+  'Add your payment screenshot, or the UTR');
+select test.expect_error(format($q$select public.claim_payment(%L, 5000, 'upi', 'gpay', '  ')$q$, test.id('team_qr')),
+  'Add your payment screenshot, or the UTR');
+select public.claim_payment(test.id('team_qr'), 10000, 'upi', 'phonepe', '612300000001');
+select public.claim_payment(test.id('team_qr'), 5000, 'upi', 'gpay', '612300000002');
 reset role;
-select test.eq((select count(*)::int from public.payments where team_id = test.id('team_qr') and method = 'upi' and utr is null and status = 'claimed'),
-  2, 'UPI claim without a UTR is saved In Review');
+select test.eq((select count(*)::int from public.payments where team_id = test.id('team_qr') and method = 'upi' and status = 'claimed'),
+  2, 'UPI claim with a UTR is saved In Review');
 select test.eq((select pay_ref is not null from public.payments where team_id = test.id('team_qr') and pay_app = 'phonepe'), true,
-  'UPI claim without a UTR still gets its reference');
+  'UPI claim gets its reference');
 set role authenticated;
 
 -- What's In Review counts: he now owes ₹150; once messaged, not again.

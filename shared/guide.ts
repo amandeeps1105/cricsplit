@@ -33,7 +33,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     title: "Tell the captain you've paid",
     steps: [
       "Come back to CricSplit and choose the app you used.",
-      "If you like, paste the 12-digit UTR from the payment in your app (optional).",
+      "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead.",
       "Submit. It shows In Review until the captain or treasurer approves it.",
     ],
   },
@@ -108,7 +108,11 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "How do I pay?",
-    a: "When a match is finalized, CricSplit sends you a QR code on WhatsApp (it's also on your team's Pay screen). Save it, then in any UPI app tap Scan, then the gallery icon, and pick it: the amount fills in by itself. After paying, tap I've paid (or open Pay), choose the app you used and submit. The 12-digit UTR is optional. It shows In Review until the captain or treasurer approves it.",
+    a: "When a match is finalized, CricSplit sends you a QR code on WhatsApp (it's also on your team's Pay screen). Save it, then in any UPI app tap Scan, then the gallery icon, and pick it: the amount fills in by itself. After paying, tap I've paid (or open Pay), choose the app you used, add the screenshot of the payment and submit (no screenshot? enter the 12-digit UTR instead). It shows In Review until the captain or treasurer approves it.",
+  },
+  {
+    q: "Who sees my payment screenshot?",
+    a: "Only you and your team's captain and treasurer. It's deleted 30 days after the payment is approved or marked not received. You can change it up to 3 times while the payment is In Review. In a money dispute you can let the CricSplit admin see it; you're told each time they do.",
   },
   {
     q: "Where do I find the UTR?",

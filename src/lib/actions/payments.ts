@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
+import { discardProof, replaceProof } from "@/lib/server/payment-proof";
+import { isProofPath, PROOF_TEXT } from "@shared/proof";
 import { friendly, type ActionResult } from "./result";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -21,6 +23,7 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
   const amount = parseRupees(str(form, "amount"));
   const how = str(form, "how");
   const utr = cleanUtr(str(form, "utr"));
+  const proof = str(form, "proof");
   if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
   if (!PAY_OPTIONS.some((o) => o.value === how)) return { error: "Pick how you paid." };
   const cash = how === "cash";
@@ -28,6 +31,8 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
   if (!cash && utr !== "" && !isValidUtr(utr)) {
     return { error: "The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it." };
   }
+  // Section T: a screenshot or a UTR (or both) for UPI.
+  if (!cash && utr === "" && !isProofPath(proof)) return { error: PROOF_TEXT.needOne };
   const supabase = await createClient();
   const { error } = await supabase.rpc("claim_payment", {
     p_team: team,
@@ -35,10 +40,24 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
     p_method: cash ? "cash" : "upi",
     p_app: cash ? null : how,
     p_utr: cash || utr === "" ? null : utr,
+    p_proof: cash || !isProofPath(proof) ? null : proof,
   });
   if (error) return { error: friendly(error) };
   refresh(team);
   redirect(`/teams/${team}/pay?sent=1`);
+}
+
+/** "Remove" on the Pay page, before submitting. */
+export async function discardPaymentProof(path: string): Promise<void> {
+  await discardProof(await createClient(), path);
+}
+
+/** Change (or add) the screenshot of my payment while it's In Review. */
+export async function replacePaymentProof(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const result = await replaceProof(await createClient(), str(form, "payment"), str(form, "proof"));
+  if (result.error) return result;
+  revalidatePath("/payments");
+  return { ok: true };
 }
 
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {

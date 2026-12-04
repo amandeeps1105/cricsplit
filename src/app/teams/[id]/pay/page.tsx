@@ -6,6 +6,9 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { MyProof } from "@/components/MyProof";
+import { proofLinks } from "@/lib/server/payment-proof";
+import { proofStatus } from "@shared/proof";
 import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { PayByQr } from "@/components/PayByQr";
 import { PayBackList } from "../PayBackList";
@@ -45,6 +48,8 @@ export default async function PayPage({
     getMyOpenMatches(supabase, id),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
+  // Section T: my own screenshots (5-minute links).
+  const myProofs = await proofLinks(supabase, mine.filter((p) => proofStatus(p) === "kept").map((p) => p.id));
   const payeeId = collectorOf(team);
   const iCollect = payeeId === me;
   // The collector never pays himself: a positive position is money he's holding.
@@ -209,6 +214,10 @@ export default async function PayPage({
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {paidForLabel(p, paidFor.get(p.id)) && <p className="mt-0.5 text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
+                    {p.method === "upi" && p.direction === "in" && p.claimed_by_player && (
+                      <MyProof paymentId={p.id} teamId={id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed"}
+                        hasProof={!!p.proof_added_at} changes={p.proof_changes ?? 0} deleted={proofStatus(p) === "deleted"} />
+                    )}
                     {p.direction === "in" && p.method !== "write_off" && (
                       <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
                     )}

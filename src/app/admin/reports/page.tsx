@@ -6,6 +6,7 @@ import { Chip, EmptyState } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { adminSetReport } from "@/lib/actions/reports";
+import { AdminProof } from "./AdminProof";
 import { shortDateTime } from "@/lib/format";
 import { REPORT_LIMITS, REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { FilterPills } from "../kit";
@@ -17,6 +18,7 @@ interface AdminReport {
   id: string; kind: "report" | "dispute"; target_kind: ReportTarget; reason: string; note: string | null; status: ReportStatus;
   resolution: string | null; created_at: string; closed_at: string | null; team_id: string; team_name: string; match_id: string | null;
   reporter_id: string; reporter_name: string; about_id: string | null; about_name: string | null; label: string | null;
+  proof_shared: boolean; proof_views: number;
 }
 
 const FILTERS = [
@@ -66,6 +68,15 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
                   {r.target_kind === "payment" && <Link href={`/teams/${r.team_id}/payments`} className={ui.link}>Team payments</Link>}
                   {r.about_id && <Link href={`/admin/players?q=${r.about_id}&standing=${r.about_id}`} className={ui.link}>Warn, hold or ban</Link>}
                 </p>
+                {r.proof_shared && open && (
+                  <div className="rounded-2xl bg-wash px-3.5 py-2.5 text-sm">
+                    <AdminProof reportId={r.id} />
+                    <p className="mt-1 text-xs text-muted">
+                      Shared for this dispute. The player and captain are told each time you open it
+                      {r.proof_views > 0 ? ` (opened ${r.proof_views} time${r.proof_views === 1 ? "" : "s"})` : ""}.
+                    </p>
+                  </div>
+                )}
                 {r.resolution && <p className="text-sm"><span className="font-semibold">Your note:</span> {r.resolution}</p>}
                 {open && (
                   <ActionForm action={adminSetReport} className="space-y-2 border-t border-line pt-3" success="Saved." floating>

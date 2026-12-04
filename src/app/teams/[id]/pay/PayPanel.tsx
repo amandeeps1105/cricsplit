@@ -8,6 +8,8 @@ import { ui } from "@/components/ui";
 import { claimPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@/lib/money/split";
 import { PayByQr } from "@/components/PayByQr";
+import { ProofPicker, type PickedProof } from "@/components/ProofPicker";
+import { PROOF_TEXT } from "@shared/proof";
 import { UpiChangedWarning } from "./UpiChangedWarning";
 import { cleanUtr, isValidUtr, matchesCovered, payNote, PAY_OPTIONS, type OpenMatch } from "@/lib/upi";
 
@@ -31,12 +33,18 @@ export function PayPanel({
   const [amount, setAmount] = useState(owedPaise > 0 ? String(owedPaise / 100) : "");
   const [utr, setUtr] = useState("");
   const [how, setHow] = useState<string>("");
+  // Section T: the screenshot is the main proof for UPI; the UTR is the fallback (either, or both).
+  const [proof, setProof] = useState<PickedProof | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [showUtr, setShowUtr] = useState(false);
   const amountBox = useRef<HTMLInputElement>(null);
   const full = owedPaise > 0 ? String(owedPaise / 100) : "";
   const cash = how === "cash";
   const paise = parseRupees(amount) ?? 0;
-  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
-  const ready = paise > 0 && how !== "" && (cash || utr === "" || isValidUtr(utr));
+  // UPI needs a screenshot or the 12-digit UTR; a UTR, when given, must be the 12 digits.
+  const utrOk = utr === "" || isValidUtr(utr);
+  const proven = proof !== null || (utr !== "" && isValidUtr(utr));
+  const ready = paise > 0 && how !== "" && !uploading && (cash || (utrOk && proven));
 
   return (
     <div className="space-y-5">
@@ -109,6 +117,7 @@ export function PayPanel({
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="amount" value={amount} />
           <input type="hidden" name="how" value={how} />
+          <input type="hidden" name="proof" value={!cash && proof ? proof.path : ""} />
           <div>
             <p className={ui.label}>How did you pay?</p>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How did you pay?">
@@ -126,17 +135,31 @@ export function PayPanel({
             </div>
           </div>
           {how !== "" && !cash && (
-            <div>
-              <div className="flex items-center"><label htmlFor="utr" className={`${ui.label} mb-0`}>UPI reference (UTR), optional</label><Tip id="utr" label="the UTR" /></div>
-              <div className="mb-1.5" />
-              <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
-                autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`}
-                aria-describedby="utr-hint" />
-              <p id="utr-hint" className={`${ui.hint} mt-1.5`}>
-                {utr.length > 0 && utr.length < 12
-                  ? `${utr.length} of 12 digits`
-                  : "Helps if there's ever a question. It's in the payment's details in your UPI app."}
-              </p>
+            <div className="space-y-3">
+              <div>
+                <ProofPicker teamId={teamId} value={proof} onUploading={setUploading}
+                  onChange={(p, removed) => { setProof(p); if (removed) setShowUtr(true); }} />
+                {!proof && <p className={`${ui.hint} mt-1.5`}>{PROOF_TEXT.hint}</p>}
+              </div>
+              {showUtr || utr !== "" ? (
+                <div>
+                  <div className="flex items-center"><label htmlFor="utr" className={`${ui.label} mb-0`}>UPI reference (UTR){proof ? ", optional" : ""}</label><Tip id="utr" label="the UTR" /></div>
+                  <div className="mb-1.5" />
+                  <input id="utr" name="utr" value={utr} onChange={(e) => setUtr(cleanUtr(e.target.value))} inputMode="numeric"
+                    autoComplete="off" placeholder="12-digit number" className={`${ui.input} numerals tracking-wider`}
+                    aria-describedby="utr-hint" />
+                  <p id="utr-hint" className={`${ui.hint} mt-1.5`}>
+                    {utr.length > 0 && utr.length < 12
+                      ? `${utr.length} of 12 digits`
+                      : "It's in the payment's details in your UPI app."}
+                  </p>
+                </div>
+              ) : (
+                <button type="button" onClick={() => setShowUtr(true)} className="text-sm font-semibold text-muted underline underline-offset-2">
+                  {PROOF_TEXT.utrInstead}
+                </button>
+              )}
+              {!proven && !uploading && <p className={ui.hint} data-testid="proof-needed">{PROOF_TEXT.needOne}</p>}
             </div>
           )}
           {cash && <p className={ui.hint}>{payee.name.split(" ")[0]} will approve it once they have the cash.</p>}

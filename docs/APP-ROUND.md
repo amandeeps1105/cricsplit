@@ -50,6 +50,8 @@ from the first batch not marked done.
   wording "expires in 5 minutes" in the app and on the website (owner, 3 Dec); app version **0.5.0**.
 - **4k, a treasurer needs a UPI ID (added 4 Dec, after batch 6): not done yet.** Small: the squad ⋮ message + Remind on
   WhatsApp and the team-screen note. Until then the app shows the database's own message, so nothing breaks.
+- **4l, payment screenshot (added 4 Dec, section T): not done yet.** Until then a UPI payment in the app needs the UTR
+  (the database refuses one with neither: "Add your payment screenshot, or the UTR if you can't"). Cash unchanged.
 - **Next (owner):** the Android build and phone test (section 6). On the phone also check: largest font size, a phone set
   to Urdu or Arabic, aeroplane mode then a save, and the ₹1 QR payment with Google Pay, PhonePe and CRED.
 
@@ -215,6 +217,24 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **Team screen:** the gold note when the collector has no UPI ID (to him: "Add your UPI ID so players can pay you" →
   Profile; to the captain about his treasurer: name, Remind on WhatsApp, Pick another treasurer). Web: `src/app/teams/[id]/page.tsx`.
 - Help text comes from `shared/guide.ts` (already updated).
+
+## 4l. Payment screenshot (owner, 4 Dec 2026; SQL `20261205100000_payment_screenshot.sql`; `docs/NEXT-BUILDS.md` T)
+- **Pay screen:** with a UPI app picked, first a big **Add payment screenshot** (expo-image-picker, gallery only, PNG/JPG),
+  hint from `PROOF_TEXT.hint` (`shared/proof.ts`). Shrink with expo-image-manipulator (longest side 1600, JPG), SHA-256 of
+  the original file (expo-crypto), then `POST /api/v1/payments/screenshot` (multipart `file`, `team`, `hash`) → `{ path }`.
+  Preview with Change / Remove (Remove: rpc `discard_payment_proof` then `storage.remove([path])`, and open the UTR box).
+  "Can't upload? Enter the UTR instead" opens today's UTR box. Submit disabled while uploading and until there's a
+  screenshot or a 12-digit UTR. `claim_payment` gets `p_proof: path`.
+- **Your payments (own UPI payment):** "View screenshot" (rpc `payment_proof_paths` → `createSignedUrl(path, 300)` on
+  bucket `payment-proofs`), and while In Review "Change screenshot" / "Add screenshot" (upload, then rpc
+  `replace_payment_proof(p_payment, p_proof)`; it returns the old file's name: `storage.remove([old])`). At most 3 changes.
+- **Team Payments (captain/treasurer):** thumbnail next to Approve / Not received, tap for full screen (pinch to zoom,
+  Close); "No screenshot" otherwise; "Screenshot changed" when `proof_changes > 0`. History: "View screenshot" while kept,
+  "Screenshot deleted after 30 days" after (`proof_deleted_at`). Add `proof_added_at, proof_changes, proof_deleted_at` to
+  the payments query.
+- **Report a problem on a payment:** when rpc `payment_has_proof` is true and a money reason is picked, the tick box
+  `PROOF_TEXT.shareWithAdmin` → `raise_report(..., p_share_proof: true)`.
+- Words: `PROOF_TEXT` in `shared/proof.ts`; Help and Privacy already updated in `shared/`. Mobile tests for each part.
 
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check

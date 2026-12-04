@@ -841,7 +841,27 @@ Set aside first: per-match collectors (whoever paid the costs collects, no treas
   `supabase/tests/treasurer_upi_test.sql`, `e2e/tests/02-teams.spec.ts`. Help: "He needs a UPI ID in his Profile first".
   App: APP-ROUND 4k.
 
-## T. Payment screenshot on the Pay page (owner, 4 Dec 2026; plan written, not built)
+## T. Payment screenshot on the Pay page (owner, 4 Dec 2026; built on beta 4 Dec)
+
+**As built:** SQL `20261205100000_payment_screenshot.sql`; server `src/lib/server/payment-proof.ts` (routes
+`/api/payments/screenshot`, `/api/v1/payments/screenshot`), words and checks `shared/proof.ts`, Pay page
+`src/components/ProofPicker.tsx`, viewer `src/components/ProofView.tsx`, own payments `src/components/MyProof.tsx`;
+tests `supabase/tests/payment_proof_test.sql`, `e2e/tests/26-payment-screenshot.spec.ts`, `shared/proof.test.ts`.
+Differences from the plan below:
+- **No service key.** "Server key" = `CRON_SECRET`, as elsewhere. The server asks `start_payment_proof(key, team,
+  hash)` (needs the key *and* the player's login) for a one-off file name; the storage insert policy allows only that
+  name, for that player, for 2 minutes. The server uploads the clean copy as the player. Players can't upload anything
+  else.
+- **Deleting without a service key:** the database marks a file (`delete_marked_at`); for 2 minutes anyone may delete
+  (and so read) a marked file, nothing else. The nightly run marks what's due, deletes through the Storage API, then
+  `cron_payment_proofs_deleted` records it. Trade-off: a marked file could in theory be listed/read in those 2 minutes;
+  only files already due for deletion (30+ days old, replaced or removed). A service key would close it.
+- `claim_payment(..., p_proof)` (no `p_proof_hash`): the hash comes with the upload. Duplicate screenshots are refused
+  at upload already.
+- Account deletion: the nightly run deletes a deleted player's files (within a day), not the delete button itself.
+- A UTR-only payment can get a screenshot later from Your payments (not counted as a change).
+- The admin sees "Open payment screenshot" on the dispute in Admin → Reports, with how often it was opened.
+- App: APP-ROUND 4l. Until then the app needs the UTR for UPI.
 
 **Why:** Google Pay and PhonePe don't let players copy the 12-digit UTR, so few give one. A screenshot of the
 payment already shows the UTR, amount, date and who was paid, and players can take it in one tap. Options weighed in

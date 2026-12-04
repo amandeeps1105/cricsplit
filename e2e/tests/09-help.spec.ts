@@ -43,6 +43,7 @@ test.describe("Help", () => {
     const page = await as("rahul");
     await page.goto(`/teams/${officeXI()}/pay`);
     await page.getByRole("radiogroup", { name: "How did you pay?" }).getByRole("radio", { name: "PhonePe" }).click();
+    await page.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
     const tip = page.getByRole("button", { name: "What is the UTR?" });
     await tip.click();
     await expect(tip).toHaveAttribute("aria-expanded", "true");

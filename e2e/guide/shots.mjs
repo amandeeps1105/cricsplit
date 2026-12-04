@@ -34,7 +34,12 @@ const shots = [
   // The QR code step (paying by QR, 28 Nov 2026), not the summary card above it.
   { id: "player-pay", who: "player", url: `/teams/${team}/pay`,
     el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
-  { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => p.getByRole("radio", { name: "PhonePe" }).click(),
+  // Section T: the payment screenshot added (a made-up "payment successful" picture).
+  { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => {
+      await p.getByRole("radio", { name: "PhonePe" }).click();
+      await p.getByTestId("proof-input").first().setInputFiles({ name: "upi.png", mimeType: "image/png", buffer: await paidPicture() });
+      await p.getByTestId("proof-done").waitFor();
+    },
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
   { id: "player-form", who: "player", url: "/profile", el: (p) => p.getByRole("heading", { name: /What Form means/ }).locator("xpath=ancestor::div[1]/following-sibling::ul[1]") },
   { id: "captain-match", who: "captain", url: `/teams/${team}/matches/new`, clip: { top: 0, height: 700 } },
@@ -44,6 +49,16 @@ const shots = [
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
   { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), clip: { height: 700 } },
 ];
+
+/** A plain "payment successful" picture for the Help screenshot step (no real app's look). */
+async function paidPicture() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1480"><rect width="720" height="1480" fill="#f4f7f5"/>
+    <circle cx="360" cy="420" r="110" fill="#1f8a4c"/><path d="M305 420l40 40 80-85" stroke="#fff" stroke-width="22" fill="none"/>
+    <text x="360" y="640" font-size="88" text-anchor="middle" font-family="sans-serif" font-weight="700">₹300</text>
+    <text x="360" y="720" font-size="38" text-anchor="middle" font-family="sans-serif" fill="#555">Paid successfully</text>
+    <text x="360" y="860" font-size="30" text-anchor="middle" font-family="sans-serif" fill="#777">UTR ${Date.now()}</text></svg>`;
+  return (await import("sharp")).default(Buffer.from(svg)).png().toBuffer();
+}
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();

@@ -5,6 +5,9 @@ import { Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from 
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { MyProof } from "@/components/MyProof";
+import { proofLinks } from "@/lib/server/payment-proof";
+import { proofStatus } from "@shared/proof";
 import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
@@ -26,7 +29,7 @@ export default async function PaymentsTab() {
     supabase.rpc("player_dues"),
     supabase
       .from("payments")
-      .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason")
+      .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason, claimed_by_player, proof_added_at, proof_changes, proof_deleted_at")
       .order("paid_at", { ascending: false })
       .limit(60),
     getMyPaymentMatches(supabase),
@@ -36,6 +39,8 @@ export default async function PaymentsTab() {
   const { owing, owe } = leftToPay((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[], collects);
   const payments = ((pays ?? []) as (Payment & { team_id: string })[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
   const mine = payments.filter((p) => p.player_id === me).slice(0, 15);
+  // Section T: my own screenshots (5-minute links).
+  const myProofs = await proofLinks(supabase, mine.filter((p) => proofStatus(p) === "kept").map((p) => p.id));
   const managedIds = new Set(managed.map((t) => t.id));
   const toConfirm = new Map<string, number>();
   for (const p of payments) {
@@ -102,6 +107,10 @@ export default async function PaymentsTab() {
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
                   </p>
                   {paidForLabel(p, paidFor.get(p.id)) && <p className="truncate text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
+                  {p.method === "upi" && p.direction === "in" && p.claimed_by_player && (
+                    <MyProof paymentId={p.id} teamId={p.team_id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed"}
+                      hasProof={!!p.proof_added_at} changes={p.proof_changes ?? 0} deleted={proofStatus(p) === "deleted"} />
+                  )}
                   {p.direction === "in" && p.method !== "write_off" && (
                     <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
                   )}

@@ -6,7 +6,7 @@ const KEY = "cs-tour-done";
 const SLIDES = [
   { img: "/guide/player-owe.webp", title: "This is what you owe", text: "Each team shows what you owe in total, and your share for every match." },
   { img: "/guide/player-pay.webp", title: "Tap Pay, save the QR code", text: "In any UPI app tap Scan, then the gallery icon, and pick it. The amount fills in by itself." },
-  { img: "/guide/player-utr.webp", title: "Then tell the captain", text: "Choose the app you used and submit (the UTR is optional). The captain approves it." },
+  { img: "/guide/player-utr.webp", title: "Then tell the captain", text: "Then add the screenshot and submit. The captain approves it." },
 ];
 
 /** Three quick slides for a new player, shown once on this phone. */
