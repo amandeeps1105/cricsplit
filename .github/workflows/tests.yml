@@ -21,7 +21,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50   # normal + slow browser runs took ~30 min by Dec 2026
     services:
       postgres:
         image: postgres:16
