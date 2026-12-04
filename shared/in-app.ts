@@ -19,11 +19,21 @@ const APPS: [RegExp, string][] = [
   [/FBAN|FBAV|FB_IAB|FBIOS/i, "Facebook"],
 ];
 
+/**
+ * Any Android app's built-in browser (an Android "WebView") carries "; wv)" in its user agent;
+ * Chrome, Samsung Internet and the other real browsers don't. WhatsApp's own browser on Android
+ * doesn't name itself (owner's phone, 4 Dec 2026), so this is what catches it. CricSplit's own
+ * app uses a WebView only for the login check page, which handOffAllowed() leaves out.
+ */
+const ANDROID_WEBVIEW = /Android.*;\s*wv\)/i;
+
 export function inAppBrowser(ua: string): InApp {
   const hit = APPS.find(([re]) => re.test(ua));
-  if (!hit) return null;
-  if (/Android/i.test(ua)) return { app: hit[1], os: "android" };
-  if (/iPhone|iPad|iPod/i.test(ua)) return { app: hit[1], os: "ios" };
+  if (/Android/i.test(ua)) {
+    if (hit) return { app: hit[1], os: "android" };
+    return ANDROID_WEBVIEW.test(ua) ? { app: "another app", os: "android" } : null;
+  }
+  if (hit && /iPhone|iPad|iPod/i.test(ua)) return { app: hit[1], os: "ios" };
   return null;
 }
 

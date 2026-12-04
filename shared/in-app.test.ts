@@ -8,6 +8,12 @@ const SAFARI = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebK
 const APP_WEBVIEW = "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36";
 
 describe("in-app browsers", () => {
+  it("spots any Android app's built-in browser, even when it doesn't name itself (WhatsApp, 4 Dec)", () => {
+    expect(inAppBrowser(APP_WEBVIEW)).toEqual({ app: "another app", os: "android" });
+    const samsung = "Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0 Mobile Safari/537.36";
+    expect(inAppBrowser(samsung)).toBeNull();
+  });
+
   it("spots WhatsApp on Android and iPhone", () => {
     expect(inAppBrowser(ANDROID_WA)).toEqual({ app: "WhatsApp", os: "android" });
     expect(inAppBrowser(IOS_WA)).toEqual({ app: "WhatsApp", os: "ios" });
@@ -17,7 +23,7 @@ describe("in-app browsers", () => {
   it("leaves normal browsers and our own app's check page alone", () => {
     expect(inAppBrowser(CHROME)).toBeNull();
     expect(inAppBrowser(SAFARI)).toBeNull();
-    expect(inAppBrowser(APP_WEBVIEW)).toBeNull();
+    expect(handOffAllowed("/bot-check?x=1")).toBe(false);
     expect(handOffAllowed("/bot-check")).toBe(false);
     expect(handOffAllowed("/teams/abc/pay")).toBe(true);
   });

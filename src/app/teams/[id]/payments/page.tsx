@@ -18,7 +18,7 @@ import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
-import { REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { paidWhen, REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -111,7 +111,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={44} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
-                    <p className="text-xs text-muted">Paid {shortDateTime(p.paid_at)}</p>
+                    <p className="text-xs text-muted">Paid {paidWhen(p.paid_at)}</p>
                   </div>
                   {pending.length > 1 && <span className="label-mono text-muted">{i + 1} of {pending.length}</span>}
                 </div>
@@ -317,7 +317,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.direction === "out" && <span className="font-normal text-muted"> (paid back)</span>}
                     </p>
                     <p className="text-xs text-muted">
-                      {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}
+                      {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
                       {p.note ? `. ${p.note}` : ""}

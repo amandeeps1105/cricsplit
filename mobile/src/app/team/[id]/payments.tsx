@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
-import { REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
+import { paidWhen, REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel } from "@shared/upi";
@@ -172,7 +172,7 @@ function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, team
         <Avatar name={name} src={photo} size={44} />
         <View style={{ flex: 1 }}>
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}</T>
-          <T style={{ color: c.muted, fontSize: 12 }}>Paid {shortDateTime(p.paid_at)}</T>
+          <T style={{ color: c.muted, fontSize: 12 }}>Paid {paidWhen(p.paid_at)}</T>
         </View>
         {total > 1 && <LabelMono>{index + 1} of {total}</LabelMono>}
       </View>
@@ -450,7 +450,7 @@ function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentR
         <View style={{ flex: 1 }}>
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}{p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}</T>
           <T style={{ color: c.muted, fontSize: 12 }}>
-            {paymentMethodLabel(p)}, {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+            {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>

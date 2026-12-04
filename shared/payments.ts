@@ -100,10 +100,28 @@ export function reversible(p: { status: string; method: string }, until: string 
 /** The note shown in place of Reverse once it's frozen. */
 export const REVERSE_LOCKED_NOTE = "Reversing is frozen (3 weeks after the match). Contact the admin if something's wrong.";
 
-/** The date a recorded payment counts from: midday India time on the chosen day, never in the future. */
+const IST_DAY = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
+
+/**
+ * When a recorded payment happened. Recorded today: the real time (owner, 4 Dec 2026: a payment
+ * recorded at 8 pm showed "12 pm"). An earlier day has no real time, so it gets midday India time
+ * exactly, which paidWhen() shows as the date alone.
+ */
 export function recordedAt(date: string, now = new Date()) {
-  const at = `${date}T12:00:00+05:30`;
-  return new Date(at) > now ? now.toISOString() : at;
+  if (date >= IST_DAY.format(now)) return now.toISOString();
+  return `${date}T12:00:00+05:30`;
+}
+
+const PAID_DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+const PAID_AT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/**
+ * A payment's time for the screen: "4 Dec, 8:03 pm", or just "1 Dec" for a payment recorded for an
+ * earlier day (stored at exactly 12:00:00 India time, which a real payment never is to the millisecond).
+ */
+export function paidWhen(iso: string) {
+  const d = new Date(iso);
+  return d.getTime() % 86_400_000 === 23_400_000 ? PAID_DAY.format(d) : PAID_AT.format(d);
 }
 
 /** A match one of my payments paid for (my_payment_matches). */

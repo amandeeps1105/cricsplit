@@ -261,4 +261,16 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **Expo packages** brought to SDK 58.1.1's versions (the 8 the build's expo doctor warned about: expo, metro-runtime,
   Sentry, dev-client, file-system, router, sharing, splash-screen, plus jest-expo). React Native unchanged (0.88.1).
 
+## 8. Found in the 0.5.1 phone test (owner, 4 Dec 2026 evening)
+- 0.5.1 tested: login check once, Report, quick saves, ₹1 QR payment all working. Not yet checked: largest font,
+  Urdu/Arabic, aeroplane mode.
+- **Recorded payment showed "12 pm"** (recorded at 8 pm): Record a payment asks for a date only, and every recorded payment
+  was saved at midday. Now a payment recorded for today keeps its real time; an earlier day stays at exactly 12:00:00 India
+  time and shows as the date alone (`recordedAt`, `paidWhen` in `shared/payments.ts`; website and app). App part in 0.5.2.
+- **WhatsApp links still opened inside WhatsApp**: App Links are verified on the phone (Settings → Open by default:
+  beta.cricsplit.com, 1 verified link), but WhatsApp opens links in its own browser and never asks Android; that browser
+  doesn't name itself, so the website's hand-off didn't fire (no strip). The website now treats any Android app's built-in
+  browser ("; wv)" in the user agent) as inside an app and hands the page on (`shared/in-app.ts`). Website only.
+- **0.5.2** = the app part of the time fix + 4k (treasurer needs a UPI ID) + 4l (payment screenshot).
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

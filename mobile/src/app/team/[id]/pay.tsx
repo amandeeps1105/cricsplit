@@ -5,7 +5,7 @@ import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import Svg, { Defs, Stop, Circle as SvgCircle, LinearGradient as SvgGradient } from "react-native-svg";
 import { shortDateTime } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
-import { paidForLabel, paymentStatus } from "@shared/payments";
+import { paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
 import { waLink } from "@shared/share";
 import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -130,7 +130,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
                     <View style={{ flex: 1 }}>
                       <T style={{ fontFamily: font.semibold }}>{p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}</T>
                       <T style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>
-                        {shortDateTime(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+                        {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                       </T>
                       {paidForLabel(p, d.paidFor.get(p.id)) ? (
                         <T testID="paid-for" style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{paidForLabel(p, d.paidFor.get(p.id))}</T>

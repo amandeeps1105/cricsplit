@@ -10,8 +10,7 @@ import { proofLinks } from "@/lib/server/payment-proof";
 import { proofStatus } from "@shared/proof";
 import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { shortDateTime } from "@/lib/format";
-import { leftToPay, paidForLabel } from "@shared/payments";
+import { leftToPay, paidForLabel, paidWhen } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -104,7 +103,7 @@ export default async function PaymentsTab() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{name.get(p.team_id) ?? "Team"}</p>
                   <p className="text-xs text-muted">
-                    {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
+                    {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {paidWhen(p.paid_at)}
                   </p>
                   {paidForLabel(p, paidFor.get(p.id)) && <p className="truncate text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
                   {p.method === "upi" && p.direction === "in" && p.claimed_by_player && (

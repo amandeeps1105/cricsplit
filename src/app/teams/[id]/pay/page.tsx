@@ -17,7 +17,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
 import { PayPanel } from "./PayPanel";
-import { paidForLabel, paymentStatus, payPosition } from "@shared/payments";
+import { paidForLabel, paidWhen, paymentStatus, payPosition } from "@shared/payments";
 import { UpiChangedWarning } from "./UpiChangedWarning";
 
 export const dynamic = "force-dynamic";
@@ -208,7 +208,7 @@ export default async function PayPage({
                       {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}
                     </p>
                     <p className="mt-0.5 text-xs text-muted">
-                      {shortDateTime(p.paid_at)}
+                      {paidWhen(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}

@@ -28,6 +28,16 @@ test.describe("Links opened inside WhatsApp", () => {
     await expect(link).toHaveAttribute("href", /^intent:\/\/[^#]+\/login#Intent;scheme=https;/);
   });
 
+  test("Android: an app's built-in browser that doesn't name itself (WhatsApp, 4 Dec) is handed on too", async ({ as }) => {
+    const page = await as(null);
+    await page.addInitScript(asBrowser("Mozilla/5.0 (Linux; Android 14; CPH2611 Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Mobile Safari/537.36"));
+    await page.addInitScript(() => sessionStorage.setItem("cricsplit-handoff-tried", "1"));
+    await page.goto("/login");
+    const strip = page.getByTestId("in-app-strip");
+    await expect(strip).toContainText("You're inside another app");
+    await expect(strip.getByRole("link", { name: "Open in your browser" })).toHaveAttribute("href", /^intent:\/\/[^#]+\/login#Intent;/);
+  });
+
   test("normal browsers and the app's check page see nothing", async ({ as }) => {
     const page = await as(null);
     await page.goto("/login");

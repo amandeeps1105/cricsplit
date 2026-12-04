@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftToPay, paidForLabel, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
+import { leftToPay, paidForLabel, paidWhen, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
 import type { DuesRow } from "./teams";
 
 describe("payPosition", () => {
@@ -55,10 +55,18 @@ describe("small helpers", () => {
     expect(undoable({ status: "rejected", rejected_at: "2026-11-20T00:00:00Z" }, now)).toBe(true);
     expect(undoable({ status: "rejected", rejected_at: "2026-11-10T00:00:00Z" }, now)).toBe(false);
   });
-  it("a recorded payment counts from midday India time, never the future", () => {
-    const now = new Date("2026-11-24T05:00:00Z");
-    expect(recordedAt("2026-11-20", now)).toBe("2026-11-20T12:00:00+05:30");
-    expect(recordedAt("2026-11-24", now)).toBe(now.toISOString());
+  it("a payment recorded for today keeps its real time; an earlier day gets midday India time", () => {
+    const evening = new Date("2026-12-04T14:33:00Z");   // 8:03 pm in India
+    expect(recordedAt("2026-12-04", evening)).toBe(evening.toISOString());
+    expect(recordedAt("2026-12-01", evening)).toBe("2026-12-01T12:00:00+05:30");
+    const lateNight = new Date("2026-12-04T19:00:00Z"); // 12:30 am on 5 Dec in India
+    expect(recordedAt("2026-12-05", lateNight)).toBe(lateNight.toISOString());
+    expect(recordedAt("2026-12-04", lateNight)).toBe("2026-12-04T12:00:00+05:30");
+  });
+  it("shows a recorded earlier day as the date alone, every other payment with its time", () => {
+    expect(paidWhen("2026-12-01T12:00:00+05:30")).toBe("1 Dec");
+    expect(paidWhen("2026-12-04T14:33:00.000Z")).toMatch(/^4 Dec, 8:03\s?pm$/);
+    expect(paidWhen("2026-12-04T06:30:00.123Z")).toMatch(/^4 Dec, 12:00\s?pm$/);
   });
 });
 

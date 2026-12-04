@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
-import { shortDateTime } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
-import { paidForLabel } from "@shared/payments";
+import { paidForLabel, paidWhen } from "@shared/payments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronIcon } from "@/components/icons";
 import {
@@ -84,7 +83,7 @@ export default function PaymentsTab() {
                 <View style={{ flex: 1 }}>
                   <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{teamName.get(p.team_id ?? "") ?? "Team"}</T>
                   <T style={{ color: c.muted, fontSize: 12 }}>
-                    {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {shortDateTime(p.paid_at)}
+                    {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {paidWhen(p.paid_at)}
                   </T>
                   {paidForLabel(p, paidFor.get(p.id)) ? (
                     <T numberOfLines={1} testID="paid-for" style={{ color: c.muted, fontSize: 12 }}>{paidForLabel(p, paidFor.get(p.id))}</T>
