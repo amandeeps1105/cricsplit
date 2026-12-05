@@ -3,8 +3,11 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { shortDateTime, todayIST } from "@shared/format";
-import { formatRupees } from "@shared/money/split";
-import { ProofView } from "@/components/Proof";
+import { formatRupees, parseRupees } from "@shared/money/split";
+import { ProofPicker, ProofView } from "@/components/Proof";
+import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
+import { discardProof, type PickedProof } from "@/lib/proof";
+import { openMatchLabel, openMatches, recordCheckText, type OpenDue } from "@shared/record";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
@@ -118,7 +121,8 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
             )}
 
             <SectionTitle>Record a payment</SectionTitle>
-            <RecordPayment teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} />
+            <RecordPayment teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} dues={d.openDues}
+              inReview={pending.reduce((m, p) => (p.direction === "in" ? m.set(p.player_id, [...(m.get(p.player_id) ?? []), p.amount_paise]) : m), new Map<string, number[]>())} />
           </>
         )}
 
@@ -330,45 +334,54 @@ function Holder({ h, photo, teamId }: { h: TeamPaymentsData["holders"][number]; 
   );
 }
 
-/** "Paid a different amount, or on another day?": record any refund. */
+/** "Paid a different amount, or on another day?": record any refund, with an optional UPI screenshot (T2). */
 function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData["owed"] }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
-  const [player, setPlayer] = useState("");
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<"upi" | "cash">("upi");
   const [date, setDate] = useState(todayIST());
+  const [check, setCheck] = useState<RecordCheckWords | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const s = usePlayerProof();
+  const name = (id: string) => owed.find((x) => x.player_id === id)?.full_name ?? "the player";
+  function review() {
+    setError(null);
+    const paise = parseRupees(amount);
+    if (!s.player) return setError("Choose the player.");
+    if (!paise || paise <= 0) return setError("Enter the amount.");
+    setCheckError(null);
+    setCheck(recordCheckText({ direction: "out", amount: paise, who: name(s.player), upi: method === "upi", hasProof: !!s.proof }));
+  }
   async function save() {
     setBusy(true);
-    setError(null);
-    const r = await A.recordPayment({ teamId, playerId: player, direction: "out", method, amount, date });
+    const r = await A.recordPayment({ teamId, playerId: s.player, direction: "out", method, amount, date, proof: method === "upi" ? s.proof?.path ?? null : null });
     setBusy(false);
-    if (r.error) return setError(r.error);
-    setPlayer("");
+    if (r.error) return setCheckError(r.error);
+    setCheck(null);
+    s.setProof(null);
+    s.setPlayer("");
     setAmount("");
     Alert.alert("Refund recorded.");
     void refreshTeam(teamId, "none");
   }
   return (
     <Card style={{ marginTop: 10, padding: 16, gap: 12 }}>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="other-refund">
         <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{open ? "▾" : "▸"}  Paid a different amount, or on another day?</Text>
       </Pressable>
       {open && (
         <>
-          <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={player} onChange={setPlayer}
+          <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={s.player} onChange={s.setPlayer} testID="refund-player"
             options={owed.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}, team owes ${formatRupees(-x.net_paise)}` }))} />
-          <View style={{ flexDirection: "row", gap: 12 }}>
-            <View style={{ flex: 1 }}><Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" /></View>
-            <View style={{ flex: 1, justifyContent: "flex-end" }}>
-              <Select label="Method" value={method} onChange={setMethod} options={[{ value: "upi", label: "UPI" }, { value: "cash", label: "Cash" }]} />
-            </View>
-          </View>
+          <Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" testID="refund-amount" />
+          <HowPaid teamId={teamId} player={s.player} how={method} setHow={setMethod} s={s} prefix="refund" />
           <DateField label="Date" value={date} onChange={setDate} />
           <ErrorText>{error}</ErrorText>
-          <Button title="Record refund" busyTitle="Saving…" busy={busy} onPress={() => void save()} />
+          <Button title="Record refund" disabled={s.uploading} onPress={review} testID="refund-save" />
+          <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
         </>
       )}
     </Card>
@@ -399,43 +412,33 @@ function Disputes({ disputes }: { disputes: TeamDispute[] }) {
   );
 }
 
-/**
- * "Record a payment" (RecordHow.tsx; owner, 29 Nov 2026): Cash or UPI. For UPI, an optional line for the
- * details (UTR, app), saved as the payment's note and shown in History. Only there while UPI is picked.
- */
-function RecordPayment({ teamId, cashFrom, owing }: { teamId: string; cashFrom: TeamPaymentsData["cashFrom"]; owing: Set<string> }) {
+/** A screenshot belongs to one player (T2): picking someone else drops it. */
+function usePlayerProof() {
+  const [player, setPlayerRaw] = useState("");
+  const [proof, setProof] = useState<PickedProof | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const setPlayer = (p: string) => {
+    if (proof && p !== player) {
+      void discardProof(proof.path).catch(() => {});
+      setProof(null);
+    }
+    setPlayerRaw(p);
+  };
+  return { player, setPlayer, proof, setProof, uploading, setUploading };
+}
+
+/** Cash | UPI, and for UPI the optional screenshot for this player (T2). */
+function HowPaid({ teamId, player, how, setHow, s, prefix }: {
+  teamId: string; player: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void; s: ReturnType<typeof usePlayerProof>; prefix: string;
+}) {
   const c = useColors();
-  const [player, setPlayer] = useState("");
-  const [amount, setAmount] = useState("");
-  const [how, setHow] = useState<"cash" | "upi">("cash");
-  const [details, setDetails] = useState("");
-  const [date, setDate] = useState(todayIST());
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  async function save() {
-    setBusy(true);
-    setError(null);
-    setOk(false);
-    const r = await A.recordPayment({ teamId, playerId: player, direction: "in", method: how, amount, date, note: how === "upi" ? details : "" });
-    setBusy(false);
-    if (r.error) return setError(r.error);
-    setPlayer("");
-    setAmount("");
-    setDetails("");
-    setOk(true);
-    void refreshTeam(teamId, "none");
-  }
   return (
-    <Card style={{ padding: 16, gap: 12 }} testID="record-cash">
-      <Select label="Who paid?" placeholder="Who paid?" value={player} onChange={(v) => { setPlayer(v); setOk(false); }} testID="cash-player"
-        options={cashFrom.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}${owing.has(x.player_id) ? `, owes ${formatRupees(x.net_paise)}` : ""}` }))} />
-      <Field label="Amount" placeholderOnly placeholder="Amount, ₹" value={amount} onChangeText={(t) => { setAmount(t.replace(/[^0-9.]/g, "")); setOk(false); }} keyboardType="decimal-pad" testID="cash-amount" />
+    <>
       <View accessibilityRole="radiogroup" accessibilityLabel="How was it paid?" style={{ flexDirection: "row", gap: 4, borderRadius: 16, backgroundColor: c.wash, padding: 4 }}>
         {([{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }] as const).map((o) => {
           const on = how === o.id;
           return (
-            <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`record-how-${o.id}`} onPress={() => { setHow(o.id); setOk(false); }}
+            <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`${prefix}-how-${o.id}`} onPress={() => setHow(o.id)}
               style={[{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
                 on && { backgroundColor: c.card, shadowColor: "#0b0f14", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 }]}>
               <T style={{ color: on ? c.ink : c.muted, fontFamily: font.semibold, fontSize: 14 }}>{o.label}</T>
@@ -443,6 +446,98 @@ function RecordPayment({ teamId, cashFrom, owing }: { teamId: string; cashFrom: 
           );
         })}
       </View>
+      {how === "upi" && (player ? (
+        <ProofPicker teamId={teamId} forPlayer={player} value={s.proof} onChange={(p) => s.setProof(p)} onUploading={s.setUploading}
+          label="Add payment screenshot (optional)" hint="The screenshot the player sent you, if you have one." />
+      ) : (
+        <Hint>Pick the player first to add their payment screenshot (optional).</Hint>
+      ))}
+    </>
+  );
+}
+
+/**
+ * "Record a payment" (RecordForms.tsx; owner, 29 Nov and 5 Dec 2026): Cash or UPI; for UPI an optional
+ * screenshot and details line. "For which match?" narrows the players to those who still owe for it and
+ * fills in what's left (money still clears the oldest unpaid match first). "Check before you record" first.
+ */
+function RecordPayment({ teamId, cashFrom, owing, dues, inReview }: {
+  teamId: string; cashFrom: TeamPaymentsData["cashFrom"]; owing: Set<string>; dues: OpenDue[]; inReview: Map<string, number[]>;
+}) {
+  const [forMatch, setForMatch] = useState("");
+  const [amount, setAmount] = useState("");
+  const [how, setHow] = useState<"cash" | "upi">("cash");
+  const [details, setDetails] = useState("");
+  const [date, setDate] = useState(todayIST());
+  const [check, setCheck] = useState<RecordCheckWords | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const s = usePlayerProof();
+  const matches = openMatches(dues);
+  const forRows = forMatch ? dues.filter((d) => d.match_id === forMatch) : [];
+  const shown = forMatch ? cashFrom.filter((x) => forRows.some((d) => d.player_id === x.player_id)) : cashFrom;
+  const name = (id: string) => cashFrom.find((x) => x.player_id === id)?.full_name ?? "the player";
+
+  function pickPlayer(id: string) {
+    s.setPlayer(id);
+    setOk(false);
+    const due = forRows.find((d) => d.player_id === id);
+    if (due) setAmount((due.left_paise / 100).toString());
+  }
+  function pickMatch(id: string) {
+    setForMatch(id);
+    setOk(false);
+    if (id && s.player && !dues.some((d) => d.match_id === id && d.player_id === s.player)) { s.setPlayer(""); setAmount(""); }
+    const due = dues.find((d) => d.match_id === id && d.player_id === s.player);
+    if (due) setAmount((due.left_paise / 100).toString());
+  }
+  function review() {
+    setError(null);
+    setOk(false);
+    const paise = parseRupees(amount);
+    if (!s.player) return setError("Choose the player.");
+    if (!paise || paise <= 0) return setError("Enter the amount.");
+    setCheckError(null);
+    setCheck(recordCheckText({
+      direction: "in", amount: paise, who: name(s.player), upi: how === "upi", hasProof: !!s.proof,
+      inReview: inReview.get(s.player), dues: dues.filter((d) => d.player_id === s.player), forMatch,
+    }));
+  }
+  async function save() {
+    setBusy(true);
+    const r = await A.recordPayment({ teamId, playerId: s.player, direction: "in", method: how, amount, date,
+      note: how === "upi" ? details : "", proof: how === "upi" ? s.proof?.path ?? null : null });
+    setBusy(false);
+    if (r.error) return setCheckError(r.error);
+    setCheck(null);
+    s.setProof(null);
+    s.setPlayer("");
+    setAmount("");
+    setDetails("");
+    setOk(true);
+    void refreshTeam(teamId, "none");
+  }
+  return (
+    <Card style={{ padding: 16, gap: 12 }} testID="record-cash">
+      {matches.length > 0 && (
+        <Select label="For which match?" value={forMatch} onChange={pickMatch} testID="record-match"
+          options={[{ value: "", label: "Any match (clears the oldest first)" }, ...matches.map((m) => ({ value: m.match_id, label: openMatchLabel(m) }))]} />
+      )}
+      <Select label="Who paid?" placeholder="Who paid?" value={s.player} onChange={pickPlayer} testID="cash-player"
+        options={shown.map((x) => {
+          const due = forRows.find((d) => d.player_id === x.player_id);
+          return {
+            value: x.player_id,
+            label: due
+              ? `${x.full_name}, owes ${formatRupees(due.left_paise)} for this match${due.review_paise ? `, ${formatRupees(due.review_paise)} In Review` : ""}`
+              : `${whoLabel(x)}${owing.has(x.player_id) ? `, owes ${formatRupees(x.net_paise)}` : ""}`,
+          };
+        })} />
+      {forMatch ? <Hint style={{ marginTop: -4 }}>Only players who still owe for this match. Someone else? Pick “Any match”.</Hint> : null}
+      <Field label="Amount" placeholderOnly placeholder="Amount, ₹" value={amount} onChangeText={(t) => { setAmount(t.replace(/[^0-9.]/g, "")); setOk(false); }} keyboardType="decimal-pad" testID="cash-amount" />
+      <HowPaid teamId={teamId} player={s.player} how={how} setHow={(h) => { setHow(h); setOk(false); }} s={s} prefix="record" />
       {how === "upi" && (
         <View style={{ gap: 4 }}>
           <Field label="UPI details (optional)" value={details} onChangeText={setDetails} maxLength={LIMITS.reason} autoComplete="off"
@@ -453,7 +548,8 @@ function RecordPayment({ teamId, cashFrom, owing }: { teamId: string; cashFrom: 
       <DateField label="Date received" value={date} onChange={setDate} />
       <ErrorText>{error}</ErrorText>
       {ok && <Note tone="green" role="status">Payment recorded.</Note>}
-      <Button title="Record payment" busyTitle="Saving…" busy={busy} onPress={() => void save()} testID="cash-save" />
+      <Button title="Record payment" disabled={s.uploading} onPress={review} testID="cash-save" />
+      <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
     </Card>
   );
 }

@@ -19,7 +19,7 @@ describe("large text", () => {
 
 describe("the build", () => {
   const out = config({ config: {} } as never) as { version: string; mods?: { android?: Record<string, unknown> } };
-  it("is version 0.5.1 (login check once, faster saves, App Links)", () => expect(out.version).toBe("0.5.1"));
+  it("is version 0.5.2 (treasurer UPI note, payment screenshots, recording checks)", () => expect(out.version).toBe("0.5.2"));
   it("opens only the website pages the app has (App Links), never login or number-change links", () => {
     const f = (out as unknown as { android: { intentFilters: { autoVerify: boolean; data: { host: string; path?: string; pathPattern?: string }[] }[] } }).android.intentFilters[0];
     expect(f.autoVerify).toBe(true);

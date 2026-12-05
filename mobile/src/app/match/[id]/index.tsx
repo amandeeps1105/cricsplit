@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { longDate } from "@shared/format";
 import { isArchived, lockLabel } from "@shared/matches";
 import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
+import { ProofView } from "@/components/Proof";
 import { PAY_APP_LABEL } from "@shared/upi";
 import { formatRupees } from "@shared/money/split";
 import { matchReminderText, matchShareText, waLink } from "@shared/share";
@@ -235,6 +236,9 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                   </View>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter((t): t is string => !!t).map((t) => (
                     <T key={t} style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t}</T>
+                  ))}
+                  {(d.proofsBy.get(r.player_id) ?? []).map((pid, i, all) => (
+                    <ProofView key={pid} paymentId={pid} link={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} testID={`match-proof-${r.player_id}`} />
                   ))}
                 </View>
                 <View style={{ alignItems: "flex-end", maxWidth: 150 }}>

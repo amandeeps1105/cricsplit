@@ -14,6 +14,8 @@ const mockActions = {
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 const mockOpenSite = jest.fn();
 jest.mock("@/lib/links", () => ({ openSite: (p: string) => mockOpenSite(p) }));
+const mockProofLink = jest.fn(async (_id: string) => "https://x.supabase.co/signed/proof.jpg");
+jest.mock("@/lib/proof", () => ({ proofLink: (id: string) => mockProofLink(id) }));
 jest.mock("@/lib/query", () => ({
   keys: { match: (id: string) => ["match", id], newMatch: (id: string) => ["newMatch", id], bell: ["bell"], managesTeam: ["m"] },
   refreshMatch: jest.fn(), refreshTeam: jest.fn(),
@@ -28,7 +30,7 @@ const person = (id: string, name: string) => ({ player_id: id, full_name: name, 
 const roster = [person("cap", "Amandeep Singh"), person("p1", "Rahul Sharma"), person("p2", "Dev Patel")];
 const parts = roster.map((r) => ({ player_id: r.player_id, waived: false, waive_reason: null }));
 
-function matchData(o: { me: string; manager: boolean; status: "draft" | "finalized" }) {
+function matchData(o: { me: string; manager: boolean; status: "draft" | "finalized"; proofsBy?: Map<string, string[]> }) {
   const finalized = o.status === "finalized";
   return {
     match: { id: "m1", team_id: "t1", match_date: "2026-11-21", opponent: "Infosys", venue: "Sector 21", status: o.status,
@@ -43,6 +45,7 @@ function matchData(o: { me: string; manager: boolean; status: "draft" | "finaliz
       { player_id: "cap", status: "collector", amt: 50000, paid: 50000, paid_dates: null, methods: null, review_since: null },
     ] : [],
     unpaid: finalized && o.manager ? [{ name: "Rahul Sharma", leftPaise: 100000 }] : [],
+    proofsBy: (o.proofsBy ?? new Map()) as Map<string, string[]>,
   };
 }
 
@@ -66,6 +69,18 @@ describe("Match", () => {
     expect(screen.queryByTestId("finalize")).toBeNull();
     await user.press(screen.getByTestId("match-pay"));
     expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
+  });
+
+  it("shows View screenshot on a paid line, and opens it full screen (section T2)", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "finalized", proofsBy: new Map([["p1", ["pay-1"]], ["p2", ["pay-2", "pay-3"]]]) }));
+    await renderScreen(<MatchScreen />);
+    const one = await screen.findByTestId("match-proof-p1");
+    expect(within(one).getByText("View screenshot")).toBeOnTheScreen();
+    expect(screen.getAllByTestId("match-proof-p2").map((e) => within(e).getByText(/View screenshot \d/).props.children)).toEqual(["View screenshot 1", "View screenshot 2"]);
+    await user.press(one);
+    expect(mockProofLink).toHaveBeenCalledWith("pay-1");
+    expect(await screen.findByTestId("proof-full")).toBeOnTheScreen();
   });
 
   it("a captain finalizes a draft, after a yes", async () => {

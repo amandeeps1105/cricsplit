@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 4 Dec 2026 (app round on `beta`; fixes after the 0.5.0 phone test in section 7, app 0.5.1).
+Last updated: 5 Dec 2026 (4k, 4l and 4m built on `beta`: app 0.5.2, waiting for the owner's build).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -48,14 +48,31 @@ from the first batch not marked done.
   actions, `api()` and uploads; the website's `ActionForm` uses the same words); large text: body text grows up to 1.6x,
   buttons, chips, fields and labels 1.4x, big amounts 1.3x, tab labels 1.3x (`TEXT_SCALE` in pavilion); login code
   wording "expires in 5 minutes" in the app and on the website (owner, 3 Dec); app version **0.5.0**.
-- **4k, a treasurer needs a UPI ID (added 4 Dec, after batch 6): not done yet.** Small: the squad ⋮ message + Remind on
-  WhatsApp and the team-screen note. Until then the app shows the database's own message, so nothing breaks.
-- **4l, payment screenshot (added 4 Dec, section T): not done yet.** Until then a UPI payment in the app needs the UTR
-  (the database refuses one with neither: "Add your payment screenshot, or the UTR if you can't"). Cash unchanged.
-- **4m, screenshot when recording + "Check before you record" (added 5 Dec, section T2): not done yet.** Until then
-  the app records payments as before (no screenshot, no box); nothing breaks.
-- **Next (owner):** the Android build and phone test (section 6). On the phone also check: largest font size, a phone set
-  to Urdu or Arabic, aeroplane mode then a save, and the ₹1 QR payment with Google Pay, PhonePe and CRED.
+- **4k, a treasurer needs a UPI ID: done on `beta` (5 Dec).** Squad ⋮ (captain): a greyed "Make treasurer" with the
+  reason and **Remind on WhatsApp** (`upiReminderText`; verified players), or "hasn't logged in yet"; `PlayerMenu` items
+  can be `disabled` with a `note` and an `action`. Team screen: the gold note to the collector ("Add your UPI ID…" →
+  Profile) or to the captain about his treasurer (Remind on WhatsApp, Pick another treasurer). Tests: `squad.test.tsx`,
+  `team.test.tsx`.
+- **4l, payment screenshot: done on `beta` (5 Dec).** `mobile/src/lib/proof.ts` (gallery only; first bytes checked with
+  `sniffImage`; SHA-256 of the original with **expo-crypto ~58.0.9** (new, needs the build); shrunk to 1600 px JPG with
+  expo-image-manipulator; multipart to `/api/v1/payments/screenshot` with the player's login; `discardProof`,
+  `replaceProof`, `proofLinks` (5-minute links) straight to the database). `mobile/src/components/Proof.tsx`:
+  `ProofPicker`, `ProofView` (thumbnail or link; full screen on black, pinch to zoom, drag, double-tap to reset; a fresh
+  link on every open), `MyProof`. Pay screen (screenshot first, "Can't upload? Enter the UTR instead", submit needs a
+  screenshot or a 12-digit UTR; `claimPayment` sends `p_proof`), Your payments on the Pay screen and Payments tab, team
+  Payments (thumbnail next to Approve via `proofThumbs` in `loadTeamPayments`, No screenshot, Screenshot changed,
+  History link / deleted), Report a problem (`payment_has_proof` → the share tick box, `p_share_proof`). Tests:
+  `proof.test.ts`, `payments.test.tsx`, `reports.test.tsx`, `actions.test.ts`.
+- **4m, recording with a screenshot, check box, For which match?, match link: done on `beta` (5 Dec).** Words in
+  `shared/record.ts` (`OpenDue`, `matchLabel`, `whereItGoes`, `openMatches`, `openMatchLabel`, `recordCheckText`; the
+  website's `RecordForms.tsx` re-exports the first three). `RecordCheck` modal (stays up with Saving…). Record a payment:
+  match picker from `team_open_dues` (`openDues`), players narrowed and amount filled, optional screenshot for the
+  picked player (dropped when another is picked), the check with Counts for and the older-match / In Review warnings.
+  Pay players back: cards ("Add UPI screenshot (optional)", the check before Mark paid by UPI / Paid in cash) and the
+  other-amount form. Match screen: `match_proofs` → "View screenshot" (numbered when several). `recordPayment` sends
+  `p_proof` (UPI only). Tests: `payments.test.tsx`, `match.test.tsx`, `shared/record.test.ts`.
+- **App version 0.5.2** (with the 12 pm time fix from section 8 and cross-spawn 7.1.2).
+- **Next (owner):** build 0.5.2 and test on the phone (section 9).
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
@@ -292,5 +309,17 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   doesn't name itself, so the website's hand-off didn't fire (no strip). The website now treats any Android app's built-in
   browser ("; wv)" in the user agent) as inside an app and hands the page on (`shared/in-app.ts`). Website only.
 - **0.5.2** = the app part of the time fix + 4k (treasurer needs a UPI ID) + 4l (payment screenshot) + 4m (recording with a screenshot, check box, For which match?, match link).
+
+## 9. Testing 0.5.2 on the phone (owner)
+- Build: on the PC `git pull`, `cd mobile`, `npm ci`, `npx eas-cli@latest build --profile preview --platform android`.
+- **Real money (paying changed):** a ₹1 UPI payment with a screenshot from the gallery in Google Pay, PhonePe and CRED;
+  then one with the UTR only; approve them on team Payments (thumbnail, full screen, pinch to zoom).
+- Your payments: View screenshot; Change screenshot while In Review.
+- Record a payment: For which match?, UPI with a screenshot, the check box (and Go back); Pay players back with a
+  screenshot; View screenshot on the match screen.
+- Squad ⋮ on a player with no UPI ID: greyed Make treasurer, Remind on WhatsApp; the team-screen note.
+- Report a problem on a payment with a screenshot: the share tick box.
+- Recording a payment for today shows the real time (not 12 pm).
+- Still open from before: largest font size, Urdu or Arabic, aeroplane mode then a save.
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

@@ -238,14 +238,18 @@ export async function rejectPayment(paymentId: string, reason: string, neverArri
   return r.error ? { error: r.error } : { ok: true };
 }
 
-export async function recordPayment(x: { teamId: string; playerId: string; direction: "in" | "out"; method: "upi" | "cash"; amount: string; date: string; note?: string }): Promise<Result> {
+export async function recordPayment(x: {
+  teamId: string; playerId: string; direction: "in" | "out"; method: "upi" | "cash"; amount: string; date: string; note?: string;
+  /** The player's screenshot (section T2), UPI only. */
+  proof?: string | null;
+}): Promise<Result> {
   const amount = parseRupees(x.amount);
   if (!x.playerId) return { error: "Choose the player." };
   if (!amount || amount <= 0) return { error: "Enter the amount." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return { error: "Pick the date." };
   return rpc("record_payment", {
     p_team: x.teamId, p_player: x.playerId, p_amount_paise: amount, p_direction: x.direction, p_method: x.method,
-    p_paid_at: recordedAt(x.date), p_note: (x.note ?? "").trim(),
+    p_paid_at: recordedAt(x.date), p_note: (x.note ?? "").trim(), p_proof: x.method === "upi" ? x.proof ?? null : null,
   });
 }
 

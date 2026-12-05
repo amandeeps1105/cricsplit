@@ -8,38 +8,10 @@ import { ui } from "@/components/ui";
 import { discardPaymentProof, recordPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { HINTS, LIMITS } from "@shared/text-rules";
+import { matchLabel, whereItGoes, type OpenDue } from "@shared/record";
 
-/** What a player still owes for one finalized match (team_open_dues; oldest first by `ord`). */
-export interface OpenDue {
-  player_id: string;
-  match_id: string;
-  opponent: string | null;
-  match_date: string;
-  ord: number;
-  amt: number;
-  left_paise: number;
-  review_paise: number;
-}
-
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "vs ABC XI, 4 Dec" */
-export function matchLabel(d: Pick<OpenDue, "opponent" | "match_date">) {
-  const [, m, day] = d.match_date.split("-").map(Number);
-  return `vs ${d.opponent || "TBD"}, ${day} ${MONTHS[m - 1]}`;
-}
-
-/** Where a payment will count: money clears the player's oldest unpaid match first (option A, 5 Dec). */
-export function whereItGoes(dues: OpenDue[], amount: number) {
-  let rest = amount;
-  const parts: { due: OpenDue; take: number }[] = [];
-  for (const due of [...dues].sort((a, b) => a.ord - b.ord)) {
-    if (rest <= 0) break;
-    const take = Math.min(rest, due.left_paise);
-    parts.push({ due, take });
-    rest -= take;
-  }
-  return { parts, extra: Math.max(0, rest) };
-}
+// Shared with the app (shared/record.ts): what a player still owes per match, the match label, where money goes.
+export { matchLabel, whereItGoes, type OpenDue } from "@shared/record";
 
 export interface RecordPlayer {
   id: string;

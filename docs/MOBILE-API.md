@@ -48,6 +48,7 @@ login), `SpeedCheck` timings (web only).
 | `POST /api/v1/account/email-code` | → `{ ok }`: email a 6-digit code (number unused 6 months, or admin) | `sendEmailCode` (also the web's `EmailCodeCheck`) | S2 |
 | `POST /api/v1/account/email-code/check` | `{ code }` → `{ ok }` | `checkEmailCode` (also the web's) | S2 |
 | `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
+| `POST /api/v1/payments/screenshot` | multipart `file` (JPG, shrunk on the phone), `team`, `hash` (SHA-256 of the original, 64 hex), optional `player` (captain recording) → `{ path }` for `claim_payment`/`record_payment` `p_proof` or `replace_payment_proof`; the server checks and re-draws it into `payment-proofs` | `src/lib/server/payment-proof.ts` `handleProofUpload` (also the web's `/api/payments/screenshot`); the app: `mobile/src/lib/proof.ts` | T (app 0.5.2) |
 
 ## Before login (logged out)
 

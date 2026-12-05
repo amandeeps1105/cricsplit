@@ -13,6 +13,7 @@ import { api } from "./api";
 import { supabase } from "./supabase";
 import { proofLinks } from "./proof";
 import { proofStatus } from "@shared/proof";
+import type { OpenDue } from "@shared/record";
 
 /**
  * The app's reads: the same database functions and tables as the website's pages
@@ -436,13 +437,17 @@ export interface MatchAdjustment {
 
 /** One match (src/app/matches/[id]/page.tsx and its edit and cost pages). */
 export async function loadMatch(matchId: string) {
-  const [{ data: m }, myId, { data: parts }, { data: exps }] = await Promise.all([
+  const [{ data: m }, myId, { data: parts }, { data: exps }, { data: proofRows }] = await Promise.all([
     supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle(),
     me(),
     supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
     supabase.from("expenses").select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
       .eq("match_id", matchId).order("created_at"),
+    // Section T2: "View screenshot" on a paid line (the player his own; captain/treasurer everyone's).
+    supabase.rpc("match_proofs", { p_match: matchId }),
   ]);
+  const proofsBy = new Map<string, string[]>();
+  for (const r of (proofRows ?? []) as { player_id: string; payment_id: string }[]) proofsBy.set(r.player_id, [...(proofsBy.get(r.player_id) ?? []), r.payment_id]);
   const match = m as MatchLite | null;
   if (!match) return null;
   const expenses = ((exps ?? []) as MatchExpense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
@@ -483,6 +488,7 @@ export async function loadMatch(matchId: string) {
     payDetails: ((paid ?? []) as PayDetail[]).map((r) => ({ ...r, amt: Number(r.amt), paid: Number(r.paid) })),
     unpaid: ((manager ? unpaidRows ?? [] : []) as { full_name: string; left_paise: number; in_review: boolean }[])
       .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
+    proofsBy,
   };
 }
 export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
@@ -585,7 +591,7 @@ export async function loadTeamPayments(teamId: string) {
     const owed = teamPaymentsView(dues, col).owed;
     return Object.fromEntries(await Promise.all(owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)));
   });
-  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi] = await Promise.all([
+  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw] = await Promise.all([
     teamP, meP, supabase.rpc("is_admin"),
     roster(teamId),
     supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80),
@@ -595,6 +601,9 @@ export async function loadTeamPayments(teamId: string) {
     // The team's money disputes (security round 3b): the captain and treasurer see them; CricSplit decides.
     Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player" ? (await supabase.rpc("team_disputes", { p_team: teamId })).data as unknown : [])),
     payBackP,
+    // "For which match?" (T3): what each player still owes per match (captain/treasurer only).
+    Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player"
+      ? ((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[] : [] as OpenDue[])),
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
@@ -613,7 +622,8 @@ export async function loadTeamPayments(teamId: string) {
     ? await proofLinks(payments.filter((p) => p.status === "claimed" && proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>())
     : new Map<string, string>();
   return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, payBackUpi,
-    disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs };
+    disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs,
+    openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })) };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
 
