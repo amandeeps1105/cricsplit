@@ -291,6 +291,6 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   beta.cricsplit.com, 1 verified link), but WhatsApp opens links in its own browser and never asks Android; that browser
   doesn't name itself, so the website's hand-off didn't fire (no strip). The website now treats any Android app's built-in
   browser ("; wv)" in the user agent) as inside an app and hands the page on (`shared/in-app.ts`). Website only.
-- **0.5.2** = the app part of the time fix + 4k (treasurer needs a UPI ID) + 4l (payment screenshot).
+- **0.5.2** = the app part of the time fix + 4k (treasurer needs a UPI ID) + 4l (payment screenshot) + 4m (recording with a screenshot, check box, For which match?, match link).
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
