@@ -6,7 +6,7 @@ import Svg, { Path } from "react-native-svg";
 import { matchTitle, shortDate } from "@shared/format";
 import { lockLabel, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
-import { reminderText, waLink } from "@shared/share";
+import { reminderText, upiReminderText, waLink } from "@shared/share";
 import { collectSummary, duesRowLabel, myTeamPosition, type DuesRow } from "@shared/teams";
 import { HeaderBell } from "@/components/HeaderBell";
 import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
@@ -58,6 +58,14 @@ export default function TeamScreen() {
       ? "You're captain & treasurer"
       : role !== "player" ? `You're ${role}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
   const canNewMatch = manager && !team.closed_at && d.access.canCreateMatch;
+  // Players pay the collector by his UPI ID: without one there's no QR code on their Pay screen (4 Dec 2026, section R).
+  const iCollect = d.myId === d.collector;
+  const collectorRow = byId.get(d.collector);
+  const collectorNeedsUpi = !team.closed_at && !!collectorRow && !collectorRow.upi_id;
+  const treasurerUpiReminder = collectorNeedsUpi && role === "captain" && !iCollect && collectorRow?.phone
+    ? waLink(upiReminderText(CONFIG.site, { name: collectorRow.full_name, teamName: team.name, captainName: byId.get(team.captain_id)?.full_name }),
+        collectorRow.phone.replace(/\D/g, ""))
+    : null;
 
   const rows = d.matches.map((m) => {
     const p = d.progress.get(m.id);
@@ -134,6 +142,39 @@ export default function TeamScreen() {
             </View>
           )}
         </ObsCard>
+
+        {collectorNeedsUpi && (iCollect || role === "captain") && (
+          <View style={{ marginTop: 20 }} testID="collector-needs-upi">
+            <Note>
+              {iCollect ? (
+                <>
+                  <T style={{ color: c.goldInk, fontSize: 14.5, lineHeight: 20 }}>
+                    <T style={{ color: c.goldInk, fontFamily: font.semibold }}>Add your UPI ID so players can pay you.</T> Until you do, there's no QR code on their Pay screen.
+                  </T>
+                  <Pressable onPress={() => router.push("/profile")} accessibilityRole="link" hitSlop={6} style={{ marginTop: 8 }} testID="add-upi">
+                    <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Add UPI ID</T>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <T style={{ color: c.goldInk, fontSize: 14.5, lineHeight: 20 }}>
+                    <T style={{ color: c.goldInk, fontFamily: font.semibold }}>{collectorRow?.full_name}, your treasurer, hasn't added a UPI ID</T>, so players can't pay yet. Remind him, or pick another treasurer.
+                  </T>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 8 }}>
+                    {treasurerUpiReminder && (
+                      <Pressable onPress={() => Linking.openURL(treasurerUpiReminder)} accessibilityRole="link" hitSlop={6} testID="treasurer-upi-reminder">
+                        <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Remind on WhatsApp</T>
+                      </Pressable>
+                    )}
+                    <Pressable onPress={() => router.push(`/team/${id}/squad`)} accessibilityRole="link" hitSlop={6} testID="pick-treasurer">
+                      <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Pick another treasurer</T>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+            </Note>
+          </View>
+        )}
 
         {shortcuts.length > 0 && (
           <View accessibilityLabel="Team shortcuts" style={{ flexDirection: "row", justifyContent: "space-around", marginTop: 22 }}>

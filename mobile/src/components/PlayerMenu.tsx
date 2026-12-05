@@ -10,6 +10,10 @@ export interface MenuItem {
   /** Red, after a line (Remove from team). */
   danger?: boolean;
   testID?: string;
+  /** Greyed out, with `note` saying why and an optional `action` link (Make treasurer without a UPI ID). */
+  disabled?: boolean;
+  note?: string;
+  action?: { label: string; onPress: () => void; testID?: string };
 }
 
 /**
@@ -49,10 +53,23 @@ export function PlayerMenu({ name, items }: { name: string; items: MenuItem[] })
               {items.map((item) => (
                 <View key={item.label}>
                   {item.danger && <View style={{ height: 1, backgroundColor: c.line, marginVertical: 4 }} />}
-                  <Pressable onPress={() => pick(item)} accessibilityRole="menuitem" testID={item.testID}
-                    style={({ pressed }) => ({ minHeight: 44, borderRadius: 12, paddingHorizontal: 12, justifyContent: "center", backgroundColor: pressed ? c.wash : undefined })}>
-                    <Text style={{ color: item.danger ? c.owe : c.ink, fontFamily: font.semibold, fontSize: 14 }}>{item.label}</Text>
-                  </Pressable>
+                  {item.disabled ? (
+                    <View testID={item.testID} accessibilityState={{ disabled: true }} style={{ borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+                      <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{item.label}</Text>
+                      {item.note ? <Text style={{ color: c.muted, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>{item.note}</Text> : null}
+                      {item.action ? (
+                        <Pressable onPress={() => { const a = item.action!; setAt(null); a.onPress(); }} accessibilityRole="link" testID={item.action.testID} hitSlop={6}
+                          style={{ marginTop: 6, minHeight: 32, justifyContent: "center" }}>
+                          <Text style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{item.action.label}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <Pressable onPress={() => pick(item)} accessibilityRole="menuitem" testID={item.testID}
+                      style={({ pressed }) => ({ minHeight: 44, borderRadius: 12, paddingHorizontal: 12, justifyContent: "center", backgroundColor: pressed ? c.wash : undefined })}>
+                      <Text style={{ color: item.danger ? c.owe : c.ink, fontFamily: font.semibold, fontSize: 14 }}>{item.label}</Text>
+                    </Pressable>
+                  )}
                 </View>
               ))}
             </View>

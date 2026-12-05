@@ -10,6 +10,7 @@ const mockActions = {
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
+jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" } }));
 jest.mock("@/lib/query", () => ({ keys: { squad: (id: string) => ["squad", id] }, refreshTeam: jest.fn() }));
 const mockSquad = jest.fn();
 jest.mock("@/lib/data", () => ({ loadSquad: () => mockSquad() }));
@@ -21,7 +22,7 @@ const player = (id: string, name: string, extra: Record<string, unknown> = {}) =
 const squad = (role: "captain" | "player") => ({
   team: { id: "t1", name: "Sky Hawks", captain_id: "me", treasurer_id: null, logo_url: null, closed_at: null, auto_reminders: true },
   myId: role === "captain" ? "me" : "p1", role, manager: role === "captain", captain: role === "captain",
-  roster: [player("me", "Amandeep Singh", { role: "captain" }), player("p1", "Rahul Sharma", { pay_grade: "A" }), player("p2", "Dev Patel", { verified: false })],
+  roster: [player("me", "Amandeep Singh", { role: "captain" }), player("p1", "Rahul Sharma", { pay_grade: "A", upi_id: "ra•••@okaxis" }), player("p2", "Dev Patel", { verified: false })],
   notReceived: new Map(), dues: [], life: { finalized: 1, drafts: 1, payments: 0, transfers: 0, unsettled: 0, in_review: 0, holding: 0, closed_at: null },
   leaving: new Map(), former: [], coverOptions: new Map(),
   allowance: role === "captain" ? { team_max: 50, team_count: 3, hour_left: 20, day_left: 30, paused_until: null } as { team_max: number; team_count: number; hour_left: number; day_left: number; paused_until: string | null } : null,
@@ -96,6 +97,27 @@ describe("Team profile (captain)", () => {
     await user.press(screen.getByTestId("remove-player"));
     expect(Alert.alert).toHaveBeenLastCalledWith("Remove from team", "Remove Dev from the team? Their history and dues stay.", expect.anything());
     expect(mockActions.removePlayer).toHaveBeenCalledWith("t1", "p2");
+  });
+
+  it("Make treasurer needs a UPI ID: greyed with the reason, and Remind on WhatsApp for a verified player (section R)", async () => {
+    const user = userEvent.setup();
+    const { Linking } = jest.requireActual<typeof import("react-native")>("react-native");
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const s = squad("captain");
+    s.roster.push(player("p3", "Karan Mehta", { phone: "919811022334" }));
+    mockSquad.mockResolvedValue(s);
+    await renderScreen(<Squad />);
+    await user.press(await screen.findByRole("button", { name: "More options for Karan Mehta" }));
+    const greyed = screen.getByTestId("treasurer-needs-upi");
+    expect(within(greyed).getByText(/Karan hasn't added a UPI ID yet\. He needs one to collect money/)).toBeOnTheScreen();
+    expect(screen.queryByTestId("make-treasurer")).toBeNull();
+    await user.press(screen.getByTestId("upi-reminder"));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/919811022334\?text=Hi%20Karan.*beta\.cricsplit\.com%2Fprofile/));
+    expect(mockActions.setTreasurer).not.toHaveBeenCalled();
+
+    await user.press(screen.getByRole("button", { name: "More options for Dev Patel" }));
+    expect(screen.getByText(/Dev hasn't logged in yet\. Once he logs in and adds a UPI ID/)).toBeOnTheScreen();
+    expect(screen.queryByTestId("upi-reminder")).toBeNull();
   });
 
   it("Report is in every ⋮ menu, and opens the Report screen for that player", async () => {

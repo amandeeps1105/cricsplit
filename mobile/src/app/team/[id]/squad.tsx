@@ -8,7 +8,7 @@ import { maskPhone, shortDate } from "@shared/format";
 import { GRADE_LABELS, type Grade } from "@shared/money/payScore";
 import { formatRupees } from "@shared/money/split";
 import { PLAYER_TYPES } from "@shared/profile";
-import { inviteText, waLink } from "@shared/share";
+import { inviteText, upiReminderText, waLink } from "@shared/share";
 import { closeBlockers } from "@shared/teams";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -98,6 +98,8 @@ export default function Squad() {
             lastSeen={r.player_id === d.myId ? null : d.lastSeen.get(r.player_id) ?? null}
             invite={captain && !r.verified && r.phone
               ? waLink(inviteText(CONFIG.site, { name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
+            upiReminder={captain && r.verified && !r.upi_id && r.phone
+              ? waLink(upiReminderText(CONFIG.site, { name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
             act={act} />
         ))}
       </ListCard>
@@ -256,8 +258,8 @@ function confirmThen(title: string, question: string, confirmLabel: string, run:
   ]);
 }
 
-function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act, cover, lastSeen }: {
-  r: RosterRow; first: boolean; teamId: string; me: string | null; captain: boolean; invite: string | null; notReceived: number;
+function PlayerRow({ r, first, teamId, me, captain, invite, upiReminder, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, act, cover, lastSeen }: {
+  r: RosterRow; first: boolean; teamId: string; me: string | null; captain: boolean; invite: string | null; upiReminder: string | null; notReceived: number;
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null; act: (p: Promise<A.Result>) => Promise<A.Result>;
   /** Who can cover a write-off of this player's dues. */
@@ -281,6 +283,13 @@ function PlayerRow({ r, first, teamId, me, captain, invite, notReceived, noTreas
       items.push({ label: "Remove as treasurer", testID: "remove-treasurer", onPress: () => confirmThen("Remove as treasurer", held > 0
         ? `They hold ${formatRupees(held)} of team money. It stays with them until they hand it over or pay players back.`
         : "You'll collect the money yourself.", "Remove", () => act(A.setTreasurer(teamId, null))) });
+    } else if (!r.upi_id) {
+      // A treasurer needs a UPI ID: players pay him by it (4 Dec 2026; the database refuses otherwise too).
+      items.push({ label: "Make treasurer", testID: "treasurer-needs-upi", disabled: true, onPress: () => {},
+        note: r.verified
+          ? `${first_} hasn't added a UPI ID yet. He needs one to collect money. Ask him to add it in Profile, then make him treasurer.`
+          : `${first_} hasn't logged in yet. Once he logs in and adds a UPI ID, you can make him treasurer.`,
+        action: upiReminder ? { label: "Remind on WhatsApp", testID: "upi-reminder", onPress: () => Linking.openURL(upiReminder) } : undefined });
     } else {
       items.push({ label: "Make treasurer", testID: "make-treasurer", onPress: () => treasurerHolds > 0
         ? confirmThen("Make treasurer", `${treasurerName?.split(" ")[0] ?? "The current treasurer"} keeps the ${formatRupees(treasurerHolds)} they hold until they hand it over.`,
