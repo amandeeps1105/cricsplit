@@ -4,6 +4,7 @@ import * as ImageManipulator from "expo-image-manipulator";
 import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
 import { recordedAt } from "@shared/payments";
+import { PROOF_TEXT } from "@shared/proof";
 import { checkText } from "@shared/text-rules";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
@@ -210,17 +211,21 @@ export const archiveMatch = (matchId: string) => rpc("archive_match", { p_match:
 
 // Payments (src/lib/actions/payments.ts). Approving and "not received" tell the player on WhatsApp, so they go through our server.
 
-export async function claimPayment(x: { teamId: string; amount: string; how: string; utr: string }): Promise<Result> {
+export async function claimPayment(x: { teamId: string; amount: string; how: string; utr: string; proof?: string | null }): Promise<Result> {
   const amount = parseRupees(x.amount);
   const utr = cleanUtr(x.utr);
   if (!amount || amount <= 0) return { error: "Enter the amount you paid." };
   if (!PAY_OPTIONS.some((o) => o.value === x.how)) return { error: "Pick how you paid." };
   const cash = x.how === "cash";
-  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
+  // UPI needs a screenshot or the 12-digit UTR (section T); a UTR, when given, must be the 12 digits.
   if (!cash && utr !== "" && !isValidUtr(utr)) {
-    return { error: "The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it." };
+    return { error: "The UPI reference (UTR) is the 12-digit number in your payment's details." };
   }
-  return rpc("claim_payment", { p_team: x.teamId, p_amount_paise: amount, p_method: cash ? "cash" : "upi", p_app: cash ? null : x.how, p_utr: cash || utr === "" ? null : utr });
+  if (!cash && utr === "" && !x.proof) return { error: PROOF_TEXT.needOne };
+  return rpc("claim_payment", {
+    p_team: x.teamId, p_amount_paise: amount, p_method: cash ? "cash" : "upi", p_app: cash ? null : x.how,
+    p_utr: cash || utr === "" ? null : utr, p_proof: cash ? null : x.proof ?? null,
+  });
 }
 
 export async function confirmPayment(paymentId: string): Promise<Result> {
@@ -458,9 +463,11 @@ export const logOutOthers = () => rpc("log_out_everywhere");
 // Reports and money disputes (security round 3b; src/lib/actions/reports.ts). The database checks who may report what,
 // the reasons and the limits (5 a day).
 
-export async function raiseReport(x: { target: "payment" | "match" | "player"; id: string; reason: string; note: string }): Promise<Result> {
+export async function raiseReport(x: { target: "payment" | "match" | "player"; id: string; reason: string; note: string; shareProof?: boolean }): Promise<Result> {
   if (!x.reason) return { error: "Pick what the problem is." };
-  return rpc("raise_report", { p_target_kind: x.target, p_target: x.id, p_reason: x.reason, p_note: x.note.trim() || null });
+  return rpc("raise_report", {
+    p_target_kind: x.target, p_target: x.id, p_reason: x.reason, p_note: x.note.trim() || null, p_share_proof: x.shareProof === true,
+  });
 }
 
 export const withdrawReport = (id: string) => rpc("withdraw_report", { p_id: id });

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { shortDateTime, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
+import { ProofView } from "@/components/Proof";
+import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
@@ -85,6 +87,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
         ) : (
           <Deck items={pending} render={(p, i) => (
             <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} photo={photo.get(p.player_id) ?? null}
+              thumb={d.proofThumbs.get(p.id) ?? null}
               notReceived={d.notReceived.get(p.player_id) ?? 0} adminOnly={adminOnly} teamId={teamId} />
           )} />
         )}
@@ -145,8 +148,8 @@ function Deck<T>({ items, render }: { items: T[]; render: (item: T, i: number) =
   );
 }
 
-function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, teamId }: {
-  p: PaymentRow; index: number; total: number; name: string; photo: string | null; notReceived: number; adminOnly: boolean; teamId: string;
+function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, teamId, thumb }: {
+  p: PaymentRow; index: number; total: number; name: string; photo: string | null; notReceived: number; adminOnly: boolean; teamId: string; thumb: string | null;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -187,6 +190,21 @@ function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, team
           </View>
         </View>
       </View>
+      {p.method === "upi" && (
+        <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12 }} testID="proof-row">
+          {thumb ? (
+            <>
+              <ProofView paymentId={p.id} thumbUrl={thumb} label={`Payment screenshot from ${name}`} />
+              <View style={{ flex: 1 }}>
+                <T style={{ fontFamily: font.semibold, fontSize: 14 }}>Payment screenshot</T>
+                <T style={{ color: c.muted, fontSize: 12 }}>{`Tap to open${p.proof_changes ? `. ${PROOF_TEXT.changed}` : ""}`}</T>
+              </View>
+            </>
+          ) : (
+            <T style={{ color: c.muted, fontSize: 12 }} testID="no-proof">{PROOF_TEXT.none}</T>
+          )}
+        </View>
+      )}
       {notReceived > 0 && (
         <T style={{ marginTop: 8, color: c.owe, fontFamily: font.semibold, fontSize: 12 }}>
           {notReceived} earlier payment{notReceived === 1 ? "" : "s"} not received
@@ -452,6 +470,8 @@ function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentR
           <T style={{ color: c.muted, fontSize: 12 }}>
             {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
+          {proofStatus(p) === "kept" ? <ProofView paymentId={p.id} testID={`history-proof-${p.id}`} />
+            : proofStatus(p) === "deleted" ? <T style={{ color: c.faint, fontSize: 12 }}>{PROOF_TEXT.deleted}</T> : null}
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>
           <T style={{ fontFamily: font.bold, fontSize: 18, textDecorationLine: gone ? "line-through" : "none" }}>{p.direction === "out" ? "−" : ""}{formatRupees(p.amount_paise)}</T>

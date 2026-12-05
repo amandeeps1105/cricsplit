@@ -9,10 +9,11 @@ import {
   Body, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, SectionTitle, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
 import { loadPaymentsTab } from "@/lib/data";
-import { keys } from "@/lib/query";
+import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { MyProof } from "@/components/Proof";
 import { ReportLink } from "@/components/ReportLink";
 
 const STATUS = {
@@ -88,6 +89,7 @@ export default function PaymentsTab() {
                   {paidForLabel(p, paidFor.get(p.id)) ? (
                     <T numberOfLines={1} testID="paid-for" style={{ color: c.muted, fontSize: 12 }}>{paidForLabel(p, paidFor.get(p.id))}</T>
                   ) : null}
+                  {p.team_id ? <MyProof p={p} teamId={p.team_id} onChanged={() => void refreshTeam(p.team_id!, keys.paymentsTab)} /> : null}
                   {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>

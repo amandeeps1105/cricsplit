@@ -694,9 +694,9 @@ export function Field({ label, prefix, optional, style, inputRef, placeholderOnl
   );
 }
 
-export function Hint({ children, style }: { children: React.ReactNode; style?: StyleProp<TextStyle> }) {
+export function Hint({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<TextStyle>; testID?: string }) {
   const c = useColors();
-  return <T style={[{ color: c.muted, fontSize: 14, lineHeight: 20 }, style]}>{children}</T>;
+  return <T testID={testID} style={[{ color: c.muted, fontSize: 14, lineHeight: 20 }, style]}>{children}</T>;
 }
 
 /** On/off switch row (the website's switch buttons). */

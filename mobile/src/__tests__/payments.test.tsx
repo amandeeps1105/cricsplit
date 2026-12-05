@@ -17,6 +17,12 @@ jest.mock("@/lib/query", () => ({
   refreshTeam: jest.fn(),
 }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+const PROOF = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/0123456789abcdef0123456789abcdef.jpg";
+const mockProof = {
+  pickFromGallery: jest.fn(), uploadProof: jest.fn(), discardProof: jest.fn(), replaceProof: jest.fn(),
+  proofLink: jest.fn(), proofLinks: jest.fn(),
+};
+jest.mock("@/lib/proof", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockProof as Record<string, jest.Mock>)[k](...a) }));
 const mockLoad = { pay: jest.fn(), team: jest.fn(), tab: jest.fn() };
 jest.mock("@/lib/data", () => ({
   loadPay: () => mockLoad.pay(), loadTeamPayments: () => mockLoad.team(), loadPaymentsTab: () => mockLoad.tab(),
@@ -41,6 +47,11 @@ const payData = () => ({
 beforeEach(() => {
   (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "t1" });
   for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+  for (const f of Object.values(mockProof)) f.mockReset().mockResolvedValue(undefined);
+  mockProof.pickFromGallery.mockResolvedValue("file:///picked.png");
+  mockProof.uploadProof.mockResolvedValue({ proof: { path: PROOF, preview: "file:///small.jpg" } });
+  mockProof.replaceProof.mockResolvedValue({ ok: true });
+  mockProof.proofLink.mockResolvedValue("https://x.supabase.co/signed/proof.jpg");
   jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => { buttons?.[buttons.length - 1]?.onPress?.(); });
 });
 
@@ -96,16 +107,80 @@ describe("Pay your dues", () => {
     expect(await screen.findByText("Allow CricSplit to add photos, or take a screenshot")).toBeOnTheScreen();
   });
 
-  it("the UTR is optional; a part-typed one isn't accepted", async () => {
+  it("UPI needs a screenshot or the UTR: the screenshot first, the UTR as the fallback (section T)", async () => {
     const user = userEvent.setup();
     mockLoad.pay.mockResolvedValue(payData());
     await renderScreen(<PayScreen />);
     await user.press(await screen.findByTestId("how-gpay"));
-    expect(screen.getByText("UPI reference (UTR), optional")).toBeOnTheScreen();
-    expect(screen.getByTestId("submit-payment")).not.toBeDisabled();
+    expect(screen.getByText("Add payment screenshot")).toBeOnTheScreen();
+    expect(screen.getByText(/The screenshot from your UPI app after paying/)).toBeOnTheScreen();
+    expect(screen.getByTestId("proof-needed")).toHaveTextContent("Add your payment screenshot, or the UTR if you can't.");
+    expect(screen.getByTestId("submit-payment")).toBeDisabled();
+    await user.press(screen.getByTestId("utr-instead"));
     await user.type(screen.getByTestId("utr"), "1234");
     expect(screen.getByTestId("submit-payment")).toBeDisabled();
     expect(screen.getByText("4 of 12 digits")).toBeOnTheScreen();
+    await user.type(screen.getByTestId("utr"), "56789012");
+    expect(screen.getByTestId("submit-payment")).not.toBeDisabled();
+  });
+
+  it("adds the screenshot and sends it with the claim; Remove opens the UTR box", async () => {
+    const user = userEvent.setup();
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("how-phonepe"));
+    await user.press(screen.getByTestId("proof-add"));
+    expect(mockProof.uploadProof).toHaveBeenCalledWith("file:///picked.png", "t1", undefined);
+    expect(await screen.findByText("Screenshot added")).toBeOnTheScreen();
+    expect(screen.queryByTestId("proof-needed")).toBeNull();
+
+    await user.press(screen.getByTestId("proof-remove"));
+    expect(mockProof.discardProof).toHaveBeenCalledWith(PROOF);
+    expect(screen.getByTestId("utr")).toBeOnTheScreen();
+    expect(screen.getByTestId("submit-payment")).toBeDisabled();
+
+    await user.press(screen.getByTestId("proof-add"));
+    await screen.findByText("Screenshot added");
+    fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
+    expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "", proof: PROOF });
+  });
+
+  it("shows the upload's refusal in the website's words", async () => {
+    const user = userEvent.setup();
+    mockProof.uploadProof.mockResolvedValue({ error: "Pick a PNG or JPG screenshot." });
+    mockLoad.pay.mockResolvedValue(payData());
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("how-gpay"));
+    await user.press(screen.getByTestId("proof-add"));
+    expect(await screen.findByText("Pick a PNG or JPG screenshot.")).toBeOnTheScreen();
+    expect(screen.getByTestId("submit-payment")).toBeDisabled();
+  });
+
+  it("Your payments: View screenshot, and Change while In Review (at most 3 changes)", async () => {
+    const user = userEvent.setup();
+    const d = payData();
+    d.mine = [
+      payment({ id: "a", proof_added_at: "2026-12-05T10:00:00Z", proof_changes: 0 }),
+      payment({ id: "b", status: "confirmed", proof_added_at: "2026-11-01T10:00:00Z", proof_deleted_at: "2026-12-02T10:00:00Z" }),
+      payment({ id: "c", proof_added_at: "2026-12-05T10:00:00Z", proof_changes: 3 }),
+      payment({ id: "d", proof_added_at: null }),
+    ];
+    mockLoad.pay.mockResolvedValue(d);
+    await renderScreen(<PayScreen />);
+    const proofs = await screen.findAllByTestId("my-proof");
+    expect(proofs).toHaveLength(4);
+    expect(within(proofs[0]).getByText("Change screenshot")).toBeOnTheScreen();
+    expect(within(proofs[1]).getByText("Screenshot deleted after 30 days")).toBeOnTheScreen();
+    expect(within(proofs[2]).queryByText("Change screenshot")).toBeNull();
+    expect(within(proofs[3]).getByText("Add screenshot")).toBeOnTheScreen();
+
+    await user.press(within(proofs[0]).getByTestId("proof-view"));
+    expect(mockProof.proofLink).toHaveBeenCalledWith("a");
+    expect(await screen.findByTestId("proof-full")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("proof-close"));
+
+    await user.press(within(proofs[0]).getByText("Change screenshot"));
+    expect(mockProof.replaceProof).toHaveBeenCalledWith("a", PROOF);
   });
 
   it("pays by UPI, then submits the UTR for review and shows the receipt", async () => {
@@ -118,10 +193,11 @@ describe("Pay your dues", () => {
     // Not ready until it says how and the 12-digit UTR.
     expect(screen.getByTestId("submit-payment")).toBeDisabled();
     await user.press(screen.getByTestId("how-phonepe"));
+    await user.press(screen.getByTestId("utr-instead"));
     await user.type(screen.getByTestId("utr"), "1234 5678 9012");
     d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe", pay_ref: "CS-DB559E" })];
     fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
-    expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012" });
+    expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012", proof: null });
     expect(await screen.findByText("Sent for review")).toBeOnTheScreen();
     expect(within(screen.getByTestId("receipt")).getByText("CS-DB559E")).toBeOnTheScreen();
   });
@@ -151,7 +227,7 @@ const teamPay = (o: Record<string, unknown> = {}) => ({
   payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
   cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
-  notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], ...o,
+  notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], proofThumbs: new Map<string, string>(), ...o,
 });
 
 describe("A team's Payments", () => {
@@ -185,6 +261,28 @@ describe("A team's Payments", () => {
     expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1");
     // Shown at once, before the team's numbers finish refreshing.
     expect(await within(screen.getByTestId("review-c1")).findByText(/^Approved\./)).toBeOnTheScreen();
+  });
+
+  it("shows the player's screenshot next to Approve, full screen on tap; No screenshot otherwise (section T)", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay({
+      payments: [
+        payment({ id: "c1", proof_added_at: "2026-12-05T10:00:00Z", proof_changes: 1 }),
+        payment({ id: "c2", player_id: "p2", proof_added_at: null }),
+        payment({ id: "h1", status: "confirmed", proof_added_at: "2026-12-01T10:00:00Z" }),
+      ],
+      proofThumbs: new Map([["c1", "https://x.supabase.co/signed/thumb.jpg"]]),
+    }));
+    await renderScreen(<TeamPayments />);
+    const card = await screen.findByTestId("review-c1");
+    expect(within(card).getByText("Payment screenshot")).toBeOnTheScreen();
+    expect(within(card).getByText("Tap to open. Screenshot changed")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("review-c2")).getByTestId("no-proof")).toHaveTextContent("No screenshot");
+    await user.press(within(card).getByRole("button", { name: /^Payment screenshot from / }));
+    expect(mockProof.proofLink).toHaveBeenCalledWith("c1");
+    expect(await screen.findByTestId("proof-full")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("proof-close"));
+    expect(screen.getByTestId("history-proof-h1")).toBeOnTheScreen();
   });
 
   it("'Not received' needs a reason", async () => {

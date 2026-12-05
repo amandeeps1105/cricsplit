@@ -18,6 +18,9 @@ import {
   SectionTitle, SlideSubmit, T, useCountUp, type InputRef,
 } from "@/components/pavilion";
 import { claimPayment } from "@/lib/actions";
+import { MyProof, ProofPicker } from "@/components/Proof";
+import type { PickedProof } from "@/lib/proof";
+import { PROOF_TEXT } from "@shared/proof";
 import { loadPay, type PayData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
@@ -135,6 +138,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
                       {paidForLabel(p, d.paidFor.get(p.id)) ? (
                         <T testID="paid-for" style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{paidForLabel(p, d.paidFor.get(p.id))}</T>
                       ) : null}
+                      <MyProof p={p} teamId={team.id} onChanged={() => void refreshTeam(team.id, keys.pay(team.id))} />
                       {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                     </View>
                     <View style={{ alignItems: "flex-end", gap: 4 }}>
@@ -175,18 +179,24 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
   const [amount, setAmount] = useState(full);
   const [how, setHow] = useState("");
   const [utr, setUtr] = useState("");
+  // Section T: the screenshot is the main proof for UPI; the UTR is the fallback (either, or both).
+  const [proof, setProof] = useState<PickedProof | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [showUtr, setShowUtr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<InputRef>(null);
   const paise = parseRupees(amount) ?? 0;
   const cash = how === "cash";
-  // The UTR is optional (paying by QR, 28 Nov 2026); when given it must be the 12 digits.
-  const ready = paise > 0 && how !== "" && (cash || utr === "" || isValidUtr(utr));
+  // UPI needs a screenshot or the 12-digit UTR; a UTR, when given, must be the 12 digits.
+  const utrOk = utr === "" || isValidUtr(utr);
+  const proven = proof !== null || (utr !== "" && isValidUtr(utr));
+  const ready = paise > 0 && how !== "" && !uploading && (cash || (utrOk && proven));
 
   async function submit() {
     setBusy(true);
     setError(null);
-    const r = await claimPayment({ teamId: team.id, amount, how, utr });
+    const r = await claimPayment({ teamId: team.id, amount, how, utr, proof: cash ? null : proof?.path ?? null });
     if (r.error) {
       setBusy(false);
       return setError(r.error);
@@ -267,15 +277,26 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
           </View>
         </View>
         {how !== "" && !cash && (
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>UPI reference (UTR), optional</Text>
-              <InfoTip id="utr" label="the UTR" />
-            </View>
-            <TextInput value={utr} onChangeText={(t) => setUtr(cleanUtr(t))} keyboardType="number-pad" placeholder="12-digit number" placeholderTextColor={c.muted + "b3"}
-              accessibilityLabel="UPI reference (UTR), optional" testID="utr"
-              style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, letterSpacing: 1.5, fontFamily: font.medium, color: c.ink }} />
-            <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "Helps if there's ever a question. It's in the payment's details in your UPI app."}</Hint>
+          <View style={{ gap: 12 }}>
+            <ProofPicker teamId={team.id} value={proof} onUploading={setUploading} hint={PROOF_TEXT.hint}
+              onChange={(p, removed) => { setProof(p); if (removed) setShowUtr(true); }} />
+            {showUtr || utr !== "" ? (
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{`UPI reference (UTR)${proof ? ", optional" : ""}`}</Text>
+                  <InfoTip id="utr" label="the UTR" />
+                </View>
+                <TextInput value={utr} onChangeText={(t) => setUtr(cleanUtr(t))} keyboardType="number-pad" placeholder="12-digit number" placeholderTextColor={c.muted + "b3"}
+                  accessibilityLabel={`UPI reference (UTR)${proof ? ", optional" : ""}`} testID="utr"
+                  style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, letterSpacing: 1.5, fontFamily: font.medium, color: c.ink }} />
+                <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "It's in the payment's details in your UPI app."}</Hint>
+              </View>
+            ) : (
+              <Pressable onPress={() => setShowUtr(true)} accessibilityRole="button" hitSlop={8} testID="utr-instead" style={{ minHeight: 32, justifyContent: "center" }}>
+                <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{PROOF_TEXT.utrInstead}</T>
+              </Pressable>
+            )}
+            {!proven && !uploading ? <Hint testID="proof-needed">{PROOF_TEXT.needOne}</Hint> : null}
           </View>
         )}
         {cash && <Hint>{first} will approve it once they have the cash.</Hint>}

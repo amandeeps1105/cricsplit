@@ -38,8 +38,25 @@ describe("Report a problem", () => {
     await user.press(screen.getByTestId("reason-paid_not_counted"));
     await user.type(screen.getByTestId("report-note"), "Paid on Sunday");
     await user.press(screen.getByTestId("report-send"));
-    expect(mockActions.raiseReport).toHaveBeenCalledWith({ target: "payment", id: PAYMENT, reason: "paid_not_counted", note: "Paid on Sunday" });
+    expect(mockActions.raiseReport).toHaveBeenCalledWith({ target: "payment", id: PAYMENT, reason: "paid_not_counted", note: "Paid on Sunday", shareProof: false });
     expect(router.replace).toHaveBeenCalledWith("/account/reports?sent=1");
+    expect(screen.queryByTestId("share-proof")).toBeNull();
+  });
+
+  it("a payment with a screenshot: a money reason offers to let the admin see it (section T)", async () => {
+    const user = userEvent.setup();
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ payment: PAYMENT });
+    mockRpc.mockImplementation((fn: string) => Promise.resolve(fn === "payment_has_proof"
+      ? { data: true } : { data: [{ label: "₹500 payment, 29 Nov", team_name: "Sky Hawks" }] }));
+    await renderScreen(<Report />);
+    await screen.findByText("₹500 payment, 29 Nov");
+    expect(mockRpc).toHaveBeenCalledWith("payment_has_proof", { p_payment: PAYMENT });
+    expect(screen.queryByTestId("share-proof")).toBeNull();
+    await user.press(screen.getByTestId("reason-paid_not_counted"));
+    expect(screen.getByText("Let the CricSplit admin see the payment screenshot")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("share-proof"));
+    await user.press(screen.getByTestId("report-send"));
+    expect(mockActions.raiseReport).toHaveBeenCalledWith(expect.objectContaining({ reason: "paid_not_counted", shareProof: true }));
   });
 
   it("a player: only CricSplit sees it; Something else needs a note", async () => {

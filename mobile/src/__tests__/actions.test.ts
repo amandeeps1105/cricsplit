@@ -35,15 +35,23 @@ describe("finalizeMatch", () => {
 });
 
 describe("claimPayment", () => {
-  it("the UTR is optional for UPI", async () => {
-    await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "" });
-    expect(mockRpc).toHaveBeenCalledWith("claim_payment", { p_team: "t1", p_amount_paise: 50000, p_method: "upi", p_app: "gpay", p_utr: null });
+  it("UPI needs a screenshot or the UTR (section T); the screenshot goes with the claim", async () => {
+    const r = await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "" });
+    expect(r.error).toBe("Add your payment screenshot, or the UTR if you can't.");
+    expect(mockRpc).not.toHaveBeenCalled();
+    const path = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/0123456789abcdef0123456789abcdef.jpg";
+    await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "", proof: path });
+    expect(mockRpc).toHaveBeenCalledWith("claim_payment", { p_team: "t1", p_amount_paise: 50000, p_method: "upi", p_app: "gpay", p_utr: null, p_proof: path });
+    await claimPayment({ teamId: "t1", amount: "500", how: "cash", utr: "", proof: path });
+    expect(mockRpc).toHaveBeenLastCalledWith("claim_payment", expect.objectContaining({ p_method: "cash", p_proof: null }));
   });
 
   it("a UTR that's given must be the 12 digits", async () => {
     const r = await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "1234" });
-    expect(r.error).toBe("The UPI reference (UTR) is the 12-digit number in your payment's details. Leave it empty if you can't find it.");
+    expect(r.error).toBe("The UPI reference (UTR) is the 12-digit number in your payment's details.");
     expect(mockRpc).not.toHaveBeenCalled();
+    await claimPayment({ teamId: "t1", amount: "500", how: "gpay", utr: "412345678901" });
+    expect(mockRpc).toHaveBeenCalledWith("claim_payment", expect.objectContaining({ p_utr: "412345678901", p_proof: null }));
   });
 });
 

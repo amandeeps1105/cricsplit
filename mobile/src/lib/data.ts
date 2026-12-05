@@ -11,6 +11,8 @@ import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, g
 import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
 import { supabase } from "./supabase";
+import { proofLinks } from "./proof";
+import { proofStatus } from "@shared/proof";
 
 /**
  * The app's reads: the same database functions and tables as the website's pages
@@ -487,7 +489,7 @@ export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
 
-const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received";
+const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, proof_added_at, proof_changes, proof_deleted_at";
 const toPayments = (rows: unknown) => ((rows ?? []) as PaymentRow[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
 
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
@@ -605,8 +607,13 @@ export async function loadTeamPayments(teamId: string) {
   const view = teamPaymentsView(dues, collector);
   const notReceived = new Map<string, number>();
   for (const r of (nr ?? []) as { player_id: string }[]) notReceived.set(r.player_id, (notReceived.get(r.player_id) ?? 0) + 1);
-  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments: toPayments(pays), ...view, notReceived, payBackUpi,
-    disputes: (disputeRows ?? []) as TeamDispute[] };
+  const payments = toPayments(pays);
+  // Thumbnails next to Approve (section T): 5-minute links for payments In Review with a screenshot.
+  const proofThumbs = manager
+    ? await proofLinks(payments.filter((p) => p.status === "claimed" && proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>())
+    : new Map<string, string>();
+  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, payBackUpi,
+    disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
 

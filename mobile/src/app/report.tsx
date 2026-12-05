@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { REPORT_INTRO, REPORT_LIMITS, REPORT_REASONS, type ReportTarget } from "@shared/reports";
 import { HINTS } from "@shared/text-rules";
+import { PROOF_TEXT } from "@shared/proof";
+import { CheckIcon } from "@/components/icons";
 import { Body, Button, Card, ErrorText, HeroHeader, Hint, PavilionScreen, T } from "@/components/pavilion";
 import { raiseReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
@@ -13,10 +15,15 @@ import { font } from "@/theme/fonts";
 const UUID = /^[0-9a-f-]{36}$/i;
 
 /** What's being reported, in words ("₹500 payment, Sky Hawks, 4 Nov"), or null if this player can't report it. */
-async function loadTarget(target: ReportTarget, id: string): Promise<{ label: string; team_name: string } | null> {
-  const { data, error } = await supabase.rpc("report_target", { p_target_kind: target, p_target: id });
+async function loadTarget(target: ReportTarget, id: string): Promise<{ label: string; team_name: string; hasProof: boolean } | null> {
+  const [{ data, error }, proof] = await Promise.all([
+    supabase.rpc("report_target", { p_target_kind: target, p_target: id }),
+    // Section T: a payment of mine/my team with a screenshot offers "Let the CricSplit admin see it".
+    target === "payment" ? supabase.rpc("payment_has_proof", { p_payment: id }) : Promise.resolve({ data: false }),
+  ]);
   if (error) return null;
-  return ((data ?? []) as { label: string; team_name: string }[])[0] ?? null;
+  const row = ((data ?? []) as { label: string; team_name: string }[])[0];
+  return row ? { ...row, hasProof: proof.data === true } : null;
 }
 
 /**
@@ -33,6 +40,7 @@ export default function Report() {
   const q = useQuery({ queryKey: ["report-target", target, id], queryFn: () => loadTarget(target!, id), enabled: valid, gcTime: 0 });
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
+  const [shareProof, setShareProof] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +49,8 @@ export default function Report() {
     if (reason === "other" && !note.trim()) return setError("Say what the problem is.");
     setBusy(true);
     setError(null);
-    const r = await raiseReport({ target, id, reason, note });
+    const dispute = !!REPORT_REASONS[target].find((r) => r.value === reason)?.dispute;
+    const r = await raiseReport({ target, id, reason, note, shareProof: shareProof && dispute && !!q.data?.hasProof });
     setBusy(false);
     if (r.error) return setError(r.error);
     router.replace("/account/reports?sent=1");
@@ -89,6 +98,19 @@ export default function Report() {
                     fontSize: 15, fontFamily: font.medium, color: c.ink }} />
                 <Hint>{HINTS.text}</Hint>
               </View>
+              {q.data.hasProof && REPORT_REASONS[target!].some((r) => r.value === reason && r.dispute) ? (
+                <Pressable onPress={() => setShareProof((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: shareProof }} testID="share-proof"
+                  style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12 }}>
+                  <View style={{ marginTop: 2, width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: shareProof ? c.pitch : c.line,
+                    backgroundColor: shareProof ? c.pitch : c.card, alignItems: "center", justifyContent: "center" }}>
+                    {shareProof ? <CheckIcon size={14} strokeWidth={3} color="#ffffff" /> : null}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontFamily: font.semibold }}>{PROOF_TEXT.shareWithAdmin}</T>
+                    <Hint>{PROOF_TEXT.shareHint}</Hint>
+                  </View>
+                </Pressable>
+              ) : null}
               <ErrorText>{error}</ErrorText>
               <Button title="Send to CricSplit" busyTitle="Sending…" busy={busy} disabled={!reason} onPress={() => void send()} testID="report-send" />
               <T style={{ color: c.muted, fontSize: 12 }}>{`Up to ${REPORT_LIMITS.perDay} reports a day. False reports can lead to a warning.`}</T>

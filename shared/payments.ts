@@ -23,6 +23,10 @@ export interface PaymentRow {
   rejected_at?: string | null;
   claimed_by_player?: boolean;
   not_received?: boolean;
+  /** Payment screenshot (section T): when added, how often changed, when deleted (30 days after it's settled). */
+  proof_added_at?: string | null;
+  proof_changes?: number;
+  proof_deleted_at?: string | null;
 }
 
 /** A payment's chip on the Pay screen and in "Your payments". */
