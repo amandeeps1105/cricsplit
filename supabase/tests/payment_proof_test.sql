@@ -290,4 +290,18 @@ select test.eq((select count(*)::int from public.match_proofs(test.id('pf_match'
   'match: a teammate doesn''t see Mate''s');
 reset role;
 
+-- Section T3: what each player still owes per match (Record a payment → For which match?).
+set role authenticated;
+select test.login('c9d00000-0000-0000-0000-000000000001');
+-- (Player's earlier payments and the pay back leave him ₹50 short on this match.)
+select test.eq((select left_paise::text || ':' || ord || ':' || amt from public.team_open_dues(test.id('team_pf'))
+                 where player_id = test.id('Proof_Player') and match_id = test.id('pf_match')), '5000:1:30000', 'open dues: what Player still owes for the match');
+select test.eq((select count(*)::int from public.team_open_dues(test.id('team_pf')) where player_id = test.id('Proof_Mate')), 0,
+  'open dues: Mate has paid for it');
+select test.eq((select count(*)::int from public.team_open_dues(test.id('team_pf')) where player_id = test.id('Proof_Captain')), 0,
+  'open dues: never the collector');
+select test.login('c9d00000-0000-0000-0000-000000000002');
+select test.expect_error(format($q$select * from public.team_open_dues(%L)$q$, test.id('team_pf')), 'only the captain or treasurer');
+reset role;
+
 \echo 'payment_proof_test.sql: all checks passed'

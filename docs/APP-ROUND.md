@@ -248,6 +248,11 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   to <name> by UPI …" + "It's saved straight away. …"); gold warning when that player has the same amount In Review;
   Go back / Yes, record it (stays up showing Saving… until saved). Web: `recordCheck` in `RecordForms.tsx`.
 - **Your payments:** "View screenshot" also on recorded payments with a screenshot (no Change).
+- **For which match? (T3, SQL `20261205120000_team_open_dues.sql`):** on Record a payment, `rpc team_open_dues({ p_team })`
+  → per player and match what's left (`left_paise`, `review_paise`, `ord` = oldest first). A match picker ("Any match
+  (clears the oldest first)" + matches still owed, newest first, "vs X, 4 Dec · ₹40 left (3 players)"); it narrows the
+  players and fills in what's left. The check box adds "Counts for: …" and the older-match warning (`whereItGoes`,
+  `matchLabel` in the web's `RecordForms.tsx`; move them to `shared/` when doing this).
 - **Match screen:** `rpc match_proofs({ p_match })` → `{ player_id, payment_id }[]`; signed links as 4l; "View screenshot"
   under that player's line.
 

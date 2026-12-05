@@ -988,3 +988,19 @@ screen (yes).
   `start_payment_proof(..., p_player)`; `take_payment_proof_for`; `record_payment(..., p_proof)`; `match_proofs`);
   `src/app/teams/[id]/payments/RecordForms.tsx`, `PayBackList.tsx`, `ActionForm` `confirm`; Privacy notice wording
   "if you or your captain or treasurer add one". App: APP-ROUND 4m.
+
+## T3. Record a payment: "For which match?" (owner, 5 Dec 2026; option A; GO given; built on beta 5 Dec)
+
+Owner found the "Who paid?" list hard to match to matches, and that the T2 match link showed on another match than he
+expected (money clears the oldest unpaid match first). Decision: **option A**, the match choice is a helper; payments are
+still not tied to a match (option B, tying money to the chosen match, set aside: it changes the rule used by Who owes
+what, Form, reminders, the PDF and the app). Not on Pay players back (the team owes those players a total).
+- **"For which match?"** at the top of Record a payment (only when something is owed): "Any match (clears the oldest
+  first)", then each finalized match still owed, newest first: "vs ABC XI, 4 Dec · ₹40 left (3 players)".
+- Picking a match narrows "Who paid?" to players who still owe for it ("Rahul Sharma, owes ₹10 for this match", plus
+  "₹10 In Review" when he has submitted some); picking the player fills in what's left. Editable.
+- **Check before you record** adds "Counts for: vs Older FC, 20 Nov (₹100), vs ABC XI, 4 Dec (₹200)." (and any extra kept
+  as credit), and warns when an older match takes the money first: "… also owes for older matches, so this clears …
+  first. … will still show ₹100 left."
+- As built: SQL `20261205120000_team_open_dues.sql` (`team_open_dues(p_team)`, captain/treasurer only, from
+  `match_allocation`); `RecordForms.tsx` (`whereItGoes`, `matchLabel`). App: APP-ROUND 4m.

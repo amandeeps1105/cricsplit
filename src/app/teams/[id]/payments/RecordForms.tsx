@@ -9,6 +9,38 @@ import { discardPaymentProof, recordPayment } from "@/lib/actions/payments";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { HINTS, LIMITS } from "@shared/text-rules";
 
+/** What a player still owes for one finalized match (team_open_dues; oldest first by `ord`). */
+export interface OpenDue {
+  player_id: string;
+  match_id: string;
+  opponent: string | null;
+  match_date: string;
+  ord: number;
+  amt: number;
+  left_paise: number;
+  review_paise: number;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "vs ABC XI, 4 Dec" */
+export function matchLabel(d: Pick<OpenDue, "opponent" | "match_date">) {
+  const [, m, day] = d.match_date.split("-").map(Number);
+  return `vs ${d.opponent || "TBD"}, ${day} ${MONTHS[m - 1]}`;
+}
+
+/** Where a payment will count: money clears the player's oldest unpaid match first (option A, 5 Dec). */
+export function whereItGoes(dues: OpenDue[], amount: number) {
+  let rest = amount;
+  const parts: { due: OpenDue; take: number }[] = [];
+  for (const due of [...dues].sort((a, b) => a.ord - b.ord)) {
+    if (rest <= 0) break;
+    const take = Math.min(rest, due.left_paise);
+    parts.push({ due, take });
+    rest -= take;
+  }
+  return { parts, extra: Math.max(0, rest) };
+}
+
 export interface RecordPlayer {
   id: string;
   /** What the dropdown says ("Rahul Sharma, owes ₹300"). */
@@ -25,6 +57,7 @@ export function recordCheck(form: FormData, opts: {
   name: (id: string) => string;
   direction: "in" | "out";
   inReview?: Record<string, number[]>;
+  dues?: OpenDue[];
 }): ConfirmSpec | null {
   const player = String(form.get("player") ?? "");
   const amount = parseRupees(String(form.get("amount") ?? ""));
@@ -34,18 +67,36 @@ export function recordCheck(form: FormData, opts: {
   const first = who.split(" ")[0];
   const proof = upi ? (form.get("proof") ? ", screenshot added" : ", no screenshot") : "";
   const same = opts.direction === "in" && (opts.inReview?.[player] ?? []).includes(amount);
+  // Which match(es) it clears, and a heads-up when that isn't the match picked.
+  const mine = (opts.dues ?? []).filter((d) => d.player_id === player);
+  const goes = opts.direction === "in" && mine.length ? whereItGoes(mine, amount) : null;
+  const picked = String(form.get("for_match") ?? "");
+  const pickedDue = mine.find((d) => d.match_id === picked);
+  const pickedTake = goes?.parts.find((p) => p.due.match_id === picked)?.take ?? 0;
+  const older = goes?.parts.filter((p) => p.due.match_id !== picked && p.due.ord < (pickedDue?.ord ?? 0)) ?? [];
+  const elsewhere = pickedDue && pickedTake < pickedDue.left_paise && older.length
+    ? `${first} also owes for older matches, so this clears ${older.map((p) => matchLabel(p.due)).join(" and ")} first. `
+      + `${matchLabel(pickedDue)} will still show ${formatRupees(pickedDue.left_paise - pickedTake)} left.`
+    : null;
+  const sameText = same
+    ? `${first} already submitted ${formatRupees(amount)} that's waiting for approval. If it's the same money, go back and approve that one instead.`
+    : null;
   return opts.direction === "in"
     ? {
         title: "Check before you record",
         body: (
           <>
             <p><b className="numerals">{formatRupees(amount)}</b> from <b>{who}</b>, paid by <b>{upi ? "UPI" : "cash"}</b>{proof}.</p>
+            {goes && goes.parts.length > 0 && (
+              <p data-testid="counts-for">
+                Counts for: {goes.parts.map((p) => `${matchLabel(p.due)} (${formatRupees(p.take)})`).join(", ")}
+                {goes.extra > 0 ? `, and ${formatRupees(goes.extra)} more than ${first} owes, kept as credit for his next matches` : ""}.
+              </p>
+            )}
             <p className="text-muted">This is approved straight away and comes off what {first} owes. Are the player, amount and method right?</p>
           </>
         ),
-        warning: same
-          ? `${first} already submitted ${formatRupees(amount)} that's waiting for approval. If it's the same money, go back and approve that one instead.`
-          : null,
+        warning: [elsewhere, sameText].filter(Boolean).join(" ") || null,
         yes: "Yes, record it",
       }
     : {
@@ -117,23 +168,71 @@ function usePlayerProof() {
   return { player, setPlayer, proof, setProof, busy, setBusy };
 }
 
-/** Team → Payments → Record a payment (money in). */
-export function RecordPaymentForm({ teamId, players, inReview, today }: {
-  teamId: string; players: RecordPlayer[]; inReview: Record<string, number[]>; today: string;
+/**
+ * Team → Payments → Record a payment (money in). "For which match?" (option A, 5 Dec): narrows the
+ * players to those who owe for it and fills in what's left; the money still clears the oldest
+ * unpaid match first, and the check box says where it goes.
+ */
+export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
+  teamId: string; players: RecordPlayer[]; inReview: Record<string, number[]>; dues: OpenDue[]; today: string;
 }) {
   const [how, setHow] = useState<"cash" | "upi">("cash");
+  const [forMatch, setForMatch] = useState("");
+  const [amount, setAmount] = useState("");
   const s = usePlayerProof();
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "the player";
+  // Matches still owed, newest first, with the total left and how many players.
+  const matches = [...new Map(dues.map((d) => [d.match_id, d])).values()].map((m) => {
+    const rows = dues.filter((d) => d.match_id === m.match_id);
+    return { ...m, left: rows.reduce((t, d) => t + d.left_paise, 0), count: rows.length };
+  });
+  const forRows = forMatch ? dues.filter((d) => d.match_id === forMatch) : [];
+  const shown = forMatch ? players.filter((p) => forRows.some((d) => d.player_id === p.id)) : players;
+  const pickPlayer = (id: string) => {
+    s.setPlayer(id);
+    const due = forRows.find((d) => d.player_id === id);
+    if (due) setAmount((due.left_paise / 100).toString());
+  };
+  const pickMatch = (id: string) => {
+    setForMatch(id);
+    if (id && s.player && !dues.some((d) => d.match_id === id && d.player_id === s.player)) { s.setPlayer(""); setAmount(""); }
+    const due = dues.find((d) => d.match_id === id && d.player_id === s.player);
+    if (due) setAmount((due.left_paise / 100).toString());
+  };
   return (
     <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded."
-      confirm={(f) => recordCheck(f, { name, direction: "in", inReview })}>
+      confirm={(f) => recordCheck(f, { name, direction: "in", inReview, dues })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="in" />
-      <select name="player" className={ui.input} required value={s.player} onChange={(e) => s.setPlayer(e.target.value)} aria-label="Player">
+      {matches.length > 0 && (
+        <label className="block">
+          <span className={ui.label}>For which match?</span>
+          <select name="for_match" className={ui.input} value={forMatch} onChange={(e) => pickMatch(e.target.value)} aria-label="For which match?">
+            <option value="">Any match (clears the oldest first)</option>
+            {matches.map((m) => (
+              <option key={m.match_id} value={m.match_id}>
+                {matchLabel(m)} · {formatRupees(m.left)} left ({m.count} {m.count === 1 ? "player" : "players"})
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <select name="player" className={ui.input} required value={s.player} onChange={(e) => pickPlayer(e.target.value)} aria-label="Player">
         <option value="" disabled>Who paid?</option>
-        {players.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+        {shown.map((p) => {
+          const due = forRows.find((d) => d.player_id === p.id);
+          return (
+            <option key={p.id} value={p.id}>
+              {due
+                ? `${p.name}, owes ${formatRupees(due.left_paise)} for this match${due.review_paise ? `, ${formatRupees(due.review_paise)} In Review` : ""}`
+                : p.label}
+            </option>
+          );
+        })}
       </select>
-      <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+      {forMatch && <p className={`${ui.hint} -mt-1`}>Only players who still owe for this match. Someone else? Pick &ldquo;Any match&rdquo;.</p>}
+      <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount"
+        value={amount} onChange={(e) => setAmount(e.target.value)} />
       <HowPaid teamId={teamId} player={s.player} how={how} setHow={setHow} proof={s.proof} setProof={s.setProof} setBusy={s.setBusy} />
       <label className="block">
         <span className={ui.label}>Date received</span>

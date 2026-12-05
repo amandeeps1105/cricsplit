@@ -8,7 +8,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
-import { RecordPaymentForm, RecordRefundForm } from "./RecordForms";
+import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
@@ -60,6 +60,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     collector === me
       ? await Promise.all(owed.map(async (d) => ({ ...d, upi: await upiForPayment(supabase, id, d.player_id) })))
       : [];
+  // Section T3: what each player still owes per match, for "For which match?".
+  const openDues = manager
+    ? (((await supabase.rpc("team_open_dues", { p_team: id })).data ?? []) as OpenDue[])
+        .map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) }))
+    : [];
   // Section T: 5-minute links to the screenshots (captain and treasurer only; the database checks).
   const proofs = manager
     ? await proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id))
@@ -237,7 +242,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
         <SectionTitle>Record a payment</SectionTitle>
         {/* Section T2: optional screenshot for UPI, and "Check before you record" before it saves. */}
-        <RecordPaymentForm teamId={id} today={todayIST()}
+        <RecordPaymentForm teamId={id} today={todayIST()} dues={openDues}
           players={cashFrom.map((d) => ({ id: d.player_id, name: d.full_name,
             label: `${whoLabel(d)}${owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}` }))}
           inReview={pending.reduce<Record<string, number[]>>((acc, p) => {

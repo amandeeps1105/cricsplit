@@ -275,3 +275,47 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
   });
 });
+
+test.describe("Record a payment: For which match? (section T3, option A)", () => {
+  test("picking a match narrows the players, fills what's left, and the check box says where it counts", async ({ as }) => {
+    const { team, player } = await teamWithPlayer(); // ₹300 owed for Proof FC (today)
+    const me = pid(PEOPLE.amandeep.auth);
+    const playerId = pid(player.auth);
+    // An older match he also owes ₹100 for.
+    const older = await rpc<string>("amandeep", "create_match", {
+      p_team: team, p_match_date: "2026-11-20", p_opponent: "Older FC", p_venue: "Test Ground", p_players: [me, playerId],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: older, p_amount_paise: 20000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: older });
+    const newer = sqlValue(`select id from matches where team_id = '${team}' and opponent = 'Proof FC'`);
+
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    const pick = form.getByLabel("For which match?");
+    await expect(pick.locator("option")).toHaveText([
+      "Any match (clears the oldest first)", /^vs Proof FC, \d+ \w{3} · ₹300 left \(1 player\)$/, "vs Older FC, 20 Nov · ₹100 left (1 player)",
+    ]);
+    await pick.selectOption(newer);
+    await form.getByLabel("Player", { exact: true }).selectOption(playerId);
+    await expect(form.getByLabel("Player", { exact: true }).locator("option:checked")).toHaveText(`${player.name}, owes ₹300 for this match`);
+    await expect(form.getByLabel("Amount", { exact: true })).toHaveValue("300");
+    await press(cap, "Record payment");
+    const box = cap.getByTestId("confirm-box");
+    // Oldest first: ₹100 for Older FC, ₹200 for Proof FC, and a heads-up.
+    await expect(box.getByTestId("counts-for")).toHaveText(/^Counts for: vs Older FC, 20 Nov \(₹100\), vs Proof FC, \d+ \w{3} \(₹200\)\.$/);
+    await expect(box.getByRole("note")).toHaveText(
+      new RegExp(`^${player.name.split(" ")[0]} also owes for older matches, so this clears vs Older FC, 20 Nov first\\. vs Proof FC, \\d+ \\w{3} will still show ₹100 left\\.$`));
+    await press(cap, "Go back");
+    // ₹400 clears both, nothing extra.
+    await form.getByLabel("Amount", { exact: true }).fill("400");
+    await press(cap, "Record payment");
+    await expect(box.getByRole("note")).toHaveCount(0);
+    await press(cap, "Yes, record it");
+    await expect(cap.getByText("Payment recorded.")).toBeVisible();
+    expect(sqlValue(`select net_paise from balances_for('${team}', '${playerId}')`)).toBe("0");
+    // Nothing left to pick a match for.
+    await cap.reload();
+    await expect(form.getByLabel("For which match?")).toHaveCount(0);
+  });
+});
