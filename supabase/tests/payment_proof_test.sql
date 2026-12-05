@@ -210,4 +210,84 @@ select test.login('c9d00000-0000-0000-0000-000000000002');
 select test.eq((select count(*)::int from public.payment_proof_paths(array[test.id('pay_pf')])), 0, 'clean-up: no name after deletion');
 reset role;
 
+-- Section T2 (5 Dec): the captain/treasurer records a payment with the player's screenshot.
+set role authenticated;
+select test.login('c9d00000-0000-0000-0000-000000000003');   -- a player can't upload for a teammate
+select test.expect_error(format($q$select public.start_payment_proof(%L, %L, %L, %L)$q$, :'server_key', test.id('team_pf'),
+  test.hash('rec 0'), test.id('Proof_Player')), 'only the captain or treasurer');
+select test.login('c9d00000-0000-0000-0000-000000000004');   -- nor another team's captain
+select test.expect_error(format($q$select public.start_payment_proof(%L, %L, %L, %L)$q$, :'server_key', test.id('team_pf'),
+  test.hash('rec 0'), test.id('Proof_Player')), 'only the captain or treasurer');
+select test.login('c9d00000-0000-0000-0000-000000000001');
+select test.expect_error(format($q$select public.start_payment_proof(%L, %L, %L, %L)$q$, :'server_key', test.id('team_pf'),
+  test.hash('rec 0'), test.id('Proof_Rival')), 'not in this team');
+reset role;
+create function test.upload_for(p_key text, p_team uuid, p_hash text, p_player uuid) returns text language plpgsql as $$
+declare v text;
+begin
+  v := public.start_payment_proof(p_key, p_team, p_hash, p_player);
+  insert into storage.objects (bucket_id, name) values ('payment-proofs', v);
+  return v;
+end $$;
+grant execute on function test.upload_for(text, uuid, text, uuid) to authenticated;
+set role authenticated;
+select test.login('c9d00000-0000-0000-0000-000000000001');
+insert into t_paths select 'rec', test.upload_for(:'server_key', test.id('team_pf'), test.hash('rec 1'), test.id('Proof_Mate'));
+select test.eq((select path from t_paths where name = 'rec') like (test.id('team_pf') || '/' || test.id('Proof_Mate') || '/%'), true,
+  'record: the file is filed under the player');
+-- The player can't attach the captain's upload as his own claim.
+select test.login('c9d00000-0000-0000-0000-000000000003');
+select test.expect_error(format($q$select public.claim_payment(%L, 30000, 'upi', 'gpay', null, %L)$q$, test.id('team_pf'),
+  (select path from t_paths where name = 'rec')), 'can''t be used');
+select test.eq(test.sees((select path from t_paths where name = 'rec')), 0, 'record: the player doesn''t see it before it''s recorded');
+select test.login('c9d00000-0000-0000-0000-000000000001');
+select test.eq(test.sees((select path from t_paths where name = 'rec')), 1, 'record: the uploader sees his fresh upload');
+-- Cash ignores it; UPI attaches it, approved at once.
+insert into test.ids select 'rec_pay', public.record_payment(test.id('team_pf'), test.id('Proof_Mate'), 30000, 'in', 'upi', now(), null,
+  (select path from t_paths where name = 'rec'));
+select test.expect_error(format($q$select public.record_payment(%L, %L, 30000, 'in', 'upi', now(), null, %L)$q$, test.id('team_pf'),
+  test.id('Proof_Mate'), (select path from t_paths where name = 'rec')), 'can''t be used');
+-- The same picture again (the player submitting what he sent on WhatsApp): refused.
+select test.expect_error(format($q$select public.start_payment_proof(%L, %L, %L, %L)$q$, :'server_key', test.id('team_pf'),
+  test.hash('rec 1'), test.id('Proof_Mate')), 'already used');
+-- Pay players back (money out) can carry one too.
+insert into t_paths select 'back', test.upload_for(:'server_key', test.id('team_pf'), test.hash('back 1'), test.id('Proof_Player'));
+insert into test.ids select 'back_pay', public.record_payment(test.id('team_pf'), test.id('Proof_Player'), 5000, 'out', 'upi', now(), null,
+  (select path from t_paths where name = 'back'));
+insert into t_paths select 'rec_cash', test.upload_for(:'server_key', test.id('team_pf'), test.hash('rec cash'), test.id('Proof_Mate'));
+insert into test.ids select 'rec_cash_pay', public.record_payment(test.id('team_pf'), test.id('Proof_Mate'), 1000, 'in', 'cash', now(), null,
+  (select path from t_paths where name = 'rec_cash'));
+reset role;
+select test.eq((select status::text || ':' || (proof_path = (select path from t_paths where name = 'rec'))::text || ':' || (confirmed_at is not null)::text
+                  from public.payments where id = test.id('rec_pay')), 'confirmed:true:true', 'record: attached and approved');
+select test.eq((select proof_path is not null from public.payments where id = test.id('back_pay')), true, 'record: pay back has it');
+select test.eq((select proof_path from public.payments where id = test.id('rec_cash_pay')), null::text, 'record: cash ignores it');
+select test.eq((select uploaded_by from public.payment_proof_files where path = (select path from t_paths where name = 'rec')),
+  test.id('Proof_Captain'), 'record: the file knows who uploaded it');
+set role authenticated;
+-- Seen by that player and the captain; not by a teammate.
+select test.login('c9d00000-0000-0000-0000-000000000003');
+select test.eq(test.sees((select path from t_paths where name = 'rec')), 1, 'record: the player sees it once recorded');
+select test.eq(test.sees((select path from t_paths where name = 'back')), 0, 'record: not another player''s pay back');
+select test.login('c9d00000-0000-0000-0000-000000000002');
+select test.eq(test.sees((select path from t_paths where name = 'back')), 1, 'record: the player sees his pay back screenshot');
+select test.eq(test.sees((select path from t_paths where name = 'rec')), 0, 'record: a teammate doesn''t');
+reset role;
+
+-- Match screen: the screenshots of the approved payments that paid a match.
+set role authenticated;
+select test.login('c9d00000-0000-0000-0000-000000000001');
+insert into test.ids select 'pf_match', public.create_match(test.id('team_pf'), current_date, 'Proof FC', 'Proof Ground',
+  array[test.id('Proof_Captain'), test.id('Proof_Mate'), test.id('Proof_Player')]);
+select public.save_expense(null, test.id('pf_match'), 90000, 'ground', null, test.id('Proof_Captain'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('pf_match'));
+select test.eq((select count(*)::int from public.match_proofs(test.id('pf_match')) where player_id = test.id('Proof_Mate') and payment_id = test.id('rec_pay')),
+  1, 'match: the captain sees the screenshot behind Mate''s payment');
+select test.login('c9d00000-0000-0000-0000-000000000003');
+select test.eq((select count(*)::int from public.match_proofs(test.id('pf_match')) where payment_id = test.id('rec_pay')), 1, 'match: the player sees his own');
+select test.login('c9d00000-0000-0000-0000-000000000002');
+select test.eq((select count(*)::int from public.match_proofs(test.id('pf_match')) where player_id = test.id('Proof_Mate')), 0,
+  'match: a teammate doesn''t see Mate''s');
+reset role;
+
 \echo 'payment_proof_test.sql: all checks passed'

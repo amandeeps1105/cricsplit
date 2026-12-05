@@ -90,6 +90,8 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
     // Midday India time on the chosen date, so the date never shifts.
     p_paid_at: recordedAt(date),
     p_note: str(form, "note"),
+    // Section T2: the player's screenshot, UPI only.
+    p_proof: method === "upi" && isProofPath(str(form, "proof")) ? str(form, "proof") : null,
   });
   if (error) return { error: friendly(error) };
   return { ok: true };

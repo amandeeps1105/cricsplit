@@ -67,7 +67,8 @@ test.describe("Double taps", () => {
     const value = await page.locator('select[aria-label="Player"] option', { hasText: "Rahul Sharma" }).getAttribute("value");
     await page.getByLabel("Player", { exact: true }).selectOption(value!);
     await page.getByLabel("Amount", { exact: true }).last().fill("300");
-    await page.getByRole("button", { name: "Record payment" }).dblclick();
+    await page.getByRole("button", { name: "Record payment" }).click();
+    await page.getByRole("button", { name: "Yes, record it" }).dblclick();
     await expect(page.getByText("Payment recorded.")).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");

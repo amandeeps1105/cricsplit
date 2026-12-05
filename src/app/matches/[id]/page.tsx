@@ -21,6 +21,8 @@ import { longDate, matchTitle } from "@/lib/format";
 import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
 import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
+import { ProofView } from "@/components/ProofView";
+import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,16 @@ export default async function MatchPage({
   if (!team) notFound();
 
   const manager = canManage(team, me);
+  // Section T2: "View screenshot" on a paid line: the player his own, captain/treasurer everyone's.
+  const proofRows = match.status === "finalized"
+    ? (((await supabase.rpc("match_proofs", { p_match: id })).data ?? []) as { player_id: string; payment_id: string }[])
+    : [];
+  const proofUrls = await proofLinks(supabase, proofRows.map((r) => r.payment_id));
+  const proofsBy = new Map<string, string[]>();
+  for (const r of proofRows) {
+    const url = proofUrls.get(r.payment_id);
+    if (url) proofsBy.set(r.player_id, [...(proofsBy.get(r.player_id) ?? []), url]);
+  }
   const captain = roleOf(team, me) === "captain";
   const draft = match.status === "draft";
   // Archived: locked for good; fixes are added as adjustments.
@@ -266,6 +278,11 @@ export default async function MatchPage({
                   </div>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>
+                  ))}
+                  {(proofsBy.get(r.player_id) ?? []).map((url, i, all) => (
+                    <p key={url} className="mt-1" data-testid="match-proof">
+                      <ProofView url={url} variant="link" label={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} />
+                    </p>
                   ))}
                 </div>
                 <div className="text-right">

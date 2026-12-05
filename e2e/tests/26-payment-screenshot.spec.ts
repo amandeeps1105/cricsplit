@@ -216,3 +216,62 @@ test.describe("Payment screenshot (section T)", () => {
     await expect(cap.getByText("Screenshot deleted after 30 days")).toBeVisible();
   });
 });
+
+test.describe("Recording a payment with the player's screenshot (section T2)", () => {
+  test("the captain records UPI with a screenshot; check box; the player sees it, on the match too", async ({ as }) => {
+    const { team, player } = await teamWithPlayer();
+    const playerId = pid(player.auth);
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await form.getByRole("radio", { name: "UPI" }).click();
+    await expect(form.getByText("Pick the player first to add their payment screenshot (optional).")).toBeVisible();
+    await form.getByLabel("Player", { exact: true }).selectOption(playerId);
+    await form.getByLabel("Amount", { exact: true }).fill("300");
+    await form.getByTestId("proof-input").setInputFiles(await screenshot());
+    await expect(form.getByTestId("proof-done")).toBeVisible();
+    expect(sqlValue(`select uploaded_by = '${pid(PEOPLE.amandeep.auth)}' and player_id = '${playerId}' from payment_proof_files where team_id = '${team}'`)).toBe("t");
+    await press(cap, "Record payment");
+    const box = cap.getByTestId("confirm-box");
+    await expect(box).toContainText(`₹300 from ${player.name}, paid by UPI, screenshot added.`);
+    await expect(box).toContainText("approved straight away");
+    await press(cap, "Yes, record it");
+    await expect(cap.getByText("Payment recorded.")).toBeVisible();
+    expect(proofOf(team)).toMatch(/^[0-9a-f-]+\/[0-9a-f-]+\/[0-9a-f]{32}\.jpg\|0\|-$/);
+    expect(sqlValue(`select status from payments where team_id = '${team}' and direction = 'in'`)).toBe("confirmed");
+    // History: View screenshot for the captain.
+    await cap.reload();
+    await expect(cap.getByTestId("proof-link").first()).toBeVisible();
+
+    // The player: View screenshot under his payment (no Change: it's approved), and on the match.
+    const page = await as(player);
+    await page.goto(`/teams/${team}/pay`);
+    const mine = page.getByTestId("my-proof").first();
+    await expect(mine.getByRole("button", { name: "View screenshot" })).toBeVisible();
+    await expect(mine.getByRole("button", { name: /Change|Add/ })).toHaveCount(0);
+    const match = sqlValue(`select id from matches where team_id = '${team}'`);
+    await page.goto(`/matches/${match}`);
+    await expect(page.getByTestId(`owes-${playerId}`).getByTestId("match-proof")).toBeVisible();
+    await page.getByTestId(`owes-${playerId}`).getByRole("button", { name: "View screenshot" }).click();
+    await expect(page.getByTestId("proof-full").getByRole("img", { name: "Payment screenshot" })).toBeVisible();
+    // The captain sees it on the match too; someone else in the team never does.
+    await cap.goto(`/matches/${match}`);
+    await expect(cap.getByTestId(`owes-${playerId}`).getByTestId("match-proof")).toBeVisible();
+    expect(await rpc("rahul", "match_proofs", { p_match: match })).toEqual([]);
+  });
+
+  test("the check box warns when the same amount is already In Review", async ({ as }) => {
+    const { team, player } = await teamWithPlayer();
+    await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "cash", p_app: null, p_utr: null });
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await form.getByLabel("Player", { exact: true }).selectOption(pid(player.auth));
+    await form.getByLabel("Amount", { exact: true }).fill("300");
+    await press(cap, "Record payment");
+    await expect(cap.getByTestId("confirm-box").getByRole("note"))
+      .toHaveText(`${player.name.split(" ")[0]} already submitted ₹300 that's waiting for approval. If it's the same money, go back and approve that one instead.`);
+    await press(cap, "Go back");
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { FormError } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
@@ -9,6 +9,15 @@ import { OFFLINE } from "@shared/errors";
 
 /** Shown when a form can't reach CricSplit (no signal). Nothing was saved. The words live in shared/ (the app uses them too). */
 export { OFFLINE };
+
+/** What "Check before you record" shows before a money form saves (owner, 5 Dec 2026). */
+export interface ConfirmSpec {
+  title: string;
+  body: React.ReactNode;
+  /** A heads-up in gold above the question, e.g. the same amount already In Review. */
+  warning?: string | null;
+  yes: string;
+}
 
 /**
  * A form wired to a server action that returns { error?, ok? }. Shows the
@@ -20,6 +29,7 @@ export function ActionForm({
   className = "space-y-4",
   success,
   floating = false,
+  confirm,
 }: {
   action: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -27,6 +37,8 @@ export function ActionForm({
   success?: string;
   /** Show the confirmation at the top of the screen instead, for rows that disappear once saved. */
   floating?: boolean;
+  /** Ask first: returns what to show (or null to save straight away). Gets the form's values. */
+  confirm?: (form: FormData) => ConfirmSpec | null;
 }) {
   // No signal: say so, instead of the save silently going nowhere (security round, group 4).
   const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
@@ -43,9 +55,31 @@ export function ActionForm({
   useEffect(() => {
     if (state.ok && success && floating) toast(success);
   }, [state, success, floating]);
+  const [asking, setAsking] = useState<{ form: FormData; spec: ConfirmSpec; saving?: boolean } | null>(null);
+  // The box stays up (Saving…) until the save answers, so a second tap can't land on the page behind it.
+  useEffect(() => { setAsking(null); }, [state]);
+  const onSubmit = confirm
+    ? (e: React.FormEvent<HTMLFormElement>) => {
+        const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
+        const form = new FormData(e.currentTarget, submitter);
+        const spec = confirm(form);
+        if (!spec) return;
+        e.preventDefault();
+        setAsking({ form, spec });
+      }
+    : undefined;
   return (
-    <form action={formAction} className={className}>
+    <form action={formAction} onSubmit={onSubmit} className={className}>
       {children}
+      {asking && (
+        <ConfirmDialog spec={asking.spec} saving={!!asking.saving} onNo={() => { if (!asking.saving) setAsking(null); }}
+          onYes={() => {
+            if (asking.saving) return;
+            const f = asking.form;
+            setAsking({ ...asking, saving: true });
+            startTransition(() => formAction(f));
+          }} />
+      )}
       <FormError message={state.error} />
       {state.ok && success && !floating && (
         <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">
@@ -53,5 +87,32 @@ export function ActionForm({
         </p>
       )}
     </form>
+  );
+}
+
+/** The "Check before you record" box: the details written out, Go back or Yes. */
+function ConfirmDialog({ spec, saving, onYes, onNo }: { spec: ConfirmSpec; saving: boolean; onYes: () => void; onNo: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onNo();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onNo]);
+  return (
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 p-3 sm:items-center" onClick={onNo}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"
+        className="w-full max-w-md rounded-3xl bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()} data-testid="confirm-box">
+        <h2 id="confirm-title" className="text-lg font-bold">{spec.title}</h2>
+        <div id="confirm-body" className="mt-2 space-y-2 text-[15px]">{spec.body}</div>
+        {spec.warning && (
+          <p className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm font-medium text-gold-ink" role="note">{spec.warning}</p>
+        )}
+        <div className="mt-5 flex gap-2.5">
+          <button type="button" onClick={onNo} autoFocus disabled={saving} className="min-h-12 flex-1 rounded-2xl border border-line font-semibold disabled:opacity-50">Go back</button>
+          <button type="button" onClick={onYes} aria-disabled={saving} className="min-h-12 flex-1 rounded-2xl bg-cta font-semibold text-cta-ink">
+            {saving ? "Saving…" : spec.yes}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -214,8 +214,8 @@ export default async function PayPage({
                       {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {paidForLabel(p, paidFor.get(p.id)) && <p className="mt-0.5 text-xs text-muted" data-testid="paid-for">{paidForLabel(p, paidFor.get(p.id))}</p>}
-                    {p.method === "upi" && p.direction === "in" && p.claimed_by_player && (
-                      <MyProof paymentId={p.id} teamId={id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed"}
+                    {p.method === "upi" && (p.claimed_by_player ? p.direction === "in" : proofStatus(p) !== "none") && (
+                      <MyProof paymentId={p.id} teamId={id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed" && !!p.claimed_by_player}
                         hasProof={!!p.proof_added_at} changes={p.proof_changes ?? 0} deleted={proofStatus(p) === "deleted"} />
                     )}
                     {p.direction === "in" && p.method !== "write_off" && (

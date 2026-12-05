@@ -37,17 +37,21 @@ export async function redrawProof(bytes: Uint8Array): Promise<Buffer | null> {
 
 /** Upload one screenshot for the logged-in player (the client acts as him). Returns its file name. */
 export async function uploadProof(
-  supabase: SupabaseClient, input: { team: string; hash: string; file: Uint8Array },
+  supabase: SupabaseClient, input: { team: string; hash: string; file: Uint8Array; player?: string },
 ): Promise<Result<{ path: string }>> {
   const key = process.env.CRON_SECRET;
   if (!key) return { ok: false, error: "Screenshots aren't set up yet. Enter the UTR instead.", status: 503 };
   if (!/^[0-9a-f-]{36}$/.test(input.team) || !isProofHash(input.hash)) return { ok: false, error: PROOF_TEXT.failed };
+  if (input.player && !/^[0-9a-f-]{36}$/.test(input.player)) return { ok: false, error: PROOF_TEXT.failed };
   if (input.file.byteLength === 0) return { ok: false, error: PROOF_TEXT.wrongType };
   if (input.file.byteLength > PROOF_MAX_UPLOAD_BYTES) return { ok: false, error: PROOF_TEXT.tooBig, status: 422 };
   if (!sniffImage(input.file)) return { ok: false, error: PROOF_TEXT.wrongType, status: 422 };
 
   // The name (and the checks: in the team, not used before, 10 an hour) before any heavy work.
-  const { data: path, error } = await supabase.rpc("start_payment_proof", { p_key: key, p_team: input.team, p_hash: input.hash });
+  // A captain/treasurer recording a payment uploads for that player (section T2).
+  const { data: path, error } = await supabase.rpc("start_payment_proof", {
+    p_key: key, p_team: input.team, p_hash: input.hash, p_player: input.player || null,
+  });
   if (error || !isProofPath(path)) return { ok: false, error: error ? friendly(error) : PROOF_TEXT.failed };
 
   const clean = await redrawProof(input.file);
@@ -121,14 +125,17 @@ export async function cleanUpProofs(supabase: SupabaseClient, key: string): Prom
 }
 
 /** Reads "file", "team" and "hash" from an upload form. */
-export async function readProofForm(request: Request): Promise<{ team: string; hash: string; file: Uint8Array } | "too_big" | null> {
+export async function readProofForm(request: Request): Promise<{ team: string; hash: string; file: Uint8Array; player?: string } | "too_big" | null> {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > PROOF_MAX_UPLOAD_BYTES + 64 * 1024) return "too_big";
   try {
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof Blob)) return null;
-    return { team: String(form.get("team") ?? ""), hash: String(form.get("hash") ?? ""), file: new Uint8Array(await file.arrayBuffer()) };
+    return {
+      team: String(form.get("team") ?? ""), hash: String(form.get("hash") ?? ""), player: String(form.get("player") ?? "") || undefined,
+      file: new Uint8Array(await file.arrayBuffer()),
+    };
   } catch {
     return null;
   }

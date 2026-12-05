@@ -52,6 +52,8 @@ from the first batch not marked done.
   WhatsApp and the team-screen note. Until then the app shows the database's own message, so nothing breaks.
 - **4l, payment screenshot (added 4 Dec, section T): not done yet.** Until then a UPI payment in the app needs the UTR
   (the database refuses one with neither: "Add your payment screenshot, or the UTR if you can't"). Cash unchanged.
+- **4m, screenshot when recording + "Check before you record" (added 5 Dec, section T2): not done yet.** Until then
+  the app records payments as before (no screenshot, no box); nothing breaks.
 - **Next (owner):** the Android build and phone test (section 6). On the phone also check: largest font size, a phone set
   to Urdu or Arabic, aeroplane mode then a save, and the ₹1 QR payment with Google Pay, PhonePe and CRED.
 
@@ -235,6 +237,19 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **Report a problem on a payment:** when rpc `payment_has_proof` is true and a money reason is picked, the tick box
   `PROOF_TEXT.shareWithAdmin` → `raise_report(..., p_share_proof: true)`.
 - Words: `PROOF_TEXT` in `shared/proof.ts`; Help and Privacy already updated in `shared/`. Mobile tests for each part.
+
+## 4m. Recording with a screenshot, "Check before you record", match link (owner, 5 Dec 2026; SQL `20261205110000_record_payment_screenshot.sql`; `docs/NEXT-BUILDS.md` T2)
+- **Team payments → Record a payment and Pay players back (cards and the other-amount form):** with UPI picked, an
+  optional screenshot for the chosen player: same upload as 4l with an extra form field `player` (the player's id) to
+  `POST /api/v1/payments/screenshot`; picking another player discards it (`discard_payment_proof` + `storage.remove`).
+  `record_payment` gets `p_proof`. Cash ignores it.
+- **Check box** before every record (a modal): "₹300 from <name>, paid by UPI, screenshot added." + "This is approved
+  straight away and comes off what <first name> owes. Are the player, amount and method right?" (pay back: "… paid back
+  to <name> by UPI …" + "It's saved straight away. …"); gold warning when that player has the same amount In Review;
+  Go back / Yes, record it (stays up showing Saving… until saved). Web: `recordCheck` in `RecordForms.tsx`.
+- **Your payments:** "View screenshot" also on recorded payments with a screenshot (no Change).
+- **Match screen:** `rpc match_proofs({ p_match })` → `{ player_id, payment_id }[]`; signed links as 4l; "View screenshot"
+  under that player's line.
 
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check

@@ -8,8 +8,8 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
-import { RecordHow } from "./RecordHow";
-import { confirmPayment, recordHandover, recordPayment, restorePayment, settleWriteOff } from "@/lib/actions/payments";
+import { RecordPaymentForm, RecordRefundForm } from "./RecordForms";
+import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
@@ -229,54 +229,21 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
 
             <details className={`${ui.card} mt-2.5 p-4`}>
               <summary className="cursor-pointer text-sm font-semibold text-muted">Paid a different amount, or on another day?</summary>
-              <ActionForm action={recordPayment} className="mt-3 space-y-3" success="Refund recorded.">
-                <input type="hidden" name="team" value={id} />
-                <input type="hidden" name="direction" value="out" />
-                <select name="player" className={ui.input} required defaultValue="" aria-label="Player paid back">
-                  <option value="" disabled>Who did you pay back?</option>
-                  {owed.map((d) => (
-                    <option key={d.player_id} value={d.player_id}>
-                      {whoLabel(d)}, team owes {formatRupees(-d.net_paise)}
-                    </option>
-                  ))}
-                </select>
-                <div className="grid grid-cols-2 gap-3">
-                  <input name="amount" inputMode="decimal" placeholder="₹" className={`${ui.input} min-w-0`} required aria-label="Amount" />
-                  <select name="method" className={`${ui.input} min-w-0`} aria-label="Method" defaultValue="upi">
-                    <option value="upi">UPI</option>
-                    <option value="cash">Cash</option>
-                  </select>
-                </div>
-                <label className="block">
-                  <span className={ui.label}>Date</span>
-                  <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date" />
-                </label>
-                <SubmitButton pending="Saving…">Record refund</SubmitButton>
-              </ActionForm>
+              <RecordRefundForm teamId={id} today={todayIST()}
+                players={owed.map((d) => ({ id: d.player_id, name: d.full_name, label: `${whoLabel(d)}, team owes ${formatRupees(-d.net_paise)}` }))} />
             </details>
           </>
         )}
 
         <SectionTitle>Record a payment</SectionTitle>
-        <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded.">
-          <input type="hidden" name="team" value={id} />
-          <input type="hidden" name="direction" value="in" />
-          <select name="player" className={ui.input} required defaultValue="" aria-label="Player">
-            <option value="" disabled>Who paid?</option>
-            {cashFrom.map((d) => (
-              <option key={d.player_id} value={d.player_id}>
-                {whoLabel(d)}{owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}
-              </option>
-            ))}
-          </select>
-          <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
-          <RecordHow />
-          <label className="block">
-            <span className={ui.label}>Date received</span>
-            <input name="date" type="date" defaultValue={todayIST()} max={todayIST()} className={ui.input} required aria-label="Date received" />
-          </label>
-          <SubmitButton pending="Saving…">Record payment</SubmitButton>
-        </ActionForm>
+        {/* Section T2: optional screenshot for UPI, and "Check before you record" before it saves. */}
+        <RecordPaymentForm teamId={id} today={todayIST()}
+          players={cashFrom.map((d) => ({ id: d.player_id, name: d.full_name,
+            label: `${whoLabel(d)}${owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}` }))}
+          inReview={pending.reduce<Record<string, number[]>>((acc, p) => {
+            if (p.direction === "in") (acc[p.player_id] ??= []).push(p.amount_paise);
+            return acc;
+          }, {})} />
 
 
         </>)}

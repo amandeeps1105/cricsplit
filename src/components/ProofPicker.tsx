@@ -38,9 +38,11 @@ async function shrink(file: Blob): Promise<Blob> {
  * A small preview with Change and Remove once it's up.
  */
 export function ProofPicker({
-  teamId, value, onChange, onUploading, compact = false, label = PROOF_TEXT.add,
+  teamId, forPlayer, value, onChange, onUploading, compact = false, label = PROOF_TEXT.add,
 }: {
   teamId: string;
+  /** Captain/treasurer recording a payment: the player the screenshot belongs to (section T2). */
+  forPlayer?: string;
   value: PickedProof | null;
   onChange: (proof: PickedProof | null, removed?: boolean) => void;
   onUploading?: (busy: boolean) => void;
@@ -73,6 +75,7 @@ export function ProofPicker({
       body.set("file", small, "screenshot.jpg");
       body.set("team", teamId);
       body.set("hash", hash);
+      if (forPlayer) body.set("player", forPlayer);
       const res = await fetch("/api/payments/screenshot", { method: "POST", body, credentials: "same-origin" });
       const json = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
       if (!res.ok || !json.path) return setError(json.error ?? PROOF_TEXT.failed);

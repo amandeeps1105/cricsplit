@@ -841,7 +841,7 @@ Set aside first: per-match collectors (whoever paid the costs collects, no treas
   `supabase/tests/treasurer_upi_test.sql`, `e2e/tests/02-teams.spec.ts`. Help: "He needs a UPI ID in his Profile first".
   App: APP-ROUND 4k.
 
-## T. Payment screenshot on the Pay page (owner, 4 Dec 2026; built on beta 4 Dec)
+## T. Payment screenshot on the Pay page (owner, 4 Dec 2026; live 4 Dec)
 
 **As built:** SQL `20261205100000_payment_screenshot.sql`; server `src/lib/server/payment-proof.ts` (routes
 `/api/payments/screenshot`, `/api/v1/payments/screenshot`), words and checks `shared/proof.ts`, Pay page
@@ -965,3 +965,26 @@ Open a new session in the CricSplit project and paste one line:
 - M2: `Build section M2 of docs/NEXT-BUILDS.md on beta.`
 - M7: done (24 Nov 2026). Next: the one preview phone build for the full check.
 - T: `Build section T of docs/NEXT-BUILDS.md on beta. Ask me the open questions first.`
+
+## T2. Screenshot when recording a payment, and "Check before you record" (owner, 5 Dec 2026; GO given; built on beta 5 Dec)
+
+Some players only send their UPI screenshot on WhatsApp. Owner's decisions (5 Dec): screenshot on Record a payment
+and on Pay players back (yes), optional (not required), no check box on Approve, a "View screenshot" link on the match
+screen (yes).
+- **Record a payment / Pay players back:** with UPI picked, an optional **Add payment screenshot** for the chosen
+  player (on pay-back cards "Add UPI screenshot (optional)" above Mark paid by UPI). Picking another player drops it.
+  Same server checks, storage, 30-day deletion (from the record, as it's approved at once), refusal of a reused
+  screenshot. No change afterwards (approved; fix by reversing).
+- **"Check before you record"** box on every record form (money in, the refund form, the pay-back cards): the amount,
+  player, Cash/UPI and screenshot written out; Go back / Yes, record it. If the player has the same amount In Review:
+  "… already submitted ₹X that's waiting for approval. If it's the same money, go back and approve that one instead."
+  The box stays up (Saving…) until the save answers, so a double tap can't land on the page behind.
+- **Who sees it:** the player it belongs to and the captain/treasurer, like a player's own (never teammates). The
+  player sees "View screenshot" on recorded payments (no Change). **Match screen:** "View screenshot" on a paid line
+  for the approved payments that paid that match (`match_proofs`): the player his own line, captain/treasurer all.
+- **Not caught:** a screenshot forwarded on WhatsApp is re-compressed, so it isn't byte-for-byte the player's original;
+  the reused-screenshot check won't spot it. The In Review warning in the box is the guard for that case.
+- As built: SQL `20261205110000_record_payment_screenshot.sql` (`payment_proof_files.uploaded_by`;
+  `start_payment_proof(..., p_player)`; `take_payment_proof_for`; `record_payment(..., p_proof)`; `match_proofs`);
+  `src/app/teams/[id]/payments/RecordForms.tsx`, `PayBackList.tsx`, `ActionForm` `confirm`; Privacy notice wording
+  "if you or your captain or treasurer add one". App: APP-ROUND 4m.

@@ -200,6 +200,14 @@ test.describe("Payments", () => {
     await expect(cap.getByRole("radio", { name: "Cash" })).toHaveAttribute("aria-checked", "true");
     await expect(cap.getByLabel("UPI details (optional)")).toHaveCount(0);
     await press(cap, "Record payment");
+    // Section T2: the details written out first; Go back saves nothing.
+    const box = cap.getByTestId("confirm-box");
+    await expect(box).toContainText("₹300 from Neha Kapoor, paid by cash.");
+    await box.getByRole("button", { name: "Go back" }).click();
+    await expect(box).toHaveCount(0);
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("0");
+    await press(cap, "Record payment");
+    await press(cap, "Yes, record it");
     await expect(cap.getByText("Payment recorded.")).toBeVisible();
     expect(sqlValue(`select net_paise from balances_for('${team}', '${pid(PEOPLE.neha.auth)}')`)).toBe("0");
   });
@@ -220,6 +228,8 @@ test.describe("Payments", () => {
     await cap.getByRole("radio", { name: "UPI" }).click();
     await cap.getByLabel("UPI details (optional)").fill("Google Pay 412345678901");
     await press(cap, "Record payment");
+    await expect(cap.getByTestId("confirm-box")).toContainText("paid by UPI, no screenshot.");
+    await press(cap, "Yes, record it");
     await expect(cap.getByText("Payment recorded.")).toBeVisible();
     expect(sqlValue(`select method || '|' || note || '|' || status from payments where team_id = '${team}' and player_id = '${pid(PEOPLE.neha.auth)}'`))
       .toBe("upi|Google Pay 412345678901|confirmed");
@@ -286,6 +296,8 @@ test.describe("Payments", () => {
     await expect(backQr.getByRole("img", { name: /^UPI QR code: ₹\d+ to Amandeep$/ })).toBeVisible();
     expect(await backQr.getAttribute("data-upi-link")).toMatch(/^upi:\/\/pay\?pa=amandeep%40okhdfc.*tn=CricSplit%20Pay%20Test%20\w+%20refund$/);
     await press(vik, "Paid in cash");
+    await expect(vik.getByTestId("confirm-box")).toContainText(/paid back to Amandeep Singh by cash\./);
+    await press(vik, "Yes, record it");
     await expect(vik.getByText(/paid back\./).first()).toBeVisible();
     await vik.goto(`/teams/${team}`);
     await vik.getByRole("tab", { name: /Dues/ }).click();
