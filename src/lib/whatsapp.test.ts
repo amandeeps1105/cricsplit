@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { messageText, rupeesText, sendTemplate, templateMessage, TEMPLATES } from "./whatsapp";
+import { messageText, rupeesText, sendOtpViaWhatsApp, sendTemplate, templateMessage, TEMPLATES, WhatsAppSendError } from "./whatsapp";
 
 const config = { accessToken: "t", phoneNumberId: "123", template: "cricsplit_login", language: "en", apiVersion: "v23.0" };
 
@@ -57,5 +57,46 @@ describe("match finalized QR message (paying by QR)", () => {
   it("refuses an image address that isn't https", async () => {
     const send = sendTemplate("919876543210", "match_due", ["a", "b", "c", "d", "e"], config, "teams/x/pay", vi.fn() as unknown as typeof fetch, "http://x/y.png");
     await expect(send).rejects.toThrow("Invalid image address");
+  });
+});
+
+describe("time limit (5 Dec 2026)", () => {
+  const timedOut = () => Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+  it("gives every send a time limit", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    await sendTemplate("919876543210", "team_invite", ["A", "B", "C"], config, undefined, fetchMock);
+    await sendOtpViaWhatsApp("919876543210", "123456", config, fetchMock);
+    for (const call of fetchMock.mock.calls) expect(call[1].signal).toBeInstanceOf(AbortSignal);
+  });
+  it("turns a timeout into an ordinary failed send, logged without the number", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(timedOut());
+    const e = await sendTemplate("919876543210", "team_invite", ["A", "B", "C"], config, undefined, fetchMock).catch((x) => x);
+    expect(e).toBeInstanceOf(WhatsAppSendError);
+    expect(e.message).toBe("WhatsApp didn't answer within 10 seconds");
+    expect(e.status).toBe(504);
+    expect(e.message).not.toMatch(/131026/); // never marks the player "Not on WhatsApp"
+  });
+  it("gives the login code 3.5 seconds, inside Supabase's 5-second limit", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(timedOut());
+    await expect(sendOtpViaWhatsApp("919876543210", "123456", config, fetchMock)).rejects.toThrow("within 3.5 seconds");
+  });
+  it("really stops waiting when Meta never answers", async () => {
+    // Node's own timer (fake clocks can't drive it), shortened to 50 ms for the test.
+    const real = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => real(50));
+    try {
+      const hang = vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_, reject) => {
+        init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+      }));
+      const e = await sendTemplate("919876543210", "team_invite", ["A", "B", "C"], config, undefined, hang as unknown as typeof fetch).catch((x) => x);
+      expect(e).toBeInstanceOf(WhatsAppSendError);
+      expect(spy).toHaveBeenCalledWith(10_000);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+  it("passes other network errors on unchanged", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
+    await expect(sendTemplate("919876543210", "team_invite", ["A", "B", "C"], config, undefined, fetchMock)).rejects.toThrow(TypeError);
   });
 });

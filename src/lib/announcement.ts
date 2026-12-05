@@ -1,4 +1,5 @@
 import "server-only";
+import { WAIT_MS } from "@/lib/wait-limits";
 import { supabaseEnv } from "@/lib/supabase/env";
 import type { AnnouncementData } from "@/components/Announcement";
 
@@ -10,13 +11,19 @@ import type { AnnouncementData } from "@/components/Announcement";
 export async function landingAnnouncement(): Promise<AnnouncementData | null> {
   try {
     const { url, key } = supabaseEnv();
-    const res = await fetch(`${url}/rest/v1/rpc/current_announcement`, {
-      method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_place: "landing" }),
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
+    // At most WAIT_MS.announcement, then the page shows without it. A timer rather than a fetch
+    // signal, so Next.js keeps caching the answer exactly as before.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const res = await Promise.race([
+      fetch(`${url}/rest/v1/rpc/current_announcement`, {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_place: "landing" }),
+        next: { revalidate: 60 },
+      }),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), WAIT_MS.announcement); }),
+    ]).finally(() => clearTimeout(timer));
+    if (!res?.ok) return null;
     const rows = (await res.json()) as AnnouncementData[];
     return rows[0] ? { id: rows[0].id, title: rows[0].title, body: rows[0].body } : null;
   } catch {

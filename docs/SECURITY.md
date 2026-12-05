@@ -90,6 +90,12 @@ These rules are enforced **inside the database**, not just hidden in the app's s
   with the secret key). Order matters: site key first, then Supabase, Beta first.
 - **Internal helpers** `match_archived()` and `match_original_total()` can't be called by players (25 Nov 2026).
 - **Error relay** (`/monitoring`): our own pages only, 64 KB max, 30 reports a minute per sender.
+- **Time limits on outside services** (5 Dec 2026, `src/lib/wait-limits.ts`): the server stops waiting for Meta
+  after 10 s (login codes 3.5 s, inside Supabase's 5 s hook limit), Resend after 10 s, Sentry after 5 s, and the
+  landing announcement after 3 s. Giving up counts as an ordinary failed send (logged in Admin → Messages,
+  never blocks a save, never marks a player "Not on WhatsApp"). A message Meta was slow to confirm may still
+  arrive. Any new outside call must get a limit too. Calls to our own Supabase have none on purpose: cutting a
+  save off midway could say "failed" for something that was saved.
 - **To check in the dashboards (Amandeep):** switch off `pg_graphql` (unused); Auth code limits and expiry;
   the views' grants on Live; storage bucket limits on Live; Vercel domains; no account linking by email.
 

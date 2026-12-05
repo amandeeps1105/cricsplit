@@ -1,4 +1,5 @@
 import { SENTRY_DSN } from "@/lib/error-reporting";
+import { WAIT_MS } from "@/lib/wait-limits";
 
 /**
  * Browser error reports come here first, on our own address, and are passed on
@@ -46,10 +47,16 @@ export async function POST(request: Request) {
   } catch {
     return new Response("Bad report", { status: 400 });
   }
-  const res = await fetch(`https://${ours.host}/api/${projectId}/envelope/`, {
-    method: "POST",
-    body,
-    headers: { "content-type": "application/x-sentry-envelope" },
-  });
-  return new Response(null, { status: res.ok ? 200 : 502 });
+  try {
+    const res = await fetch(`https://${ours.host}/api/${projectId}/envelope/`, {
+      method: "POST",
+      body,
+      headers: { "content-type": "application/x-sentry-envelope" },
+      signal: AbortSignal.timeout(WAIT_MS.sentry),
+    });
+    return new Response(null, { status: res.ok ? 200 : 502 });
+  } catch {
+    // Sentry didn't answer in time (or couldn't be reached): drop this report rather than hang.
+    return new Response(null, { status: 502 });
+  }
 }

@@ -3,6 +3,7 @@
  * (with a copy-code button) through the WhatsApp Cloud API.
  */
 import "server-only";
+import { isTimeout, WAIT_MS } from "./wait-limits";
 
 export interface WhatsAppConfig {
   accessToken: string;
@@ -89,7 +90,7 @@ export async function sendOtpViaWhatsApp(
   const to = phone.replace(/[^0-9]/g, "");
   if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
   if (!/^[0-9]{4,10}$/.test(otp)) throw new WhatsAppSendError("Invalid code", 400);
-  await postMessage(otpTemplateMessage(to, otp, config.template, config.language), config, fetchImpl);
+  await postMessage(otpTemplateMessage(to, otp, config.template, config.language), config, fetchImpl, WAIT_MS.whatsappCode);
 }
 
 /* ---------------------------------------------------------------------------
@@ -170,19 +171,27 @@ export async function sendTemplate(
   if (!/^[1-9][0-9]{7,14}$/.test(to)) throw new WhatsAppSendError("Invalid phone number", 400);
   if (body.some((t) => !t.trim())) throw new WhatsAppSendError("Empty template value", 400);
   if (headerImage !== undefined && !/^https:\/\/[^\s]+$/.test(headerImage)) throw new WhatsAppSendError("Invalid image address", 400);
-  return postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix, headerImage), config, fetchImpl);
+  return postMessage(templateMessage(to, TEMPLATES[kind], config.language, body, urlSuffix, headerImage), config, fetchImpl, WAIT_MS.whatsapp);
 }
 
 /** Sends a message; returns WhatsApp's message id (its delivery report later names it), if given. */
-async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: typeof fetch): Promise<string | null> {
-  const res = await fetchImpl(
-    `https://graph.facebook.com/${config.apiVersion}/${config.phoneNumberId}/messages`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${config.accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify(message),
-    },
-  );
+async function postMessage(message: object, config: WhatsAppConfig, fetchImpl: typeof fetch, waitMs: number): Promise<string | null> {
+  let res: Response;
+  try {
+    res = await fetchImpl(
+      `https://graph.facebook.com/${config.apiVersion}/${config.phoneNumberId}/messages`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${config.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify(message),
+        signal: AbortSignal.timeout(waitMs),
+      },
+    );
+  } catch (e) {
+    // Meta didn't answer in time: give up (see wait-limits.ts). Other network errors go up as before.
+    if (isTimeout(e)) throw new WhatsAppSendError(`WhatsApp didn't answer within ${waitMs / 1000} seconds`, 504);
+    throw e;
+  }
   if (!res.ok) {
     // Meta's error code and message only: never the code, token or full number.
     let detail = "";

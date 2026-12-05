@@ -3,6 +3,7 @@
  * Off until RESEND_API_KEY is set (never in tests: they pass a fake fetch).
  */
 import "server-only";
+import { isTimeout, WAIT_MS } from "./wait-limits";
 
 export interface EmailConfig {
   apiKey: string;
@@ -37,11 +38,19 @@ export async function sendEmail(
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
   if (!EMAIL_PATTERN.test(to)) throw new EmailSendError("Invalid email address", 400);
-  const res = await fetchImpl(config.endpoint ?? "https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: config.from, to: [to], subject, text }),
-  });
+  let res: Response;
+  try {
+    res = await fetchImpl(config.endpoint ?? "https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: config.from, to: [to], subject, text }),
+      signal: AbortSignal.timeout(WAIT_MS.email),
+    });
+  } catch (e) {
+    // Resend didn't answer in time: give up (see wait-limits.ts). Other network errors go up as before.
+    if (isTimeout(e)) throw new EmailSendError(`The email service didn't answer within ${WAIT_MS.email / 1000} seconds`, 504);
+    throw e;
+  }
   if (!res.ok) {
     // Resend's own message only: never the key or the address.
     let detail = "";
