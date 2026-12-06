@@ -6,8 +6,8 @@
 #   15 min instead of about 30.
 # - Every push reports one result, "Website tests passed". The lock on `main` (a GitHub ruleset) refuses any
 #   commit without it, so nothing untested can reach Live, whoever pushes.
-# - A push that changes only the mobile app (mobile/) or only docs (docs/, *.md) skips the heavy jobs and
-#   passes at once (the app has its own tests in mobile.yml). Anything else runs them all.
+# - A push whose changes since Live (`main`) are only in the mobile app (mobile/) or docs (docs/, *.md) skips the
+#   heavy jobs and passes at once (the app has its own tests in mobile.yml). Anything else runs them all.
 # - Every night the full set runs again on Live's code (`main`), as an extra safety net.
 name: Tests
 
@@ -46,17 +46,22 @@ jobs:
       - id: check
         env:
           EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
-          # Run everything unless we can prove only mobile/ or docs changed.
+          # Run everything unless we can prove that, compared with code that already passed the full set,
+          # only mobile/ or docs changed. For `beta` (and other branches) that's Live (`main`): every commit on
+          # `main` passed the full set (the lock). Comparing with the previous push instead would trust a push
+          # whose own tests were skipped or cancelled.
           web=true
-          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+          files=""
+          if [ "$EVENT" = "push" ] && [ "$REF" != "refs/heads/main" ]; then
+            git fetch -q origin main && files=$(git diff --name-only "$(git merge-base origin/main HEAD)" HEAD) || files=""
+          elif [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
             files=$(git diff --name-only "$BEFORE" HEAD)
           elif [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
             files=$(git diff --name-only "$BASE" HEAD)
-          else
-            files=""
           fi
           if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(mobile/|docs/)|\.md$'; then web=false; fi
           echo "Changed files:"; echo "${files:-(not checked: running everything)}"
