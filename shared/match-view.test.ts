@@ -97,7 +97,7 @@ describe("who owes what", () => {
     expect(row("Player 3").reviewText).toBe("In Review since 14 Nov");
   });
   it("shows reduced fees, extra costs, upfront costs and what the collector collected", () => {
-    expect(row("Player 4").reduced).toBe("Reduced from ₹510: student");
+    expect(row("Player 4").notes).toEqual([{ text: "Reduced from ₹510 (Ground): student", gold: false }]);
     expect(row("Player 2").extras).toEqual(["+₹50 Balls (9 Nov)"]);
     expect(row("Cap").upfrontText).toBe("Paid ₹2,500 upfront (Ground)");
     expect(row("Cap").collectedText).toBe("Collected ₹810 so far");
@@ -105,5 +105,42 @@ describe("who owes what", () => {
   it("joins dates across months", () => {
     expect(joinDays(["2026-11-30", "2026-12-02"])).toBe("30 Nov & 2 Dec");
     expect(joinDays(["2026-11-12", "2026-11-15", "2026-11-18"])).toBe("12, 15 & 18 Nov");
+  });
+});
+
+describe("waiver lines", () => {
+  const ps = [
+    { player_id: "A", waived: true, waive_reason: "Birthday" },
+    { player_id: "B", waived: true, waive_reason: null },
+    { player_id: "C", waived: false, waive_reason: null, unwaive_reason: "Waived by mistake", unwaived_at: "2026-12-06T10:00:00Z" },
+    { player_id: "D", waived: false, waive_reason: null, unwaive_reason: null, unwaived_at: "2026-12-06T10:00:00Z" },
+    { player_id: "E", waived: false, waive_reason: null },
+    { player_id: "F", waived: false, waive_reason: null },
+  ];
+  const ex: MatchExpense[] = [
+    { id: "g", amount_paise: 200000, category: "ground", description: null, paid_by: "F", split_type: "all" },
+    { id: "b", amount_paise: 30000, category: "balls", description: "New balls", paid_by: "F", split_type: "all" },
+  ];
+  const sh: MatchShare[] = [
+    { expense_id: "g", player_id: "C", amount_paise: 75000, adjustment: "none" },
+    { expense_id: "g", player_id: "D", amount_paise: 75000, adjustment: "none" },
+    { expense_id: "g", player_id: "E", amount_paise: 0, adjustment: "waived", adjustment_reason: "Injured" },
+    { expense_id: "g", player_id: "F", amount_paise: 50000, adjustment: "fixed", fixed_paise: 50000, adjustment_reason: "Student / not earning" },
+    { expense_id: "b", player_id: "E", amount_paise: 0, adjustment: "waived" },
+    { expense_id: "b", player_id: "F", amount_paise: 30000, adjustment: "none" },
+  ];
+  const rows = whoOwes({ participants: ps, expenses: ex, shares: sh, details: [], adjustmentDates: new Map(), name: (id) => id, me: null, appLabel: () => undefined });
+  const notes = (id: string) => rows.find((r) => r.player_id === id)!.notes.map((n) => n.text);
+  it("shows the whole-match waiver with its reason, or just Waived for old ones", () => {
+    expect(rows.find((r) => r.player_id === "A")!.notes).toEqual([{ text: "Waived: Birthday", gold: true }]);
+    expect(notes("B")).toEqual(["Waived"]);
+  });
+  it("shows a removed waiver, with or without a reason", () => {
+    expect(notes("C")).toEqual(["Waiver removed: Waived by mistake"]);
+    expect(notes("D")).toEqual(["Waiver removed"]);
+  });
+  it("shows per-cost waivers and reductions with the cost's category", () => {
+    expect(notes("E")).toEqual(["Waived (Ground): Injured", "Waived (Balls)"]);
+    expect(notes("F")).toEqual(["Reduced from ₹750 (Ground): Student / not earning"]);
   });
 });

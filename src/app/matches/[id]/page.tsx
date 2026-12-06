@@ -271,10 +271,9 @@ export default async function MatchPage({
                     {r.you && <span className="text-muted"> (you)</span>}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                    {r.waived && <Chip tone="gold">Waived{r.waiveReason ? `: ${r.waiveReason}` : ""}</Chip>}
-                    {r.reduced && <Chip>{r.reduced}</Chip>}
+                    {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
                     {r.status && <PaidChip status={r.status} />}
-                    {editable && <WaiverControl matchId={id} playerId={r.player_id} waived={r.waived} />}
+                    {editable && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
                   </div>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>

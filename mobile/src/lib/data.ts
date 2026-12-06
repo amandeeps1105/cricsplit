@@ -440,7 +440,7 @@ export async function loadMatch(matchId: string) {
   const [{ data: m }, myId, { data: parts }, { data: exps }, { data: proofRows }] = await Promise.all([
     supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle(),
     me(),
-    supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
+    supabase.from("match_participants").select("player_id, waived, waive_reason, unwaive_reason, unwaived_at").eq("match_id", matchId),
     supabase.from("expenses").select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
       .eq("match_id", matchId).order("created_at"),
     // Section T2: "View screenshot" on a paid line (the player his own; captain/treasurer everyone's).

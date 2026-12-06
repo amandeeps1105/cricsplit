@@ -273,6 +273,16 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **Match screen:** `rpc match_proofs({ p_match })` → `{ player_id, payment_id }[]`; signed links as 4l; "View screenshot"
   under that player's line.
 
+## 4n. Waiver reasons (owner, 6 Dec 2026; SQL `20261206100000_waiver_reasons.sql`; START-HERE "Agreed next" 1). Done in code, waits for 0.5.3
+- **Done in the app code** (same as the website): Waive / Reduce fee on a cost (`CostEditor`) and Waive on the match
+  screen need a reason: quick picks as chips (`components/ReasonPicker.tsx`, picks and rules in `shared/waiver-reasons.ts`)
+  or "Something else…" to type one. Undo waiver opens the same picker with its own picks, reason optional.
+- **Match screen lines** come from `shared/match-view.ts` (`whoOwes().notes`): "Waived: Birthday", "Waived (Ground): Injured",
+  "Reduced from ₹510 (Balls): …", "Waiver removed: …". Data: `match_participants` now also selects `unwaive_reason, unwaived_at`.
+- **Old app builds (0.5.2):** waiving without a reason is refused by the database with "Pick or type a reason"; typing one works.
+- **Check on the phone (0.5.3):** waive with a pick, with a typed reason, try "na"; undo with and without a reason; edit a
+  cost with Reduce fee; the lines show for the captain and for a player on his own line.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

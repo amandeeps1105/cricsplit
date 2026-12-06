@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { notifyMatchDue } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
+import { undoReasonProblem, waiverReasonProblem } from "@shared/waiver-reasons";
 import { friendly, type ActionResult } from "./result";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -55,12 +56,16 @@ export async function updateMatchPlayers(_: ActionResult, form: FormData): Promi
 
 export async function setWaiver(_: ActionResult, form: FormData): Promise<ActionResult> {
   const match = str(form, "match");
+  const waived = str(form, "waived") === "true";
+  const reason = str(form, "reason").trim();
+  const problem = waived ? waiverReasonProblem(reason) : undoReasonProblem(reason);
+  if (problem) return { error: problem };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_participant_waiver", {
     p_match: match,
     p_player: str(form, "player"),
-    p_waived: str(form, "waived") === "true",
-    p_reason: str(form, "reason"),
+    p_waived: waived,
+    p_reason: reason,
   });
   if (error) return { error: friendly(error) };
   return { ok: true };
@@ -82,6 +87,10 @@ export async function saveExpense(payload: ExpensePayload): Promise<ActionResult
   const amount = parseRupees(payload.amount);
   if (!amount || amount <= 0) return { error: "Enter the amount, like 1200." };
   if (!payload.paidBy) return { error: "Choose who paid for this." };
+  for (const sh of payload.sharers) {
+    const problem = sh.adjustment === "waived" || sh.adjustment === "fixed" ? waiverReasonProblem(sh.reason) : null;
+    if (problem) return { error: problem };
+  }
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_expense", {
     p_expense: payload.expenseId,

@@ -27,8 +27,9 @@ export const TIPS = {
   },
   shares: {
     terms: [
-      { term: "Waived", text: "this player pays nothing for this match and the others share it." },
-      { term: "Reduced fee", text: "the captain set a smaller amount for this player." },
+      { term: "Waived", text: "this player pays nothing for this match (or for the cost in brackets, like Ground) and the others share it. The reason is shown after it." },
+      { term: "Reduced fee", text: "the captain set a smaller amount for this player for that cost, with the reason." },
+      { term: "Waiver removed", text: "the player was waived, then asked to pay again." },
       { term: "Paid / Not paid", text: "whether that player has paid his share of this match. Payments clear each player's oldest match first." },
     ],
   },

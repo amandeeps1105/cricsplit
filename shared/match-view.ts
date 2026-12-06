@@ -24,7 +24,14 @@ export interface MatchShare {
   adjustment_reason?: string | null;
 }
 
-export interface MatchParticipant { player_id: string; waived: boolean; waive_reason: string | null }
+export interface MatchParticipant {
+  player_id: string;
+  waived: boolean;
+  waive_reason: string | null;
+  /** Why the last whole-match waiver was removed (optional) and when; cleared when he's waived again. */
+  unwaive_reason?: string | null;
+  unwaived_at?: string | null;
+}
 
 export interface MyLine { id: string; description: string | null; category: Category; amount: number; mine: number; how: string }
 
@@ -123,9 +130,12 @@ export interface WhoOwesRow {
   amount: number | undefined;
   status: PaidStatus | undefined;
   waived: boolean;
-  waiveReason: string | null;
-  /** "Reduced from ₹510", with the reason if one was given. */
-  reduced: string | null;
+  /**
+   * The waiver lines, as everyone who sees this row sees them (and the match PDF, public.waiver_notes):
+   * "Waived: Birthday" (whole match, gold), "Waiver removed: Waived by mistake", "Waived (Ground): Injured",
+   * "Reduced from ₹510 (Balls): Student / not earning". Old waivers without a reason: just "Waived".
+   */
+  notes: { text: string; gold: boolean }[];
   /** "Paid 12 & 18 Nov · Google Pay" */
   paidText: string | null;
   /** "₹300 of ₹510 paid · ₹210 left" */
@@ -201,14 +211,16 @@ export function whoOwes(opts: {
     const id = p.player_id;
     const d = detail.get(id);
     const mine = shares.filter((s) => s.player_id === id);
-    const fixed = mine.filter((s) => s.adjustment === "fixed" && !byId.get(s.expense_id)?.adjustment_id);
-    let reduced: string | null = null;
-    if (fixed.length) {
-      const full = mine.filter((s) => !byId.get(s.expense_id)?.adjustment_id)
-        .reduce((t, s) => t + (s.adjustment === "fixed" ? usual.get(s.expense_id) ?? s.amount_paise : s.amount_paise), 0);
-      const now = mine.filter((s) => !byId.get(s.expense_id)?.adjustment_id).reduce((t, s) => t + s.amount_paise, 0);
-      const why = fixed.map((s) => s.adjustment_reason).find(Boolean);
-      reduced = (full > now ? `Reduced from ${rupees(full)}` : "Reduced fee") + (why ? `: ${why}` : "");
+    const notes: WhoOwesRow["notes"] = [];
+    if (p.waived) notes.push({ text: `Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}`, gold: true });
+    else if (p.unwaived_at) notes.push({ text: `Waiver removed${p.unwaive_reason ? `: ${p.unwaive_reason}` : ""}`, gold: false });
+    for (const e of expenses) {
+      if (e.adjustment_id) continue;
+      const s = mine.find((x) => x.expense_id === e.id);
+      if (!s || (s.adjustment !== "waived" && s.adjustment !== "fixed")) continue;
+      const u = usual.get(e.id);
+      const what = s.adjustment === "waived" ? "Waived" : u !== undefined && u > s.amount_paise ? `Reduced from ${rupees(u)}` : "Reduced fee";
+      notes.push({ text: `${what} (${CAT_LABEL[e.category]})${s.adjustment_reason ? `: ${s.adjustment_reason}` : ""}`, gold: s.adjustment === "waived" });
     }
     const extras = mine.flatMap((s) => {
       const e = byId.get(s.expense_id);
@@ -230,8 +242,7 @@ export function whoOwes(opts: {
       amount: perPlayer.get(id),
       status: d?.status,
       waived: p.waived,
-      waiveReason: p.waive_reason,
-      reduced,
+      notes,
       paidText: !isCollector && d?.paid_dates?.length ? `Paid ${joinDays(d.paid_dates)}${methods}` : null,
       partText: d && d.status !== "collector" && d.paid > 0 && d.paid < d.amt
         ? `${rupees(d.paid)} of ${rupees(d.amt)} paid · ${rupees(d.amt - d.paid)} left` : null,

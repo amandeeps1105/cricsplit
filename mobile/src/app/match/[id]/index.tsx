@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { longDate } from "@shared/format";
 import { isArchived, lockLabel } from "@shared/matches";
 import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
+import { UNDO_PICKS, WAIVE_PICKS, undoReasonProblem, waiverReasonProblem } from "@shared/waiver-reasons";
 import { ProofView } from "@/components/Proof";
 import { PAY_APP_LABEL } from "@shared/upi";
 import { formatRupees } from "@shared/money/split";
@@ -25,6 +26,7 @@ import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
 import { ReportLink } from "@/components/ReportLink";
+import { ReasonPicker } from "@/components/ReasonPicker";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
@@ -229,10 +231,9 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                     {r.name}{r.you ? <T style={{ color: c.muted }}> (you)</T> : null}
                   </T>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
-                    {r.waived && <Chip tone="gold">{`Waived${r.waiveReason ? `: ${r.waiveReason}` : ""}`}</Chip>}
-                    {r.reduced && <Chip>{r.reduced}</Chip>}
+                    {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
                     {r.status && <Chip tone={PAID_LOOK[r.status].tone}>{PAID_LOOK[r.status].text}</Chip>}
-                    {editable && <Waiver matchId={id} playerId={r.player_id} waived={r.waived} after={after} />}
+                    {editable && <Waiver matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} after={after} />}
                   </View>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter((t): t is string => !!t).map((t) => (
                     <T key={t} style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t}</T>
@@ -314,35 +315,37 @@ function Finalize({ matchId, teamId, hasCosts }: { matchId: string; teamId: stri
   );
 }
 
-/** Waive a player's fee for this match, or undo it (WaiverControl.tsx). */
-function Waiver({ matchId, playerId, waived, after }: { matchId: string; playerId: string; waived: boolean; after: () => Promise<unknown> }) {
+/** Waive a player's fee for this match (reason required), or undo it (reason optional) (WaiverControl.tsx). */
+function Waiver({ matchId, playerId, playerName, waived, after }: { matchId: string; playerId: string; playerName: string; waived: boolean; after: () => Promise<unknown> }) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function run(on: boolean) {
+  async function run() {
+    const problem = waived ? undoReasonProblem(reason) : waiverReasonProblem(reason);
+    if (problem) return setError(problem);
     setBusy(true);
     setError(null);
-    const r = await A.setWaiver(matchId, playerId, on, reason);
+    const r = await A.setWaiver(matchId, playerId, !waived, reason);
     setBusy(false);
     if (r.error) return setError(r.error);
     setOpen(false);
     setReason("");
     await after();
   }
-  const link = (label: string, onPress: () => void, color = c.muted) => (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" hitSlop={8}>
-      <Text style={{ color, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{busy ? "…" : label}</Text>
-    </Pressable>
-  );
-  if (waived) return <>{link("Undo waiver", () => void run(false), c.pitch)}{error ? <T style={{ color: c.owe, fontSize: 12 }}>{error}</T> : null}</>;
-  if (!open) return link("Waive", () => setOpen(true));
+  if (!open) {
+    return (
+      <Pressable onPress={() => { setReason(""); setError(null); setOpen(true); }} accessibilityRole="button" hitSlop={8}>
+        <Text style={{ color: waived ? c.pitch : c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{waived ? "Undo waiver" : "Waive"}</Text>
+      </Pressable>
+    );
+  }
   return (
     <View style={{ width: "100%", marginTop: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-      <TextInput value={reason} onChangeText={setReason} placeholder="Reason, e.g. Player of the match" placeholderTextColor={c.muted} maxLength={100} autoFocus
-        style={{ flex: 1, minWidth: 140, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 6, fontSize: 14, fontFamily: font.medium, color: c.ink }} />
-      <SmallButton title="Waive fee" busy={busy} onPress={() => void run(true)} testID="waive-fee" />
+      <ReasonPicker picks={waived ? UNDO_PICKS : WAIVE_PICKS} optional={waived} value={reason} onChange={setReason}
+        label={waived ? `Why remove ${playerName}'s waiver` : `Why waive ${playerName}`} />
+      <SmallButton title={waived ? "Remove waiver" : "Waive fee"} busy={busy} onPress={() => void run()} testID={waived ? "remove-waiver" : "waive-fee"} />
       <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
       {error ? <T style={{ width: "100%", color: c.owe, fontSize: 12 }}>{error}</T> : null}
     </View>

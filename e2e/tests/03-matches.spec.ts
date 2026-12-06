@@ -76,28 +76,43 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: /Ground/ }).first().click();
     await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
     await page.getByLabel("Reduced fee for Pawan Rao").fill("200");
+    // A reason is required: a junk one is refused, a quick pick works.
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Pawan Rao: Pick or type a reason.")).toBeVisible();
+    await page.getByLabel("Reason for Pawan Rao", { exact: true }).selectOption("Something else…");
+    await page.getByLabel("Reason for Pawan Rao (typed)").fill("na");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText(/^Pawan Rao: Write a real reason/)).toBeVisible();
+    await page.getByLabel("Reason for Pawan Rao", { exact: true }).selectOption("Student / not earning");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
-    await expect(page.getByText(/^Reduced (from ₹[\d,]+|fee)$/)).toBeVisible();
+    await expect(page.getByText(/^Reduced from ₹[\d,]+ \(Ground\): Student \/ not earning$/)).toBeVisible();
 
     // Waive Rahul (Player of the match): he keeps only his own drink.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });
-    await rahulRow.getByRole("button", { name: "Waive" }).click();
-    await rahulRow.getByPlaceholder(/Reason/).fill("Player of the match");
-    // Submit from the keyboard: the reason box auto-focuses and scrolls, which can move the button mid-tap.
-    await rahulRow.getByPlaceholder(/Reason/).press("Enter");
-    await expect(rahulRow.getByText(/Waived: Player of the match/)).toBeVisible();
+    await rahulRow.getByRole("button", { name: "Waive", exact: true }).click();
+    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await expect(rahulRow.getByText("Pick or type a reason.")).toBeVisible();
+    await rahulRow.getByLabel("Why waive Rahul Sharma", { exact: true }).selectOption("Player of the match");
+    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await expect(rahulRow.getByText("Waived: Player of the match")).toBeVisible();
     const s = shares(match);
     expect(s["Rahul Sharma"]).toBe(60);
     expect(Object.values(s).reduce((a, b) => a + b, 0), "shares add up to the bills").toBe(billTotal(match));
+    // Undo, with an optional reason: shown as "Waiver removed".
     await rahulRow.getByRole("button", { name: "Undo waiver" }).click();
-    await expect(rahulRow.getByText(/Waived/)).toHaveCount(0);
+    await rahulRow.getByLabel("Why remove Rahul Sharma's waiver", { exact: true }).selectOption("Waived by mistake");
+    await rahulRow.getByRole("button", { name: "Remove waiver" }).click();
+    await expect(rahulRow.getByText("Waiver removed: Waived by mistake")).toBeVisible();
+    await expect(rahulRow.getByText(/^Waived/)).toHaveCount(0);
     await page.waitForLoadState("networkidle"); // let the background refresh land, as a person would
-    await rahulRow.getByRole("button", { name: "Waive" }).click();
-    await rahulRow.getByPlaceholder(/Reason/).fill("Player of the match");
-    // Submit from the keyboard: the reason box auto-focuses and scrolls, which can move the button mid-tap.
-    await rahulRow.getByPlaceholder(/Reason/).press("Enter");
+    // Waive again with a typed reason.
+    await rahulRow.getByRole("button", { name: "Waive", exact: true }).click();
+    await rahulRow.getByLabel("Why waive Rahul Sharma", { exact: true }).selectOption("Something else…");
+    await rahulRow.getByLabel("Why waive Rahul Sharma (typed)").fill("Took five wickets");
+    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await expect(rahulRow.getByText("Waived: Took five wickets")).toBeVisible();
 
     // Finalize: dues go live and the match locks.
     await confirm(page, /Finalize and share dues/, "Finalize");

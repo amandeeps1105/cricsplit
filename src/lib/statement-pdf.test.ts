@@ -18,6 +18,7 @@ export const sample = (players = 12): StatementData => ({
   players: Array.from({ length: players }, (_, i) => ({
     name: i === 0 ? "Amandeep Singh" : i === 1 ? "Rahul Sharma" : `Player Number ${i + 1}`,
     waived: i === 2, waive_reason: i === 2 ? "Player of the match" : null,
+    notes: i === 2 ? ["Waived: Player of the match"] : i === 3 ? ["Reduced from ₹436 (Ground): Student / not earning"] : [],
     share_paise: i === 2 ? 0 : 43600, paid_paise: i === 0 ? 43600 : i % 3 === 0 ? 43600 : i % 3 === 1 ? 20000 : 0,
     left_paise: i === 0 || i === 2 ? 0 : i % 3 === 0 ? 0 : i % 3 === 1 ? 23600 : 43600,
     collector: i === 0, paid_on: i % 3 === 0 && i ? ["2026-11-11"] : i % 3 === 1 ? ["2026-11-10", "2026-11-12"] : [],

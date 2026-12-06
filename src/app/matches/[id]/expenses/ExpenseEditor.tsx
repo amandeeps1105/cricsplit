@@ -9,6 +9,8 @@ import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from
 import { saveExpense, type ExpensePayload } from "@/lib/actions/matches";
 import { padPress, perHead } from "@shared/match-view";
 import { LIMITS } from "@shared/text-rules";
+import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
+import { ReasonPicker } from "@/components/ReasonPicker";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
 type SplitType = "all" | "selected" | "single";
@@ -114,6 +116,13 @@ export function ExpenseEditor({
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
+    // Waive and Reduce fee need a real reason (the database checks too).
+    for (const id of sharerIds) {
+      const a = adj[id];
+      if (a?.mode !== "fixed" && a?.mode !== "waived") continue;
+      const problem = waiverReasonProblem(a.reason);
+      if (problem) return setError(`${players.find((p) => p.id === id)?.name ?? "A player"}: ${problem}`);
+    }
     const sharers: ExpensePayload["sharers"] = sharerIds
       .map((id) => {
         const a = adj[id];
@@ -258,9 +267,8 @@ export function ExpenseEditor({
                     </span>
                   )}
                   {(a.mode === "fixed" || a.mode === "waived") && (
-                    <input value={a.reason} maxLength={100} placeholder="Reason (optional)"
-                      onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, reason: e.target.value } }))}
-                      className="min-w-0 flex-1 rounded-xl border border-line px-2 py-1 text-sm" aria-label={`Reason for ${p.name}`} />
+                    <ReasonPicker picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`}
+                      onChange={(reason) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, reason } }))} />
                   )}
                 </div>
               )}

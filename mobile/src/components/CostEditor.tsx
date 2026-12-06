@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { LIMITS } from "@shared/text-rules";
+import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
 import { padPress, perHead } from "@shared/match-view";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
 import { saveExpense, type ExpenseInput } from "@/lib/actions";
@@ -9,6 +10,7 @@ import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackspaceIcon, CATEGORY_META, CheckIcon, ChevronDownIcon, type Category } from "./icons";
 import { Avatar, Button, ErrorText, Hint, LabelMono, ObsCard } from "./pavilion";
+import { ReasonPicker } from "./ReasonPicker";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
 type SplitType = "all" | "selected" | "single";
@@ -84,6 +86,13 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
+    // Waive and Reduce fee need a real reason (the database checks too).
+    for (const id of sharerIds) {
+      const a = adj[id];
+      if (a?.mode !== "fixed" && a?.mode !== "waived") continue;
+      const problem = waiverReasonProblem(a.reason);
+      if (problem) return setError(`${byId.get(id)?.name ?? "A player"}: ${problem}`);
+    }
     const sharers: ExpenseInput["sharers"] = sharerIds
       .map((id) => {
         const a = adj[id];
@@ -257,20 +266,16 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
                       </View>
                     )}
                   </View>
-                  {(a.mode === "fixed" || a.mode === "waived") && (
+                  {a.mode === "fixed" && (
                     <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                      {a.mode === "fixed" && (
-                        <>
-                          <Text style={{ color: c.ink, fontSize: 14 }}>₹</Text>
-                          <TextInput value={a.fixed} onChangeText={(t) => setPlayer(p.id, { fixed: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="300"
-                            placeholderTextColor={c.muted} accessibilityLabel={`Reduced fee for ${p.name}`}
-                            style={{ width: 80, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, color: c.ink, fontFamily: font.medium }} />
-                        </>
-                      )}
-                      <TextInput value={a.reason} onChangeText={(t) => setPlayer(p.id, { reason: t })} maxLength={100} placeholder="Reason (optional)"
-                        placeholderTextColor={c.muted} accessibilityLabel={`Reason for ${p.name}`}
-                        style={{ flex: 1, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, color: c.ink, fontFamily: font.medium, fontSize: 14 }} />
+                      <Text style={{ color: c.ink, fontSize: 14 }}>₹</Text>
+                      <TextInput value={a.fixed} onChangeText={(t) => setPlayer(p.id, { fixed: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="300"
+                        placeholderTextColor={c.muted} accessibilityLabel={`Reduced fee for ${p.name}`}
+                        style={{ width: 80, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, color: c.ink, fontFamily: font.medium }} />
                     </View>
+                  )}
+                  {(a.mode === "fixed" || a.mode === "waived") && (
+                    <ReasonPicker picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`} onChange={(reason) => setPlayer(p.id, { reason })} />
                   )}
                 </View>
               )}

@@ -70,6 +70,8 @@ export interface Participant {
   player_id: string;
   waived: boolean;
   waive_reason: string | null;
+  unwaive_reason?: string | null;
+  unwaived_at?: string | null;
 }
 
 export interface Expense {
@@ -145,7 +147,7 @@ export async function getMatch(supabase: SupabaseClient, matchId: string): Promi
 
 export async function getMatchDetail(supabase: SupabaseClient, matchId: string) {
   const [{ data: parts }, { data: exps }] = await Promise.all([
-    supabase.from("match_participants").select("player_id, waived, waive_reason").eq("match_id", matchId),
+    supabase.from("match_participants").select("player_id, waived, waive_reason, unwaive_reason, unwaived_at").eq("match_id", matchId),
     supabase
       .from("expenses")
       .select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")

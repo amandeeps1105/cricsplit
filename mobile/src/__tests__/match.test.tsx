@@ -28,7 +28,7 @@ jest.mock("@/lib/data", () => ({
 
 const person = (id: string, name: string) => ({ player_id: id, full_name: name, avatar_url: null, member_status: "active", verified: true });
 const roster = [person("cap", "Amandeep Singh"), person("p1", "Rahul Sharma"), person("p2", "Dev Patel")];
-const parts = roster.map((r) => ({ player_id: r.player_id, waived: false, waive_reason: null }));
+const parts = roster.map((r) => ({ player_id: r.player_id, waived: false, waive_reason: null as string | null }));
 
 function matchData(o: { me: string; manager: boolean; status: "draft" | "finalized"; proofsBy?: Map<string, string[]> }) {
   const finalized = o.status === "finalized";
@@ -99,9 +99,32 @@ describe("Match", () => {
     await renderScreen(<MatchScreen />);
     const rahul = await screen.findByTestId("owes-p1");
     await user.press(within(rahul).getByRole("button", { name: "Waive" }));
-    await user.type(within(rahul).getByPlaceholderText(/Reason/), "Player of the match");
+    // No reason: refused before anything is sent.
+    await user.press(within(rahul).getByTestId("waive-fee"));
+    expect(await within(rahul).findByText("Pick or type a reason.")).toBeOnTheScreen();
+    expect(mockActions.setWaiver).not.toHaveBeenCalled();
+    // A junk typed reason: refused too.
+    await user.press(within(rahul).getByRole("button", { name: "Why waive Rahul Sharma: Something else…" }));
+    await user.type(within(rahul).getByPlaceholderText("Type the reason"), "na");
+    await user.press(within(rahul).getByTestId("waive-fee"));
+    expect(await within(rahul).findByText(/real reason/)).toBeOnTheScreen();
+    // A quick pick works.
+    await user.press(within(rahul).getByRole("button", { name: "Why waive Rahul Sharma: Player of the match" }));
     await user.press(within(rahul).getByTestId("waive-fee"));
     expect(mockActions.setWaiver).toHaveBeenCalledWith("m1", "p1", true, "Player of the match");
+  });
+
+  it("shows waiver lines and lets the captain undo a waiver without a reason", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "cap", manager: true, status: "draft" });
+    d.participants = d.participants.map((p) => (p.player_id === "p1" ? { ...p, waived: true, waive_reason: "Birthday" } : p));
+    mockLoadMatch.mockResolvedValue(d);
+    await renderScreen(<MatchScreen />);
+    const rahul = await screen.findByTestId("owes-p1");
+    expect(within(rahul).getByText("Waived: Birthday")).toBeOnTheScreen();
+    await user.press(within(rahul).getByRole("button", { name: "Undo waiver" }));
+    await user.press(within(rahul).getByTestId("remove-waiver"));
+    expect(mockActions.setWaiver).toHaveBeenCalledWith("m1", "p1", false, "");
   });
 
   it("after finalizing, the captain reminds only those who haven't paid", async () => {

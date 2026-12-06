@@ -162,7 +162,7 @@ begin
   perform public.save_expense(null, v_match, 90000, 'food', 'Lunch', v, 'selected', jsonb_build_array(
     jsonb_build_object('player_id', a), jsonb_build_object('player_id', v), jsonb_build_object('player_id', r)));
 
-  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'all', '[{"player_id":"%s","adjustment":"fixed","fixed_paise":5000}]')$q$, v_match, v, r), 'more than the bill');
+  perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'all', '[{"player_id":"%s","adjustment":"fixed","fixed_paise":5000,"reason":"Student / not earning"}]')$q$, v_match, v, r), 'more than the bill');
   perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s"}]')$q$, v_match, v, test.id('Olivia')), 'marked as playing');
   perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'single', '[{"player_id":"%s"},{"player_id":"%s"}]')$q$, v_match, v, r, s), 'exactly one player');
   perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'other', '', %L, 'selected', '[]')$q$, v_match, v), 'at least one player');
@@ -241,7 +241,7 @@ begin
   perform test.eq(test.share(g, s), 25000::bigint, 'charged normally for this expense');
 
   -- Can't waive the only person on a personal extra.
-  perform test.expect_error(format($q$select public.save_expense(%L, %L, 6000, 'drinks', null, %L, 'single', '[{"player_id":"%s","adjustment":"waived"}]')$q$, d, m, v, s), 'rest of this bill');
+  perform test.expect_error(format($q$select public.save_expense(%L, %L, 6000, 'drinks', null, %L, 'single', '[{"player_id":"%s","adjustment":"waived","reason":"Birthday"}]')$q$, d, m, v, s), 'rest of this bill');
   -- Un-waive restores the normal split.
   perform public.set_participant_waiver(m, s, false, null);
   perform test.eq(test.share(f, s), 15000::bigint, 'un-waived: food split again');
@@ -251,7 +251,7 @@ end $$;
 
 -- Outsiders can't waive anyone.
 select test.login(test.id('auth_olivia'));
-select test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'x')$q$,
+select test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'Birthday')$q$,
   test.id('match1'), test.id('Sunil')), 'captain or treasurer');
 
 -- ---------------------------------------------------------------------------
@@ -976,7 +976,7 @@ begin
   perform test.expect_error(format($q$select public.save_expense(null, %L, 1000, 'food', '', %L, 'all', '[]')$q$, m, a), 'finalized and locked');
   perform test.expect_error(format($q$select public.delete_expense(%L)$q$, e), 'finalized and locked');
   perform test.expect_error(format($q$select public.set_participants(%L, array[%L, %L]::uuid[])$q$, m, a, r), 'finalized and locked');
-  perform test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'x')$q$, m, s), 'finalized and locked');
+  perform test.expect_error(format($q$select public.set_participant_waiver(%L, %L, true, 'Birthday')$q$, m, s), 'finalized and locked');
   perform test.expect_error(format($q$select public.reopen_match(%L)$q$, gen_random_uuid()), 'not found');
 
   perform public.reopen_match(m);

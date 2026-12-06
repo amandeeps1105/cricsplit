@@ -22,6 +22,8 @@ export interface StatementData {
   players: {
     name: string; waived: boolean; waive_reason: string | null; share_paise: number; paid_paise: number;
     left_paise: number; collector: boolean; paid_on: string[];
+    /** Waiver lines, as on the match screen (public.waiver_notes): "Waived: Birthday", "Waived (Ground): Injured"… */
+    notes?: string[];
   }[];
   total_paise: number;
   collected_paise: number;
@@ -188,8 +190,11 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   tableHead(page, w, y, heading);
   y -= 16;
   for (const p of d.players) {
-    const note = p.waived ? `Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}` : p.collector ? "Collects the team's money" : null;
-    room(note ? 32 : 22);
+    const notes = [
+      ...(p.notes ?? (p.waived ? [`Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}`] : [])),
+      ...(p.collector ? ["Collects the team's money"] : []),
+    ];
+    room(22 + notes.length * 12);
     w.draw(page, p.name, px.name, y, 10, { face: "bold", max: 170 });
     if (p.waived && p.share_paise === 0) {
       w.draw(page, "Nothing to pay", px.left, y, 10, { align: "right", color: C.muted });
@@ -201,9 +206,9 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
       const on = p.collector ? "" : p.paid_on.map(shortDay).join(", ");
       w.draw(page, on || (p.paid_paise > 0 && !p.collector ? "Credit" : ""), px.on, y, 9, { color: C.muted, max: A4.w - M - px.on });
     }
-    if (note) {
+    for (const note of notes) {
       y -= 12;
-      w.draw(page, note, px.name, y, 8.5, { color: p.waived ? C.gold : C.muted, max: 220 });
+      w.draw(page, note, px.name, y, 8.5, { color: /^(Waived|Reduced)/.test(note) ? C.gold : C.muted, max: 360 });
     }
     y -= 6;
     rule(page, y);
