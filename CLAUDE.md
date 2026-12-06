@@ -70,7 +70,8 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 **The lock on `main`** (GitHub ruleset "Protect Live (main)"): GitHub refuses any commit on `main` unless the checks
 **Website tests passed** and **Mobile app tests passed** succeeded on that exact commit (they run when it's pushed to
 `beta`). `main` can't be force-pushed or deleted. Nobody is allowed to bypass it. So never ship a commit GitHub hasn't
-passed; `[skip ci]` is no longer used (docs-only and app-only pushes pass in about a minute on their own).
+passed. Never write the skip-ci marker (the words skip and ci in square brackets) anywhere in a commit message: GitHub
+then skips all tests and the commit can't be shipped. Docs-only and app-only pushes pass in about a minute on their own.
 
 **Before every push to `beta`** (on our side):
 - Always: code checks + unit tests, database tests, and the mobile app tests.

@@ -96,6 +96,10 @@ These rules are enforced **inside the database**, not just hidden in the app's s
   never blocks a save, never marks a player "Not on WhatsApp"). A message Meta was slow to confirm may still
   arrive. Any new outside call must get a limit too. Calls to our own Supabase have none on purpose: cutting a
   save off midway could say "failed" for something that was saved.
+- **Lock on Live** (6 Dec 2026, GitHub ruleset "Protect Live (main)"): `main` only accepts commits on which the
+  checks "Website tests passed" and "Mobile app tests passed" succeeded; no force-push, no deletion, nobody may bypass
+  it. So untested code can't reach cricsplit.com, whoever pushes. The full test set also runs every night on `main`.
+  A commit message containing the words skip and ci in square brackets makes GitHub skip the tests, so never write it.
 - **To check in the dashboards (Amandeep):** switch off `pg_graphql` (unused); Auth code limits and expiry;
   the views' grants on Live; storage bucket limits on Live; Vercel domains; no account linking by email.
 
