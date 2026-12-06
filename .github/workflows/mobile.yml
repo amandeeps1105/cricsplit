@@ -1,13 +1,12 @@
 # The mobile app (mobile/): typecheck, lint and unit tests, including the shared money and phone tests.
-# Runs when the app, the shared code or this file changes. App builds (EAS) are started by hand:
+# Runs on every push (since 6 Dec 2026, about 2 min): the lock on `main` asks for its result,
+# "Mobile app tests passed", on every commit. App builds (EAS) are started by hand:
 # see .github/workflows/build-android.yml.
 name: Mobile app tests
 
 on:
   push:
-    paths: ["mobile/**", "shared/**", ".github/workflows/mobile.yml"]
   pull_request:
-    paths: ["mobile/**", "shared/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +18,8 @@ concurrency:
 
 jobs:
   mobile:
+    # The result the lock on `main` asks for. Don't rename it without updating the ruleset.
+    name: Mobile app tests passed
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:

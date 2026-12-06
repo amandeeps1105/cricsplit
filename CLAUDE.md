@@ -53,23 +53,43 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   The app is `mobile/` (Expo, its own package.json; how to build and install: `docs/MOBILE-APP.md`). Code both apps use
   lives in `shared/` (no React/Next/Node imports; web imports `@shared/*`, old `src/lib` paths re-export it).
 
-## Checks (owner's rules, 3 Dec 2026)
+## Always / never (owner's rules; read before changing anything)
 
-**Before every push to `beta`**, always: code checks + unit tests, database tests, and the mobile app tests (GitHub
-does NOT run the mobile/`shared/` tests, so they are never skipped). Browser tests:
-- **Small changes** (wording, layout, admin pages, docs-adjacent UI): only the browser tests for the screens touched.
-  GitHub then runs the full set (normal and `E2E_SLOW=1`) on every push; tell the owner at once if a beta run fails.
-- **Risky areas** (money maths, paying, login/account safety, permissions/RLS, notifications, migrations): the full
-  browser tests locally, normal and `E2E_SLOW=1`, before pushing.
+- **Always:** work on `beta`; Live (`main`) only when the owner says "ship it". Explain first and wait for GO when he
+  asks. SQL as a file he runs, `cricsplit-beta` first, then `cricsplit`. Name environments exactly (Vercel
+  Preview/Production, `beta`/`main`, `cricsplit-beta`/`cricsplit`). Update the project doc CricSplit-SECURITY-LIST
+  with any security change, and CricSplit-START-HERE after a ship.
+- **Never:** weaken or remove a database rule, RLS policy, privacy mask, rate limit, security header or test to make
+  something pass. Show a phone number or UPI ID unmasked, or an email to anyone but its owner. Ask the owner to paste a
+  password, key or token. Use the Supabase service key. Open a UPI app with a pre-filled payment. Merge Dependabot PRs on
+  GitHub (redo the update on `beta`). Force-push or delete `main`. Change or bypass the lock on `main`.
+- If a change would touch any "never" item, stop and ask the owner first.
+
+## Checks (owner's rules, updated 6 Dec 2026)
+
+**The lock on `main`** (GitHub ruleset "Protect Live (main)"): GitHub refuses any commit on `main` unless the checks
+**Website tests passed** and **Mobile app tests passed** succeeded on that exact commit (they run when it's pushed to
+`beta`). `main` can't be force-pushed or deleted. Nobody is allowed to bypass it. So never ship a commit GitHub hasn't
+passed; `[skip ci]` is no longer used (docs-only and app-only pushes pass in about a minute on their own).
+
+**Before every push to `beta`** (on our side):
+- Always: code checks + unit tests, database tests, and the mobile app tests.
+- Browser tests, small changes (wording, layout, admin pages): only the tests for the screens touched.
+- Browser tests, risky areas (money maths, paying, login/account safety, permissions/RLS, notifications, migrations):
+  the **full** set at normal speed. The slow-network round (`E2E_SLOW=1`) is left to GitHub.
+
+**GitHub** runs everything on every push: code, unit and database tests, and the full browser set at normal and slow
+speed side by side (about 15 min); the app tests on every push (about 2 min); the full set again every night at 03:15
+India time on `main`. Don't sit waiting for it: push, tell the owner, and check the result before "ship it" (report a
+failed `beta` run at once). A failed nightly run on `main` is reported in the next session.
 
 **"Ship it":**
-1. Before: GitHub tests passed on `beta` for the exact commit being shipped; any SQL for this ship confirmed on Live
-   (`cricsplit`) with a read-only query. Paying changes also need the owner's ₹1 test (below).
+1. Before: GitHub passed on `beta` for the exact commit being shipped (the lock enforces it too); any SQL for this
+   ship confirmed on Live (`cricsplit`) with a read-only query. Paying changes also need the owner's ₹1 test (below).
 2. Ship by fast-forwarding `main` to that commit (`git push origin origin/beta:refs/heads/main`). If `main` has
-   anything `beta` doesn't, stop and wait for GitHub's full run on `main`.
+   anything `beta` doesn't, stop and ask.
 3. After, a quick Live check: Vercel **Production** deploy READY on that commit; cricsplit.com home, login and a team
    page load; no new errors in Vercel runtime logs or Sentry.
-4. Don't wait for GitHub's re-run on `main` (same commit, same tests); check its result later, report only a failure.
 
 ```sh
 export PGHOST=localhost PGPORT=54329 PGUSER=postgres POSTGREST_BIN=/var/tmp/e2e/bin/postgrest
@@ -78,6 +98,8 @@ npm run db:test                  # database rules and permissions
 npm run e2e:up && npx playwright test   # browser tests on a phone-sized screen; E2E_SLOW=1 for slow network
 cd mobile && npm run typecheck && npm run lint && npm test   # the mobile app (also runs the shared/ tests)
 ```
+A fresh workspace has no test database: start Postgres 16 on port 54329 (trust auth) and download PostgREST
+(`POSTGREST_VERSION` in `.github/workflows/tests.yml`) to `/var/tmp/e2e/bin`.
 
 **Real money (owner, 28 Nov 2026):** before any change to how players pay ships to Live, the owner makes a real ₹1
 payment on Beta from a real phone with each of Google Pay, PhonePe and CRED (and Paytm if at hand). Tests can't

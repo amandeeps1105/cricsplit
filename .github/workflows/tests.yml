@@ -1,27 +1,73 @@
-# Runs every website test on each push and pull request. Uses a throwaway database and
+# Runs every website test on each push and pull request, and every night. Uses a throwaway database and
 # made-up data only: no keys or secrets are needed, and nothing touches cricsplit.com.
-# A push that changes only the mobile app (mobile/) skips these (owner's decision, 24 Nov 2026,
-# to save Actions minutes); the app's own tests are in mobile.yml. Anything else runs them all.
+#
+# Since 6 Dec 2026 (owner):
+# - The normal and slow-network browser runs go side by side (two machines), so a full run takes about
+#   15 min instead of about 30.
+# - Every push reports one result, "Website tests passed". The lock on `main` (a GitHub ruleset) refuses any
+#   commit without it, so nothing untested can reach Live, whoever pushes.
+# - A push that changes only the mobile app (mobile/) or only docs (docs/, *.md) skips the heavy jobs and
+#   passes at once (the app has its own tests in mobile.yml). Anything else runs them all.
+# - Every night the full set runs again on Live's code (`main`), as an extra safety net.
 name: Tests
 
 on:
   push:
-    paths-ignore: ["mobile/**"]
   pull_request:
-    paths-ignore: ["mobile/**"]
   workflow_dispatch:
+  schedule:
+    - cron: "45 21 * * *"   # 03:15 India time, on `main`
 
 permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
+env:
+  PGHOST: localhost
+  PGPORT: "5432"
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  POSTGREST_VERSION: v12.2.12
+
 jobs:
-  tests:
+  changes:
+    name: What changed
     runs-on: ubuntu-24.04
-    timeout-minutes: 50   # normal + slow browser runs took ~30 min by Dec 2026
+    timeout-minutes: 5
+    outputs:
+      web: ${{ steps.check.outputs.web }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: check
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Run everything unless we can prove only mobile/ or docs changed.
+          web=true
+          if [ "$EVENT" = "push" ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" HEAD)
+          elif [ "$EVENT" = "pull_request" ] && [ -n "$BASE" ]; then
+            files=$(git diff --name-only "$BASE" HEAD)
+          else
+            files=""
+          fi
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(mobile/|docs/)|\.md$'; then web=false; fi
+          echo "Changed files:"; echo "${files:-(not checked: running everything)}"
+          echo "web=$web" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    name: Code, unit and database tests
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -30,12 +76,6 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
-    env:
-      PGHOST: localhost
-      PGPORT: "5432"
-      PGUSER: postgres
-      PGPASSWORD: postgres
-      POSTGREST_VERSION: v12.2.12
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -43,37 +83,73 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-
       - name: Type check and lint
         run: npm run typecheck && npm run lint
-
       - name: Unit tests
         run: npm test
-
       - name: Database tests (permissions, money maths, privacy)
         run: npm run db:test
 
+  browser:
+    name: Browser tests (${{ matrix.speed }})
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        speed: [normal, slow]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Install PostgREST and the test browser
         run: |
           curl -fsSL "https://github.com/PostgREST/postgrest/releases/download/${POSTGREST_VERSION}/postgrest-${POSTGREST_VERSION}-linux-static-x86-64.tar.xz" | tar -xJ -C /usr/local/bin
           npx playwright install --with-deps chromium
-
       - name: Start the test copy of the app
         run: npm run e2e:up
-
       - name: Browser tests (phone-sized)
+        if: matrix.speed == 'normal'
         run: npm run e2e
-
-      - name: Browser tests again on a slow connection
+      - name: Browser tests on a slow connection
+        if: matrix.speed == 'slow'
         run: npm run e2e:slow
-
       - name: Keep the report if something failed
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-report
+          name: test-report-${{ matrix.speed }}
           path: |
             playwright-report/
             test-results/
             e2e/.run/*.log
           retention-days: 7
+
+  passed:
+    # The one result the lock on `main` asks for. Don't rename it without updating the ruleset.
+    name: Website tests passed
+    needs: [changes, checks, browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Job results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in success|skipped) ;; *) echo "Something failed or was cancelled."; exit 1 ;; esac
+          done
