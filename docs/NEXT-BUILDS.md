@@ -1004,3 +1004,28 @@ what, Form, reminders, the PDF and the app). Not on Pay players back (the team o
   first. … will still show ₹100 left."
 - As built: SQL `20261205120000_team_open_dues.sql` (`team_open_dues(p_team)`, captain/treasurer only, from
   `match_allocation`); `RecordForms.tsx` (`whereItGoes`, `matchLabel`). App: APP-ROUND 4m.
+
+## W3. Matches, waivers and "Confirm it's you" fixes, plus the player card (owner, 6–7 Dec 2026; findings reported, waiting for GO)
+Website and app together (app part reaches phones with 0.5.3, `docs/APP-ROUND.md` 4o). One SQL file (Beta, then Live).
+1. **Players see only matches they played** in the team's match list and count (captain/treasurer still see all).
+   Open questions for the owner: also limit Home's next/last match card? Should picked players still see drafts?
+2. **Top card counts every waiver and reduction** ("1 waived · 1 reduced"), not only whole-match waivers; also the
+   "÷ N" in "How we got your share".
+3. **No Waive button until the match has a cost.**
+4. **A waived player can find his match:** Home → Activity gets "Waived"/"Reduced" entries with the reason (SQL:
+   `my_activity` skips ₹0 shares today); the match list tags a ₹0 match "Waived", not "Paid"; the bell's per-cost
+   waiver message gets the reason.
+5. **"Confirm it's you" sends the bot check (Turnstile token).** Cause found in Beta's login logs (6 Dec 10:59):
+   with CAPTCHA on in `cricsplit-beta`, every code asked for by Confirm it's you is refused ("no captcha_token"),
+   which breaks admin after its 30 minutes, UPI ID change, email change and account deletion (website and app).
+   **Must ship before CAPTCHA is switched on for Live (`cricsplit`).**
+6. **Payments page lists waivers and reductions** ("Waived · vs XPL 11, 6 Dec · ₹500 · reason"; "Reduced by ₹200 · …"):
+   what he'd normally have paid, no effect on dues (SQL: a `my_waivers` function).
+7. **Player card on tap (owner, 7 Dec):** tap a name in the squad (players and captains) to open a pop-up with that
+   player's Profile card, the same card as on the Profile page and nothing more: photo, name, player type, Form grade
+   and label, "x% paid on time across n matches", Matches / On time / Pay time, the on-time streak. No phone, UPI or
+   email. One card component shared by the Profile page and the pop-up (website), same in the app (bottom sheet).
+   Data: a team-only database function (teammates and admin only) returning those fields; today teammates already
+   see grade and match count, the on-time %, pay time and streak would be new to teammates.
+   Later, if wanted: the same tap on names on the match page.
+8. Also found: "Share with the team" text doesn't mention per-cost waivers when the player still pays something.

@@ -283,6 +283,19 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - **Check on the phone (0.5.3):** waive with a pick, with a typed reason, try "na"; undo with and without a reason; edit a
   cost with Reduce fee; the lines show for the captain and for a player on his own line.
 
+## 4o. Offline: say so instead of showing empty screens (owner, 7 Dec 2026). For 0.5.3, waiting for GO
+- **Seen:** app in the background, internet off, opened it and pulled down to refresh: the screens showed with no data
+  and no message.
+- **Why:** the loaders in `mobile/src/lib/data.ts` turn a failed request into empty lists (`data ?? []`), so a refresh
+  with no internet "succeeds" with nothing in it; React Query also doesn't know the phone is offline.
+- **Plan:** loaders throw when a request fails (a network failure becomes "You're offline"); keep the last data on
+  screen when there is some, with a banner "You're offline. Connect to the internet and pull down to try again";
+  a full-screen message with Try again when there's nothing to show; tell React Query about the connection
+  (`@react-native-community/netinfo` + `onlineManager`) so it refreshes by itself when the internet is back.
+  Unit tests for each loader's failure and the banner. The website already shows the browser's own offline page.
+- Also in 0.5.3 from `docs/NEXT-BUILDS.md` W3: player card on tap in the squad, Confirm it's you bot check, and the
+  match and waiver fixes.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.
