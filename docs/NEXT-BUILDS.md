@@ -1005,10 +1005,14 @@ what, Form, reminders, the PDF and the app). Not on Pay players back (the team o
 - As built: SQL `20261205120000_team_open_dues.sql` (`team_open_dues(p_team)`, captain/treasurer only, from
   `match_allocation`); `RecordForms.tsx` (`whereItGoes`, `matchLabel`). App: APP-ROUND 4m.
 
-## W3. Matches, waivers and "Confirm it's you" fixes, plus the player card (owner, 6–7 Dec 2026; findings reported, waiting for GO)
-Website and app together (app part reaches phones with 0.5.3, `docs/APP-ROUND.md` 4o). One SQL file (Beta, then Live).
+## W3. Matches, waivers and "Confirm it's you" fixes, plus the player card (owner, 6–7 Dec 2026; answers in, waiting for GO)
+Website first (this section); the app's part is planned separately when the app is built (`docs/APP-ROUND.md` 4o).
+One SQL file (Beta, then Live).
+**Owner's answers (7 Dec):** teammates may see on-time %, pay time and streak on the card: yes. Same tap on names on
+the match page: yes. Home's next/last match card shows only matches the player played in: yes. Picked players still
+see drafts: yes, as now.
 1. **Players see only matches they played** in the team's match list and count (captain/treasurer still see all).
-   Open questions for the owner: also limit Home's next/last match card? Should picked players still see drafts?
+   Home's next/last match card follows the same rule. Picked players still see drafts (as now).
 2. **Top card counts every waiver and reduction** ("1 waived · 1 reduced"), not only whole-match waivers; also the
    "÷ N" in "How we got your share".
 3. **No Waive button until the match has a cost.**
@@ -1026,6 +1030,6 @@ Website and app together (app part reaches phones with 0.5.3, `docs/APP-ROUND.md
    and label, "x% paid on time across n matches", Matches / On time / Pay time, the on-time streak. No phone, UPI or
    email. One card component shared by the Profile page and the pop-up (website), same in the app (bottom sheet).
    Data: a team-only database function (teammates and admin only) returning those fields; today teammates already
-   see grade and match count, the on-time %, pay time and streak would be new to teammates.
-   Later, if wanted: the same tap on names on the match page.
+   see grade and match count, the on-time %, pay time and streak are new to teammates (owner agreed).
+   Also on the match page: tap a name in "Who owes what" / "Who pays what" for the same card.
 8. Also found: "Share with the team" text doesn't mention per-cost waivers when the player still pays something.
