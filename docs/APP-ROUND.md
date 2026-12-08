@@ -296,6 +296,14 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Also in 0.5.3 from `docs/NEXT-BUILDS.md` W3: player card on tap in the squad, Confirm it's you bot check, and the
   match and waiver fixes.
 
+## 4p. W3 + W4 for the app (owner, 7–9 Dec 2026; website done, `docs/NEXT-BUILDS.md` W3/W4). For 0.5.3, plan when building
+- Already shared (the app shows them as soon as it's built): "Ground Fee", the waiver lines with amounts, the
+  "1 waived · 1 reduced" line data (`matchView().waiverSummary`), full paid dates.
+- To do in the app: players' match list only matches they played (+ Home card), "Waived" tag, no Waive before a cost,
+  Activity with waivers (`my_activity` with `p_waivers: true`) and "your share ₹X", an Activity screen (`p_before`),
+  Payments waivers (`my_waivers`), player card on tap (`player_card`, bottom sheet), Confirm it's you bot check,
+  match log (`match_log`) for captain/treasurer/admin, two-line cost card, no "Collected so far", short IDs.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

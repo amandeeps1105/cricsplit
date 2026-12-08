@@ -62,7 +62,7 @@ test.describe("Matches and costs", () => {
     await page.keyboard.press("Escape");
 
     // ₹1,000 ground for everyone: 333 + 333 + 334, the extra rupee goes to the captain.
-    await addCost(page, matchUrl, { amount: "1000", category: "Ground", split: "Everyone" });
+    await addCost(page, matchUrl, { amount: "1000", category: "Ground Fee", split: "Everyone" });
     expect(shares(match)).toEqual({ "Amandeep Singh": 334, "Rahul Sharma": 333, "Pawan Rao": 333 });
 
     // ₹300 food for two (Pawan didn't eat), paid by Rahul.
@@ -87,7 +87,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
-    await expect(page.getByText(/^Reduced from ₹[\d,]+ \(Ground\): Student \/ not earning$/)).toBeVisible();
+    await expect(page.getByText(/^Reduced ₹[\d,]+ \(Ground Fee\): Student \/ not earning$/)).toBeVisible();
 
     // Waive Rahul (Player of the match): he keeps only his own drink.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });

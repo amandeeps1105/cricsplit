@@ -45,7 +45,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
   return (
     <>
       <h2 className="sr-only">Teams</h2>
-      <SearchBox action="/admin/teams" value={q} placeholder="Search teams by name" keep={keep} />
+      <SearchBox action="/admin/teams" value={q} placeholder="Search teams by name or ID (T-…)" keep={keep} />
       <div className="mt-3">
         <FilterPills label="Teams" options={FILTERS} active={filter} hrefFor={(v) => link({ filter: v === "active" ? undefined : v, team: undefined })} />
       </div>
@@ -64,7 +64,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{t.name}</p>
                     <p className="truncate text-xs text-muted">
-                      Captain {t.captain_name}
+                      {t.short_id ? `${t.short_id} · ` : ""}Captain {t.captain_name}
                       {t.treasurer_name ? `, treasurer ${t.treasurer_name}` : ""}
                     </p>
                   </div>

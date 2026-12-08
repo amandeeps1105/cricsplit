@@ -71,7 +71,7 @@ export const WhatsAppIcon = (p: IconProps) => (
 
 /** Expense categories. */
 export const CATEGORY_META = {
-  ground: { label: "Ground", icon: (p: IconProps) => (
+  ground: { label: "Ground Fee", icon: (p: IconProps) => (
     <Svg {...p}><path d="M3 19h18M5 19v-8l7-5 7 5v8" /><path d="M10 19v-4h4v4" /></Svg>
   ) },
   balls: { label: "Balls", icon: (p: IconProps) => (

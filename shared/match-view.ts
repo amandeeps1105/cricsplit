@@ -167,7 +167,7 @@ export interface WhoOwesRow {
 const IST_DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const day = (iso: string) => IST_DAY.format(new Date(iso.length === 10 ? `${iso}T12:00:00+05:30` : iso));
 export const CAT_LABEL: Record<Category, string> = {
-  ground: "Ground", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Equipment", other: "Other",
+  ground: "Ground Fee", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Equipment", other: "Other",
 };
 const rupees = (paise: number) => `₹${(Math.abs(paise) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
@@ -177,6 +177,23 @@ export function joinDays(dates: string[]) {
   const sameMonth = parts.every((p) => p[1] === parts[0][1]);
   const items = sameMonth ? parts.map((p, i) => (i === parts.length - 1 ? p.join(" ") : p[0])) : parts.map((p) => p.join(" "));
   return items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} & ${items[items.length - 1]}`;
+}
+
+const LONG_DAY = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" });
+/** "8 December, 2026", "8 & 9 December, 2026", "30 November & 2 December, 2026" (owner, 9 Dec 2026). */
+export function fullDays(dates: string[]) {
+  const parts = dates.map((d) => {
+    const bits = LONG_DAY.formatToParts(new Date(d.length === 10 ? `${d}T12:00:00+05:30` : d));
+    const get = (t: string) => bits.find((b) => b.type === t)?.value ?? "";
+    return { d: get("day"), m: get("month"), y: get("year") };
+  });
+  const join = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} & ${xs[xs.length - 1]}`);
+  const years = [...new Set(parts.map((p) => p.y))];
+  return years.map((y) => {
+    const inYear = parts.filter((p) => p.y === y);
+    const months = [...new Set(inYear.map((p) => p.m))];
+    return `${join(months.map((m) => `${join(inYear.filter((p) => p.m === m).map((p) => p.d))} ${m}`))}, ${y}`;
+  }).join(" & ");
 }
 
 /** "Google Pay", "Cash", "UPI" from match_pay_details' method values. */
@@ -233,7 +250,9 @@ export function whoOwes(opts: {
       const s = mine.find((x) => x.expense_id === e.id);
       if (!s || (s.adjustment !== "waived" && s.adjustment !== "fixed")) continue;
       const u = usual.get(e.id);
-      const what = s.adjustment === "waived" ? "Waived" : u !== undefined && u > s.amount_paise ? `Reduced from ${rupees(u)}` : "Reduced fee";
+      // The amount taken off, compared with what the others pay for that cost (owner, 9 Dec 2026).
+      const off = u !== undefined && u > s.amount_paise ? ` ${rupees(u - s.amount_paise)}` : s.adjustment === "fixed" ? " fee" : "";
+      const what = `${s.adjustment === "waived" ? "Waived" : "Reduced"}${off}`;
       notes.push({ text: `${what} (${CAT_LABEL[e.category]})${s.adjustment_reason ? `: ${s.adjustment_reason}` : ""}`, gold: s.adjustment === "waived" });
     }
     const extras = mine.flatMap((s) => {
@@ -257,7 +276,8 @@ export function whoOwes(opts: {
       status: d?.status,
       waived: p.waived,
       notes,
-      paidText: !isCollector && d?.paid_dates?.length ? `Paid ${joinDays(d.paid_dates)}${methods}` : null,
+      // Fully paid: the green "Paid" tag says it, so just the date(s) and how; part paid keeps the word.
+      paidText: !isCollector && d?.paid_dates?.length ? `${d.status === "paid" ? "" : "Paid "}${fullDays(d.paid_dates)}${methods}` : null,
       partText: d && d.status !== "collector" && d.paid > 0 && d.paid < d.amt
         ? `${rupees(d.paid)} of ${rupees(d.amt)} paid · ${rupees(d.amt - d.paid)} left` : null,
       reviewText: d?.review_since && (d.status === "review" || d.status === "part" || d.status === "unpaid") ? `In Review since ${day(d.review_since)}` : null,

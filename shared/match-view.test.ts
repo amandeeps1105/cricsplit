@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinDays, matchView, padPress, perHead, whoOwes, type MatchExpense, type MatchShare, type PayDetail } from "./match-view";
+import { fullDays, joinDays, matchView, padPress, perHead, whoOwes, type MatchExpense, type MatchShare, type PayDetail } from "./match-view";
 
 const parts = ["a", "b", "c"].map((id) => ({ player_id: id, waived: id === "c", waive_reason: id === "c" ? "MOM" : null }));
 const expenses: MatchExpense[] = [
@@ -91,15 +91,20 @@ describe("who owes what", () => {
     expect(rows.map((r) => r.name)).toEqual(["Cap", "Player 4", "Player 2", "Player 3", "Player 10"]);
   });
   it("says when and how each paid", () => {
-    expect(row("Player 10").paidText).toBe("Paid 12 & 18 Nov · Google Pay, Cash");
-    expect(row("Player 2").paidText).toBe("Paid 12 Nov");
+    expect(row("Player 10").paidText).toBe("12 & 18 November, 2026 · Google Pay, Cash");
+    expect(row("Player 2").paidText).toBe("Paid 12 November, 2026");
     expect(row("Player 2").partText).toBe("₹300 of ₹560 paid · ₹260 left");
     expect(row("Player 3").reviewText).toBe("In Review since 14 Nov");
   });
+  it("writes paid dates in full, across months and years", () => {
+    expect(fullDays(["2026-12-08"])).toBe("8 December, 2026");
+    expect(fullDays(["2026-11-30", "2026-12-02"])).toBe("30 November & 2 December, 2026");
+    expect(fullDays(["2026-12-31", "2027-01-02"])).toBe("31 December, 2026 & 2 January, 2027");
+  });
   it("shows reduced fees, extra costs, upfront costs and what the collector collected", () => {
-    expect(row("Player 4").notes).toEqual([{ text: "Reduced from ₹510 (Ground): student", gold: false }]);
+    expect(row("Player 4").notes).toEqual([{ text: "Reduced ₹50 (Ground Fee): student", gold: false }]);
     expect(row("Player 2").extras).toEqual(["+₹50 Balls (9 Nov)"]);
-    expect(row("Cap").upfrontText).toBe("Paid ₹2,500 upfront (Ground)");
+    expect(row("Cap").upfrontText).toBe("Paid ₹2,500 upfront (Ground Fee)");
     expect(row("Cap").collectedText).toBe("Collected ₹810 so far");
   });
   it("joins dates across months", () => {
@@ -140,8 +145,8 @@ describe("waiver lines", () => {
     expect(notes("D")).toEqual(["Waiver removed"]);
   });
   it("shows per-cost waivers and reductions with the cost's category", () => {
-    expect(notes("E")).toEqual(["Waived (Ground): Injured", "Waived (Balls)"]);
-    expect(notes("F")).toEqual(["Reduced from ₹750 (Ground): Student / not earning"]);
+    expect(notes("E")).toEqual(["Waived ₹750 (Ground Fee): Injured", "Waived ₹300 (Balls)"]);
+    expect(notes("F")).toEqual(["Reduced ₹250 (Ground Fee): Student / not earning"]);
   });
 });
 

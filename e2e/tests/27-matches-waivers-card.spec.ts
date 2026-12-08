@@ -27,6 +27,12 @@ test.describe("Matches, waivers and the player card", () => {
       p_sharers: [{ player_id: rahul, adjustment: "waived", reason: "Birthday" }, { player_id: kabir, adjustment: "fixed", fixed_paise: 20000, reason: "Student / not earning" }] });
     await captain.reload();
     await expect(captain.getByText("1 waived · 1 reduced")).toBeVisible();
+    // W4: amounts taken off (vs what the others pay), "Ground Fee", two-line cost card, short Match ID.
+    await expect(captain.getByText("Waived ₹700 (Ground Fee): Birthday")).toBeVisible();
+    await expect(captain.getByText("Reduced ₹500 (Ground Fee): Student / not earning")).toBeVisible();
+    await expect(captain.getByText(/^Split among 2$/)).toBeVisible();
+    await expect(captain.getByText(/^Match ID M-[2-9A-HJ-NP-Z]{6}$/)).toBeVisible();
+    await expect(captain.getByText(/Collected .* so far/)).toHaveCount(0);
     await expect(captain.getByRole("button", { name: "Waive", exact: true }).first()).toBeVisible();
 
     // Tap a name on the match page: his card, nothing private.
@@ -39,19 +45,33 @@ test.describe("Matches, waivers and the player card", () => {
     await expect(captain.locator("dialog[open]")).toHaveCount(0);
     await rpc("amandeep", "finalize_match", { p_match: played });
 
+    // The match log: captain sees who did what, in plain words.
+    await captain.reload();
+    const log = captain.getByTestId("match-log");
+    await log.locator("summary").click();
+    await expect(log).toContainText("finalized the match");
+    await expect(log).toContainText("waived Rahul Sharma's Ground Fee: Birthday");
+    await expect(log).toContainText("added Ground Fee ₹900, paid by Amandeep Singh");
+
     // Rahul (waived): only his match, tagged Waived; Home and Payments show the waiver with its reason.
     const r = await as("rahul");
     await r.goto(`/teams/${team}`);
     await expect(r.getByText("Waivers " + tag)).toBeVisible();
     await expect(r.getByText("Without Rahul " + tag)).toHaveCount(0);
     await expect(r.getByText("Waived", { exact: true }).first()).toBeVisible();
+    await r.goto(`/matches/${played}`);
+    await expect(r.getByTestId("match-log")).toHaveCount(0);
     await r.goto("/dashboard");
+    await expect(r.getByText(/fee waived: Birthday/).first()).toBeVisible();
+    // "See all" opens the Activity page with the full history.
+    await r.getByRole("link", { name: "See all" }).click();
+    await expect(r).toHaveURL(/\/activity$/);
     await expect(r.getByText(/fee waived: Birthday/).first()).toBeVisible();
     await r.goto("/payments");
     const row = r.getByTestId("waiver-row").filter({ hasText: "Waivers " + tag });
     await expect(row).toContainText("Fee waived");
     await expect(row).toContainText("Reason: Birthday");
-    await expect(row).toContainText("₹300");
+    await expect(row).toContainText("₹700");
 
     // In the squad, a player taps a teammate's name for his card.
     await r.goto(`/teams/${team}/players`);

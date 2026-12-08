@@ -15,6 +15,11 @@ export async function matchStatement(supabase: SupabaseClient, matchId: string):
   const { data, error } = await supabase.rpc("admin_match_statement", { p_match: matchId });
   if (error || !data) return { error: error ? friendly(error) : "Couldn't make the PDF" };
   const d = data as StatementData;
+  // The short IDs printed under the title (owner, 9 Dec 2026).
+  const { data: ids } = await supabase.from("matches").select("short_id, teams(short_id)").eq("id", matchId).maybeSingle();
+  const row = ids as { short_id?: string; teams?: { short_id?: string } | { short_id?: string }[] | null } | null;
+  d.match_short_id = row?.short_id ?? null;
+  d.team_short_id = (Array.isArray(row?.teams) ? row?.teams[0]?.short_id : row?.teams?.short_id) ?? null;
   const pdf = await buildStatementPdf(d, `${APP.url}/check/${d.token}`, await statementFonts());
   const name = `CricSplit-${d.ref}-${d.team_name}-${d.match_date}.pdf`.replace(/[^A-Za-z0-9._-]+/g, "-");
   return { pdf, name };

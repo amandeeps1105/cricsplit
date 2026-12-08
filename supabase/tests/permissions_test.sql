@@ -1832,9 +1832,11 @@ select test.login(test.id('auth_aman'));
 -- Bell and Activity (Home). Read-only; own events, plus payments waiting in teams you collect for.
 reset role;
 select test.eq(has_function_privilege('anon', 'public.recent_announcements()', 'execute'), false, 'bell: visitors can''t list');
-select test.eq(has_function_privilege('anon', 'public.my_activity(int, boolean)', 'execute'), false, 'activity: visitors can''t read');
+select test.eq(has_function_privilege('anon', 'public.my_activity(int, boolean, timestamptz)', 'execute'), false, 'activity: visitors can''t read');
 select test.eq(has_function_privilege('anon', 'public.my_waivers()', 'execute'), false, 'waivers: visitors can''t read');
 select test.eq(has_function_privilege('anon', 'public.player_card(uuid, uuid)', 'execute'), false, 'player card: visitors can''t read');
+select test.eq(has_function_privilege('anon', 'public.match_log(uuid)', 'execute'), false, 'match log: visitors can''t read');
+select test.eq(has_function_privilege('authenticated', 'public.new_short_id(text, int)', 'execute'), false, 'short ids: made by the database only');
 select test.eq(has_function_privilege('authenticated', 'public.waivers_for(uuid)', 'execute'), false, 'waivers: not for any player id');
 set role authenticated;
 select test.login(test.id('auth_vikram'));

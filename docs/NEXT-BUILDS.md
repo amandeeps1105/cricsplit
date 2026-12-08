@@ -1040,3 +1040,23 @@ see drafts: yes, as now.
 he pays. Card: `src/components/PlayerCard.tsx` (`FormCardBody` shared with the Profile page, `PlayerName` opens it in a
 `<dialog>` added to the page on first tap). Tests: `supabase/tests/waiver_reasons_test.sql`, `notifications_test.sql`,
 `e2e/tests/27-matches-waivers-card.spec.ts`. The app keeps calling `my_activity(p_limit)` without waiver rows until 0.5.3.
+
+## W4. Match page polish, match log, Activity page, short IDs (owner, 9 Dec 2026; GO 9 Dec; website built on beta 9 Dec)
+Owner's answers: "Ground Fee" everywhere (other cost types unchanged); short IDs shown at the bottom of the match and
+team pages (everyone), in Admin search and on the match PDF; the match log covers changes to the match, not notices.
+1. Tappable names (player card) look like plain names: no underline.
+2. Match page: no "Collected ₹X so far" line; the cost type "Ground" is "Ground Fee" everywhere (`CAT_LABEL`,
+   `cat_label()` in SQL, icons, PDF). The venue field is still called "Ground".
+3. **Match log** (captain, treasurer, admin): `public.match_log(p_match)` builds plain lines from `audit_log` (match
+   created/finalized/reopened/archived/details changed, costs added/changed/removed, waivers with reasons, reduced
+   and charged-anyway players, extra costs and refunds). A closed "Match log" card near the bottom of the match page,
+   10 lines then "Show more". Payments aren't tied to a match, so they aren't in it.
+4. Cost card: "Split among 2" and "Paid by **name**" on two lines.
+5. Waiver lines show the amount taken off vs what the others pay: "Reduced ₹5 (Ground Fee): Birthday",
+   "Waived ₹15 (Ground Fee): Injured" (`usual_share`); Payments and Activity use the same rule now (replaces W3's
+   even share). A fully paid player's line under the green "Paid" tag: "8 December, 2026 · Google Pay" (`fullDays`).
+6. Home → Activity: "your share ₹15" in the amount; "See all" opens the new **Activity page** (`/activity`, 30 at a
+   time, "Show older"; `my_activity(p_limit, p_waivers, p_before)`, up to 50).
+7. **Short IDs**: `teams.short_id` (T- + 5) and `matches.short_id` (M- + 6), random, unique, no 0/O/1/I
+   (`new_short_id`), existing ones filled in. Admin search finds a match by its ID or its team's ID.
+SQL: `supabase/migrations/20261209100000_w4_match_log_short_ids.sql`.

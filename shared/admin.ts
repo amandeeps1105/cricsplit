@@ -31,12 +31,16 @@ export interface AdminTeamRow {
   costs_paise: number; outstanding_paise: number; in_review: number; last_activity: string | null;
   /** The captain is on hold or banned (3a): the team needs a captain. */
   captain_standing?: "held" | "banned" | null;
+  /** "T-7KQ3P" */
+  short_id?: string | null;
 }
 
 export interface AdminMatch {
   match_id: string; team_id: string; team_name: string; opponent: string | null; venue: string | null;
   match_date: string; status: "draft" | "finalized"; created_at: string; finalized_at: string | null;
   total_paise: number; players: number; waived: number; costs: number; old_draft: boolean; total: number;
+  /** "M-4H9X2C" */
+  short_id?: string | null;
 }
 
 export interface AdminAttention {

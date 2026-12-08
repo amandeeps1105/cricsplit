@@ -97,7 +97,7 @@ export function PlayerName({ teamId, playerId, name, className = "" }: { teamId:
   return (
     <>
       <button type="button" onClick={() => void open()} aria-haspopup="dialog"
-        className={`min-w-0 truncate text-left underline decoration-ink/20 decoration-dotted underline-offset-4 hover:decoration-ink/60 ${className}`}>
+        className={`min-w-0 truncate text-left ${className}`}>
         {name}
       </button>
       {shown && createPortal(<dialog ref={dialog} aria-label={`${name}'s card`}

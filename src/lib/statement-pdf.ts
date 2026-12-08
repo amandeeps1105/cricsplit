@@ -12,6 +12,9 @@ import { formatRupees } from "./money/split";
 export interface StatementData {
   ref: string;
   token: string;
+  /** "M-4H9X2C" / "T-7KQ3P" (owner, 9 Dec 2026); added by the server, not part of the stored statement. */
+  match_short_id?: string | null;
+  team_short_id?: string | null;
   issued_at: string;
   team_name: string;
   match_date: string;
@@ -36,7 +39,7 @@ export interface StatementFonts {
 }
 
 const CATEGORY: Record<string, string> = {
-  ground: "Ground", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Kit", other: "Other",
+  ground: "Ground Fee", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Kit", other: "Other",
 };
 
 // The app's colours.
@@ -235,7 +238,8 @@ function header(page: PDFPage, w: Writer, d: StatementData) {
   let y = top - 96 - 40;
   w.draw(page, `${d.team_name} ${matchTitle(d)}`, M, y, 20, { face: "extraBold", max: A4.w - 2 * M });
   y -= 20;
-  const bits = [longDay(d.match_date), d.venue, d.finalized_at ? `Finalized on ${day(d.finalized_at)}` : null].filter(Boolean);
+  const ids = [d.match_short_id && `Match ID ${d.match_short_id}`, d.team_short_id && `Team ID ${d.team_short_id}`].filter(Boolean).join(", ");
+  const bits = [longDay(d.match_date), d.venue, d.finalized_at ? `Finalized on ${day(d.finalized_at)}` : null, ids || null].filter(Boolean);
   w.draw(page, bits.join(". ") + ".", M, y, 10, { color: C.muted, max: A4.w - 2 * M });
   return y - 26;
 }

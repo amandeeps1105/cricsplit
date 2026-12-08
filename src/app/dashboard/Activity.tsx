@@ -27,14 +27,16 @@ const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz 
 function dayLabel(key: string, today: string, yesterday: string) {
   if (key === today) return "Today";
   if (key === yesterday) return "Yesterday";
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(key + "T00:00:00Z"));
+  const sameYear = key.slice(0, 4) === today.slice(0, 4);
+  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+    .format(new Date(key + "T00:00:00Z"));
 }
 
 /** One money event: icon, what happened, team and how, amount, status. */
 function Row({ r }: { r: ActivityRow }) {
   const how = r.method ? paymentMethodLabel({ method: r.method, pay_app: r.pay_app }) : "";
   const v = {
-    due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · your share`, chip: null, amt: "text-owe",
+    due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: r.team_name, chip: null, amt: "text-owe",
       href: r.match_id ? `/matches/${r.match_id}` : `/teams/${r.team_id}` },
     in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
       chip: <Chip tone="gold">In Review</Chip>, amt: "", href: `/teams/${r.team_id}/pay` },
@@ -61,7 +63,9 @@ function Row({ r }: { r: ActivityRow }) {
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
           {(r.kind !== "waived" && r.kind !== "reduced") || r.amount_paise > 0 ? (
-            <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>{r.kind === "reduced" ? "−" : ""}{formatRupees(r.amount_paise)}</span>
+            <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>
+              {r.kind === "due" ? "your share " : r.kind === "reduced" ? "−" : ""}{formatRupees(r.amount_paise)}
+            </span>
           ) : null}
           {v.chip}
         </span>
@@ -70,9 +74,8 @@ function Row({ r }: { r: ActivityRow }) {
   );
 }
 
-/** Home's Activity: your latest money events, grouped by day (Indian time). */
-export function Activity({ rows }: { rows: ActivityRow[] }) {
-  if (rows.length === 0) return null;
+/** Money events grouped by day (Indian time): Home's latest few, and the Activity page's full history. */
+export function ActivityList({ rows }: { rows: ActivityRow[] }) {
   const now = Date.now();
   const today = dayKey(new Date(now).toISOString());
   const yesterday = dayKey(new Date(now - 86400000).toISOString());
@@ -84,21 +87,29 @@ export function Activity({ rows }: { rows: ActivityRow[] }) {
     else groups.push({ key, rows: [r] });
   }
   return (
+    <div className={`${ui.card} px-4`}>
+      {groups.map((g, i) => (
+        <div key={g.key} className={i ? "border-t border-line" : ""}>
+          <p className="label-mono pb-1 pt-3.5 text-muted">{dayLabel(g.key, today, yesterday)}</p>
+          <ul className="divide-y divide-line">
+            {g.rows.map((r, j) => <Row key={`${r.kind}-${r.at}-${j}`} r={r} />)}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Home's Activity: your latest money events; "See all" opens the Activity page. */
+export function Activity({ rows }: { rows: ActivityRow[] }) {
+  if (rows.length === 0) return null;
+  return (
     <section aria-labelledby="activity-title">
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
         <h2 id="activity-title" className="font-display text-xl font-semibold tracking-tight">Activity</h2>
-        <Link href="/payments" className="text-sm font-semibold text-muted">See all</Link>
+        <Link href="/activity" className="text-sm font-semibold text-muted">See all</Link>
       </div>
-      <div className={`${ui.card} px-4`}>
-        {groups.map((g, i) => (
-          <div key={g.key} className={i ? "border-t border-line" : ""}>
-            <p className="label-mono pb-1 pt-3.5 text-muted">{dayLabel(g.key, today, yesterday)}</p>
-            <ul className="divide-y divide-line">
-              {g.rows.map((r, j) => <Row key={`${r.kind}-${r.at}-${j}`} r={r} />)}
-            </ul>
-          </div>
-        ))}
-      </div>
+      <ActivityList rows={rows} />
     </section>
   );
 }

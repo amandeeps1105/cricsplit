@@ -357,6 +357,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
             </>
           ) },
         ]} />
+        {team.short_id && (
+          <p className="mt-8 text-center text-xs text-faint">Team ID <span className="label-mono select-all">{team.short_id}</span></p>
+        )}
       </main>
     </>
   );

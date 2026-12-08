@@ -21,6 +21,7 @@ import { longDate, matchTitle } from "@/lib/format";
 import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
 import { PlayerName } from "@/components/PlayerCard";
+import { MatchLog, type MatchLogLine } from "./MatchLog";
 import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
@@ -62,6 +63,10 @@ export default async function MatchPage({
   if (!team) notFound();
 
   const manager = canManage(team, me);
+  // Match log (owner, 9 Dec 2026): captain, treasurer and admin only; the database checks it too.
+  const log = manager || adminAccount
+    ? (((await supabase.rpc("match_log", { p_match: id })).data ?? []) as MatchLogLine[])
+    : [];
   // Section T2: "View screenshot" on a paid line: the player his own, captain/treasurer everyone's.
   const proofRows = match.status === "finalized"
     ? (((await supabase.rpc("match_proofs", { p_match: id })).data ?? []) as { player_id: string; payment_id: string }[])
@@ -239,9 +244,8 @@ export default async function MatchPage({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{e.description || meta.label}</span>
-                    <span className="block truncate text-sm text-muted">
-                      {splitLabel(e)}. Paid by {name(e.paid_by)}
-                    </span>
+                    <span className="block truncate text-sm text-muted">{splitLabel(e)}</span>
+                    <span className="block truncate text-sm text-muted">Paid by <span className="font-medium text-ink">{name(e.paid_by)}</span></span>
                   </span>
                   <span className="numerals text-lg font-bold">{formatRupees(e.amount_paise)}</span>
                 </>
@@ -284,7 +288,7 @@ export default async function MatchPage({
                     {r.status && <PaidChip status={r.status} />}
                     {editable && costs.length > 0 && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
                   </div>
-                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter(Boolean).map((t) => (
+                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>
                   ))}
                   {(proofsBy.get(r.player_id) ?? []).map((url, i, all) => (
@@ -366,9 +370,15 @@ export default async function MatchPage({
           </div>
         )}
 
+        {log.length > 0 && <MatchLog lines={log} />}
+
         <p className="mt-8 text-center">
           <Link href={`/report?match=${id}`} prefetch={false} className="text-sm font-semibold text-muted underline underline-offset-2">Report a problem with this match</Link>
         </p>
+
+        {match.short_id && (
+          <p className="mt-6 text-center text-xs text-faint">Match ID <span className="label-mono select-all">{match.short_id}</span></p>
+        )}
 
         {editable && (
           <ActionForm action={deleteMatch} className="mt-4 flex justify-center">

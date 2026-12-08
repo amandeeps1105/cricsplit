@@ -44,7 +44,7 @@ insert into test.ids select 'cost_balls', public.save_expense(null, test.id('mat
 reset role;
 select test.eq(public.waiver_notes(test.id('match_wr'), test.id('Wr_Ravi')), array['Waived: Birthday'], 'notes: whole-match waiver');
 select test.eq(public.waiver_notes(test.id('match_wr'), test.id('Wr_Sam')),
-  array['Reduced from ₹2,500 (Ground): Student / not earning', 'Waived (Balls): Injured'], 'notes: per cost');
+  array['Reduced ₹2,000 (Ground Fee): Student / not earning', 'Waived ₹300 (Balls): Injured'], 'notes: per cost');
 select test.eq(public.rupees_text(12345678), '₹1,23,456.78', 'rupees: Indian grouping and paise');
 select test.eq(public.rupees_text(50000), '₹500', 'rupees: whole rupees');
 set role authenticated;
@@ -91,7 +91,7 @@ select public.save_expense(null, test.id('match_wr2'), 100000, 'ground', null, t
 select public.finalize_match(test.id('match_wr2'));
 select test.eq((select count(*)::int from public.my_waivers()), 1, 'my_waivers: my one waiver');
 select test.eq((select note from public.my_activity(30, true) where kind = 'waived'), 'Birthday', 'activity: waived entry with the reason');
-select test.eq((select amount_paise from public.my_activity(30, true) where kind = 'waived'), 50000::bigint, 'activity: what he would have paid');
+select test.eq((select amount_paise from public.my_activity(30, true) where kind = 'waived'), 100000::bigint, 'activity: what the others pay (Sam paid it all)');
 select test.eq((select count(*)::int from public.my_activity(30) where kind in ('waived', 'reduced')), 0, 'activity: old callers get no waiver rows');
 
 -- Player card: teammates only; never about someone outside the team.
@@ -105,6 +105,28 @@ select test.expect_error(format($q$select * from public.player_card(%L, %L)$q$, 
 select test.login('c9c00000-0000-0000-0000-000000000014');
 select test.expect_error(format($q$select * from public.player_card(%L, %L)$q$, test.id('team_wr'), test.id('Wr_Sam')), 'not in this team');
 select test.expect_error($q$select * from public.waivers_for(public.me())$q$, 'permission denied');
+reset role;
+
+-- W4: short IDs, the match log, Activity pages.
+reset role;
+select test.eq((select short_id ~ '^T-[2-9A-HJ-NP-Z]{5}$' from public.teams where id = test.id('team_wr')), true, 'short id: team');
+select test.eq((select short_id ~ '^M-[2-9A-HJ-NP-Z]{6}$' from public.matches where id = test.id('match_wr')), true, 'short id: match');
+select test.eq((select count(distinct short_id) = count(*) from public.matches), true, 'short id: all different');
+select test.eq(public.cat_label('ground'), 'Ground Fee', 'Ground is called Ground Fee');
+select test.eq(public.cat_label('balls'), 'Balls', 'other cost types keep their names');
+set role authenticated;
+select test.login('c9c00000-0000-0000-0000-000000000011');
+select test.eq((select what from public.match_log(test.id('match_wr')) order by at limit 1), 'created the match', 'log: oldest is creating it');
+select test.eq((select count(*)::int from public.match_log(test.id('match_wr')) where what = 'finalized the match'), 1, 'log: finalized');
+select test.eq((select count(*)::int from public.match_log(test.id('match_wr')) where what = 'waived Wr Ravi''s fee for the match: Birthday'), 1, 'log: whole-match waiver with reason');
+select test.eq((select count(*)::int from public.match_log(test.id('match_wr')) where what = 'removed Wr Ravi''s waiver: Waived by mistake'), 1, 'log: waiver removed');
+select test.eq((select count(*)::int from public.match_log(test.id('match_wr')) where what = 'reduced Wr Sam''s Ground Fee to ₹500: Student / not earning'), 1, 'log: reduced fee');
+select test.eq((select count(*)::int from public.match_log(test.id('match_wr')) where what = 'added Ground Fee ₹3,000, paid by Waiver Captain'), 1, 'log: cost added');
+select test.eq((select who from public.match_log(test.id('match_wr')) limit 1), 'Waiver Captain', 'log: who did it');
+select test.eq((select count(*)::int from public.my_activity(50, true, (select max(at) from public.my_activity(50, true)))) <
+               (select count(*)::int from public.my_activity(50, true)), true, 'activity: p_before pages back');
+select test.login('c9c00000-0000-0000-0000-000000000014');
+select test.expect_error(format($q$select * from public.match_log(%L)$q$, test.id('match_wr')), 'captain or treasurer');
 reset role;
 
 \echo 'waiver_reasons_test.sql: all checks passed'

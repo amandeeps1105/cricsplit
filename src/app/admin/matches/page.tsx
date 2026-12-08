@@ -38,7 +38,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
   return (
     <>
       <h2 className="sr-only">Matches</h2>
-      <SearchBox action="/admin/matches" value={q} placeholder="Search by team or opponent" keep={keep} />
+      <SearchBox action="/admin/matches" value={q} placeholder="Search by team, opponent or ID (M-… / T-…)" keep={keep} />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <FilterPills label="Status" options={STATUS} active={status} hrefFor={(v) => link({ status: v === "all" ? undefined : v, page: undefined })} />
         {teamName && (
@@ -67,7 +67,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{m.team_name} vs {m.opponent || "TBD"}</p>
                     <p className="truncate text-xs text-muted">
-                      {m.players} player{m.players === 1 ? "" : "s"}
+                      {m.short_id ? `${m.short_id} · ` : ""}{m.players} player{m.players === 1 ? "" : "s"}
                       {m.waived ? `, ${m.waived} free` : ""}, {m.costs} cost{m.costs === 1 ? "" : "s"}
                       {m.venue ? `. ${m.venue}` : ""}
                     </p>

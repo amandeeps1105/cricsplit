@@ -24,6 +24,8 @@ export interface Team {
   closed_at: string | null;
   /** Automatic WhatsApp dues reminders (on unless the captain or treasurer switched them off). */
   auto_reminders?: boolean;
+  /** "T-7KQ3P" (owner, 9 Dec 2026). */
+  short_id?: string | null;
 }
 
 export interface RosterRow {
@@ -64,6 +66,8 @@ export interface Match {
   finalized_at: string | null;
   first_finalized_at?: string | null;
   archived_at?: string | null;
+  /** "M-4H9X2C" (owner, 9 Dec 2026). */
+  short_id?: string | null;
 }
 
 export interface Participant {
@@ -104,7 +108,7 @@ export async function getMe(supabase: SupabaseClient): Promise<string | null> {
 }
 
 export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at, auto_reminders").eq("id", teamId).maybeSingle();
+  const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at, auto_reminders, short_id").eq("id", teamId).maybeSingle();
   return (data as Team | null) ?? null;
 }
 
@@ -139,7 +143,7 @@ export async function getTeamMatches(supabase: SupabaseClient, teamId: string): 
 export async function getMatch(supabase: SupabaseClient, matchId: string): Promise<Match | null> {
   const { data } = await supabase
     .from("matches")
-    .select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at")
+    .select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at, short_id")
     .eq("id", matchId)
     .maybeSingle();
   return (data as Match | null) ?? null;
