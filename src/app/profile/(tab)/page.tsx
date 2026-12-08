@@ -6,11 +6,11 @@ import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
-import { ChevronIcon, DocIcon, FlameIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
+import { ChevronIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
-import { getMyProfile, playerTypesLabel } from "@/lib/profile";
-import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW } from "@/lib/money/payScore";
+import { getMyProfile } from "@/lib/profile";
+import { GRADE_HINTS, GRADE_LABELS, GRADES } from "@/lib/money/payScore";
 import { signOut } from "../../dashboard/actions";
 import { saveProfile } from "../actions";
 import { formatPhone } from "@/lib/format";
@@ -19,6 +19,7 @@ import { EmailRow } from "../EmailRow";
 import { PlayerTypePicker } from "../PlayerTypePicker";
 import { ProfilePhoto } from "../ProfilePhoto";
 import { ThemeSwitch } from "../ThemeSwitch";
+import { FormCardBody } from "@/components/PlayerCard";
 import { UpiField } from "../UpiField";
 import { loginEnded } from "@/lib/auth/ended";
 import { HINTS, LIMITS } from "@shared/text-rules";
@@ -53,38 +54,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       <HeroHeader title="Profile" eyebrow="Your Form and details" />
       <main className={ui.pageHero}>
         <HeroCard>
-          {/* Membership card: your Form, like a card in your wallet. */}
-          <div className="flex items-center gap-3.5">
-            <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-xl font-semibold">{profile.full_name}</p>
-              <p className="truncate text-[13px] text-muted">{playerTypesLabel(profile.player_types) || "Player"}</p>
-            </div>
-          </div>
-          <div className="mt-6 flex min-h-7 items-center justify-between gap-3">
-            <p className="label-mono text-muted">Form</p>
-            {streak >= 2 && (
-              <span className="obs-chip"><FlameIcon size={14} /> {streak} on time in a row</span>
-            )}
-          </div>
-          <p className="mt-1 flex min-w-0 items-baseline gap-2.5">
-            {profile.pay_grade && <span className="amount-hero text-[3.6rem]">{profile.pay_grade}</span>}
-            <span className="truncate font-display text-lg font-medium capitalize">{profile.pay_grade ? GRADE_LABELS[profile.pay_grade] : "New, no history yet"}</span>
-          </p>
-          <p className="mt-1 text-[13px] text-muted">
-            {profile.pay_grade
-              ? profile.dues_count < PROVISIONAL_BELOW
-                ? `Based on ${profile.dues_count} match${profile.dues_count === 1 ? "" : "es"} so far`
-                : `${profile.on_time_pct ?? 0}% paid on time across ${profile.dues_count} matches`
-              : "Rated after your first match"}
-          </p>
-          {profile.dues_count > 0 && (
-            <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-4">
-              <div><dt className="label-mono text-[9.5px] text-faint">Matches</dt><dd className="amount-hero mt-1.5 text-[1.4rem] font-normal">{profile.dues_count}</dd></div>
-              <div><dt className="label-mono text-[9.5px] text-faint">On time</dt><dd className="amount-hero mt-1.5 text-[1.4rem] font-normal">{profile.on_time_pct ?? 0}%</dd></div>
-              <div><dt className="label-mono text-[9.5px] text-faint">Pay time</dt><dd className="amount-hero mt-1.5 whitespace-nowrap text-[1.4rem] font-normal">{payTime(profile.avg_days_to_pay)}</dd></div>
-            </dl>
-          )}
+          {/* Membership card: your Form, like a card in your wallet (teammates see the same card when they tap your name). */}
+          <FormCardBody p={{ ...profile, streak }} photo={<ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />} />
         </HeroCard>
         <div className={`${ui.card} mt-3 flex items-center justify-between px-4 py-3`} aria-hidden>
           {GRADES.map((g) => (
@@ -252,13 +223,4 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       </main>
     </>
   );
-}
-
-/** Average days to pay, in words for the Form card. */
-function payTime(days: number | null) {
-  if (days === null || days === undefined) return "–";
-  const d = Number(days);
-  if (d < 1) return "Same day";
-  const r = Math.round(d * 10) / 10;
-  return `${r} day${r === 1 ? "" : "s"}`;
 }

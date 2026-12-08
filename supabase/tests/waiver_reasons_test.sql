@@ -69,4 +69,42 @@ select test.eq(public.waiver_notes(test.id('match_wr'), test.id('Wr_Ravi')), arr
 update public.match_participants set player_id = player_id where match_id = test.id('match_wr');  -- untouched columns: no check
 select test.eq((select count(*)::int from public.match_participants where match_id = test.id('match_wr') and waived), 1, 'old waiver still there');
 
+-- W3: waived/reduced fees after finalizing (Payments page, Home → Activity), the bell's reason, player cards.
+set role authenticated;
+select test.login('c9c00000-0000-0000-0000-000000000011');
+select public.finalize_match(test.id('match_wr'));
+reset role;
+select test.eq((select kind from public.waivers_for(test.id('Wr_Ravi'))), 'reduced', 'waivers: waived for the match but charged for the balls, so reduced');
+select test.eq((select reason from public.waivers_for(test.id('Wr_Ravi'))), null::text, 'waivers: old waiver has no reason');
+select test.eq((select kind from public.waivers_for(test.id('Wr_Sam'))), 'reduced', 'waivers: pays something, so reduced');
+select test.eq((select reason from public.waivers_for(test.id('Wr_Sam'))), 'Injured; Student / not earning', 'waivers: per-cost reasons');
+select test.eq((select saved_paise > 0 from public.waivers_for(test.id('Wr_Sam'))), true, 'waivers: what he saved');
+select test.eq((select count(*)::int from public.waivers_for(test.id('Waiver_Captain'))), 0, 'waivers: none for a normal payer');
+
+-- The captain waived for a whole match: Activity shows it only when asked (old app builds don't ask).
+set role authenticated;
+select test.login('c9c00000-0000-0000-0000-000000000011');
+insert into test.ids select 'match_wr2', public.create_match(test.id('team_wr'), current_date, 'Second CC', 'Main Ground',
+  array[test.id('Waiver_Captain'), test.id('Wr_Sam')]);
+select public.set_participant_waiver(test.id('match_wr2'), test.id('Waiver_Captain'), true, 'Birthday');
+select public.save_expense(null, test.id('match_wr2'), 100000, 'ground', null, test.id('Waiver_Captain'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('match_wr2'));
+select test.eq((select count(*)::int from public.my_waivers()), 1, 'my_waivers: my one waiver');
+select test.eq((select note from public.my_activity(30, true) where kind = 'waived'), 'Birthday', 'activity: waived entry with the reason');
+select test.eq((select amount_paise from public.my_activity(30, true) where kind = 'waived'), 50000::bigint, 'activity: what he would have paid');
+select test.eq((select count(*)::int from public.my_activity(30) where kind in ('waived', 'reduced')), 0, 'activity: old callers get no waiver rows');
+
+-- Player card: teammates only; never about someone outside the team.
+select test.eq((select full_name from public.player_card(test.id('team_wr'), test.id('Wr_Sam'))), 'Wr Sam', 'card: a teammate');
+reset role;
+insert into auth.users (id, phone, phone_confirmed_at, last_sign_in_at, raw_user_meta_data) values
+  ('c9c00000-0000-0000-0000-000000000014', '919300920014', now(), now(), '{"full_name":"Card Outsider"}');
+insert into test.ids select 'Card_Outsider', id from public.profiles where auth_user_id = 'c9c00000-0000-0000-0000-000000000014';
+set role authenticated;
+select test.expect_error(format($q$select * from public.player_card(%L, %L)$q$, test.id('team_wr'), test.id('Card_Outsider')), 'not in this team');
+select test.login('c9c00000-0000-0000-0000-000000000014');
+select test.expect_error(format($q$select * from public.player_card(%L, %L)$q$, test.id('team_wr'), test.id('Wr_Sam')), 'not in this team');
+select test.expect_error($q$select * from public.waivers_for(public.me())$q$, 'permission denied');
+reset role;
+
 \echo 'waiver_reasons_test.sql: all checks passed'

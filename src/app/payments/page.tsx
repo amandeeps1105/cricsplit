@@ -10,6 +10,7 @@ import { proofLinks } from "@/lib/server/payment-proof";
 import { proofStatus } from "@shared/proof";
 import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
+import { shortDate } from "@/lib/format";
 import { leftToPay, paidForLabel, paidWhen } from "@shared/payments";
 
 export const dynamic = "force-dynamic";
@@ -21,9 +22,37 @@ const STATUS = {
   rejected: { label: "Not received", tone: "red" },
 } as const;
 
+interface Waiver {
+  match_id: string; team_id: string; team_name: string; match_date: string; title: string; at: string;
+  kind: "waived" | "reduced"; saved_paise: number; reason: string | null;
+}
+
+/** A waived or reduced fee among "Your payments": no money moved, so no status, just what it was. */
+function WaiverRow({ w }: { w: Waiver }) {
+  return (
+    <li>
+      <Link href={`/matches/${w.match_id}`} className="flex items-center gap-3 px-4 py-3" data-testid="waiver-row">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{w.team_name}</p>
+          <p className="text-xs text-muted">{w.kind === "waived" ? "Fee waived" : "Fee reduced"}, {w.title}, {shortDate(w.match_date)}</p>
+          {w.reason && <p className="truncate text-xs text-muted">Reason: {w.reason}</p>}
+        </div>
+        <div className="text-right">
+          {Number(w.saved_paise) > 0 && (
+            <p className="numerals font-semibold text-muted" title="Your even share of what was waived">
+              {w.kind === "reduced" ? "−" : ""}{formatRupees(Number(w.saved_paise))}
+            </p>
+          )}
+          <Chip tone="gold">{w.kind === "waived" ? "Waived" : "Reduced"}</Chip>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 export default async function PaymentsTab() {
   const supabase = await createClient();
-  const [{ me, teams, managed }, { data: dues }, { data: pays }, paidFor] = await Promise.all([
+  const [{ me, teams, managed }, { data: dues }, { data: pays }, paidFor, { data: waiverRows }] = await Promise.all([
     getMyTeams(supabase),
     supabase.rpc("player_dues"),
     supabase
@@ -32,7 +61,10 @@ export default async function PaymentsTab() {
       .order("paid_at", { ascending: false })
       .limit(60),
     getMyPaymentMatches(supabase),
+    // Waived and reduced fees (owner, 6 Dec 2026): listed with the payments, they change nothing owed.
+    supabase.rpc("my_waivers"),
   ]);
+  const waivers = ((waiverRows ?? []) as Waiver[]).slice(0, 15);
   const name = new Map(teams.map((t) => [t.id, t.name]));
   const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === me).map((t) => t.id));
   const { owing, owe } = leftToPay((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[], collects);
@@ -94,11 +126,13 @@ export default async function PaymentsTab() {
         )}
 
         <SectionTitle>Your payments</SectionTitle>
-        {mine.length === 0 ? (
+        {mine.length === 0 && waivers.length === 0 ? (
           <EmptyState title="No payments yet">When you pay your team, it shows up here.</EmptyState>
         ) : (
           <ul className={`${ui.card} divide-y divide-line`}>
-            {mine.map((p) => (
+            {[...mine.map((p) => ({ at: p.paid_at, p, w: null })), ...waivers.map((w) => ({ at: w.at, p: null, w }))]
+              .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+              .map(({ p, w }) => w ? <WaiverRow key={`w-${w.match_id}`} w={w} /> : p && (
               <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{name.get(p.team_id) ?? "Team"}</p>

@@ -1,0 +1,64 @@
+import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
+
+// W3 (owner, 6–8 Dec 2026): players see only matches they played, waivers show everywhere they should,
+// no Waive before a cost, and tapping a name opens the player's Profile card.
+const profileId = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
+
+test.describe("Matches, waivers and the player card", () => {
+  test("a waived player finds his match; players see only their matches; cards on tap", async ({ as }) => {
+    const tag = uid();
+    const { team } = await makeTeam("amandeep", "Card XI " + tag, [
+      { name: PEOPLE.rahul.name, phone: PEOPLE.rahul.phone },
+      { name: PEOPLE.kabir.name, phone: PEOPLE.kabir.phone },
+    ]);
+    const [cap, rahul, kabir] = [profileId(PEOPLE.amandeep.auth), profileId(PEOPLE.rahul.auth), profileId(PEOPLE.kabir.auth)];
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const played = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Waivers " + tag, p_venue: "Test Ground", p_players: [cap, rahul, kabir] });
+    await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Without Rahul " + tag, p_venue: "Test Ground", p_players: [cap, kabir] });
+
+    // No costs yet: nothing to waive.
+    const captain = await as("amandeep");
+    await captain.goto(`/matches/${played}`);
+    await expect(captain.getByRole("link", { name: /Add cost/ }).first()).toBeVisible();
+    await expect(captain.getByRole("button", { name: "Waive", exact: true })).toHaveCount(0);
+
+    // A cost with Rahul waived and Kabir reduced: the amount card counts both.
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: played, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: cap, p_split_type: "all",
+      p_sharers: [{ player_id: rahul, adjustment: "waived", reason: "Birthday" }, { player_id: kabir, adjustment: "fixed", fixed_paise: 20000, reason: "Student / not earning" }] });
+    await captain.reload();
+    await expect(captain.getByText("1 waived · 1 reduced")).toBeVisible();
+    await expect(captain.getByRole("button", { name: "Waive", exact: true }).first()).toBeVisible();
+
+    // Tap a name on the match page: his card, nothing private.
+    await captain.getByRole("button", { name: PEOPLE.kabir.name, exact: true }).click();
+    const card = captain.locator("dialog[open]").getByTestId("player-card");
+    await expect(card.getByText(PEOPLE.kabir.name)).toBeVisible();
+    await expect(card.getByText("Form", { exact: true })).toBeVisible();
+    await expect(card).not.toContainText(/0005|@|•/);
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(captain.locator("dialog[open]")).toHaveCount(0);
+    await rpc("amandeep", "finalize_match", { p_match: played });
+
+    // Rahul (waived): only his match, tagged Waived; Home and Payments show the waiver with its reason.
+    const r = await as("rahul");
+    await r.goto(`/teams/${team}`);
+    await expect(r.getByText("Waivers " + tag)).toBeVisible();
+    await expect(r.getByText("Without Rahul " + tag)).toHaveCount(0);
+    await expect(r.getByText("Waived", { exact: true }).first()).toBeVisible();
+    await r.goto("/dashboard");
+    await expect(r.getByText(/fee waived: Birthday/).first()).toBeVisible();
+    await r.goto("/payments");
+    const row = r.getByTestId("waiver-row").filter({ hasText: "Waivers " + tag });
+    await expect(row).toContainText("Fee waived");
+    await expect(row).toContainText("Reason: Birthday");
+    await expect(row).toContainText("₹300");
+
+    // In the squad, a player taps a teammate's name for his card.
+    await r.goto(`/teams/${team}/players`);
+    await r.getByRole("button", { name: PEOPLE.amandeep.name, exact: true }).click();
+    await expect(r.locator("dialog[open]").getByTestId("player-card").getByText(PEOPLE.amandeep.name)).toBeVisible();
+
+    // Someone outside the team can't load a card.
+    await expect(rpc("olivia", "player_card", { p_team: team, p_player: kabir })).rejects.toThrow(/not in this team/);
+  });
+});

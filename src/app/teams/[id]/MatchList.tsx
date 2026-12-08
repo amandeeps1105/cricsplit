@@ -91,6 +91,7 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
     collecting: <Tag tone="gold">{manager ? "Collecting" : "To pay"}</Tag>,
     review: <Tag tone="gold">In Review</Tag>,
     settled: share === undefined && !manager ? <Tag tone="muted">Didn&apos;t play</Tag>
+      : share === 0 && !manager && total > 0 ? <Tag tone="gold">Waived</Tag>
       : lockLabel(m, p) === "archived" ? <Tag tone="muted">Archived</Tag>
       : <Tag tone="green">{manager ? "Settled" : "Paid"}</Tag>,
   }[stage];

@@ -44,8 +44,9 @@ export default async function HomePage() {
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
-    supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").limit(1),
-    supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).limit(1),
+    // A few each way, with who played: a player's card shows only matches he plays in (owner, 7 Dec 2026).
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date").limit(10),
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lt("match_date", today).order("match_date", { ascending: false }).limit(10),
     getCreationAccess(supabase),
     // A number that left a "give up" debt is on hold for a while.
     supabase.rpc("my_hold"),
@@ -56,7 +57,7 @@ export default async function HomePage() {
     // The admin's announcement, if one is showing.
     supabase.rpc("current_announcement", { p_place: "home" }),
     // The Activity list (read-only). The bell in the header loads its own count.
-    supabase.rpc("my_activity", { p_limit: 6 }),
+    supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
   ]);
   const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
   const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
@@ -78,9 +79,14 @@ export default async function HomePage() {
     homeSummary(toMyDues(data), teams, profile.id);
   const payHref = owing.length === 1 ? `/teams/${owing[0].team_id}/pay` : "/payments";
 
-  const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as Match | undefined;
+  // Matches he plays in, or any match of a team he runs.
+  type WithPlayers = Match & { match_participants: { player_id: string }[] | null };
+  const mineOnly = (rows: unknown) => ((rows ?? []) as WithPlayers[])
+    .filter((m) => managedIds.has(m.team_id) || (m.match_participants ?? []).some((x) => x.player_id === profile.id));
+  const myUpcoming = mineOnly(upcoming);
+  const next = (myUpcoming[0] ?? mineOnly(recent)[0]) as Match | undefined;
   const nextTeam = next ? teams.find((t) => t.id === next.team_id) : undefined;
-  const isUpcoming = !!(upcoming ?? []).length;
+  const isUpcoming = myUpcoming.length > 0;
 
   // Next match: how many days away (0 = today).
   const daysAway = next && isUpcoming

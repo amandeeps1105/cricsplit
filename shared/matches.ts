@@ -67,11 +67,13 @@ export function matchStage(m: Pick<MatchLite, "status">, manager: boolean, p: Ma
 }
 
 /** The little tag on a match row. */
-export function stageTag(stage: Stage, manager: boolean, played: boolean, archived: boolean) {
+export function stageTag(stage: Stage, manager: boolean, played: boolean, archived: boolean, waived = false) {
   if (stage === "draft") return { tone: "muted" as const, text: "Draft" };
   if (stage === "collecting") return { tone: "gold" as const, text: manager ? "Collecting" : "To pay" };
   if (stage === "review") return { tone: "gold" as const, text: "In Review" };
   if (!played && !manager) return { tone: "muted" as const, text: "Didn't play" };
+  // He played but pays nothing: waived, not "Paid" (owner, 6 Dec 2026).
+  if (waived && !manager) return { tone: "gold" as const, text: "Waived" };
   if (archived) return { tone: "muted" as const, text: "Archived" };
   return { tone: "green" as const, text: manager ? "Settled" : "Paid" };
 }

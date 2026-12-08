@@ -19,6 +19,7 @@ import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
 import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, VerifiedBadge } from "./RowMenu";
+import { PlayerName } from "@/components/PlayerCard";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { lastSeenText } from "@shared/admin";
 
@@ -230,7 +231,7 @@ function PlayerRow({
         <Avatar name={r.full_name} src={r.avatar_url} size={48} />
         <div className="min-w-0 flex-1">
           <p className="relative flex min-w-0 items-center font-semibold">
-            <span className="truncate">{r.full_name}</span>
+            <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} />
             {isMe && <span className="shrink-0 pl-1 font-normal text-muted">(you)</span>}
             {r.verified && <VerifiedBadge />}
           </p>

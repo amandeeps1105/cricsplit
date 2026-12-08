@@ -144,3 +144,26 @@ describe("waiver lines", () => {
     expect(notes("F")).toEqual(["Reduced from ₹750 (Ground): Student / not earning"]);
   });
 });
+
+describe("amount card and ÷ N with waivers", () => {
+  const ps = ["A", "B", "C", "D"].map((id) => ({ player_id: id, waived: id === "D", waive_reason: id === "D" ? "Birthday" : null }));
+  const ex: MatchExpense[] = [{ id: "g", amount_paise: 100000, category: "ground", description: null, paid_by: "A", split_type: "all" }];
+  const sh: MatchShare[] = [
+    { expense_id: "g", player_id: "A", amount_paise: 45000, adjustment: "none" },
+    { expense_id: "g", player_id: "B", amount_paise: 45000, adjustment: "none" },
+    { expense_id: "g", player_id: "C", amount_paise: 10000, adjustment: "fixed", fixed_paise: 10000 },
+    { expense_id: "g", player_id: "D", amount_paise: 0, adjustment: "none" },
+  ];
+  it("counts whole-match and per-cost waivers and reductions", () => {
+    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).waiverSummary).toBe("1 waived · 1 reduced");
+    const perCost = sh.map((x) => (x.player_id === "B" ? { ...x, adjustment: "waived" as const, amount_paise: 0 } : x));
+    expect(matchView({ expenses: ex, shares: perCost, participants: ps.map((p) => ({ ...p, waived: false })), me: "A" }).waiverSummary)
+      .toBe("1 waived · 1 reduced");
+    expect(matchView({ expenses: ex, shares: sh.map((x) => ({ ...x, adjustment: "none" as const })), participants: ps.map((p) => ({ ...p, waived: false })), me: "A" }).waiverSummary)
+      .toBe("Nobody waived");
+  });
+  it("divides by the players paying in full, after reduced fees", () => {
+    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).myLines[0].how).toBe("÷ 2 after reduced fees");
+  });
+});
+

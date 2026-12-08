@@ -20,7 +20,8 @@ import { formatRupees } from "@/lib/money/split";
 import { longDate, matchTitle } from "@/lib/format";
 import { matchReminderText, matchShareText, waLink } from "@/lib/share";
 import { WaiverControl } from "./WaiverControl";
-import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
+import { PlayerName } from "@/components/PlayerCard";
+import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
@@ -83,11 +84,15 @@ export default async function MatchPage({
   const name = (pid: string) => names.get(pid) ?? "Former player";
   const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   // Totals, each player's share and "how we got your share" (shared with the app).
-  const { costs, total, perPlayer, reduced, myShare, paying, splitLabel: split, byCategory, myLines: lines } = matchView({ expenses, shares, participants, me });
+  const { costs, total, perPlayer, reduced, myShare, splitLabel: split, byCategory, myLines: lines, waiverSummary } = matchView({ expenses, shares, participants, me });
   const myLines = lines.map((l) => ({ ...l, label: l.description || CATEGORY_META[l.category].label }));
   const myLeft = progress.get(id)?.my_left_paise ?? null;
 
   const treasurer = roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
+  // Players waived on a cost but paying for others: say which ("Balls waived") in the WhatsApp text.
+  const costWaived = new Set(shares.filter((s) => s.adjustment === "waived" && costs.some((e) => e.id === s.expense_id)).map((s) => s.player_id));
+  const byCostWaived = (pid: string) => costs.filter((e) => shares.some((s) => s.expense_id === e.id && s.player_id === pid && s.adjustment === "waived"))
+    .map((e) => CAT_LABEL[e.category]).join(" & ");
   const shareText = matchShareText({
     teamName: team.name,
     match,
@@ -97,7 +102,9 @@ export default async function MatchPage({
       amountPaise: perPlayer.get(p.player_id) ?? 0,
       note: p.waived
         ? p.waive_reason ? `waived, ${p.waive_reason}` : "waived"
-        : (perPlayer.get(p.player_id) ?? 0) === 0 ? "waived" : reduced.has(p.player_id) ? "reduced" : undefined,
+        : (perPlayer.get(p.player_id) ?? 0) === 0 ? "waived"
+        : [reduced.has(p.player_id) && "reduced",
+           costWaived.has(p.player_id) && `${byCostWaived(p.player_id)} waived`].filter(Boolean).join(", ") || undefined,
     })),
     treasurerName: treasurer?.full_name,
     teamId: match.team_id,
@@ -161,7 +168,7 @@ export default async function MatchPage({
               <p className="amount-hero mt-1.5 text-2xl">{participants.length}</p>
             </div>
           </div>
-          <p className="mt-2 text-sm text-muted">{paying < participants.length ? `${participants.length - paying} waived` : "Nobody waived"}</p>
+          <p className="mt-2 text-sm text-muted">{waiverSummary}</p>
 
           {!manager && myLines.length > 0 && (
             <div className="mt-4 border-t border-white/10 pt-3">
@@ -266,14 +273,16 @@ export default async function MatchPage({
               <div className="flex items-start gap-3">
                 <Avatar name={r.name} src={photos.get(r.player_id)} size={36} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">
-                    {r.name}
-                    {r.you && <span className="text-muted"> (you)</span>}
+                  <p className="flex min-w-0 items-baseline font-medium">
+                    {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
+                    {r.name === "Former player" ? <span className="truncate">{r.name}</span>
+                      : <PlayerName teamId={match.team_id} playerId={r.player_id} name={r.name} />}
+                    {r.you && <span className="shrink-0 text-muted">&nbsp;(you)</span>}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
                     {r.status && <PaidChip status={r.status} />}
-                    {editable && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
+                    {editable && costs.length > 0 && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
                   </div>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>

@@ -6,7 +6,7 @@ import { formatRupees } from "@/lib/money/split";
 import { paymentMethodLabel } from "@/lib/upi";
 
 export interface ActivityRow {
-  kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve";
+  kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve" | "waived" | "reduced";
   at: string;
   team_id: string;
   team_name: string;
@@ -16,6 +16,8 @@ export interface ActivityRow {
   method: string | null;
   pay_app: string | null;
   who: string | null;
+  /** Waived/reduced fees: the reason. */
+  note?: string | null;
 }
 
 const BallIcon = CATEGORY_META.balls.icon;
@@ -44,6 +46,10 @@ function Row({ r }: { r: ActivityRow }) {
       chip: <Chip tone="green">Received</Chip>, amt: "text-pitch", href: `/teams/${r.team_id}/pay` },
     to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
       chip: <Chip tone="gold">To approve</Chip>, amt: "", href: `/teams/${r.team_id}/payments` },
+    waived: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · fee waived${r.note ? `: ${r.note}` : ""}`,
+      chip: <Chip tone="gold">Waived</Chip>, amt: "text-muted", href: r.match_id ? `/matches/${r.match_id}` : `/teams/${r.team_id}` },
+    reduced: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · fee reduced${r.note ? `: ${r.note}` : ""}`,
+      chip: <Chip tone="gold">Reduced</Chip>, amt: "text-muted", href: r.match_id ? `/matches/${r.match_id}` : `/teams/${r.team_id}` },
   }[r.kind];
   return (
     <li>
@@ -54,7 +60,9 @@ function Row({ r }: { r: ActivityRow }) {
           <span className="mt-0.5 block truncate text-[13px] text-muted">{v.sub}</span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1">
-          <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>{formatRupees(r.amount_paise)}</span>
+          {(r.kind !== "waived" && r.kind !== "reduced") || r.amount_paise > 0 ? (
+            <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>{r.kind === "reduced" ? "−" : ""}{formatRupees(r.amount_paise)}</span>
+          ) : null}
           {v.chip}
         </span>
       </Link>

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
 import { formatPhone } from "@/lib/format";
 import { APP } from "@/config/app";
+import { useBotCheck } from "@/components/BotCheck";
+import { codeRequest } from "@shared/login";
 
 const RESEND_SECONDS = 30;
 
@@ -27,6 +29,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
   const router = useRouter();
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
+  const botCheck = useBotCheck();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
@@ -41,10 +44,16 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
     if (!phone) return;
     setBusy(true);
     setError(null);
-    const { error } = await createClient().auth.signInWithOtp({ phone: "+" + phone, options: { shouldCreateUser: false } });
+    // The same bot check as the login screen: with CAPTCHA on in Supabase Auth, a code asked for
+    // without it is refused (found 6 Dec 2026: admin, UPI ID, email and delete all stopped working).
+    const captchaToken = await botCheck.getToken();
+    const req = codeRequest("+" + phone, captchaToken);
+    const { error } = await createClient().auth.signInWithOtp({ ...req, options: { ...req.options, shouldCreateUser: false } });
     setBusy(false);
     if (error) {
-      setError(error.status === 429 ? "Too many codes asked for. Please wait a few minutes and try again." : "We couldn't send the code. Please try again.");
+      setError(error.status === 429 ? "Too many codes asked for. Please wait a few minutes and try again."
+        : error.code === "captcha_failed" ? "The quick bot check didn't finish. Please try again."
+        : "We couldn't send the code. Please try again.");
       return;
     }
     setSent(true);
@@ -118,6 +127,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
           </button>
         </div>
       )}
+      {botCheck.element}
     </div>
   );
 }

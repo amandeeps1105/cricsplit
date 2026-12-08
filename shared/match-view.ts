@@ -54,10 +54,15 @@ export function matchView<E extends MatchExpense>(opts: {
         if (!mine) return [];
         // Players only see their own shares, so the divisor is shown only for an even split among
         // everyone who paid (rounding to the paisa allowed); otherwise just "shared".
-        const even = e.split_type === "all" && paying > 0 && Math.abs(mine.amount_paise * paying - e.amount_paise) <= paying;
+        // Divided among the players paying this cost in full, after any reduced fees (waived players aren't counted).
+        const its = shares.filter((x) => x.expense_id === e.id);
+        const full = its.filter((x) => x.adjustment !== "fixed" && x.adjustment !== "waived" && x.amount_paise > 0).length;
+        const fixedSum = its.filter((x) => x.adjustment === "fixed").reduce((t, x) => t + x.amount_paise, 0);
+        const even = e.split_type === "all" && full > 0 && Math.abs(mine.amount_paise * full - (e.amount_paise - fixedSum)) <= full;
         return [{
           id: e.id, description: e.description || null, category: e.category, amount: e.amount_paise, mine: mine.amount_paise,
-          how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you" : even ? `÷ ${paying}` : "shared",
+          how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you"
+            : even ? `÷ ${full}${fixedSum > 0 ? " after reduced fees" : ""}` : "shared",
         }];
       })
     : [];
@@ -71,7 +76,16 @@ export function matchView<E extends MatchExpense>(opts: {
     const n = ss.filter((s) => s.amount_paise > 0).length;
     return e.split_type === "all" ? `Split among ${n}` : `${n} of ${participants.length} players`;
   }
-  return { costs, total, perPlayer, reduced, myShare, paying, myLines, byCategory, splitLabel };
+  // The amount card's line: everyone waived (whole match or any cost) and everyone with a reduced fee.
+  const costIds = new Set(costs.map((e) => e.id));
+  const waivedSet = new Set([
+    ...participants.filter((p) => p.waived).map((p) => p.player_id),
+    ...shares.filter((x) => x.adjustment === "waived" && costIds.has(x.expense_id)).map((x) => x.player_id),
+  ]);
+  const reducedSet = new Set(shares.filter((x) => x.adjustment === "fixed" && costIds.has(x.expense_id)).map((x) => x.player_id));
+  const waiverSummary = waivedSet.size + reducedSet.size === 0 ? "Nobody waived"
+    : [waivedSet.size && `${waivedSet.size} waived`, reducedSet.size && `${reducedSet.size} reduced`].filter(Boolean).join(" · ");
+  return { costs, total, perPlayer, reduced, myShare, paying, myLines, byCategory, splitLabel, waiverSummary };
 }
 
 /** Whether a player has paid his share of this match (match_paid_status). */
@@ -152,7 +166,7 @@ export interface WhoOwesRow {
 
 const IST_DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const day = (iso: string) => IST_DAY.format(new Date(iso.length === 10 ? `${iso}T12:00:00+05:30` : iso));
-const CAT_LABEL: Record<Category, string> = {
+export const CAT_LABEL: Record<Category, string> = {
   ground: "Ground", balls: "Balls", umpire: "Umpire", food: "Food", drinks: "Drinks", travel: "Travel", equipment: "Equipment", other: "Other",
 };
 const rupees = (paise: number) => `₹${(Math.abs(paise) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;

@@ -9,7 +9,7 @@ import { Tabs } from "@/components/Tabs";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, collectorOf, getCreationAccess, getMatchProgress, getMatchTotals, getMe, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getCreationAccess, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { collectSummary, myTeamPosition } from "@shared/teams";
@@ -27,7 +27,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const supabase = await createClient();
   // Two rounds of queries, each run in parallel.
-  const [team, me, roster, matches, { data: myDues }] = await Promise.all([
+  const [team, me, roster, allMatches, { data: myDues }] = await Promise.all([
     getTeam(supabase, id),
     getMe(supabase),
     getRoster(supabase, id),
@@ -37,6 +37,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   if (!team) notFound();
 
   const manager = canManage(team, me);
+  // Players see only the matches they played in; the captain and treasurer see all (owner, 6 Dec 2026).
+  const played = manager || !me ? null : await getMyMatchIds(supabase, me, id);
+  const matches = played ? allMatches.filter((m) => played.has(m.id)) : allMatches;
   const ids = matches.map((m) => m.id);
   const [dues, totals, mine, progress, access] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
@@ -235,7 +238,7 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
         </SectionTitle>
         {matches.length === 0 ? (
           <EmptyState title="No matches yet">
-            {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
+            {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
           </EmptyState>
         ) : (
           <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />

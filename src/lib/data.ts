@@ -172,6 +172,16 @@ export async function getMatchDetail(supabase: SupabaseClient, matchId: string) 
 }
 
 /** Totals of the signed-in player's own shares, per match, for a team. */
+/** The team's matches I was ticked as playing in (players see only these: owner, 6 Dec 2026). */
+export async function getMyMatchIds(supabase: SupabaseClient, me: string, teamId: string) {
+  const { data } = await supabase
+    .from("match_participants")
+    .select("match_id, matches!inner(team_id)")
+    .eq("player_id", me)
+    .eq("matches.team_id", teamId);
+  return new Set(((data ?? []) as { match_id: string }[]).map((r) => r.match_id));
+}
+
 export async function getMySharesByMatch(supabase: SupabaseClient, me: string, matchIds: string[]) {
   if (matchIds.length === 0) return new Map<string, number>();
   const { data } = await supabase

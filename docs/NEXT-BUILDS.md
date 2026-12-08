@@ -1005,7 +1005,7 @@ what, Form, reminders, the PDF and the app). Not on Pay players back (the team o
 - As built: SQL `20261205120000_team_open_dues.sql` (`team_open_dues(p_team)`, captain/treasurer only, from
   `match_allocation`); `RecordForms.tsx` (`whereItGoes`, `matchLabel`). App: APP-ROUND 4m.
 
-## W3. Matches, waivers and "Confirm it's you" fixes, plus the player card (owner, 6–7 Dec 2026; answers in, waiting for GO)
+## W3. Matches, waivers and "Confirm it's you" fixes, plus the player card (owner, 6–7 Dec 2026; GO 8 Dec; website built on beta 8 Dec)
 Website first (this section); the app's part is planned separately when the app is built (`docs/APP-ROUND.md` 4o).
 One SQL file (Beta, then Live).
 **Owner's answers (7 Dec):** teammates may see on-time %, pay time and streak on the card: yes. Same tap on names on
@@ -1033,3 +1033,10 @@ see drafts: yes, as now.
    see grade and match count, the on-time %, pay time and streak are new to teammates (owner agreed).
    Also on the match page: tap a name in "Who owes what" / "Who pays what" for the same card.
 8. Also found: "Share with the team" text doesn't mention per-cost waivers when the player still pays something.
+
+**Built (website, 8 Dec):** SQL `20261208100000_w3_waivers_and_player_card.sql` (`even_share`, `waivers_for`, `my_waivers`,
+`my_activity(p_limit, p_waivers)` with a `note` column, `player_card`, `notify_match` with cost reasons). The amount
+"saved" on Payments/Activity is the player's even share of the waived/reduced costs (cost ÷ everyone on it) minus what
+he pays. Card: `src/components/PlayerCard.tsx` (`FormCardBody` shared with the Profile page, `PlayerName` opens it in a
+`<dialog>` added to the page on first tap). Tests: `supabase/tests/waiver_reasons_test.sql`, `notifications_test.sql`,
+`e2e/tests/27-matches-waivers-card.spec.ts`. The app keeps calling `my_activity(p_limit)` without waiver rows until 0.5.3.

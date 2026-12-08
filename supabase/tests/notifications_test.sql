@@ -46,7 +46,8 @@ select test.login(test.id('auth_aman'));
 insert into test.ids select 'match_bell', public.create_match(test.id('team_bell'), current_date - 1, 'Ring Rivals', 'Test Ground',
   array[test.id('Amandeep'), test.id('Tara_Treasurer'), test.id('Pia_Player'), test.id('Raj_Waived'), test.id('Uma_Unreg')]);
 select public.set_participant_waiver(test.id('match_bell'), test.id('Raj_Waived'), true, 'Injured');
-select public.save_expense(null, test.id('match_bell'), 100000, 'ground', 'Ground', test.id('Amandeep'), 'all', '[]');
+select public.save_expense(null, test.id('match_bell'), 100000, 'ground', 'Ground', test.id('Amandeep'), 'all',
+  format('[{"player_id":"%s","adjustment":"fixed","fixed_paise":25000,"reason":"Kept wicket"}]', test.id('Tara_Treasurer'))::jsonb);
 select public.finalize_match(test.id('match_bell'));
 reset role;
 
@@ -56,6 +57,9 @@ select test.eq((select body from public.notifications where player_id = test.id(
                'finalized: says the share in rupees');
 select test.eq(test.bell(test.id('Raj_Waived'), 'match_finalized'), 0::bigint, 'finalized: nothing to pay, no share item');
 select test.eq(test.bell(test.id('Raj_Waived'), 'fee_waived'), 1::bigint, 'finalized: the waived player is told');
+select test.eq((select title || ' / ' || body from public.notifications where player_id = test.id('Tara_Treasurer') and kind = 'fee_waived'),
+               'Your fee was reduced / Bell XI vs Ring Rivals, ' || to_char(current_date - 1, 'FMDD Mon') || '. Reason: Kept wicket.',
+               'finalized: a reduced fee comes with its reason');
 select test.eq(test.bell(test.id('Amandeep'), 'match_finalized', test.id('team_bell')), 0::bigint, 'finalized: not the captain who did it');
 
 -- Pia pays: the treasurer is asked to approve; Pia isn't told about her own payment.
