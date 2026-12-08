@@ -32,8 +32,14 @@ end;
 $$;
 revoke execute on function public.new_short_id(text, int) from public, anon, authenticated;
 
-alter table public.teams add column short_id text not null default public.new_short_id('T', 5);
-alter table public.matches add column short_id text not null default public.new_short_id('M', 6);
+-- Both columns first (new_short_id looks in both tables), then fill in existing teams and matches,
+-- then every new one gets its own automatically.
+alter table public.teams add column short_id text;
+alter table public.matches add column short_id text;
+update public.teams set short_id = public.new_short_id('T', 5) where short_id is null;
+update public.matches set short_id = public.new_short_id('M', 6) where short_id is null;
+alter table public.teams alter column short_id set default public.new_short_id('T', 5), alter column short_id set not null;
+alter table public.matches alter column short_id set default public.new_short_id('M', 6), alter column short_id set not null;
 alter table public.teams add constraint teams_short_id_key unique (short_id);
 alter table public.matches add constraint matches_short_id_key unique (short_id);
 
