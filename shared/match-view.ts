@@ -228,14 +228,6 @@ export function whoOwes(opts: {
   const detail = new Map(details.map((d) => [d.player_id, d]));
   const perPlayer = new Map<string, number>();
   for (const s of shares) perPlayer.set(s.player_id, (perPlayer.get(s.player_id) ?? 0) + s.amount_paise);
-  // What an ordinary (not reduced, not waived) player paid for each cost.
-  const usual = new Map<string, number>();
-  for (const e of expenses) {
-    const counts = new Map<number, number>();
-    for (const s of shares) if (s.expense_id === e.id && s.adjustment === "none" && s.amount_paise > 0) counts.set(s.amount_paise, (counts.get(s.amount_paise) ?? 0) + 1);
-    const top = [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0];
-    if (top) usual.set(e.id, top[0]);
-  }
   const collected = details.filter((d) => d.status !== "collector").reduce((t, d) => t + d.paid, 0);
 
   const rows = participants.map((p): WhoOwesRow => {
@@ -249,10 +241,13 @@ export function whoOwes(opts: {
       if (e.adjustment_id) continue;
       const s = mine.find((x) => x.expense_id === e.id);
       if (!s || (s.adjustment !== "waived" && s.adjustment !== "fixed")) continue;
-      const u = usual.get(e.id);
-      // The amount taken off, compared with what the others pay for that cost (owner, 9 Dec 2026).
-      const off = u !== undefined && u > s.amount_paise ? ` ${rupees(u - s.amount_paise)}` : s.adjustment === "fixed" ? " fee" : "";
-      const what = `${s.adjustment === "waived" ? "Waived" : "Reduced"}${off}`;
+      // Waived: just which cost. Reduced: by how much, against what he'd have paid without the reduction
+      // (the cost less the others' reduced fees, shared among the other full payers and him; owner, 9 Dec 2026).
+      const others = shares.filter((x) => x.expense_id === e.id && x.player_id !== id);
+      const fixedOthers = others.filter((x) => x.adjustment === "fixed").reduce((t, x) => t + x.amount_paise, 0);
+      const payers = others.filter((x) => (x.adjustment === "none" || x.adjustment === "charged") && x.amount_paise > 0).length;
+      const normal = Math.round((e.amount_paise - fixedOthers) / (payers + 1));
+      const what = s.adjustment === "waived" ? "Waived" : normal > s.amount_paise ? `Reduced ${rupees(normal - s.amount_paise)}` : "Reduced fee";
       notes.push({ text: `${what} (${CAT_LABEL[e.category]})${s.adjustment_reason ? `: ${s.adjustment_reason}` : ""}`, gold: s.adjustment === "waived" });
     }
     const extras = mine.flatMap((s) => {

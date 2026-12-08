@@ -117,14 +117,18 @@ export function Avatar({ name, size = 40, src }: { name: string; size?: number; 
   );
 }
 
-export function Chip({ children, tone = "neutral" }: { children: React.ReactNode; tone?: "neutral" | "green" | "gold" | "red" }) {
+export function Chip({ children, tone = "neutral", asWritten = false }: {
+  children: React.ReactNode; tone?: "neutral" | "green" | "gold" | "red";
+  /** Keep the text's own capitals (reasons people typed): "Player of the match", not "Player Of The Match". */
+  asWritten?: boolean;
+}) {
   const tones = {
     neutral: "bg-wash text-muted",
     green: "bg-turf text-pitch",
     gold: "bg-gold-soft text-gold-ink",
     red: "bg-ball-soft text-owe",
   };
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${asWritten ? "" : "capitalize"} ${tones[tone]}`}>{children}</span>;
 }
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {

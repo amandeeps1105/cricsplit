@@ -284,7 +284,7 @@ export default async function MatchPage({
                     {r.you && <span className="shrink-0 text-muted">&nbsp;(you)</span>}
                   </p>
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                    {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
+                    {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined} asWritten>{n.text}</Chip>)}
                     {r.status && <PaidChip status={r.status} />}
                     {editable && costs.length > 0 && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
                   </div>

@@ -44,7 +44,7 @@ insert into test.ids select 'cost_balls', public.save_expense(null, test.id('mat
 reset role;
 select test.eq(public.waiver_notes(test.id('match_wr'), test.id('Wr_Ravi')), array['Waived: Birthday'], 'notes: whole-match waiver');
 select test.eq(public.waiver_notes(test.id('match_wr'), test.id('Wr_Sam')),
-  array['Reduced ₹2,000 (Ground Fee): Student / not earning', 'Waived ₹300 (Balls): Injured'], 'notes: per cost');
+  array['Reduced ₹1,000 (Ground Fee): Student / not earning', 'Waived (Balls): Injured'], 'notes: per cost');
 select test.eq(public.rupees_text(12345678), '₹1,23,456.78', 'rupees: Indian grouping and paise');
 select test.eq(public.rupees_text(50000), '₹500', 'rupees: whole rupees');
 set role authenticated;
@@ -91,7 +91,7 @@ select public.save_expense(null, test.id('match_wr2'), 100000, 'ground', null, t
 select public.finalize_match(test.id('match_wr2'));
 select test.eq((select count(*)::int from public.my_waivers()), 1, 'my_waivers: my one waiver');
 select test.eq((select note from public.my_activity(30, true) where kind = 'waived'), 'Birthday', 'activity: waived entry with the reason');
-select test.eq((select amount_paise from public.my_activity(30, true) where kind = 'waived'), 100000::bigint, 'activity: what the others pay (Sam paid it all)');
+select test.eq((select amount_paise from public.my_activity(30, true) where kind = 'waived'), 0::bigint, 'activity: no amount for a waived fee');
 select test.eq((select count(*)::int from public.my_activity(30) where kind in ('waived', 'reduced')), 0, 'activity: old callers get no waiver rows');
 
 -- Player card: teammates only; never about someone outside the team.

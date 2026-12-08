@@ -28,8 +28,8 @@ test.describe("Matches, waivers and the player card", () => {
     await captain.reload();
     await expect(captain.getByText("1 waived · 1 reduced")).toBeVisible();
     // W4: amounts taken off (vs what the others pay), "Ground Fee", two-line cost card, short Match ID.
-    await expect(captain.getByText("Waived ₹700 (Ground Fee): Birthday")).toBeVisible();
-    await expect(captain.getByText("Reduced ₹500 (Ground Fee): Student / not earning")).toBeVisible();
+    await expect(captain.getByText("Waived (Ground Fee): Birthday", { exact: true })).toBeVisible();
+    await expect(captain.getByText("Reduced ₹250 (Ground Fee): Student / not earning", { exact: true })).toBeVisible();
     await expect(captain.getByText(/^Split among 2$/)).toBeVisible();
     await expect(captain.getByText(/^Match ID M-[2-9A-HJ-NP-Z]{6}$/)).toBeVisible();
     await expect(captain.getByText(/Collected .* so far/)).toHaveCount(0);
@@ -71,7 +71,10 @@ test.describe("Matches, waivers and the player card", () => {
     const row = r.getByTestId("waiver-row").filter({ hasText: "Waivers " + tag });
     await expect(row).toContainText("Fee waived");
     await expect(row).toContainText("Reason: Birthday");
-    await expect(row).toContainText("₹700");
+    await expect(row).not.toContainText("₹");  // waived: which fee, no amount
+    // Teams list: the team's status, not "Settled".
+    await r.goto("/teams");
+    await expect(r.getByRole("link", { name: new RegExp("Card XI " + tag) }).getByText("Active", { exact: true })).toBeVisible();
 
     // In the squad, a player taps a teammate's name for his card.
     await r.goto(`/teams/${team}/players`);

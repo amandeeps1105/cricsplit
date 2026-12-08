@@ -54,7 +54,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
       {shown.length === 0 ? (
         <div className="mt-4"><EmptyState title={q ? "No teams found" : filter === "closed" ? "No closed teams" : "No teams yet"} /></div>
       ) : (
-        <ul className="mt-4 grid gap-3 md:grid-cols-2" id="teams">
+        <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2" id="teams">
           {shown.map((t) => {
             const open = openTeam?.team_id === t.team_id;
             return (
@@ -164,8 +164,8 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                       <input type="hidden" name="after" value="admin" />
                       <p className={ui.label}>Delete team</p>
                       <p className="text-xs text-muted">
-                        Removes the team with all its matches and payments, for test or mistaken teams. Players&apos; Form is recalculated without it.
-                        Can&apos;t be undone.
+                        Only for test or mistaken teams: no finalized matches and no payments. A real team is closed by its captain instead, so
+                        players keep their records. Can&apos;t be undone.
                       </p>
                       <ConfirmSubmit label="Delete this team" confirmLabel="Delete for good" question={`Delete ${t.name}?`} />
                     </ActionForm>

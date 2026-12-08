@@ -946,15 +946,20 @@ begin
   perform public.delete_team(t);
 end $$;
 select test.eq((select count(*) from public.teams where name = 'Oops XI'), 0::bigint, 'captain deleted an unused team');
--- Other players can't delete or close; the admin can delete a team with history.
+-- Other players can't delete or close. The admin can't delete a team with history either (owner, 9 Dec 2026:
+-- players keep their records; a real team is closed instead), only an unused one.
 select test.login(test.id('auth_vikram'));
 select test.expect_error(format($q$select public.delete_team(%L)$q$, test.id('team_h')), 'only the captain');
 select test.expect_error(format($q$select public.close_team(%L)$q$, test.id('team_h')), 'only the captain');
+select test.login(test.id('auth_kabir'));
+select public.create_team('Junk XI');
 select test.login(test.id('auth_aman'));
-select public.delete_team(test.id('team_h'));
+select test.expect_error(format($q$select public.delete_team(%L)$q$, test.id('team_h')), 'can''t be deleted');
+select public.delete_team((select id from public.teams where name = 'Junk XI'));
 reset role;
-select test.eq((select count(*) from public.teams where id = test.id('team_h')), 0::bigint, 'admin deleted a team with history');
-select test.eq((select count(*) from public.payments where team_id = test.id('team_h')), 0::bigint, 'its payments went with it');
+select test.eq((select count(*) from public.teams where id = test.id('team_h')), 1::bigint, 'admin can''t delete a team with history');
+select test.eq((select count(*) from public.payments where team_id = test.id('team_h')) > 0, true, 'its payments are kept');
+select test.eq((select count(*) from public.teams where name = 'Junk XI'), 0::bigint, 'admin deleted an unused team');
 select test.eq((select count(*) from public.audit_log where action = 'delete_team'), 2::bigint, 'deletions are logged');
 
 -- ---------------------------------------------------------------------------

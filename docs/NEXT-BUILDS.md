@@ -1060,3 +1060,22 @@ team pages (everyone), in Admin search and on the match PDF; the match log cover
 7. **Short IDs**: `teams.short_id` (T- + 5) and `matches.short_id` (M- + 6), random, unique, no 0/O/1/I
    (`new_short_id`), existing ones filled in. Admin search finds a match by its ID or its team's ID.
 SQL: `supabase/migrations/20261209100000_w4_match_log_short_ids.sql`.
+
+## W5. Reduced amounts, Active/Closed teams, team delete rule (owner, 9 Dec 2026; built on beta 9 Dec)
+1. Home → Activity: "Your share: ₹15".
+2. Waived costs show no amount, only which cost: "Waived (Ground Fee): Player of the match" (match page, Payments,
+   Activity). Reduced fees show by how much: what he'd have paid without the reduction (the cost less the other
+   players' reduced fees, shared among the other full payers and him; `normal_share` in SQL, the same sum in
+   `shared/match-view.ts`) minus what he pays. Reasons keep their own capitals (`Chip asWritten`).
+   The cost editor's Reduce fee box reads "Pays ₹ ___" (what he pays, not how much is taken off).
+3. Teams list: "Active" (green) or "Closed" (grey) instead of "Settled"; money owed/held/owed to you still shows
+   instead of the tag when there is some. Close (only when everyone is settled, no drafts, nothing In Review) and
+   reopen (captain, any time) already existed (`close_team`, `reopen_team`).
+4. Deleting a team: the admin now has the captain's rule: only with no finalized matches, payments or handovers.
+   A real team is closed instead, so players keep their records.
+SQL: `supabase/migrations/20261209200000_w5_reduced_amounts_and_team_delete.sql`.
+
+## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
+When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
+difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
+dues, the match log and the PDF when this comes up.

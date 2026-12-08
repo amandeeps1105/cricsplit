@@ -64,7 +64,7 @@ function Row({ r }: { r: ActivityRow }) {
         <span className="flex shrink-0 flex-col items-end gap-1">
           {(r.kind !== "waived" && r.kind !== "reduced") || r.amount_paise > 0 ? (
             <span className={`numerals private text-[16px] font-semibold ${v.amt}`}>
-              {r.kind === "due" ? "your share " : r.kind === "reduced" ? "−" : ""}{formatRupees(r.amount_paise)}
+              {r.kind === "due" ? "Your share: " : r.kind === "reduced" ? "−" : ""}{formatRupees(r.amount_paise)}
             </span>
           ) : null}
           {v.chip}

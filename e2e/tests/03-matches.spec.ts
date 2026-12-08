@@ -75,7 +75,7 @@ test.describe("Matches and costs", () => {
     await page.goto(matchUrl);
     await page.getByRole("link", { name: /Ground/ }).first().click();
     await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
-    await page.getByLabel("Reduced fee for Pawan Rao").fill("200");
+    await page.getByLabel("What Pawan Rao pays").fill("200");
     // A reason is required: a junk one is refused, a quick pick works.
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Pawan Rao: Pick or type a reason.")).toBeVisible();
@@ -87,7 +87,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
-    await expect(page.getByText(/^Reduced ₹[\d,]+ \(Ground Fee\): Student \/ not earning$/)).toBeVisible();
+    await expect(page.getByText(/^Reduced ₹133\.33 \(Ground Fee\): Student \/ not earning$/)).toBeVisible();
 
     // Waive Rahul (Player of the match): he keeps only his own drink.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });

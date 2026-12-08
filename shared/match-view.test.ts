@@ -102,7 +102,7 @@ describe("who owes what", () => {
     expect(fullDays(["2026-12-31", "2027-01-02"])).toBe("31 December, 2026 & 2 January, 2027");
   });
   it("shows reduced fees, extra costs, upfront costs and what the collector collected", () => {
-    expect(row("Player 4").notes).toEqual([{ text: "Reduced ₹50 (Ground Fee): student", gold: false }]);
+    expect(row("Player 4").notes).toEqual([{ text: "Reduced ₹40 (Ground Fee): student", gold: false }]);
     expect(row("Player 2").extras).toEqual(["+₹50 Balls (9 Nov)"]);
     expect(row("Cap").upfrontText).toBe("Paid ₹2,500 upfront (Ground Fee)");
     expect(row("Cap").collectedText).toBe("Collected ₹810 so far");
@@ -145,8 +145,8 @@ describe("waiver lines", () => {
     expect(notes("D")).toEqual(["Waiver removed"]);
   });
   it("shows per-cost waivers and reductions with the cost's category", () => {
-    expect(notes("E")).toEqual(["Waived ₹750 (Ground Fee): Injured", "Waived ₹300 (Balls)"]);
-    expect(notes("F")).toEqual(["Reduced ₹250 (Ground Fee): Student / not earning"]);
+    expect(notes("E")).toEqual(["Waived (Ground Fee): Injured", "Waived (Balls)"]);
+    expect(notes("F")).toEqual(["Reduced ₹166.67 (Ground Fee): Student / not earning"]);
   });
 });
 

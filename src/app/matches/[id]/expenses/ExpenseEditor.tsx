@@ -260,10 +260,11 @@ export function ExpenseEditor({
                   </select>
                   {a.mode === "fixed" && (
                     <span className="flex items-center gap-1 text-sm">
-                      ₹
+                      {/* What he pays for this cost (not how much is taken off). */}
+                      Pays ₹
                       <input inputMode="decimal" value={a.fixed} placeholder="300"
                         onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, fixed: e.target.value.replace(/[^0-9.]/g, "") } }))}
-                        className="w-20 rounded-xl border border-line px-2 py-1" aria-label={`Reduced fee for ${p.name}`} />
+                        className="w-20 rounded-xl border border-line px-2 py-1" aria-label={`What ${p.name} pays`} />
                     </span>
                   )}
                   {(a.mode === "fixed" || a.mode === "waived") && (

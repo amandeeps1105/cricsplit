@@ -122,12 +122,12 @@ function TeamCard({ team: t, players, money, closed = false }: {
           {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
         </span>
       </span>
-      {!closed && money && (
-        money.owe > 0 ? <span className="numerals text-[17px] font-semibold text-owe">{formatRupees(money.owe)}</span>
-          : money.holding > 0 ? <span className="text-right text-xs font-semibold text-muted">Holding<br />{formatRupees(money.holding)}</span>
-          : money.owedToMe > 0 ? <span className="numerals text-[17px] font-semibold text-pitch">+{formatRupees(money.owedToMe)}</span>
-          : <Chip tone="green">Settled</Chip>
-      )}
+      {/* Money first when there is some; otherwise the team's status (owner, 9 Dec 2026): Active or Closed. */}
+      {closed ? <Chip>Closed</Chip>
+        : money && money.owe > 0 ? <span className="numerals text-[17px] font-semibold text-owe">{formatRupees(money.owe)}</span>
+        : money && money.holding > 0 ? <span className="text-right text-xs font-semibold text-muted">Holding<br />{formatRupees(money.holding)}</span>
+        : money && money.owedToMe > 0 ? <span className="numerals text-[17px] font-semibold text-pitch">+{formatRupees(money.owedToMe)}</span>
+        : <Chip tone="green">Active</Chip>}
       <ChevronIcon size={18} className="text-muted" />
     </Link>
   );
