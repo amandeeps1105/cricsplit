@@ -64,7 +64,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     steps: [
       "On the match, tap Add cost: ground, balls, food and so on.",
       "Choose who paid it and who shares it: everyone, some players, or one player.",
-      "Lower someone's share or waive them if needed, with a reason.",
+      "On costs everyone shares, lower someone's share or waive them if needed, with a reason. Waive match fee lets a player off the ground, balls and umpire for the whole match.",
     ],
   },
   {
@@ -97,10 +97,16 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
 ];
 
 /** Help: questions and answers (the website's /help and the app's Help screen). */
-export const FAQS: { q: string; a: string }[] = [
+/** `id`: a link target, e.g. /help#paid-back (the website opens that answer). */
+export const FAQS: { q: string; a: string; id?: string }[] = [
   {
     q: "How is a match's cost split?",
-    a: "Each cost is shared equally by the players it's for, usually everyone who played. The captain can lower someone's share or let them off for a match, and any leftover rupee from rounding goes to the captain.",
+    a: "Each cost is shared equally by the players it's for: everyone who played (ground, balls, umpire), some players (food, drinks) or one player. On costs everyone shares, the captain can lower someone's share or let them off, with a reason. Shares are rounded down to the rupee, and the extra rupee or two goes to the captain. On a finalized match, tap a cost to see exactly how it was split.",
+  },
+  {
+    id: "paid-back",
+    q: "The team owes me money. When do I get it?",
+    a: "If you paid a cost upfront (say the ground fee or the food) that's more than your share, the team owes you the difference. Your team's collector pays you back: the treasurer, or the captain if there's no treasurer. They collect from the others first, then pay you by UPI or cash and record it, and you'll see it under Payments. Your team page and the match page show how much you're owed and who pays you back.",
   },
   {
     q: "When do I owe money?",

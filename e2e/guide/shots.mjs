@@ -43,7 +43,13 @@ const shots = [
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
   { id: "player-form", who: "player", url: "/profile", el: (p) => p.getByRole("heading", { name: /What Form means/ }).locator("xpath=ancestor::div[1]/following-sibling::ul[1]") },
   { id: "captain-match", who: "captain", url: `/teams/${team}/matches/new`, clip: { top: 0, height: 700 } },
-  { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, clip: { top: 0, height: 700 } },
+  // Who paid, the split tabs with ⓘ, the summary line and the shares (10 Dec 2026).
+  { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, before: async (p) => {
+      await p.getByLabel("Amount").fill("1200");
+      await p.getByRole("button", { name: "Done" }).click();
+      await p.getByRole("button", { name: "Ground Fee", exact: true }).click();
+    },
+    from: (p) => p.getByText("Who paid for it?", { exact: true }), clip: { height: 760 } },
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.

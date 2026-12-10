@@ -1125,6 +1125,24 @@ money was right (team balance: ₹79 share − ₹50 upfront − payments = ₹2
   "Shared among 3 of 5"; the first sentence no longer repeats the names; one report link (at the foot of the page).
 - App: `docs/APP-ROUND.md` 4s (0.5.3).
 
+## W9. "Who pays you back" for players the team owes (owner, 10 Dec 2026; GO 10 Dec; website built on beta 10 Dec; SQL `20261210160000_owed_back_bell.sql`)
+
+A player who paid more upfront than his share is told who pays him back: the team's collector (treasurer, else captain).
+Not shown to the collector (he holds the money).
+- **Team page** (under "Team owes you"): "Amandeep collects the team's money, so he'll pay you back once the others have
+  paid. You'll see it under Payments when he does. How paying back works" (→ `/help#paid-back`, which opens that answer).
+- **Home:** "Your teams owe you ₹25. Amandeep will pay you back once the others have paid." Several teams: "Each team's
+  collector pays you back: Amandeep (Sky Hawks), Ravi (Office XI)." Names from `team_roster` (profiles aren't readable
+  by teammates).
+- **Match page:** his own line "… = team owes you ₹25. Amandeep will pay you back" (`whoOwes` `collector`).
+- **Bell:** on finalize, kind `owed_back`: "The team owes you ₹25" / "<match>: you paid ₹56 upfront and your share is
+  ₹31. Amandeep collects the team's money and will pay you back once the others have paid." → team page. In
+  `notify_match()`; not the collector, not whoever finalized. Test in `notifications_test.sql`.
+- **Help:** FAQ "The team owes me money. When do I get it?" (`id: paid-back`); "How is a match's cost split?" and the
+  captain's Add costs steps updated; pictures `captain-cost` (who paid, tabs with ⓘ, summary line) and
+  `captain-finalize` (Match costs) retaken; guide shots hide the bottom bar (`data-bottom-bar`).
+- App: `docs/APP-ROUND.md` 4t (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

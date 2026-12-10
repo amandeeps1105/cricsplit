@@ -138,6 +138,14 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               </p>
             </div>
           </div>
+          {/* Owed money (owner, 10 Dec 2026): who pays him back, and when. */}
+          {!manager && !iCollect && myHolding === 0 && myBalance < 0 && (
+            <p className="mt-4 text-sm text-muted" data-testid="paid-back-note">
+              {byId.get(collector ?? "")?.full_name.split(" ")[0] ?? "Your collector"} collects the team&apos;s money, so he&apos;ll pay you back once
+              the others have paid. You&apos;ll see it under Payments when he does.{" "}
+              <Link href="/help#paid-back" className="font-semibold text-ink underline underline-offset-2">How paying back works</Link>
+            </p>
+          )}
           {manager && (
             <p className="mt-4 text-sm text-muted">
               {owing.length > 0 ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}

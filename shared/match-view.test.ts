@@ -196,3 +196,18 @@ describe("who owes what: the sum for a player who paid upfront (owner, 10 Dec 20
     expect(net("cap")).toBe("₹12 share − ₹56 paid upfront = team owes him ₹44");
   });
 });
+
+describe("who owes what: who pays you back (owner, 10 Dec 2026)", () => {
+  const ps = ["cap", "eight"].map((id) => ({ player_id: id, waived: false, waive_reason: null }));
+  const ex: MatchExpense[] = [{ id: "f", amount_paise: 5600, category: "food", description: null, paid_by: "eight", split_type: "all" }];
+  const sh: MatchShare[] = [
+    { expense_id: "f", player_id: "cap", amount_paise: 2800, adjustment: "none" },
+    { expense_id: "f", player_id: "eight", amount_paise: 2800, adjustment: "none" },
+  ];
+  const net = (me: string) => whoOwes({ participants: ps, expenses: ex, shares: sh, details: [], adjustmentDates: new Map(), name: (id) => id, me,
+    appLabel: () => undefined, collector: { id: "cap", name: "Amandeep Singh" } }).find((r) => r.player_id === "eight")!.netText;
+  it("names the collector to the player he owes", () => {
+    expect(net("eight")).toBe("₹28 share − ₹56 paid upfront = team owes you ₹28. Amandeep will pay you back");
+    expect(net("cap")).toBe("₹28 share − ₹56 paid upfront = team owes him ₹28");
+  });
+});

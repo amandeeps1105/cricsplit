@@ -330,6 +330,12 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - `CostEditor.tsx` already refuses a One player cost paid by that player (the database does too); show it live as the
   website does (`self-paid` line under the summary).
 
+## 4t. "Who pays you back" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W9). For 0.5.3
+- Already in the app: the bell item `owed_back` (cash icon, opens the team; `notifications.tsx`), the Help FAQ text and
+  the match page's "Amandeep will pay you back" once `whoOwes` gets `collector` (pass it as the website does).
+- To do: the note under "Team owes you" on the team screen (with a link to Help → that answer), and the Home line with
+  the collector's name per team (names from `team_roster`).
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

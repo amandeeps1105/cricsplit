@@ -220,6 +220,28 @@ test.describe("Matches and costs", () => {
     await expect(summary).toHaveText("Balls · ₹11 split between 3 players");
   });
 
+  test("owed money: the player is told who pays him back (team page, Home, match page, bell)", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Owed Test " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = profileId(PEOPLE.amandeep.auth), rahul = profileId(PEOPLE.rahul.auth);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-03", p_opponent: "Owed FC", p_venue: "Test Ground", p_players: [me, rahul] });
+    // Rahul paid ₹600 for food both had: his share ₹300, so the team owes him ₹300; Amandeep (captain, no treasurer) collects.
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "food", p_description: null, p_paid_by: rahul, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+
+    const page = await as("rahul");
+    await page.goto(`/teams/${team}`);
+    await expect(page.getByTestId("paid-back-note")).toContainText("Amandeep collects the team's money, so he'll pay you back once the others have paid.");
+    await page.getByRole("link", { name: "How paying back works" }).click();
+    await expect(page.locator("details#paid-back")).toHaveAttribute("open", "");
+    await page.goto(`/matches/${m}`);
+    await expect(page.getByTestId("owes-" + rahul).getByTestId("net-line")).toHaveText("₹300 share − ₹600 paid upfront = team owes you ₹300. Amandeep will pay you back");
+    await page.goto("/notifications");
+    await expect(page.getByText("The team owes you ₹300").first()).toBeVisible();
+    await page.goto("/dashboard");
+    // One team owing him: "Amandeep will pay you back…"; several (other tests' teams): "Amandeep (Owed Test …)".
+    await expect(page.getByText(/Amandeep (will pay you back once the others have paid\.|\(Owed Test)/).first()).toBeVisible();
+  });
+
   test("a match can't be finalized without costs; a draft can be deleted", async ({ as }) => {
     const { team } = await makeTeam("amandeep", "Draft Test " + uid());
     const me = profileId(PEOPLE.amandeep.auth);

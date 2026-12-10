@@ -190,6 +190,28 @@ select test.eq(test.bell(test.id('Pia_Player'), 'team_closed') + test.bell(test.
                'closed and reopened: members told');
 select test.eq(test.bell(test.id('Raj_Waived'), 'team_closed'), 0::bigint, 'closed: not players who left');
 
+-- Owed back (10 Dec 2026): Pia paid ₹3,000 for food she didn't eat, so the team owes her; Tara (treasurer) pays back.
+set role authenticated;
+select test.login(test.id('auth_aman'));
+select public.set_treasurer(test.id('team_bell'), test.id('Tara_Treasurer'))
+ where (select treasurer_id from public.teams where id = test.id('team_bell')) is distinct from test.id('Tara_Treasurer');
+insert into test.ids select 'match_owed', public.create_match(test.id('team_bell'), current_date - 1, 'Owed Rivals', 'Test Ground',
+  array[test.id('Amandeep'), test.id('Tara_Treasurer'), test.id('Pia_Player')]);
+select public.save_expense(null, test.id('match_owed'), 60000, 'ground', null, test.id('Amandeep'), 'all', '[]');
+select public.save_expense(null, test.id('match_owed'), 300000, 'balls', null, test.id('Tara_Treasurer'), 'all', '[]');
+select public.save_expense(null, test.id('match_owed'), 300000, 'food', null, test.id('Pia_Player'), 'selected',
+  format('[{"player_id":"%s"},{"player_id":"%s"}]', test.id('Amandeep'), test.id('Tara_Treasurer'))::jsonb);
+select public.finalize_match(test.id('match_owed'));
+reset role;
+select test.eq((select title from public.notifications where player_id = test.id('Pia_Player') and kind = 'owed_back' and match_id = test.id('match_owed')),
+               'The team owes you ₹1,800', 'owed back: how much');
+select test.eq((select body from public.notifications where player_id = test.id('Pia_Player') and kind = 'owed_back' and match_id = test.id('match_owed')),
+               'Bell XI vs Owed Rivals, ' || to_char(current_date - 1, 'FMDD Mon') || ': you paid ₹3,000 upfront and your share is ₹1,200. Tara collects the team''s money and will pay you back once the others have paid.',
+               'owed back: who pays him back');
+select test.eq((select count(*) from public.notifications where kind = 'owed_back' and match_id = test.id('match_owed')
+                  and player_id in (test.id('Tara_Treasurer'), test.id('Amandeep'))), 0::bigint,
+               'owed back: not the collector (he holds the money), not the captain who finalized');
+
 -- 90 days, then gone. Deleting an account deletes its items.
 update public.notifications set created_at = now() - interval '91 days' where player_id = test.id('Raj_Waived');
 select test.eq(public.delete_old_notifications() >= 1, true, 'clean-up ran');

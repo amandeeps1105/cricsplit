@@ -4,6 +4,7 @@ import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
+import { OpenFromLink } from "./OpenFromLink";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -54,9 +55,10 @@ export default function HelpPage() {
         <Topics topics={CAPTAIN_GUIDE} />
 
         <h2 id="faqs" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>Questions and answers</h2>
+        <OpenFromLink />
         <div className={`${ui.card} divide-y divide-line`}>
           {FAQS.map((f) => (
-            <details key={f.q} className="group">
+            <details key={f.q} id={f.id} className="group scroll-mt-20">
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-3.5 font-semibold [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="mt-1 shrink-0 text-muted transition group-open:rotate-180">

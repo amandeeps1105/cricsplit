@@ -321,6 +321,7 @@ export default async function MatchPage({
             participants, expenses, shares, details: payDetails, name, me,
             adjustmentDates: new Map(adjustments.map((a) => [a.id, a.created_at])),
             appLabel: (app) => PAY_APP_LABEL[app],
+            collector: treasurer ? { id: treasurer.player_id, name: treasurer.full_name } : null,
           }).map((r) => (
             <li key={r.player_id} className="px-4 py-3" data-testid={`owes-${r.player_id}`}>
               <div className="flex items-start gap-3">

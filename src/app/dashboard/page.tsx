@@ -18,7 +18,7 @@ import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { longDate, todayIST } from "@/lib/format";
-import { homeSummary, toMyDues } from "@shared/teams";
+import { collectorOf, homeSummary, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home" };
@@ -75,8 +75,21 @@ export default async function HomePage() {
   const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
 
   // If I collect a team's money, a positive position is money I'm holding, not a debt (shared with the app).
-  const { owe, myInReview, owing, owedAll, paidAll, settledPct, holding, owedToMe, active } =
+  const { rows, owe, myInReview, owing, owedAll, paidAll, settledPct, holding, owedToMe, active } =
     homeSummary(toMyDues(data), teams, profile.id);
+  // Owed money: who pays him back, per team (the collector: treasurer, else captain; owner, 10 Dec 2026).
+  const owedRows = rows.filter((r) => r.owedToMe > 0 && !r.collects);
+  const collectorFor = (teamId: string) => { const t = teams.find((x) => x.id === teamId); return t ? collectorOf(t) : null; };
+  const collectorIds = [...new Set(owedRows.map((r) => collectorFor(r.team_id)).filter(Boolean))] as string[];
+  // Names come from each team's roster (teammates' profiles aren't readable directly). Usually one team, rarely more.
+  const owedTeamIds = [...new Set(owedRows.map((r) => r.team_id))];
+  const rosters = await Promise.all(owedTeamIds.map((t) => supabase.rpc("team_roster", { p_team: t })));
+  const collectorNames = new Map(rosters.flatMap(({ data: r }) => ((r ?? []) as { player_id: string; full_name: string }[]))
+    .filter((r) => collectorIds.includes(r.player_id)).map((r) => [r.player_id, r.full_name.split(" ")[0]]));
+  const payBackLine = owedRows.map((r) => {
+    const who = collectorNames.get(collectorFor(r.team_id) ?? "") ?? "The collector";
+    return owedRows.length === 1 ? `${who} will pay you back once the others have paid.` : `${who} (${r.team_name})`;
+  });
   const payHref = owing.length === 1 ? `/teams/${owing[0].team_id}/pay` : "/payments";
 
   // Matches he plays in, or any match of a team he runs.
@@ -179,6 +192,8 @@ export default async function HomePage() {
             <p className="mt-3 rounded-2xl bg-turf px-3 py-2 text-sm font-medium text-pitch">
               {holding > 0 && <>You&apos;re holding <span className="private">{formatRupees(holding)}</span> of team money. </>}
               {owedToMe > 0 && <>Your teams owe you <span className="private">{formatRupees(owedToMe)}</span>.</>}
+              {payBackLine.length === 1 && <> {payBackLine[0]}</>}
+              {payBackLine.length > 1 && <> Each team&apos;s collector pays you back: {payBackLine.join(", ")}.</>}
             </p>
           )}
           <div className="obs-rule mt-4" />

@@ -217,8 +217,10 @@ export function whoOwes(opts: {
   name: (id: string) => string;
   me: string | null;
   appLabel: (app: string) => string | undefined;
+  /** Who collects the team's money (treasurer, else captain): named on "team owes you" (owner, 10 Dec 2026). */
+  collector?: { id: string; name: string } | null;
 }): WhoOwesRow[] {
-  const { participants, expenses, shares, details, adjustmentDates, name, me, appLabel } = opts;
+  const { participants, expenses, shares, details, adjustmentDates, name, me, appLabel, collector } = opts;
   const byId = new Map(expenses.map((e) => [e.id, e]));
   const detail = new Map(details.map((d) => [d.player_id, d]));
   const perPlayer = new Map<string, number>();
@@ -260,7 +262,7 @@ export function whoOwes(opts: {
     const share = mine.filter((x) => !byId.get(x.expense_id)?.adjustment_id).reduce((t, x) => t + x.amount_paise, 0);
     const net = share - upfrontTotal;
     const netText = upfrontTotal > 0
-      ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? `team owes ${id === me ? "you" : "him"} ${rupees(-net)}` : "nothing to pay"}`
+      ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? `team owes ${id === me ? "you" : "him"} ${rupees(-net)}${id === me && collector && collector.id !== me ? `. ${collector.name.split(" ")[0]} will pay you back` : ""}` : "nothing to pay"}`
       : null;
     const isCollector = d?.status === "collector";
     const methods = d?.methods?.length ? ` · ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
