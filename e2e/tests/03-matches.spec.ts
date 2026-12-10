@@ -89,16 +89,17 @@ test.describe("Matches and costs", () => {
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
     await expect(page.getByText(/^Reduced ₹133\.33 \(Ground Fee\): Student \/ not earning$/)).toBeVisible();
 
-    // Waive Rahul (Player of the match): he keeps only his own drink.
+    // Waive Rahul's match fee (Player of the match): his ground fee goes; his food and his own drink still count.
     const rahulRow = page.locator("li").filter({ hasText: "Rahul Sharma" });
-    await rahulRow.getByRole("button", { name: "Waive", exact: true }).click();
-    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await rahulRow.getByRole("button", { name: "Waive match fee", exact: true }).click();
+    await expect(rahulRow.getByTestId("waive-effect")).toHaveText("Waives ₹400 (Ground Fee). Food, drinks and one-player costs still count.");
+    await rahulRow.getByRole("button", { name: "Waive match fee", exact: true }).click();
     await expect(rahulRow.getByText("Pick or type a reason.")).toBeVisible();
     await rahulRow.getByLabel("Why waive Rahul Sharma", { exact: true }).selectOption("Player of the match");
-    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await rahulRow.getByRole("button", { name: "Waive match fee", exact: true }).click();
     await expect(rahulRow.getByText("Waived: Player of the match")).toBeVisible();
     const s = shares(match);
-    expect(s["Rahul Sharma"]).toBe(60);
+    expect(s["Rahul Sharma"]).toBe(210); // ₹150 food + ₹60 drink
     expect(Object.values(s).reduce((a, b) => a + b, 0), "shares add up to the bills").toBe(billTotal(match));
     // Undo, with an optional reason: shown as "Waiver removed".
     await rahulRow.getByRole("button", { name: "Undo waiver" }).click();
@@ -108,10 +109,10 @@ test.describe("Matches and costs", () => {
     await expect(rahulRow.getByText(/^Waived/)).toHaveCount(0);
     await page.waitForLoadState("networkidle"); // let the background refresh land, as a person would
     // Waive again with a typed reason.
-    await rahulRow.getByRole("button", { name: "Waive", exact: true }).click();
+    await rahulRow.getByRole("button", { name: "Waive match fee", exact: true }).click();
     await rahulRow.getByLabel("Why waive Rahul Sharma", { exact: true }).selectOption("Something else…");
     await rahulRow.getByLabel("Why waive Rahul Sharma (typed)").fill("Took five wickets");
-    await rahulRow.getByRole("button", { name: "Waive fee" }).click();
+    await rahulRow.getByRole("button", { name: "Waive match fee", exact: true }).click();
     await expect(rahulRow.getByText("Waived: Took five wickets")).toBeVisible();
 
     // Finalize: dues go live and the match locks.
@@ -120,7 +121,15 @@ test.describe("Matches and costs", () => {
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Add cost/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Waive", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Waive match fee", exact: true })).toHaveCount(0);
+    // How the split works: every cost explained by name, with the reason and the sum.
+    const explained = page.getByTestId("split-explained");
+    await explained.getByText("Ground Fee", { exact: true }).click();
+    await expect(explained).toContainText("Shared by everyone who played (3): Amandeep Singh (you), Pawan Rao and Rahul Sharma.");
+    await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
+    await expect(explained).toContainText("Match fee waived: Took five wickets");
+    await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
+    await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
     // One WhatsApp message for the group: only those who still owe for this match.
     const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
     await expect(remind).toBeVisible();
@@ -224,7 +233,7 @@ test.describe("Matches and costs", () => {
     const m = sqlValue(`select m.id from matches m join teams t on t.id = m.team_id where t.name = 'Office XI' and m.opponent = 'Infosys'`);
     const page = await as("rahul");
     await page.goto(`/matches/${m}`);
-    await expect(page.getByText("Your share")).toBeVisible();
+    await expect(page.getByText("Your share", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Add cost|Edit/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /Finalize|Reopen|Waive/ })).toHaveCount(0);
   });

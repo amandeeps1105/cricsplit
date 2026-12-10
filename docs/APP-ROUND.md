@@ -312,6 +312,15 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   keep theirs), "charged" for match-waived players ticked on Some players, summary line instead of the tab hints,
   tab follows the category on a new cost, notice when leaving Everyone drops reductions.
 
+## 4r. "Waive match fee" and "How the split works" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W7). For 0.5.3
+- The database rule (match waiver = Everyone costs only) already applies to the app; `CostEditor.tsx`'s preview
+  already follows it.
+- Match screen: "Waive" → **Waive match fee** with the "Waives ₹X (…)" line (same as `waiveEffect` in the website's
+  match page), no button until there's an Everyone cost; update `match.test.tsx`.
+- Match screen, finalized: **How the split works** from `explainCosts` and `mySum` (`shared/split-explain.ts`): each
+  cost opens (sentences + people with notes and amounts), the "Your share − paid upfront" line, "Still looks wrong?
+  Ask <captain>, or report a problem" (Report screen with `?match=`).
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

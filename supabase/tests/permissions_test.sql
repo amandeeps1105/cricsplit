@@ -208,13 +208,14 @@ begin
   d := public.save_expense(null, m, 6000, 'drinks', 'Extra cold drink', v, 'single', jsonb_build_array(jsonb_build_object('player_id', s)));
   perform test.eq(test.share(g, s), 25000::bigint, '₹1,000 / 4 = ₹250');
 
-  -- Treasurer waives Sunil (man of the match): ground and food re-split, his own drink stays.
+  -- Treasurer waives Sunil's match fee (man of the match): the ground fee re-splits; his food and own drink stay
+  -- (a match waiver covers only Everyone costs, owner 10 Dec 2026).
   perform public.set_participant_waiver(m, s, true, 'Man of the match');
   perform test.eq(test.share(g, s), 0::bigint, 'waived: pays no ground fee');
   perform test.eq(test.share(g, a), 33400::bigint, 'captain absorbs the ₹1 rounding');
   perform test.eq(test.share(g, v), 33300::bigint, '₹1,000 / 3 = ₹333 for the treasurer');
-  perform test.eq(test.share(f, s), 0::bigint, 'waived: pays no food');
-  perform test.eq(test.share(f, r), 30000::bigint, 'Rahul covers the shared food');
+  perform test.eq(test.share(f, s), 15000::bigint, 'match fee waived: still pays his food');
+  perform test.eq(test.share(f, r), 15000::bigint, 'Rahul pays only his half of the food');
   perform test.eq(test.share(d, s), 6000::bigint, 'personal extra still charged');
   perform test.eq((select count(*) from public.audit_log where action = 'waive' and entity_id = m), 1::bigint, 'waiver logged');
 

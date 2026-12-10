@@ -26,6 +26,7 @@ import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type Pa
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
+import { explainCosts, mySum } from "@shared/split-explain";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Match" };
@@ -126,6 +127,21 @@ export default async function MatchPage({
     : null;
 
   const splitLabel = (e: (typeof expenses)[number]) => split(e, name);
+
+  // "How the split works" for everyone who played, once the match is finalized (owner, 10 Dec 2026).
+  const explained = draft ? [] : explainCosts({ costs, shares, participants, name, me });
+  const mine = draft ? null : mySum({ costs, shares, me });
+  const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name;
+
+  // "Waive match fee" covers only Everyone costs: say how much, and which (owner, 10 Dec 2026).
+  const everyoneCosts = costs.filter((e) => e.split_type === "all");
+  const waiveEffect = (pid: string) => {
+    const mine = shares.filter((s) => s.player_id === pid && s.adjustment === "none" && everyoneCosts.some((e) => e.id === s.expense_id));
+    const what = [...new Set(everyoneCosts.map((e) => CAT_LABEL[e.category]))].join(", ");
+    const amount = mine.reduce((t, s) => t + s.amount_paise, 0);
+    const rest = costs.some((e) => e.split_type !== "all") ? " Food, drinks and one-player costs still count." : "";
+    return `Waives ${formatRupees(amount)} (${what}).${rest}`;
+  };
 
   return (
     <>
@@ -286,7 +302,9 @@ export default async function MatchPage({
                   <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined} asWritten>{n.text}</Chip>)}
                     {r.status && <PaidChip status={r.status} />}
-                    {editable && costs.length > 0 && <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} />}
+                    {editable && (everyoneCosts.length > 0 || r.waived) && (
+                      <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} />
+                    )}
                   </div>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>
@@ -305,6 +323,46 @@ export default async function MatchPage({
             </li>
           ))}
         </ul>
+
+        {explained.length > 0 && (
+          <>
+            <SectionTitle>How the split works</SectionTitle>
+            <div className={`${ui.card} divide-y divide-line overflow-hidden`} data-testid="split-explained">
+              {explained.map((x) => (
+                <details key={x.id} className="group">
+                  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{x.title}</span>
+                      <span className="block truncate text-sm text-muted">Paid by <span className="font-medium text-ink">{x.paidBy}</span></span>
+                    </span>
+                    <span className="numerals text-lg font-bold">{formatRupees(x.amount)}</span>
+                    <ChevronIcon size={18} className="text-muted transition group-open:rotate-90" />
+                  </summary>
+                  <div className="space-y-2 px-4 pb-4 text-sm">
+                    <p>{x.paidBy} paid {formatRupees(x.amount)} for it, so the team pays him back.</p>
+                    {x.sentences.map((t) => <p key={t}>{t}</p>)}
+                    <ul className="divide-y divide-line rounded-2xl border border-line">
+                      {x.people.map((p) => (
+                        <li key={p.player_id} className="flex items-start justify-between gap-3 px-3 py-2">
+                          <span className="min-w-0">
+                            <span className="block font-medium">{p.name}{p.you && <span className="text-muted"> (you)</span>}</span>
+                            {p.note && <span className="block text-xs text-gold-ink">{p.note}</span>}
+                          </span>
+                          <b className="numerals shrink-0">{formatRupees(p.amount)}</b>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </details>
+              ))}
+            </div>
+            {mine && <p className={`${ui.card} mt-3 p-4 text-sm font-semibold`} data-testid="my-sum">{mine.text}</p>}
+            <p className="mt-3 text-center text-sm text-muted">
+              Still looks wrong? Ask {captainName ?? "your captain"}, or{" "}
+              <Link href={`/report?match=${id}`} prefetch={false} className="font-semibold underline underline-offset-2">report a problem</Link>.
+            </p>
+          </>
+        )}
 
         {(archived || adjustments.length > 0) && (
           <>

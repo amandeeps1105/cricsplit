@@ -59,7 +59,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
       const mode = a?.mode ?? "none";
       if (mode === "fixed") return { type: "fixed", amountPaise: parseRupees(a.fixed || "0") ?? 0 };
       if (mode === "waived") return { type: "waived" };
-      if (mode === "none" && byId.get(id)?.waivedForMatch && splitType !== "single") return { type: "waived" };
+      if (mode === "none" && byId.get(id)?.waivedForMatch && splitType === "all") return { type: "waived" };
       return undefined;
     };
     if (amountPaise <= 0 || sharerIds.length === 0) return { shares: null as Map<string, number> | null, problem: null as string | null };
@@ -220,7 +220,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
           const included = splitType === "all" || selected.has(p.id);
           const a = adj[p.id] ?? { mode: "none" as Mode, fixed: "", reason: "" };
           const share = preview.shares?.get(p.id);
-          const matchWaived = p.waivedForMatch && splitType !== "single";
+          const matchWaived = p.waivedForMatch && splitType === "all";
           const modes: { v: Mode; t: string }[] = [
             { v: "none", t: matchWaived ? "Waived (match)" : "Normal share" }, { v: "fixed", t: "Reduce fee" }, { v: "waived", t: "Waive" },
             ...(matchWaived ? [{ v: "charged" as Mode, t: "Charge anyway" }] : []),

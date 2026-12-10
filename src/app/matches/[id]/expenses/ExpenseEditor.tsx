@@ -83,23 +83,21 @@ export function ExpenseEditor({
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
 
-  // What is saved for a player. On Some players, ticking a player waived for the whole match means he
-  // pays this cost ("charged"); on One player a match waiver never applies anyway.
+  // What is saved for a player. Reduce fee / Waive / Charge anyway only on Everyone (older costs keep theirs).
   function modeOf(id: string): Mode {
     const mode = adj[id]?.mode ?? "none";
-    if (splitType === "all" || legacy.has(id)) return mode;
-    return splitType === "selected" && byId.get(id)?.waivedForMatch ? "charged" : "none";
+    return splitType === "all" || legacy.has(id) ? mode : "none";
   }
   const showsOptions = (id: string) => splitType === "all" || legacy.has(id);
 
-  // Same rules as the database: a match waiver applies unless this expense
-  // charges the player anyway, and never to a single-player extra.
+  // Same rules as the database: a match waiver ("Waive match fee") covers only Everyone costs,
+  // unless this cost charges the player anyway (owner, 10 Dec 2026).
   function effective(id: string): Adjustment | undefined {
     const a = adj[id];
     const mode = modeOf(id);
     if (mode === "fixed") return { type: "fixed", amountPaise: parseRupees(a.fixed || "0") ?? 0 };
     if (mode === "waived") return { type: "waived" };
-    if (mode === "none" && byId.get(id)?.waivedForMatch && splitType !== "single") return { type: "waived" };
+    if (mode === "none" && byId.get(id)?.waivedForMatch && splitType === "all") return { type: "waived" };
     return undefined;
   }
 
@@ -299,7 +297,7 @@ export function ExpenseEditor({
                   <p className="truncate text-[15px] font-medium">{p.name}</p>
                   {p.waivedForMatch && (
                     <p className="text-xs text-gold-ink">
-                      {splitType === "selected" && included && !legacy.has(p.id) ? "Waived for this match · pays this cost" : "Waived for this match"}
+                      {splitType !== "all" && included ? "Match fee waived · pays this cost" : "Match fee waived"}
                     </p>
                   )}
                 </div>
@@ -311,10 +309,10 @@ export function ExpenseEditor({
                 <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px]">
                   <select value={a.mode} onChange={(e) => setMode(p.id, e.target.value as Mode)}
                     className="rounded-xl border border-line bg-card px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
-                    <option value="none">{p.waivedForMatch && splitType !== "single" ? "Waived (match)" : "Normal share"}</option>
+                    <option value="none">{p.waivedForMatch && splitType === "all" ? "Waived (match fee)" : "Normal share"}</option>
                     <option value="fixed">Reduce fee</option>
                     <option value="waived">Waive</option>
-                    {p.waivedForMatch && splitType !== "single" && <option value="charged">Charge anyway</option>}
+                    {p.waivedForMatch && splitType === "all" && <option value="charged">Charge anyway</option>}
                   </select>
                   {a.mode === "fixed" && (
                     <span className="flex items-center gap-1 text-sm">

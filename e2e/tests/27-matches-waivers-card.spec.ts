@@ -20,7 +20,7 @@ test.describe("Matches, waivers and the player card", () => {
     const captain = await as("amandeep");
     await captain.goto(`/matches/${played}`);
     await expect(captain.getByRole("link", { name: /Add cost/ }).first()).toBeVisible();
-    await expect(captain.getByRole("button", { name: "Waive", exact: true })).toHaveCount(0);
+    await expect(captain.getByRole("button", { name: "Waive match fee", exact: true })).toHaveCount(0);
 
     // A cost with Rahul waived and Kabir reduced: the amount card counts both.
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: played, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: cap, p_split_type: "all",
@@ -33,7 +33,7 @@ test.describe("Matches, waivers and the player card", () => {
     await expect(captain.getByText(/^Split among 2$/)).toBeVisible();
     await expect(captain.getByText(/^Match ID M-[2-9A-HJ-NP-Z]{6}$/)).toBeVisible();
     await expect(captain.getByText(/Collected .* so far/)).toHaveCount(0);
-    await expect(captain.getByRole("button", { name: "Waive", exact: true }).first()).toBeVisible();
+    await expect(captain.getByRole("button", { name: "Waive match fee", exact: true }).first()).toBeVisible();
 
     // Tap a name on the match page: his card, nothing private.
     await captain.getByRole("button", { name: PEOPLE.kabir.name, exact: true }).click();

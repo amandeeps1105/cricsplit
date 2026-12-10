@@ -1094,6 +1094,22 @@ Found by the owner testing Add cost on Beta.
 - **ⓘ next to "Split between"** (`TIPS.split`): the three tabs and where the extra rupee goes.
 - App: `docs/APP-ROUND.md` 4q (0.5.3).
 
+## W7. "Waive match fee" and "How the split works" (owner, 10 Dec 2026; GO 10 Dec; website built on beta 10 Dec; SQL `20261210120000_match_waiver_everyone_only.sql`)
+
+- **Waive match fee** (owner chose option B): the whole-match waiver now covers only **Everyone** costs (ground,
+  balls, umpire), including Everyone costs added later. Food, drinks and One player costs still count; inside a cost the
+  captain can still reduce his fee or charge him anyway. Button "Waive match fee"; the form says what it waives
+  ("Waives ₹400 (Ground Fee). Food, drinks and one-player costs still count."); no button until there's an Everyone
+  cost. `resplit_expense()` changed; the SQL re-splits draft matches, finalized ones keep their amounts. Cost editor
+  preview follows the same rule (website and app); W6's "charged" for match-waived players on Some players dropped.
+- **How the split works** on every finalized (and archived) match page, for everyone who played (shares were already
+  open to them since 19 Nov, so no privacy change): each cost opens to show who paid it (credited back), who shared it
+  by name, reductions and waivers by name with reasons, the sum ("₹46 for 4 players: ₹11.50 each, rounded down to
+  ₹11. Amandeep Singh pays the extra ₹2 so it adds up"), each person's amount; then "Your share − paid upfront = …"
+  and "Still looks wrong? Ask <captain>, or report a problem". Written from the saved amounts, so older matches
+  (nearest-rupee rounding) read "rounded up". Words in `shared/split-explain.ts` for the website and the app.
+- App: `docs/APP-ROUND.md` 4r (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
