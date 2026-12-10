@@ -38,8 +38,8 @@ describe("matchView", () => {
 
   it("labels each split", () => {
     const name = (id: string) => ({ b: "Rahul" })[id as "b"] ?? "?";
-    expect(v.splitLabel(expenses[0], name)).toBe("Split among 2");
-    expect(v.splitLabel(expenses[1], name)).toBe("1 of 3 players");
+    expect(v.splitLabel(expenses[0], name)).toBe("Split among 2 of 3 players");
+    expect(v.splitLabel(expenses[1], name)).toBe("Split among 1 of 3 players");
     expect(v.splitLabel(expenses[2], name)).toBe("Rahul only");
   });
 

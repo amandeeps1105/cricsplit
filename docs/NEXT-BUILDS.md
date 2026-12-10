@@ -1120,6 +1120,9 @@ money was right (team balance: ₹79 share − ₹50 upfront − payments = ₹2
 - **One player paid by that same player is refused** (website and app editors, and `save_expense()`): "<name> paid
   for it himself, so there's nothing to split. No need to add it." One player stays for costs someone else paid
   (a player's drink, gloves or fine). Costs already saved stay; editing one means changing who paid or deleting it.
+- Polish (owner, 10 Dec 2026): Costs and "How the split works" merged into **Match costs** (on a finalized match each
+  cost opens to show its split; "Tap a cost to see how it was split"); cost lines say "All" or "Split among 3 of 5
+  players"; the first sentence no longer repeats the names; one report link (at the foot of the page).
 - App: `docs/APP-ROUND.md` 4s (0.5.3).
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)

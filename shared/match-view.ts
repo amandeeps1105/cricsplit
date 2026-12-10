@@ -69,12 +69,12 @@ export function matchView<E extends MatchExpense>(opts: {
   // Where the match money went, largest first (the cost bar).
   const byCategory = [...costs.reduce((m, e) => m.set(e.category, (m.get(e.category) ?? 0) + e.amount_paise), new Map<Category, number>())]
     .sort((a, b) => b[1] - a[1]);
-  /** "Split among 9", "3 of 11 players", "Rahul Sharma only". */
+  /** "All" (everyone who played pays), "Split among 3 of 5 players", "Rahul Sharma only" (owner, 10 Dec 2026). */
   function splitLabel(e: MatchExpense, name: (id: string) => string) {
     const ss = shares.filter((s) => s.expense_id === e.id);
     if (e.split_type === "single") return `${ss[0] ? name(ss[0].player_id) : "One player"} only`;
     const n = ss.filter((s) => s.amount_paise > 0).length;
-    return e.split_type === "all" ? `Split among ${n}` : `${n} of ${participants.length} players`;
+    return n === participants.length ? "All" : `Split among ${n} of ${participants.length} players`;
   }
   // The amount card's line: everyone waived (whole match or any cost) and everyone with a reduced fee.
   const costIds = new Set(costs.map((e) => e.id));

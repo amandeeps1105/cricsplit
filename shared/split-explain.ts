@@ -55,8 +55,8 @@ export function explainCosts(opts: {
     if (e.split_type === "single") {
       sentences.push(`Charged to ${people[0]?.name ?? "one player"} only: ${formatRupees(e.amount_paise)}.`);
     } else {
-      const who = e.split_type === "all" ? `Shared by everyone who played (${played})` : `Shared by ${people.length} of the ${played} who played`;
-      sentences.push(`${who}: ${list(people.map((p) => p.you ? `${p.name} (you)` : p.name))}.`);
+      // The names are in the list under it (owner, 10 Dec 2026).
+      sentences.push(e.split_type === "all" ? "Shared by everyone who played." : `Shared by ${people.length} of the ${played} who played.`);
 
       const fixed = its.filter((s) => s.adjustment === "fixed");
       const fixedSum = fixed.reduce((t, s) => t + s.amount_paise, 0);

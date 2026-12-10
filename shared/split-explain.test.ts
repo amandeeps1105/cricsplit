@@ -17,7 +17,7 @@ describe("how the split works", () => {
       shares: [share("g", "cap", 12), ...["a", "b", "c", "d"].map((p) => share("g", p, 11))] });
     expect(x.title).toBe("Ground Fee");
     expect(x.paidBy).toBe("Amandeep Singh");
-    expect(x.sentences[0]).toBe("Shared by everyone who played (5): Amandeep Singh, Test Player Eight, Test Player New (you), Test Player One and Test Player Two.");
+    expect(x.sentences[0]).toBe("Shared by everyone who played.");
     expect(x.sentences[1]).toBe("₹56 for 5 players: ₹11.20 each, rounded down to ₹11. Amandeep Singh pays the extra ₹1 so it adds up.");
   });
 
@@ -41,7 +41,7 @@ describe("how the split works", () => {
         share("f", "a", 10), share("f", "b", 10), share("f", "c", 10), share("d", "c", 50)] });
     expect(out[0].people.find((p) => p.player_id === "c")!.note).toBe("Match fee waived: Player of the match");
     expect(out[0].sentences[1]).toBe("₹40 for 4 players (1 waived): ₹10 each.");
-    expect(out[1].sentences).toEqual(["Shared by 3 of the 5 who played: Test Player Eight, Test Player New and Test Player One (you).", "₹30 for 3 players: ₹10 each."]);
+    expect(out[1].sentences).toEqual(["Shared by 3 of the 5 who played.", "₹30 for 3 players: ₹10 each."]);
     expect(out[2].sentences).toEqual(["Charged to Test Player One only: ₹50."]);
     expect(mySum({ costs: [cost("g", 40, "all"), cost("f", 30, "selected", "a", "food"), cost("d", 50, "single", "c", "drinks")],
       shares: [share("f", "c", 10), share("d", "c", 50), share("g", "c", 0)], me: "c" })!.text)

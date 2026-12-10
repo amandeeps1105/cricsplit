@@ -125,7 +125,7 @@ test.describe("Matches and costs", () => {
     // How the split works: every cost explained by name, with the reason and the sum.
     const explained = page.getByTestId("split-explained");
     await explained.getByText("Ground Fee", { exact: true }).click();
-    await expect(explained).toContainText("Shared by everyone who played (3): Amandeep Singh (you), Pawan Rao and Rahul Sharma.");
+    await expect(explained).toContainText("Shared by everyone who played.");
     await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");

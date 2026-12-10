@@ -244,13 +244,15 @@ export default async function MatchPage({
             </Link>
           )}
         >
-          Costs
+          Match costs
         </SectionTitle>
+        {explained.length > 0 && <p className={`${ui.hint} -mt-1 mb-2`}>Tap a cost to see how it was split.</p>}
         {costs.length === 0 ? (
           <EmptyState title="No costs added yet">{manager ? "Start with the ground fee." : "The treasurer hasn't added costs yet."}</EmptyState>
         ) : (
-          <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+          <ul className={`${ui.card} divide-y divide-line overflow-hidden`} data-testid={explained.length ? "split-explained" : undefined}>
             {costs.map((e) => {
+              const x = explained.find((c) => c.id === e.id);
               const meta = CATEGORY_META[e.category];
               const Icon = meta.icon;
               const row = (
@@ -266,6 +268,34 @@ export default async function MatchPage({
                   <span className="numerals text-lg font-bold">{formatRupees(e.amount_paise)}</span>
                 </>
               );
+              if (x) {
+                // Finalized: the cost opens to show how it was split (owner, 10 Dec 2026).
+                return (
+                  <li key={e.id}>
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 transition hover:bg-turf/50 [&::-webkit-details-marker]:hidden">
+                        {row}
+                        <ChevronIcon size={18} className="text-muted transition group-open:rotate-90" />
+                      </summary>
+                      <div className="space-y-2 px-4 pb-4 text-sm">
+                        <p>{x.paidBy} paid {formatRupees(x.amount)} for it, so the team pays him back.</p>
+                        {x.sentences.map((t) => <p key={t}>{t}</p>)}
+                        <ul className="divide-y divide-line rounded-2xl border border-line">
+                          {x.people.map((p) => (
+                            <li key={p.player_id} className="flex items-start justify-between gap-3 px-3 py-2">
+                              <span className="min-w-0">
+                                <span className="block font-medium">{p.name}{p.you && <span className="text-muted"> (you)</span>}</span>
+                                {p.note && <span className="block text-xs text-gold-ink">{p.note}</span>}
+                              </span>
+                              <b className="numerals shrink-0">{formatRupees(p.amount)}</b>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </details>
+                  </li>
+                );
+              }
               return (
                 <li key={e.id}>
                   {editable ? (
@@ -281,6 +311,9 @@ export default async function MatchPage({
             })}
           </ul>
         )}
+
+        {mine && explained.length > 0 && <p className={`${ui.card} mt-3 p-4 text-sm font-semibold`} data-testid="my-sum">{mine.text}</p>}
+        {explained.length > 0 && <p className="mt-3 text-center text-sm text-muted">Still looks wrong? Ask {captainName ?? "your captain"}, or report it below.</p>}
 
         <SectionTitle>{manager ? "Who owes what" : "Who pays what"}<Tip id="shares" label="waived, reduced and paid" /></SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`} data-testid="who-owes">
@@ -325,45 +358,6 @@ export default async function MatchPage({
           ))}
         </ul>
 
-        {explained.length > 0 && (
-          <>
-            <SectionTitle>How the split works</SectionTitle>
-            <div className={`${ui.card} divide-y divide-line overflow-hidden`} data-testid="split-explained">
-              {explained.map((x) => (
-                <details key={x.id} className="group">
-                  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{x.title}</span>
-                      <span className="block truncate text-sm text-muted">Paid by <span className="font-medium text-ink">{x.paidBy}</span></span>
-                    </span>
-                    <span className="numerals text-lg font-bold">{formatRupees(x.amount)}</span>
-                    <ChevronIcon size={18} className="text-muted transition group-open:rotate-90" />
-                  </summary>
-                  <div className="space-y-2 px-4 pb-4 text-sm">
-                    <p>{x.paidBy} paid {formatRupees(x.amount)} for it, so the team pays him back.</p>
-                    {x.sentences.map((t) => <p key={t}>{t}</p>)}
-                    <ul className="divide-y divide-line rounded-2xl border border-line">
-                      {x.people.map((p) => (
-                        <li key={p.player_id} className="flex items-start justify-between gap-3 px-3 py-2">
-                          <span className="min-w-0">
-                            <span className="block font-medium">{p.name}{p.you && <span className="text-muted"> (you)</span>}</span>
-                            {p.note && <span className="block text-xs text-gold-ink">{p.note}</span>}
-                          </span>
-                          <b className="numerals shrink-0">{formatRupees(p.amount)}</b>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </details>
-              ))}
-            </div>
-            {mine && <p className={`${ui.card} mt-3 p-4 text-sm font-semibold`} data-testid="my-sum">{mine.text}</p>}
-            <p className="mt-3 text-center text-sm text-muted">
-              Still looks wrong? Ask {captainName ?? "your captain"}, or{" "}
-              <Link href={`/report?match=${id}`} prefetch={false} className="font-semibold underline underline-offset-2">report a problem</Link>.
-            </p>
-          </>
-        )}
 
         {(archived || adjustments.length > 0) && (
           <>
