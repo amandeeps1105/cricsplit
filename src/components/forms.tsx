@@ -21,7 +21,7 @@ export function SubmitButton({
 
 /**
  * A button that asks "Are you sure?" before submitting, for actions that are hard to undo (remove a player, hand
- * over captaincy, finalize). Inline by default; with `sheet` it asks in a card that slides up over a dimmed page
+ * over captaincy, finalize). Inline by default; with `sheet` it asks in a card in the middle of a dimmed, still page
  * (owner, 10 Dec 2026), for the page's main button in the bottom bar.
  */
 export function ConfirmSubmit({
@@ -72,8 +72,8 @@ export function ConfirmSubmit({
 }
 
 /**
- * The bottom card, drawn on top of everything (a portal on <body>, above the tab bar); its button submits the form
- * it belongs to. Tap outside, Cancel or Esc closes it; it also closes once the save finishes, so an error shown under
+ * The confirm card in the middle of the screen, on top of everything (a portal on <body>, above the tab bar); the
+ * page behind can't scroll while it's open. Its button submits the form it belongs to. Tap outside, Cancel or Esc closes it; it also closes once the save finishes, so an error shown under
  * the button isn't covered.
  */
 function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, form, onClose }: {
@@ -87,18 +87,24 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
     if (was.current && !pending) onClose();
     was.current = pending;
   }, [pending, onClose]);
+  // The page behind stays still while the card is open (owner, 10 Dec 2026).
   useEffect(() => {
-    go.current?.focus();
+    const els = [document.documentElement, document.body];
+    const before = els.map((el) => [el.style.overflow, el.style.overscrollBehavior] as const);
+    for (const el of els) { el.style.overflow = "hidden"; el.style.overscrollBehavior = "none"; }
+    return () => els.forEach((el, i) => { el.style.overflow = before[i][0]; el.style.overscrollBehavior = before[i][1]; });
+  }, []);
+  useEffect(() => {
+    go.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !was.current) onClose(); };
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
   }, [onClose]);
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+    <div className="fixed inset-0 z-[100] flex items-center justify-center overscroll-none bg-black/45 p-5 backdrop-blur-[2px]"
       onClick={() => { if (!pending) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-[28px] border border-line bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-left shadow-[0_-12px_40px_-12px_rgb(16_24_40/0.35)]">
-        <div aria-hidden className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
+        className="w-full max-w-sm rounded-[28px] border border-line bg-card p-6 text-left shadow-[0_20px_50px_-12px_rgb(16_24_40/0.45)]">
         <h2 id={titleId} className="font-display text-xl font-semibold text-ink">{title}</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-muted">{question}</p>
         <div className="mt-5 grid grid-cols-2 gap-2.5">
