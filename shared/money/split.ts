@@ -2,9 +2,9 @@
  * Expense splitting.
  *
  * All money is handled as integer paise (₹1 = 100 paise) so there is never
- * any floating-point drift. Each share is rounded to a whole rupee, and the
- * rupee or two left over from rounding goes to one "absorber" so the shares
- * always add up exactly to the bill.
+ * any floating-point drift. Each normal share is rounded down to a whole
+ * rupee, and the rupee or two left over goes to one "absorber" (the captain,
+ * else the person who paid) so the shares always add up exactly to the bill.
  */
 
 export type SplitType = "all" | "selected" | "single";
@@ -130,13 +130,10 @@ export function allocate(
   if (normal.length === 0) return shares;
 
   const n = normal.length;
-  // Nearest rupee per head (halves round up). If the bill is so small that
-  // this would push the absorber below zero (e.g. ₹10 across 12 players),
-  // round down instead so the absorber covers the remainder.
-  let perHead = idiv(2 * remainder + n * RUPEE, 2 * n * RUPEE) * RUPEE;
-  if (remainder - perHead * (n - 1) < 0) {
-    perHead = idiv(remainder, n * RUPEE) * RUPEE;
-  }
+  // Everyone on a normal share is rounded DOWN to the rupee; the rupee or two
+  // left over goes to the absorber (normally the captain), so the absorber
+  // never pays less than anyone else on a normal share (owner, 10 Dec 2026).
+  const perHead = idiv(remainder, n * RUPEE) * RUPEE;
   for (const share of shares) if (normal.includes(share.playerId)) share.amountPaise = perHead;
 
   const difference = remainder - perHead * n;

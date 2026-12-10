@@ -14,7 +14,9 @@ function files(dir: string): string[] {
 
 describe("ⓘ tips", () => {
   it("every tip on the website is in the app too", () => {
-    const app = files(path.join(__dirname, "..", "app")).map((f) => readFileSync(f, "utf8")).join("\n");
+    // Screens and the shared components they use (e.g. the ⓘ in CostEditor).
+    const app = [...files(path.join(__dirname, "..", "app")), ...files(path.join(__dirname, "..", "components"))]
+      .map((f) => readFileSync(f, "utf8")).join("\n");
     for (const id of Object.keys(TIPS)) expect(app).toContain(`<InfoTip id="${id}"`);
   });
 

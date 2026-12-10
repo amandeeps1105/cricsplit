@@ -42,9 +42,9 @@ describe("splitExpense", () => {
       absorberPreference: ["p3"],
     });
     expect(sum(shares)).toBe(rupees(1000));
-    // 1000 / 7 = 142.86 -> ₹143 each; 7 x 143 = 1001, so treasurer pays ₹1 less.
-    expect(shares.find((s) => s.playerId === "p3")!.amountPaise).toBe(rupees(142));
-    expect(shares.filter((s) => s.playerId !== "p3").every((s) => s.amountPaise === rupees(143))).toBe(true);
+    // 1000 / 7 = 142.86 -> ₹142 each (rounded down); the captain (p3) takes the ₹6 left: ₹148.
+    expect(shares.find((s) => s.playerId === "p3")!.amountPaise).toBe(rupees(148));
+    expect(shares.filter((s) => s.playerId !== "p3").every((s) => s.amountPaise === rupees(142))).toBe(true);
   });
 
   it("falls back to the next absorber when the treasurer did not share the expense", () => {
@@ -118,6 +118,42 @@ describe("rupee helpers", () => {
     expect(parseRupees("₹ 99.5")).toBe(9950);
     expect(parseRupees("12.345")).toBeNull();
     expect(parseRupees("abc")).toBeNull();
+  });
+});
+
+describe("rounding goes to the captain (owner, 10 Dec 2026)", () => {
+  const five = ["cap", "eight", "new", "one", "two"];
+
+  it("₹56 among 5: everyone ₹11, the captain ₹12", () => {
+    const shares = splitExpense({ amountPaise: rupees(56), participantIds: five, splitType: "all", absorberPreference: ["cap", "cap"] });
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(12), rupees(11), rupees(11), rupees(11), rupees(11)]);
+  });
+
+  it("₹56 with one player reduced to ₹10: the others ₹11, the captain ₹13 (not ₹10)", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(56), participantIds: five, splitType: "all",
+      adjustments: { eight: { type: "fixed", amountPaise: rupees(10) } }, absorberPreference: ["cap", "cap"],
+    });
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(13), rupees(10), rupees(11), rupees(11), rupees(11)]);
+  });
+
+  it("goes to the person who paid when the captain isn't on a normal share", () => {
+    const shares = splitExpense({
+      amountPaise: rupees(56), participantIds: five, splitType: "selected", selectedIds: ["new", "one", "two"],
+      absorberPreference: ["cap", "two"],
+    });
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(18), rupees(18), rupees(20)]);
+  });
+
+  it("the absorber never pays less than anyone on a normal share", () => {
+    for (let i = 0; i < 2000; i++) {
+      const n = 1 + (i % 22);
+      const amount = 100 + ((i * 7919) % 5_000_000);
+      const shares = splitExpense({ amountPaise: amount, participantIds: players(n), splitType: "all", absorberPreference: ["p1"] });
+      const cap = shares.find((s) => s.playerId === "p1")!.amountPaise;
+      expect(shares.every((s) => s.amountPaise <= cap)).toBe(true);
+      expect(cap - Math.min(...shares.map((s) => s.amountPaise))).toBeLessThan(n * 100);
+    }
   });
 });
 

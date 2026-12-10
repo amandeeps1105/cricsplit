@@ -304,6 +304,14 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   Payments waivers (`my_waivers`), player card on tap (`player_card`, bottom sheet), Confirm it's you bot check,
   match log (`match_log`) for captain/treasurer/admin, two-line cost card, no "Collected so far", short IDs.
 
+## 4q. Add cost fixes (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W6). For 0.5.3
+- Already shared: the new rounding (`shared/money/split.ts`, so the preview matches what's saved once built) and the
+  ⓘ next to "Split between" (`TIPS.split`, already in `CostEditor.tsx`). Until 0.5.3, 0.5.2's Add cost preview can show the old rounding; the saved
+  amounts are the new ones.
+- To do in `CostEditor.tsx`, same as the website's `ExpenseEditor.tsx`: share dropdown only on Everyone (older costs
+  keep theirs), "charged" for match-waived players ticked on Some players, summary line instead of the tab hints,
+  tab follows the category on a new cost, notice when leaving Everyone drops reductions.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

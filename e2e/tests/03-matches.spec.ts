@@ -152,6 +152,59 @@ test.describe("Matches and costs", () => {
     expect(sqlValue(`select finalized_at from matches where id = '${match}'`)).toBe(firstFinal);
   });
 
+  test("add cost: rounding goes to the captain, share options only on Everyone, summary line, tab follows the category, tip", async ({ as }) => {
+    const tag = uid();
+    const { team } = await makeTeam("amandeep", "Split Test " + tag, [
+      { name: "Rahul Sharma", phone: PEOPLE.rahul.phone },
+      { name: "Pawan Rao", phone: "98332" + String(Date.now()).slice(-5) },
+    ]);
+    const ids = sql(`select player_id from team_members where team_id = '${team}'`).split("\n").filter(Boolean);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-02", p_opponent: "Round FC", p_venue: "Test Ground", p_players: ids });
+    const page = await as("amandeep");
+    await page.goto(`/matches/${m}/expenses/new`);
+    const summary = page.getByTestId("split-summary");
+
+    // The first cost starts on Ground Fee / Everyone; the line under the tabs says what will happen.
+    await page.getByLabel("Amount").fill("11");
+    await expect(summary).toHaveText("Ground Fee · ₹11 split between 3 players");
+    // Picking Food moves to Some players, where there are no share options; Balls moves back to Everyone.
+    await page.getByRole("button", { name: "Food", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Some players", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Fee for Pawan Rao")).toHaveCount(0);
+    await page.getByLabel("Include Pawan Rao").uncheck();
+    await expect(summary).toHaveText("Food · ₹11 split between 2 players");
+    await page.getByRole("button", { name: "One player", exact: true }).click();
+    await page.getByLabel("Include Rahul Sharma").check();
+    await expect(summary).toHaveText("Food · ₹11 charged to Rahul Sharma");
+    await expect(page.getByLabel("Fee for Rahul Sharma")).toHaveCount(0);
+    // Once the tab is picked by hand, the category no longer moves it.
+    await page.getByRole("button", { name: "Balls", exact: true }).click();
+    await expect(page.getByRole("button", { name: "One player", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Everyone", exact: true }).click();
+
+    // The ⓘ explains the tabs and where the extra rupee goes.
+    await page.getByRole("button", { name: "What is splitting?" }).click();
+    const tip = page.getByRole("note").filter({ hasText: "Some players:" });
+    await expect(tip).toContainText("the extra rupee or two goes to the captain");
+    await page.keyboard.press("Escape");
+    await expect(tip).toHaveCount(0);
+
+    // ₹11, Pawan reduced to ₹2: ₹9 left for two, so Rahul ₹4 and the captain ₹5 (never less than the others).
+    await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
+    await page.getByLabel("What Pawan Rao pays").fill("2");
+    await page.getByLabel("Reason for Pawan Rao", { exact: true }).selectOption("Student / not earning");
+    await expect(summary).toHaveText("Balls · ₹11 split between 3 players (1 reduced)");
+    await page.getByRole("button", { name: /^Add ₹/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${m}$`), { timeout: 15_000 });
+    expect(shares(m)).toEqual({ "Amandeep Singh": 5, "Rahul Sharma": 4, "Pawan Rao": 2 });
+
+    // Leaving Everyone drops the reduction (and says so).
+    await page.getByRole("link", { name: /Balls/ }).first().click();
+    await page.getByRole("button", { name: "Some players", exact: true }).click();
+    await expect(page.getByText("Reduced and waived fees only work on Everyone, so they were removed.")).toBeVisible();
+    await expect(summary).toHaveText("Balls · ₹11 split between 3 players");
+  });
+
   test("a match can't be finalized without costs; a draft can be deleted", async ({ as }) => {
     const { team } = await makeTeam("amandeep", "Draft Test " + uid());
     const me = profileId(PEOPLE.amandeep.auth);

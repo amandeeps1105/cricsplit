@@ -10,6 +10,7 @@ import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackspaceIcon, CATEGORY_META, CheckIcon, ChevronDownIcon, type Category } from "./icons";
 import { Avatar, Button, ErrorText, Hint, LabelMono, ObsCard } from "./pavilion";
+import { InfoTip } from "./InfoTip";
 import { ReasonPicker } from "./ReasonPicker";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
@@ -197,7 +198,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
       </View>
 
       <View>
-        {label("Split between")}
+        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>{label("Split between")}<InfoTip id="split" label="splitting" /></View>
         <View style={{ flexDirection: "row", gap: 4, borderRadius: 16, backgroundColor: c.wash, padding: 4 }}>
           {SPLITS.map((s) => {
             const on = splitType === s.value;

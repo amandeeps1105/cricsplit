@@ -1075,6 +1075,25 @@ SQL: `supabase/migrations/20261209100000_w4_match_log_short_ids.sql`.
    A real team is closed instead, so players keep their records.
 SQL: `supabase/migrations/20261209200000_w5_reduced_amounts_and_team_delete.sql`.
 
+## W6. Add cost: rounding, share options, summary line, tab follows the category (owner, 10 Dec 2026; GO 10 Dec; website built on beta 10 Dec; SQL `20261210100000_split_round_down.sql`)
+
+Found by the owner testing Add cost on Beta.
+- **Rounding goes to the captain.** Every normal share is rounded **down** to the rupee; the rupee or two left over
+  goes to the captain, else the person who paid, else the fixed fallback (smallest id; owner chose option A: all the
+  extra to one person, at most ₹1 less than the number of players). Before: nearest rupee, so the captain could pay
+  less than the others (₹56 among 5, one reduced to ₹10: others ₹12, captain ₹10; now ₹11 and ₹13). Same in
+  `shared/money/split.ts` and `compute_split()` (parity test); adjustments use it too. The SQL re-splits draft matches;
+  finalized ones keep their amounts.
+- **Reduce fee / Waive only on Everyone.** Some players / One player have no dropdown: ticking a player means he pays,
+  including a player waived for the whole match (saved as "charged"). Older costs that already have a reduction or
+  waiver on Some/One player keep it (and its dropdown). Leaving Everyone drops its reductions, with a one-line notice.
+- **Summary line** under the tabs instead of the fixed tips: "Ground Fee · ₹56 split between 5 players (1 reduced)",
+  "Food · ₹56 split between 3 players", "Drinks · ₹56 charged to <name>".
+- **Tab follows the category** on a new cost until a tab is picked by hand: Ground Fee, Balls, Umpire → Everyone;
+  Food, Drinks → Some players; Travel, Kit, Other leave it. Never when editing.
+- **ⓘ next to "Split between"** (`TIPS.split`): the three tabs and where the extra rupee goes.
+- App: `docs/APP-ROUND.md` 4q (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
