@@ -266,7 +266,8 @@ test.describe("Payments", () => {
     const rahul = await as("rahul");
     await rahul.goto(`/matches/${match}`);
     await expect(rahul.getByRole("heading", { name: /Who pays what/ })).toBeVisible();
-    const row = (who: string) => rahul.getByRole("listitem").filter({ hasText: who });
+    // Who pays what rows (the cost list can now open to show names too).
+    const row = (who: string) => rahul.getByTestId("who-owes").getByRole("listitem").filter({ hasText: who });
     await expect(row("Neha Kapoor")).toContainText("₹300");
     await expect(row("Neha Kapoor")).toContainText("Paid");
     await expect(row("Rahul Sharma")).toContainText("Not paid");
