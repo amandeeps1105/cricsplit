@@ -52,29 +52,22 @@ export function matchView<E extends MatchExpense>(opts: {
     ? costs.flatMap((e) => {
         const mine = shares.find((x) => x.expense_id === e.id && x.player_id === me);
         if (!mine) return [];
-        // Players only see their own shares, so the divisor is shown only for an even split among
-        // everyone who paid (rounding to the paisa allowed); otherwise just "shared".
-        // Divided among the players paying this cost in full, after any reduced fees (waived players aren't counted).
-        const its = shares.filter((x) => x.expense_id === e.id);
-        const full = its.filter((x) => x.adjustment !== "fixed" && x.adjustment !== "waived" && x.amount_paise > 0).length;
-        const fixedSum = its.filter((x) => x.adjustment === "fixed").reduce((t, x) => t + x.amount_paise, 0);
-        const even = e.split_type === "all" && full > 0 && Math.abs(mine.amount_paise * full - (e.amount_paise - fixedSum)) <= full;
         return [{
           id: e.id, description: e.description || null, category: e.category, amount: e.amount_paise, mine: mine.amount_paise,
-          how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you"
-            : even ? `÷ ${full}${fixedSum > 0 ? " after reduced fees" : ""}` : "shared",
+          // Same words as the cost list: "Shared among All" / "Shared among 3 of 5" (owner, 10 Dec 2026).
+          how: mine.adjustment === "fixed" ? "fixed amount" : e.split_type === "single" ? "just you" : splitLabel(e, () => ""),
         }];
       })
     : [];
   // Where the match money went, largest first (the cost bar).
   const byCategory = [...costs.reduce((m, e) => m.set(e.category, (m.get(e.category) ?? 0) + e.amount_paise), new Map<Category, number>())]
     .sort((a, b) => b[1] - a[1]);
-  /** "All" (everyone who played pays), "Split among 3 of 5 players", "Rahul Sharma only" (owner, 10 Dec 2026). */
+  /** "Shared among All" (everyone who played pays), "Shared among 3 of 5", "Rahul Sharma only" (owner, 10 Dec 2026). */
   function splitLabel(e: MatchExpense, name: (id: string) => string) {
     const ss = shares.filter((s) => s.expense_id === e.id);
     if (e.split_type === "single") return `${ss[0] ? name(ss[0].player_id) : "One player"} only`;
     const n = ss.filter((s) => s.amount_paise > 0).length;
-    return n === participants.length ? "All" : `Split among ${n} of ${participants.length} players`;
+    return n === participants.length ? "Shared among All" : `Shared among ${n} of ${participants.length}`;
   }
   // The amount card's line: everyone waived (whole match or any cost) and everyone with a reduced fee.
   const costIds = new Set(costs.map((e) => e.id));

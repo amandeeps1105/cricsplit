@@ -33,13 +33,13 @@ describe("matchView", () => {
   });
 
   it("explains my share line by line", () => {
-    expect(v.myLines.map((l) => [l.id, l.how])).toEqual([["e1", "÷ 2"], ["e2", "fixed amount"], ["e3", "just you"]]);
+    expect(v.myLines.map((l) => [l.id, l.how])).toEqual([["e1", "Shared among 2 of 3"], ["e2", "fixed amount"], ["e3", "just you"]]);
   });
 
   it("labels each split", () => {
     const name = (id: string) => ({ b: "Rahul" })[id as "b"] ?? "?";
-    expect(v.splitLabel(expenses[0], name)).toBe("Split among 2 of 3 players");
-    expect(v.splitLabel(expenses[1], name)).toBe("Split among 1 of 3 players");
+    expect(v.splitLabel(expenses[0], name)).toBe("Shared among 2 of 3");
+    expect(v.splitLabel(expenses[1], name)).toBe("Shared among 1 of 3");
     expect(v.splitLabel(expenses[2], name)).toBe("Rahul only");
   });
 
@@ -167,8 +167,8 @@ describe("amount card and ÷ N with waivers", () => {
     expect(matchView({ expenses: ex, shares: sh.map((x) => ({ ...x, adjustment: "none" as const })), participants: ps.map((p) => ({ ...p, waived: false })), me: "A" }).waiverSummary)
       .toBe("Nobody waived");
   });
-  it("divides by the players paying in full, after reduced fees", () => {
-    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).myLines[0].how).toBe("÷ 2 after reduced fees");
+  it("says how many of those who played share the cost", () => {
+    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).myLines[0].how).toBe("Shared among 3 of 4");
   });
 });
 

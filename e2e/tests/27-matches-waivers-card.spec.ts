@@ -30,7 +30,7 @@ test.describe("Matches, waivers and the player card", () => {
     // W4: amounts taken off (vs what the others pay), "Ground Fee", two-line cost card, short Match ID.
     await expect(captain.getByText("Waived (Ground Fee): Birthday", { exact: true })).toBeVisible();
     await expect(captain.getByText("Reduced ₹250 (Ground Fee): Student / not earning", { exact: true })).toBeVisible();
-    await expect(captain.getByText(/^Split among 2 of 3 players$/)).toBeVisible();
+    await expect(captain.getByText(/^Shared among 2 of 3$/)).toBeVisible();
     await expect(captain.getByText(/^Match ID M-[2-9A-HJ-NP-Z]{6}$/)).toBeVisible();
     await expect(captain.getByText(/Collected .* so far/)).toHaveCount(0);
     await expect(captain.getByRole("button", { name: "Waive match fee", exact: true }).first()).toBeVisible();

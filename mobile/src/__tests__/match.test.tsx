@@ -64,7 +64,7 @@ describe("Match", () => {
     await renderScreen(<MatchScreen />);
     expect(await screen.findByText("Your share")).toBeOnTheScreen();
     expect(screen.getByText(/How we got/)).toBeOnTheScreen();
-    expect(screen.getByText("₹3,000 ÷ 3")).toBeOnTheScreen();
+    expect(screen.getByText("₹3,000 Shared among All")).toBeOnTheScreen();
     expect(within(screen.getByTestId("owes-p1")).getByText("Not paid")).toBeOnTheScreen();
     expect(screen.queryByTestId("finalize")).toBeNull();
     await user.press(screen.getByTestId("match-pay"));

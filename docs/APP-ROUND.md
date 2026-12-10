@@ -326,7 +326,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 ## 4s. Paid-upfront sum; no self-paid One player cost (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W8). For 0.5.3
 - Match screen, Who owes what: show `netText` from `whoOwes` under the "Paid ₹X upfront" line.
 - Match screen: one **Match costs** list; on a finalized match each cost opens to show its split (as the website).
-  `splitLabel` now gives "All" / "Split among 3 of 5 players" (shared, so the app shows it once built).
+  `splitLabel` and "How we got" now give "Shared among All" / "Shared among 3 of 5" (shared, so the app shows it once built).
 - `CostEditor.tsx` already refuses a One player cost paid by that player (the database does too); show it live as the
   website does (`self-paid` line under the summary).
 
