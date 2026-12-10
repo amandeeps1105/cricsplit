@@ -320,6 +320,8 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Match screen, finalized: **How the split works** from `explainCosts` and `mySum` (`shared/split-explain.ts`): each
   cost opens (sentences + people with notes and amounts), the "Your share − paid upfront" line, "Still looks wrong?
   Ask <captain>, or report a problem" (Report screen with `?match=`).
+- Finalize: confirm in a bottom card over a dimmed screen ("Finalize this match?", the same line as the website's
+  `ConfirmSubmit` with `sheet`, Cancel | Finalize, "Finalizing…"), not an inline question.
 
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check

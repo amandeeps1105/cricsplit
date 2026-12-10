@@ -464,9 +464,9 @@ export default async function MatchPage({
               <ConfirmSubmit
                 label={expenses.length === 0 ? "Add costs to finalize" : `Finalize and share dues`}
                 confirmLabel="Finalize"
-                question="Dues go live for everyone."
+                question="Dues go live for everyone, and players get their QR code on WhatsApp. You can reopen it to fix mistakes."
                 className={ui.button}
-                confirmClassName={`${ui.button} w-auto px-6`}
+                sheet={{ title: "Finalize this match?", pending: "Finalizing…" }}
               />
             </ActionForm>
           ) : (

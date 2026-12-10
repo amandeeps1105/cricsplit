@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal, useFormStatus } from "react-dom";
 import { ui } from "./ui";
 
 /** Submit button that shows progress while its form is saving. */
@@ -20,8 +20,9 @@ export function SubmitButton({
 }
 
 /**
- * A button that asks "Are you sure?" inline before submitting, for actions
- * that are hard to undo (remove a player, hand over captaincy, finalize).
+ * A button that asks "Are you sure?" before submitting, for actions that are hard to undo (remove a player, hand
+ * over captaincy, finalize). Inline by default; with `sheet` it asks in a card that slides up over a dimmed page
+ * (owner, 10 Dec 2026), for the page's main button in the bottom bar.
  */
 export function ConfirmSubmit({
   label,
@@ -29,21 +30,34 @@ export function ConfirmSubmit({
   question,
   className = ui.buttonSmall,
   confirmClassName = ui.buttonDanger,
+  sheet,
 }: {
   label: string;
   confirmLabel: string;
   question: string;
   className?: string;
   confirmClassName?: string;
+  /** Ask in a bottom card with this title (e.g. "Finalize this match?"). */
+  sheet?: { title: string; pending?: string };
 }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) {
+  const anchor = useRef<HTMLSpanElement>(null);
+  const opener = (
+    <button type="button" className={className} onClick={() => setAsking(true)}>
+      {label}
+    </button>
+  );
+  if (sheet) {
     return (
-      <button type="button" className={className} onClick={() => setAsking(true)}>
-        {label}
-      </button>
+      <>
+        {opener}
+        <span ref={anchor} hidden />
+        {asking && <ConfirmSheet title={sheet.title} question={question} confirmLabel={confirmLabel} pending={sheet.pending}
+          form={() => anchor.current?.closest("form") ?? null} onClose={() => setAsking(false)} />}
+      </>
     );
   }
+  if (!asking) return opener;
   return (
     <span className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted">{question}</span>
@@ -54,6 +68,48 @@ export function ConfirmSubmit({
         Cancel
       </button>
     </span>
+  );
+}
+
+/**
+ * The bottom card, drawn on top of everything (a portal on <body>, above the tab bar); its button submits the form
+ * it belongs to. Tap outside, Cancel or Esc closes it; it also closes once the save finishes, so an error shown under
+ * the button isn't covered.
+ */
+function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, form, onClose }: {
+  title: string; question: string; confirmLabel: string; pending?: string; form: () => HTMLFormElement | null; onClose: () => void;
+}) {
+  const { pending } = useFormStatus();
+  const was = useRef(false);
+  const go = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    if (was.current && !pending) onClose();
+    was.current = pending;
+  }, [pending, onClose]);
+  useEffect(() => {
+    go.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !was.current) onClose(); };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/45 backdrop-blur-[2px]"
+      onClick={() => { if (!pending) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-t-[28px] border border-line bg-card px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 text-left shadow-[0_-12px_40px_-12px_rgb(16_24_40/0.35)]">
+        <div aria-hidden className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-line" />
+        <h2 id={titleId} className="font-display text-xl font-semibold text-ink">{title}</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{question}</p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          <button type="button" className={ui.buttonGhost} onClick={onClose} disabled={pending}>Cancel</button>
+          <button ref={go} type="button" className={ui.button} disabled={pending} onClick={() => form()?.requestSubmit()}>
+            {pending ? (pendingLabel ?? "Working…") : confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
