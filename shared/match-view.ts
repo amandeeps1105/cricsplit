@@ -160,6 +160,8 @@ export interface WhoOwesRow {
   extras: string[];
   /** "Paid ₹5,600 upfront (Ground)" */
   upfrontText: string | null;
+  /** For a player who paid something upfront: "₹79 share − ₹50 paid upfront = ₹29 to pay" (owner, 10 Dec 2026). */
+  netText: string | null;
   /** For the collector: "Collected ₹4,080 so far" */
   collectedText: string | null;
 }
@@ -261,6 +263,12 @@ export function whoOwes(opts: {
     const upfrontText = upfrontTotal > 0
       ? `Paid ${rupees(upfrontTotal)} upfront (${[...new Set(upfront.map((e) => e.description || CAT_LABEL[e.category]))].join(", ")})`
       : null;
+    // The match's own costs only (adjustments are listed on their own lines).
+    const share = mine.filter((x) => !byId.get(x.expense_id)?.adjustment_id).reduce((t, x) => t + x.amount_paise, 0);
+    const net = share - upfrontTotal;
+    const netText = upfrontTotal > 0
+      ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? `team owes ${id === me ? "you" : "him"} ${rupees(-net)}` : "nothing to pay"}`
+      : null;
     const isCollector = d?.status === "collector";
     const methods = d?.methods?.length ? ` · ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
     return {
@@ -278,6 +286,7 @@ export function whoOwes(opts: {
       reviewText: d?.review_since && (d.status === "review" || d.status === "part" || d.status === "unpaid") ? `In Review since ${day(d.review_since)}` : null,
       extras,
       upfrontText,
+      netText,
       collectedText: isCollector ? `Collected ${rupees(collected)} so far` : null,
     };
   });

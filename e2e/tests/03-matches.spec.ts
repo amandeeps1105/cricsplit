@@ -129,6 +129,7 @@ test.describe("Matches and costs", () => {
     await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
+    await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
     await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
     // One WhatsApp message for the group: only those who still owe for this match.
     const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
@@ -185,6 +186,11 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "One player", exact: true }).click();
     await page.getByLabel("Include Rahul Sharma").check();
     await expect(summary).toHaveText("Food · ₹11 charged to Rahul Sharma");
+    // Rahul paying for his own: nothing to split, so it can't be added.
+    await page.getByLabel("Who paid for it?").selectOption({ label: "Rahul Sharma" });
+    await expect(page.getByTestId("self-paid")).toHaveText("Rahul Sharma paid for it himself, so there's nothing to split. No need to add it.");
+    await page.getByLabel("Who paid for it?").selectOption({ label: "Amandeep Singh" });
+    await expect(page.getByTestId("self-paid")).toHaveCount(0);
     await expect(page.getByLabel("Fee for Rahul Sharma")).toHaveCount(0);
     // Once the tab is picked by hand, the category no longer moves it.
     await page.getByRole("button", { name: "Balls", exact: true }).click();

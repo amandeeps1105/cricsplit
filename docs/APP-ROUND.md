@@ -323,6 +323,11 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Finalize: confirm in a card in the middle of a dimmed screen that can't scroll ("Finalize this match?", the same line as the website's
   `ConfirmSubmit` with `sheet`, Cancel | Finalize, "Finalizing…"), not an inline question.
 
+## 4s. Paid-upfront sum; no self-paid One player cost (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W8). For 0.5.3
+- Match screen, Who owes what: show `netText` from `whoOwes` under the "Paid ₹X upfront" line.
+- `CostEditor.tsx` already refuses a One player cost paid by that player (the database does too); show it live as the
+  website does (`self-paid` line under the summary).
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

@@ -207,6 +207,13 @@ begin
          jsonb_build_object('player_id', r), jsonb_build_object('player_id', s)));
   d := public.save_expense(null, m, 6000, 'drinks', 'Extra cold drink', v, 'single', jsonb_build_array(jsonb_build_object('player_id', s)));
   perform test.eq(test.share(g, s), 25000::bigint, '₹1,000 / 4 = ₹250');
+  -- A one-player cost the player paid himself is refused (nothing to split).
+  begin
+    perform public.save_expense(null, m, 5000, 'drinks', null, s, 'single', jsonb_build_array(jsonb_build_object('player_id', s)));
+    raise exception 'self-paid one-player cost was accepted';
+  exception when others then
+    if sqlerrm not like 'They paid for their own cost%' then raise; end if;
+  end;
 
   -- Treasurer waives Sunil's match fee (man of the match): the ground fee re-splits; his food and own drink stay
   -- (a match waiver covers only Everyone costs, owner 10 Dec 2026).

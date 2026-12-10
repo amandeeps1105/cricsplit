@@ -172,3 +172,27 @@ describe("amount card and ÷ N with waivers", () => {
   });
 });
 
+
+describe("who owes what: the sum for a player who paid upfront (owner, 10 Dec 2026)", () => {
+  const ps = ["cap", "one", "eight"].map((id) => ({ player_id: id, waived: false, waive_reason: null }));
+  const ex: MatchExpense[] = [
+    { id: "g", amount_paise: 5600, category: "ground", description: null, paid_by: "cap", split_type: "all" },
+    { id: "f", amount_paise: 5600, category: "food", description: null, paid_by: "eight", split_type: "selected" },
+    { id: "d", amount_paise: 5000, category: "drinks", description: null, paid_by: "one", split_type: "single" },
+  ];
+  const sh: MatchShare[] = [
+    { expense_id: "g", player_id: "cap", amount_paise: 1200, adjustment: "none" },
+    { expense_id: "g", player_id: "one", amount_paise: 2200, adjustment: "none" },
+    { expense_id: "g", player_id: "eight", amount_paise: 2200, adjustment: "none" },
+    { expense_id: "f", player_id: "one", amount_paise: 2800, adjustment: "none" },
+    { expense_id: "f", player_id: "eight", amount_paise: 2800, adjustment: "none" },
+    { expense_id: "d", player_id: "one", amount_paise: 5000, adjustment: "none" },
+  ];
+  const rows = whoOwes({ participants: ps, expenses: ex, shares: sh, details: [], adjustmentDates: new Map(), name: (id) => id, me: "eight", appLabel: () => undefined });
+  const net = (id: string) => rows.find((r) => r.player_id === id)!.netText;
+  it("nets his share against what he paid", () => {
+    expect(net("one")).toBe("₹100 share − ₹50 paid upfront = ₹50 to pay");
+    expect(net("eight")).toBe("₹50 share − ₹56 paid upfront = team owes you ₹6");
+    expect(net("cap")).toBe("₹12 share − ₹56 paid upfront = team owes him ₹44");
+  });
+});

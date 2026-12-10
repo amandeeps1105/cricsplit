@@ -115,6 +115,10 @@ export function ExpenseEditor({
   // "₹409 each" on the amount card, when everyone paying pays the same (to the rupee).
   const each = perHead(preview.shares);
 
+  // One player paying for himself: nothing to split, so it isn't a match cost (owner, 10 Dec 2026).
+  const selfPaid = splitType === "single" && sharerIds.length === 1 && sharerIds[0] === paidBy
+    ? `${byId.get(paidBy)?.name ?? "This player"} paid for it himself, so there's nothing to split. No need to add it.` : null;
+
   // One line under the tabs saying what is about to happen (owner, 10 Dec 2026).
   const summary = (() => {
     const what = CATEGORY_META[category].label;
@@ -170,6 +174,7 @@ export function ExpenseEditor({
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
+    if (selfPaid) return setError(selfPaid);
     // Waive and Reduce fee need a real reason (the database checks too).
     for (const id of sharerIds) {
       const a = adj[id];
@@ -277,6 +282,7 @@ export function ExpenseEditor({
           ))}
         </div>
         <p className={`${ui.hint} mt-1.5`} data-testid="split-summary" aria-live="polite">{summary}</p>
+        {selfPaid && <p className={`${ui.error} mt-1.5`} data-testid="self-paid">{selfPaid}</p>}
         {dropped && <p className={`${ui.hint} mt-1 text-gold-ink`}>Reduced and waived fees only work on Everyone, so they were removed.</p>}
       </div>
 
@@ -335,7 +341,7 @@ export function ExpenseEditor({
       </ul>
 
       {preview.problem && <p className={ui.error}>{preview.problem}</p>}
-      {error && !preview.problem && <p className={ui.error} role="alert">{error}</p>}
+      {error && !preview.problem && error !== selfPaid && <p className={ui.error} role="alert">{error}</p>}
 
       <button type="button" onClick={onSave} disabled={saving} className={ui.button}>
         {saving ? "Saving…" : initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`}

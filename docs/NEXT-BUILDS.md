@@ -1110,6 +1110,18 @@ Found by the owner testing Add cost on Beta.
   (nearest-rupee rounding) read "rounded up". Words in `shared/split-explain.ts` for the website and the app.
 - App: `docs/APP-ROUND.md` 4r (0.5.3).
 
+## W8. Paid-upfront sum on the match page; no self-paid One player cost (owner, 10 Dec 2026; GO 10 Dec; website built on beta 10 Dec; SQL `20261210140000_no_self_paid_single.sql`)
+
+Found by the owner on Beta (Okhla XI): Test Player One bought his own ₹50 drink as a One player cost paid by him. The
+money was right (team balance: ₹79 share − ₹50 upfront − payments = ₹29), but the match page showed "₹79" and "Paid
+₹50 upfront (Drinks)", which reads as "the team owes him ₹50".
+- **Who owes what:** for anyone who paid something upfront, one more line: "₹79 share − ₹50 paid upfront = ₹29 to pay"
+  / "= team owes him ₹25" / "team owes you …" (`netText` in `whoOwes`, the match's own costs only).
+- **One player paid by that same player is refused** (website and app editors, and `save_expense()`): "<name> paid
+  for it himself, so there's nothing to split. No need to add it." One player stays for costs someone else paid
+  (a player's drink, gloves or fine). Costs already saved stay; editing one means changing who paid or deleting it.
+- App: `docs/APP-ROUND.md` 4s (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

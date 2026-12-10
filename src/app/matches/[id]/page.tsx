@@ -309,6 +309,7 @@ export default async function MatchPage({
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => (
                     <p key={t} className="mt-1 text-xs text-muted">{t}</p>
                   ))}
+                  {r.netText && <p className="mt-1 text-xs font-semibold text-ink" data-testid="net-line">{r.netText}</p>}
                   {(proofsBy.get(r.player_id) ?? []).map((url, i, all) => (
                     <p key={url} className="mt-1" data-testid="match-proof">
                       <ProofView url={url} variant="link" label={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} />

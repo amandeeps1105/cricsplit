@@ -87,6 +87,9 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
+    // One player paying for himself: nothing to split (owner, 10 Dec 2026; the database refuses it too).
+    if (splitType === "single" && sharerIds.length === 1 && sharerIds[0] === paidBy)
+      return setError(`${byId.get(paidBy)?.name ?? "This player"} paid for it himself, so there's nothing to split. No need to add it.`);
     // Waive and Reduce fee need a real reason (the database checks too).
     for (const id of sharerIds) {
       const a = adj[id];
