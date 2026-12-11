@@ -365,6 +365,16 @@ export default async function MatchPage({
             <p className="border-t border-line px-4 py-3 text-xs text-muted">
               Share − paid upfront = what each player owes, or is owed back. This is for this match&apos;s costs only; payments are on the Payments page.
             </p>
+            {/* Only for the reader when the team owes him and he isn't the one collecting (owner, 11 Dec 2026). */}
+            {(() => {
+              const mineRow = table.rows.find((r) => r.you);
+              if (!mineRow || mineRow.net >= 0 || !treasurer || treasurer.player_id === me) return null;
+              return (
+                <p className="border-t border-line px-4 py-3 text-sm font-semibold text-pitch" data-testid="split-table-payback">
+                  {treasurer.full_name.split(" ")[0]} will collect what you&apos;re owed ({formatRupees(-mineRow.net)}) from the others, then pay you by UPI or cash.
+                </p>
+              );
+            })()}
           </details>
         )}
         {explained.length > 0 && <p className="mt-3 text-center text-sm text-muted">Still looks wrong? Ask {captainName ?? "your captain"}, or report it below.</p>}

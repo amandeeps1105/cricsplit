@@ -130,6 +130,7 @@ test.describe("Matches and costs", () => {
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
     await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
+    await expect(page.getByTestId("split-table-payback")).toHaveCount(0); // he collects, so no "will pay you" line
     await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
     // One WhatsApp message for the group: only those who still owe for this match.
     const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
@@ -242,6 +243,7 @@ test.describe("Matches and costs", () => {
     await expect(table.getByRole("columnheader")).toHaveText(["Player", "Food", "Share", "Paid upfront", "Owes / owed"]);
     await expect(table.getByRole("row", { name: /Rahul Sharma \(you\)/ })).toContainText("₹300₹300₹600owed ₹300");
     await expect(table.getByRole("row", { name: /^Total/ })).toContainText("₹600₹600₹600");
+    await expect(table.getByTestId("split-table-payback")).toHaveText("Amandeep will collect what you're owed (₹300) from the others, then pay you by UPI or cash.");
     await page.goto("/notifications");
     await expect(page.getByText("The team owes you ₹300").first()).toBeVisible();
     await page.goto("/dashboard");

@@ -58,7 +58,8 @@ const shots = [
       await p.setViewportSize({ width: 1000, height: 1600 });
       await p.addStyleTag({ content: `[data-testid='split-table'] { position: absolute !important; left: 16px; z-index: 50; width: max-content !important; max-width: none !important; }
         [data-testid='split-table'] .overflow-x-auto { overflow: visible !important; }
-        [data-testid='split-swipe'] { display: none !important; }` });
+        [data-testid='split-swipe'] { display: none !important; }
+        html, body { background: #ffffff !important; background-image: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
