@@ -52,8 +52,13 @@ const shots = [
     from: (p) => p.getByText("Who paid for it?", { exact: true }), clip: { height: 760 } },
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
   // Help → "How is a match's cost split?": the match as a table (11 Dec 2026).
+  // A wider screen so the whole table fits in the picture (no cut-off columns).
   { id: "faq-split-table", who: "player", url: `/matches/${finalized}`, before: async (p) => {
       await p.getByText("Understand the Split Better", { exact: true }).click();
+      await p.setViewportSize({ width: 1000, height: 1600 });
+      await p.addStyleTag({ content: `[data-testid='split-table'] { position: absolute !important; left: 16px; z-index: 50; width: max-content !important; max-width: none !important; }
+        [data-testid='split-table'] .overflow-x-auto { overflow: visible !important; }
+        [data-testid='split-swipe'] { display: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },

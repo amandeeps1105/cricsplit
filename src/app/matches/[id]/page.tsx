@@ -321,7 +321,7 @@ export default async function MatchPage({
               Understand the Split Better
               <ChevronIcon size={18} className="text-muted transition group-open:rotate-90" />
             </summary>
-            {table.columns.length > 1 && <p className="border-t border-line px-4 py-2 text-xs text-muted">Swipe sideways to see every cost and the totals →</p>}
+            {table.columns.length > 1 && <p data-testid="split-swipe" className="border-t border-line px-4 py-2 text-xs text-muted">Swipe sideways to see every cost and the totals →</p>}
             <div className="overflow-x-auto border-t border-line">
               <table className="w-full min-w-max border-collapse text-sm">
                 <thead>
