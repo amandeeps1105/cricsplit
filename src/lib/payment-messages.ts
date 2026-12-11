@@ -6,8 +6,9 @@ import { rupeesText } from "./whatsapp";
  *
  *  - cricsplit_payment_recorded (money in): "Hi {{1}}, {{2}} has recorded your payment of {{3}} by {{4}}
  *    for {{5}}. Your balance left with {{6}} is {{7}}. …"
- *  - cricsplit_money_sent (pay-back in cash): "Hi {{1}}, {{2}} has recorded that {{3}} paid you {{4}} in cash
- *    as a {{5}}. The team now owes you {{6}}. …"
+ *  - cricsplit_money_sent (pay-back in cash, as approved by Meta): "Hi {{1}}, {{2}} has recorded that {{3}} paid
+ *    you {{4}} by {{5}} as team owed you for {{6}}. The team now owes you {{7}}. …" ({{5}} "Cash"; {{6}} the
+ *    match(es) it settles)
  *  - cricsplit_money_sent_screenshot (pay-back by UPI, the screenshot as the header image): "Hi {{1}}, {{2}} has
  *    recorded that {{3}} paid you {{4}} by UPI as a {{5}}. The payment screenshot is above. The team now owes
  *    you {{6}}. …"
@@ -23,7 +24,7 @@ export interface RecordedPayment {
   left_paise: number;
   owed_back_paise: number;
   proof_path: string | null;
-  /** The matches this money cleared, oldest first (money in only). */
+  /** The matches this money cleared (money in) or settles (a pay-back), oldest first. */
   matches: { match_date: string; opponent: string | null }[];
 }
 
@@ -63,7 +64,9 @@ export function recordedMessage(d: RecordedPayment): RecordedMessage | null {
     };
   }
   const owed = rupees(Number(d.owed_back_paise));
-  if (d.method === "cash") return { kind: "money_sent", body: [name, by, d.team_name, amount, "pay-back", owed] };
+  if (d.method === "cash") {
+    return { kind: "money_sent", body: [name, by, d.team_name, amount, "Cash", paidForText(d.team_name, d.matches ?? []), owed] };
+  }
   if (!d.proof_path) return null;
   return { kind: "money_sent_screenshot", body: [name, by, d.team_name, amount, "pay-back", owed], proofPath: d.proof_path };
 }

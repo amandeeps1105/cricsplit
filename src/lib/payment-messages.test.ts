@@ -33,9 +33,10 @@ describe("recordedMessage", () => {
     });
     expect(recordedMessage({ ...base, method: "cash" })?.body[3]).toBe("cash");
   });
-  it("pay-back in cash: template 2a, no picture", () => {
-    expect(recordedMessage({ ...base, direction: "out", method: "cash", amount_paise: 20000, owed_back_paise: 0 })).toEqual({
-      kind: "money_sent", body: ["Rahul", "Amandeep", "Sky Hawks", "₹200", "pay-back", "₹0"],
+  it("pay-back in cash: template 2a as approved (7 values, names the match), no picture", () => {
+    expect(recordedMessage({ ...base, direction: "out", method: "cash", amount_paise: 20000, owed_back_paise: 0,
+      matches: [{ match_date: "2026-11-28", opponent: "Delhi Dominators" }] })).toEqual({
+      kind: "money_sent", body: ["Rahul", "Amandeep", "Sky Hawks", "₹200", "Cash", "Sky Hawks vs Delhi Dominators (28 Nov)", "₹0"],
     });
   });
   it("pay-back by UPI: template 2b with the screenshot", () => {

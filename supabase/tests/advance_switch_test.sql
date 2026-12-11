@@ -143,7 +143,10 @@ select test.eq((select sum(owed_paise)::bigint from public.team_owed_back_by_mat
 select test.eq((select count(*)::int from public.match_owed_message_data(test.id('ob_m2'))), 1, 'owed message: one player');
 select test.eq((select first_name || '/' || owed_paise || '/' || upfront_paise || '/' || share_paise || '/' || collector_name
                   from public.match_owed_message_data(test.id('ob_m2'))), 'Adv/20000/30000/10000/Adv', 'owed message: the words');
-select public.record_payment(test.id('team_ob'), test.id('Adv_Ravi'), 50000, 'out', 'cash', now());
+insert into test.ids select 'ob_back', public.record_payment(test.id('team_ob'), test.id('Adv_Ravi'), 50000, 'out', 'cash', now());
+-- The cash pay-back message names the match it settles (the oldest first).
+select test.eq((select matches->0->>'opponent' || '/' || jsonb_array_length(matches)
+                  from public.recorded_payment_message_data(test.id('ob_back'))), 'First CC/1', 'pay-back message: names the match it settles');
 select test.eq((select owed_paise from public.team_owed_back_by_match(test.id('team_ob')) where match_id = test.id('ob_m1')), 10000::bigint,
   'owed by match: the oldest match settled first');
 select test.eq((select owed_paise from public.team_owed_back_by_match(test.id('team_ob')) where match_id = test.id('ob_m2')), 20000::bigint,
