@@ -13,6 +13,7 @@ import {
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { collectSummary, myTeamPosition } from "@shared/teams";
+import { payBackReady } from "@shared/payback";
 import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
@@ -54,6 +55,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   // For the collector, a positive net means team money in hand, not a debt (shared with the app).
   const { balance: myBalance, holding: myHolding, toPay: myToPay } = myTeamPosition(myRow, iCollect);
   const { toCollect, owing, collectedPct, inReviewPaise, pendingClaims } = collectSummary(dues, collector);
+  // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
+  const collectorHolding = dues.find((d) => d.player_id === collector)?.net_paise ?? 0;
   const active = roster
     .filter((r) => r.member_status === "active");
   const myRole = roleOf(team, me);
@@ -316,9 +319,19 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                           </Link>
                         )}
                         {!isCollector && d.net_paise < 0 && manager && (
-                          <Link href={`/teams/${id}/payments#pay-back`} className={`${ui.buttonSmallPrimary} shrink-0`}>
-                            Pay back
-                          </Link>
+                          // Live once the collector holds enough team money to cover this player (11 Dec 2026);
+                          // until then greyed out (the Payments page says how much is in hand, and offers "own pocket").
+                          payBackReady(collectorHolding, -d.net_paise).ready ? (
+                            <Link href={`/teams/${id}/payments#pay-back`} className={`${ui.buttonSmallPrimary} shrink-0`}>
+                              Pay back
+                            </Link>
+                          ) : (
+                            <Link href={`/teams/${id}/payments#pay-back`} data-testid="payback-later"
+                              aria-label={`Pay back ${d.full_name} later: not enough team money in hand yet`}
+                              className={`${ui.buttonSmall} shrink-0 opacity-50`}>
+                              Pay back
+                            </Link>
+                          )
                         )}
                       </div>
                       </SwipeRow>

@@ -353,6 +353,13 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   hint texts as on the website, `src/app/admin/AppSwitches.tsx`). The database already enforces it, so the app shows
   the refusal ("Rahul owes ₹300. Advance payments are switched off, so record ₹300 or less") with no build.
 
+## 4w. Pay back waits for the money (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W12). For 0.5.3
+- Team screen Dues and the pay-back cards: the Pay back button is live only once the collector holds enough team money
+  to cover that player (`payBackReady` in `shared/payback.ts`; holding = the collector's positive net). Until then:
+  greyed out, "Team money in hand: ₹11 of the ₹25 needed. Pay back once the others pay." (`payBackWaitText`), and a
+  "Pay from my own pocket" link that asks first (`ownPocketQuestion`), then shows the usual card. A former treasurer's
+  cards compare with what he holds.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

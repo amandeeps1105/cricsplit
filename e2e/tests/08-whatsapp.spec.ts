@@ -50,15 +50,29 @@ test.describe("WhatsApp messages", () => {
     await expect(cap.getByText("Payment recorded.")).toBeVisible();
     await expect.poll(() => lastLog("payment_recorded", one.team)).toBe("skipped|WhatsApp isn't set up here");
 
-    // Money out: Rahul paid the ground, so the team owes him ₹300. UPI needs the screenshot first.
-    const two = await makeTeam("amandeep", "Back Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    // Money out: Rahul paid the ₹900 ground for three, so the team owes him ₹600. The captain's own ₹300 share is
+    // all the team money in hand (Sam hasn't paid). UPI needs the screenshot first.
+    const two = await makeTeam("amandeep", "Back Team " + uid(), [
+      { name: "Rahul Sharma", phone: PEOPLE.rahul.phone }, { name: "Sam Later", phone: "98" + String(Date.now()).slice(-8) },
+    ]);
     const rahul = two.ids["Rahul Sharma"];
     const m2 = await rpc<string>("amandeep", "create_match", {
-      p_team: two.team, p_match_date: today, p_opponent: "Back XI", p_venue: "Test Ground", p_players: [me, rahul],
+      p_team: two.team, p_match_date: today, p_opponent: "Back XI", p_venue: "Test Ground", p_players: [me, rahul, two.ids["Sam Later"]],
     });
-    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m2, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: rahul, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m2, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: rahul, p_split_type: "all", p_sharers: [] });
     await rpc("amandeep", "finalize_match", { p_match: m2 });
+    // Nobody has paid in yet, so Pay back waits (11 Dec 2026): greyed on the team page, and on Payments
+    // it says what's in hand; "Pay from my own pocket" settles early on purpose.
+    await cap.goto(`/teams/${two.team}`);
+    await cap.getByRole("tab", { name: /Dues/ }).click();
+    await expect(cap.getByTestId("payback-later")).toBeVisible();
     await cap.goto(`/teams/${two.team}/payments`);
+    const waiting = cap.getByTestId("payback-waiting");
+    await expect(waiting).toContainText("Team money in hand: ₹300 of the ₹600 needed. Pay back once the others pay.");
+    await expect(waiting.getByRole("button", { name: "Pay back" })).toBeDisabled();
+    await waiting.getByRole("button", { name: "Pay from my own pocket" }).click();
+    await expect(waiting).toContainText("Pay Rahul ₹600 from your own money now? The team pays you back as players pay.");
+    await waiting.getByRole("button", { name: "Yes, pay now" }).click();
     const upi = cap.getByRole("button", { name: /Mark paid by UPI$/ });
     await expect(upi).toBeDisabled();
     await expect(cap.getByTestId("payback-screenshot-hint").first()).toHaveText("Needed to mark it paid by UPI. It will also be sent to Rahul on WhatsApp.");

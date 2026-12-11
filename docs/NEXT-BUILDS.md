@@ -1173,6 +1173,14 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   at the top. Test 29.
 - App side: `docs/APP-ROUND.md` 4v.
 
+## W12. Pay back waits for the money (owner, 11 Dec 2026; GO 11 Dec; website built on beta 11 Dec; no SQL)
+- The owner asked for Pay back to stay off until everyone has paid; agreed instead: **live once the collector holds
+  enough team money to cover that player** (a team that keeps playing rarely has zero dues), plus a **"Pay from my own
+  pocket"** link that asks first. Team page Dues: the button greyed (still opens Payments). Payments and the former
+  treasurer's Pay screen: a waiting card with how much is in hand. Display only; the database rules don't change, and
+  "Paid a different amount, or on another day?" still allows part payments. Rule and words: `shared/payback.ts`.
+- App side: `docs/APP-ROUND.md` 4w.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

@@ -11,6 +11,7 @@ import { formatRupees } from "@/lib/money/split";
 import { PayByQr } from "@/components/PayByQr";
 import { ProofPicker, type PickedProof } from "@/components/ProofPicker";
 import { recordCheck } from "./payments/RecordForms";
+import { ownPocketQuestion, payBackReady, payBackWaitText } from "@shared/payback";
 import { useState } from "react";
 
 /**
@@ -25,6 +26,7 @@ export function PayBackList({
   owed,
   upi,
   holdingHint,
+  holdingPaise,
 }: {
   teamId: string;
   teamName: string;
@@ -32,19 +34,60 @@ export function PayBackList({
   /** Real UPI IDs by player id, only for the person holding the money. */
   upi: Record<string, string | null>;
   holdingHint: boolean;
+  /** Team money the collector holds now: Pay Back waits until it covers the player (11 Dec 2026). */
+  holdingPaise: number;
 }) {
   return (
     <div className="space-y-2.5">
-      {owed.map((d) => <PayBackCard key={d.player_id} d={d} id={upi[d.player_id] ?? null} teamId={teamId} teamName={teamName} holdingHint={holdingHint} />)}
+      {owed.map((d) => (
+        <PayBackCard key={d.player_id} d={d} id={upi[d.player_id] ?? null} teamId={teamId} teamName={teamName} holdingHint={holdingHint}
+          holdingPaise={holdingPaise} />
+      ))}
     </div>
   );
 }
 
-function PayBackCard({ d, id, teamId, teamName, holdingHint }: {
-  d: OwedPlayer; id: string | null; teamId: string; teamName: string; holdingHint: boolean;
+function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
+  d: OwedPlayer; id: string | null; teamId: string; teamName: string; holdingHint: boolean; holdingPaise: number;
 }) {
   const [proof, setProof] = useState<PickedProof | null>(null);
   const [busy, setBusy] = useState(false);
+  // Not enough team money in hand yet: the card waits, unless the collector chooses to pay from his own pocket.
+  const { ready, held } = payBackReady(holdingPaise, d.owed_paise);
+  const [early, setEarly] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const first = d.full_name.split(" ")[0];
+  if (!ready && !early) {
+    return (
+      <div className={`${ui.card} p-4`} data-testid="payback-waiting">
+        <div className="flex items-center gap-3">
+          <Avatar name={d.full_name} src={d.avatar_url} size={38} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{d.full_name}</p>
+            <p className="text-xs text-muted">Team owes them</p>
+          </div>
+          <span className="numerals text-xl font-bold text-pitch">{formatRupees(d.owed_paise)}</span>
+        </div>
+        <div className="mt-3 pl-[50px]">
+          <button type="button" disabled aria-disabled className={`${ui.buttonSmall} opacity-50`}>Pay back</button>
+          <p className="mt-2 text-xs text-muted">{payBackWaitText(held, d.owed_paise)}</p>
+          {asking ? (
+            <div className="mt-2 rounded-2xl bg-wash p-3" role="group" aria-label="Pay from your own pocket">
+              <p className="text-sm">{ownPocketQuestion(first, d.owed_paise)}</p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" className={ui.buttonSmallPrimary} onClick={() => setEarly(true)}>Yes, pay now</button>
+                <button type="button" className={ui.buttonSmall} onClick={() => setAsking(false)}>Cancel</button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setAsking(true)} className="mt-1.5 text-sm font-semibold text-pitch underline underline-offset-2">
+              Pay from my own pocket
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
           <div className={`${ui.card} p-4`}>
             <div className="flex items-center gap-3">

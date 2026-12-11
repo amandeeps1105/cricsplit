@@ -185,7 +185,7 @@ export default async function PayPage({
             {owedToOthers.length > 0 && (
               <>
                 <p className={`${ui.hint} mb-2 mt-4`}>Players the team owes:</p>
-                <PayBackList teamId={id} teamName={team.name} owed={owedToOthers} upi={owedUpi} holdingHint />
+                <PayBackList teamId={id} teamName={team.name} owed={owedToOthers} upi={owedUpi} holdingHint holdingPaise={heldByMe} />
               </>
             )}
           </>

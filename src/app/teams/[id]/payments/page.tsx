@@ -227,7 +227,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.`
                   : ""}
               </p>
-              <PayBackList teamId={id} teamName={team.name} holdingHint={collector === me}
+              <PayBackList teamId={id} teamName={team.name} holdingHint={collector === me} holdingPaise={holding}
                 owed={owed.map((d) => ({ player_id: d.player_id, full_name: d.full_name, avatar_url: photo.get(d.player_id) ?? null, owed_paise: -d.net_paise }))}
                 upi={Object.fromEntries(payBack.map((d) => [d.player_id, d.upi]))} />
             </div>
