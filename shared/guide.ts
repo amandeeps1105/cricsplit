@@ -97,11 +97,15 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
 ];
 
 /** Help: questions and answers (the website's /help and the app's Help screen). */
-/** `id`: a link target, e.g. /help#paid-back (the website opens that answer). */
-export const FAQS: { q: string; a: string; id?: string }[] = [
+/**
+ * `id`: a link target, e.g. /help#paid-back (the website opens that answer). `picture`: a picture under the answer,
+ * `public/guide/<picture>.webp` (made by `e2e/guide/shots.mjs`).
+ */
+export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     q: "How is a match's cost split?",
-    a: "Each cost is shared equally by the players it's for: everyone who played (ground, balls, umpire), some players (food, drinks) or one player. On costs everyone shares, the captain can lower someone's share or let them off, with a reason. Shares are rounded down to the rupee, and the extra rupee or two goes to the captain. On a finalized match, tap a cost to see exactly how it was split.",
+    a: "Each cost is shared equally by the players it's for: everyone who played (ground, balls, umpire), some players (food, drinks) or one player. On costs everyone shares, the captain can lower someone's share or let them off, with a reason. Shares are rounded down to the rupee, and the extra rupee or two goes to the captain. On a finalized match, tap a cost to see exactly how it was split, or open Understand the Split Better for the whole match as a table: each player's share of each cost, what they paid upfront, and what they owe or are owed.",
+    picture: "faq-split-table",
   },
   {
     id: "paid-back",

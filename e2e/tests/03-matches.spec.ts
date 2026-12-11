@@ -235,6 +235,13 @@ test.describe("Matches and costs", () => {
     await expect(page.locator("details#paid-back")).toHaveAttribute("open", "");
     await page.goto(`/matches/${m}`);
     await expect(page.getByTestId("owes-" + rahul).getByTestId("net-line")).toHaveText("₹300 share − ₹600 paid upfront = team owes you ₹300. Amandeep will pay you back");
+    // Understand the Split Better: closed until tapped; only this match's cost (Food); Rahul's row is his.
+    const table = page.getByTestId("split-table");
+    await expect(table.getByRole("table")).toBeHidden();
+    await table.getByText("Understand the Split Better").click();
+    await expect(table.getByRole("columnheader")).toHaveText(["Player", "Food", "Share", "Paid upfront", "Owes / owed"]);
+    await expect(table.getByRole("row", { name: /Rahul Sharma \(you\)/ })).toContainText("₹300₹300₹600owed ₹300");
+    await expect(table.getByRole("row", { name: /^Total/ })).toContainText("₹600₹600₹600");
     await page.goto("/notifications");
     await expect(page.getByText("The team owes you ₹300").first()).toBeVisible();
     await page.goto("/dashboard");

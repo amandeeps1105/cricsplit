@@ -1143,6 +1143,16 @@ Not shown to the collector (he holds the money).
   `captain-finalize` (Match costs) retaken; guide shots hide the bottom bar (`data-bottom-bar`).
 - App: `docs/APP-ROUND.md` 4t (0.5.3).
 
+## W10. "Understand the Split Better" (owner, 11 Dec 2026; GO 11 Dec; website built on beta 11 Dec; no SQL)
+
+On every finalized match, under Match costs, a section that opens like a dropdown (closed at first): the match as a
+table, like the owner's spreadsheet but turned for phones. Players down the side (names stay put while it scrolls
+sideways), one column per cost of this match only (no empty Balls/Umpire columns; two of a kind = "Food", "Food 2"),
+then Share, Paid upfront and Owes / owed; a Total row. The reader's row is highlighted; reduced and waived cells are
+marked. No download (owner). Built by `splitTable` in `shared/split-explain.ts`. Help: "How is a match's cost split?"
+mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, website and app).
+- App: `docs/APP-ROUND.md` 4u (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

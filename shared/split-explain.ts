@@ -117,3 +117,54 @@ export function mySum(opts: { costs: MatchExpense[]; shares: MatchShare[]; me: s
     : `Your share of this match's costs: ${formatRupees(share)}.`;
   return { share, upfront, net, text };
 }
+
+export interface SplitTableCell { amount: number | null; mark: "reduced" | "waived" | null }
+export interface SplitTableRow {
+  player_id: string; name: string; you: boolean;
+  cells: SplitTableCell[]; share: number; upfront: number; net: number;
+}
+export interface SplitTable {
+  columns: { id: string; label: string; amount: number }[];
+  rows: SplitTableRow[];
+  totals: { cells: number[]; share: number; upfront: number };
+}
+
+/**
+ * "Understand the Split Better" (owner, 11 Dec 2026): the match as a table, players down the side, only this match's
+ * costs across the top, then each player's share, what he paid upfront and what he owes or is owed. From saved amounts.
+ */
+export function splitTable(opts: {
+  costs: MatchExpense[]; shares: MatchShare[]; participants: MatchParticipant[];
+  name: (id: string) => string; me: string | null;
+}): SplitTable {
+  const { costs, shares, participants, name, me } = opts;
+  const own = costs.filter((e) => !e.adjustment_id);
+  const seen = new Map<string, number>();
+  const columns = own.map((e) => {
+    const base = e.description || CAT_LABEL[e.category];
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return { id: e.id, label: n > 1 ? `${base} ${n}` : base, amount: e.amount_paise };
+  });
+  const ids = [...new Set([...participants.map((p) => p.player_id), ...own.map((e) => e.paid_by)])];
+  const rows = ids.map((id): SplitTableRow => {
+    const cells = own.map((e): SplitTableCell => {
+      const s = shares.find((x) => x.expense_id === e.id && x.player_id === id);
+      if (!s) return { amount: null, mark: null };
+      const mark = s.adjustment === "fixed" ? "reduced" : s.amount_paise === 0 && e.split_type !== "single" ? "waived" : null;
+      return { amount: s.amount_paise, mark };
+    });
+    const share = cells.reduce((t, c) => t + (c.amount ?? 0), 0);
+    const upfront = own.filter((e) => e.paid_by === id).reduce((t, e) => t + e.amount_paise, 0);
+    return { player_id: id, name: name(id), you: id === me, cells, share, upfront, net: share - upfront };
+  }).sort(byName);
+  return {
+    columns,
+    rows,
+    totals: {
+      cells: own.map((e) => e.amount_paise),
+      share: rows.reduce((t, r) => t + r.share, 0),
+      upfront: own.reduce((t, e) => t + e.amount_paise, 0),
+    },
+  };
+}

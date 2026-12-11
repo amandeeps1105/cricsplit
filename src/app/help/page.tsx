@@ -66,6 +66,11 @@ export default function HelpPage() {
                 </svg>
               </summary>
               <p className="px-4 pb-4 text-sm leading-relaxed text-muted">{f.a}</p>
+              {f.picture && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={`/guide/${f.picture}.webp`} alt="" loading="lazy" width={380} height={300}
+                  className="mx-4 mb-4 h-auto w-[calc(100%-2rem)] rounded-2xl border border-line" />
+              )}
             </details>
           ))}
         </div>

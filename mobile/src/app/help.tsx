@@ -95,6 +95,10 @@ function Faqs() {
               <View style={{ marginTop: 3, transform: [{ rotate: on ? "180deg" : "0deg" }] }}><ChevronDownIcon size={16} color={c.muted} /></View>
             </Pressable>
             {on && <T style={{ paddingHorizontal: 16, paddingBottom: 16, color: c.muted, fontSize: 14, lineHeight: 21 }}>{f.a}</T>}
+            {on && f.picture && (
+              <Image source={{ uri: `${CONFIG.site}/guide/${f.picture}.webp` }} accessibilityIgnoresInvertColors resizeMode="contain"
+                style={{ marginHorizontal: 16, marginBottom: 16, aspectRatio: 1.3, borderRadius: 16, borderWidth: 1, borderColor: c.line }} />
+            )}
           </View>
         );
       })}

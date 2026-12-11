@@ -26,7 +26,7 @@ import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type Pa
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
-import { explainCosts, mySum } from "@shared/split-explain";
+import { explainCosts, mySum, splitTable } from "@shared/split-explain";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Match" };
@@ -131,6 +131,7 @@ export default async function MatchPage({
   // "How the split works" for everyone who played, once the match is finalized (owner, 10 Dec 2026).
   const explained = draft ? [] : explainCosts({ costs, shares, participants, name, me });
   const mine = draft ? null : mySum({ costs, shares, me });
+  const table = draft || !explained.length ? null : splitTable({ costs, shares, participants, name, me });
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name;
 
   // "Waive match fee" covers only Everyone costs: say how much, and which (owner, 10 Dec 2026).
@@ -313,6 +314,59 @@ export default async function MatchPage({
         )}
 
         {mine && explained.length > 0 && <p className={`${ui.card} mt-3 p-4 text-sm font-semibold`} data-testid="my-sum">{mine.text}</p>}
+        {table && (
+          // "Understand the Split Better" (owner, 11 Dec 2026): the whole match as a table, closed until tapped.
+          <details className={`${ui.card} group mt-3 overflow-hidden`} data-testid="split-table">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 font-semibold [&::-webkit-details-marker]:hidden">
+              Understand the Split Better
+              <ChevronIcon size={18} className="text-muted transition group-open:rotate-90" />
+            </summary>
+            {table.columns.length > 1 && <p className="border-t border-line px-4 py-2 text-xs text-muted">Swipe sideways to see every cost and the totals →</p>}
+            <div className="overflow-x-auto border-t border-line">
+              <table className="w-full min-w-max border-collapse text-sm">
+                <thead>
+                  <tr className="bg-turf/60 text-left text-xs font-semibold text-muted">
+                    <th scope="col" className="sticky left-0 z-10 bg-[color-mix(in_srgb,var(--color-turf)_60%,var(--color-card))] px-3 py-2">Player</th>
+                    {table.columns.map((c) => <th key={c.id} scope="col" className="px-3 py-2 text-right">{c.label}</th>)}
+                    <th scope="col" className="px-3 py-2 text-right text-ink">Share</th>
+                    <th scope="col" className="px-3 py-2 text-right">Paid upfront</th>
+                    <th scope="col" className="px-3 py-2 text-right">Owes / owed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.rows.map((r) => (
+                    <tr key={r.player_id} className={`border-t border-line ${r.you ? "bg-turf/40" : ""}`}>
+                      <th scope="row" className={`sticky left-0 z-10 px-3 py-2 text-left font-medium ${r.you ? "bg-[color-mix(in_srgb,var(--color-turf)_40%,var(--color-card))]" : "bg-card"}`}>
+                        {r.name}{r.you && <span className="text-muted"> (you)</span>}
+                      </th>
+                      {r.cells.map((c, i) => (
+                        <td key={table.columns[i].id} className="numerals px-3 py-2 text-right">
+                          {c.amount === null ? <span className="text-muted">–</span> : formatRupees(c.amount)}
+                          {c.mark && <span className="block text-[11px] text-gold-ink">{c.mark}</span>}
+                        </td>
+                      ))}
+                      <td className="numerals px-3 py-2 text-right font-semibold">{formatRupees(r.share)}</td>
+                      <td className="numerals px-3 py-2 text-right">{r.upfront ? formatRupees(r.upfront) : <span className="text-muted">–</span>}</td>
+                      <td className={`numerals px-3 py-2 text-right ${r.net < 0 ? "text-pitch" : ""}`}>
+                        {r.net > 0 ? `owes ${formatRupees(r.net)}` : r.net < 0 ? `owed ${formatRupees(-r.net)}` : <span className="text-muted">–</span>}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="border-t-2 border-line font-semibold">
+                    <th scope="row" className="sticky left-0 z-10 bg-card px-3 py-2 text-left">Total</th>
+                    {table.totals.cells.map((t, i) => <td key={table.columns[i].id} className="numerals px-3 py-2 text-right">{formatRupees(t)}</td>)}
+                    <td className="numerals px-3 py-2 text-right">{formatRupees(table.totals.share)}</td>
+                    <td className="numerals px-3 py-2 text-right">{formatRupees(table.totals.upfront)}</td>
+                    <td />
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-line px-4 py-3 text-xs text-muted">
+              Share − paid upfront = what each player owes, or is owed back. This is for this match&apos;s costs only; payments are on the Payments page.
+            </p>
+          </details>
+        )}
         {explained.length > 0 && <p className="mt-3 text-center text-sm text-muted">Still looks wrong? Ask {captainName ?? "your captain"}, or report it below.</p>}
 
         <SectionTitle>{manager ? "Who owes what" : "Who pays what"}<Tip id="shares" label="waived, reduced and paid" /></SectionTitle>

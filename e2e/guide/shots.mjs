@@ -51,6 +51,11 @@ const shots = [
     },
     from: (p) => p.getByText("Who paid for it?", { exact: true }), clip: { height: 760 } },
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
+  // Help → "How is a match's cost split?": the match as a table (11 Dec 2026).
+  { id: "faq-split-table", who: "player", url: `/matches/${finalized}`, before: async (p) => {
+      await p.getByText("Understand the Split Better", { exact: true }).click();
+    },
+    el: (p) => p.getByTestId("split-table") },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
   { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), clip: { height: 700 } },

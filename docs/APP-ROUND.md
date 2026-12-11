@@ -336,6 +336,11 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - To do: the note under "Team owes you" on the team screen (with a link to Help → that answer), and the Home line with
   the collector's name per team (names from `team_roster`).
 
+## 4u. "Understand the Split Better" (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W10). For 0.5.3
+- Match screen, finalized: the collapsible table from `splitTable` (`shared/split-explain.ts`): names fixed on the left,
+  sideways scroll, your row highlighted, reduced/waived marks, Total row, the same footnote. The Help FAQ picture is
+  already shown by the app's Help once built.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.
