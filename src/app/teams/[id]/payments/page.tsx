@@ -6,7 +6,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
@@ -17,6 +17,7 @@ import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
+import { owedForText, owedParts } from "@shared/dues-by-match";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 
@@ -61,6 +62,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       ? await Promise.all(owed.map(async (d) => ({ ...d, upi: await upiForPayment(supabase, id, d.player_id) })))
       : [];
   // Section T3: what each player still owes per match, for "For which match?".
+  // Which match(es) each pay-back is for (11 Dec 2026).
+  const owedBack = manager ? await getOwedBackByMatch(supabase, id) : [];
   const openDues = manager
     ? (((await supabase.rpc("team_open_dues", { p_team: id })).data ?? []) as OpenDue[])
         .map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) }))
@@ -228,7 +231,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   : ""}
               </p>
               <PayBackList teamId={id} teamName={team.name} holdingHint={collector === me} holdingPaise={holding}
-                owed={owed.map((d) => ({ player_id: d.player_id, full_name: d.full_name, avatar_url: photo.get(d.player_id) ?? null, owed_paise: -d.net_paise }))}
+                owed={owed.map((d) => ({ player_id: d.player_id, full_name: d.full_name, avatar_url: photo.get(d.player_id) ?? null, owed_paise: -d.net_paise,
+                  for_text: owedForText(owedParts(owedBack, d.player_id)) }))}
                 upi={Object.fromEntries(payBack.map((d) => [d.player_id, d.upi]))} />
             </div>
 

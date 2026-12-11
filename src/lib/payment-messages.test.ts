@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { paidForText, recordedMessage, type RecordedPayment } from "./payment-messages";
+import { matchOwedMessage, paidForText, recordedMessage, type RecordedPayment } from "./payment-messages";
 
 const base: RecordedPayment = {
   first_name: "Rahul", recorder_name: "Amandeep", team_name: "Sky Hawks", direction: "in", method: "upi",
@@ -48,5 +48,14 @@ describe("recordedMessage", () => {
   });
   it("names fall back politely", () => {
     expect(recordedMessage({ ...base, first_name: "", recorder_name: null })?.body.slice(0, 2)).toEqual(["there", "Your captain"]);
+  });
+});
+
+describe("matchOwedMessage", () => {
+  it("fills the finalized-match message for a player the team owes", () => {
+    expect(matchOwedMessage({
+      first_name: "Ammy", team_name: "Sky Hawks", opponent: "Fiery Hunks", match_date: "2026-12-11",
+      upfront_paise: 4000, share_paise: 1000, owed_paise: 3000, collector_name: "Amandeep", team_id: "t1",
+    })).toEqual({ body: ["Ammy", "Sky Hawks vs Fiery Hunks (11 Dec)", "₹40", "₹10", "₹30", "Amandeep"], urlSuffix: "teams/t1" });
   });
 });

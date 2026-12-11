@@ -30,6 +30,8 @@ export function recordCheck(form: FormData, opts: {
   direction: "in" | "out";
   inReview?: Record<string, number[]>;
   dues?: OpenDue[];
+  /** Pay-back: which match(es) it's for ("For vs Lions, 4 Dec"). */
+  forText?: string | null;
 }): ConfirmSpec | null {
   const player = String(form.get("player") ?? "");
   const amount = parseRupees(String(form.get("amount") ?? ""));
@@ -78,6 +80,7 @@ export function recordCheck(form: FormData, opts: {
         body: (
           <>
             <p><b className="numerals">{formatRupees(amount)}</b> paid back to <b>{who}</b> by <b>{upi ? "UPI" : "cash"}</b>{proof}.</p>
+            {opts.forText && <p data-testid="payback-for-check">{opts.forText}.</p>}
             <p className="text-muted">It&apos;s saved straight away. Are the player, amount and method right?</p>
           </>
         ),

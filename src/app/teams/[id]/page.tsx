@@ -9,11 +9,14 @@ import { Tabs } from "@/components/Tabs";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, collectorOf, getCreationAccess, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getCreationAccess, getOwedBackByMatch, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { collectSummary, myTeamPosition } from "@shared/teams";
 import { payBackReady } from "@shared/payback";
+import { collectingMatches, matchDueRows, type OwedBack } from "@shared/dues-by-match";
+import type { OpenDue } from "@shared/record";
+import { DuesMatchChips, MatchDuesList } from "./DuesByMatch";
 import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
@@ -24,8 +27,11 @@ export const metadata: Metadata = { title: "Team" };
 
 const ROLE_LABEL = { captain: "Captain", treasurer: "Treasurer", player: null } as const;
 
-export default async function TeamPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function TeamPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ dues?: string }>;
+}) {
   const { id } = await params;
+  const { dues: duesFor } = await searchParams;
   const supabase = await createClient();
   // Two rounds of queries, each run in parallel.
   const [team, me, roster, allMatches, { data: myDues }] = await Promise.all([
@@ -42,12 +48,16 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const played = manager || !me ? null : await getMyMatchIds(supabase, me, id);
   const matches = played ? allMatches.filter((m) => played.has(m.id)) : allMatches;
   const ids = matches.map((m) => m.id);
-  const [dues, totals, mine, progress, access] = await Promise.all([
+  const [dues, totals, mine, progress, access, openDues, owedBack] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
     getMatchProgress(supabase, id),
     getCreationAccess(supabase),
+    // Dues by match (11 Dec 2026): what each player owes, and is owed, per match.
+    manager ? supabase.rpc("team_open_dues", { p_team: id }).then((r) => ((r.data ?? []) as OpenDue[]).map((d) => ({
+      ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) }))) : Promise.resolve([] as OpenDue[]),
+    manager ? getOwedBackByMatch(supabase, id) : Promise.resolve([] as OwedBack[]),
   ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
@@ -57,6 +67,9 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
   const { toCollect, owing, collectedPct, inReviewPaise, pendingClaims } = collectSummary(dues, collector);
   // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
   const collectorHolding = dues.find((d) => d.player_id === collector)?.net_paise ?? 0;
+  // The match chips show once two or more matches are being collected; ?dues=<match> picks one.
+  const collecting = collectingMatches(openDues, owedBack);
+  const duesMatch = collecting.length > 1 && collecting.some((m) => m.match_id === duesFor) ? duesFor! : null;
   const active = roster
     .filter((r) => r.member_status === "active");
   const myRole = roleOf(team, me);
@@ -265,6 +278,16 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
               <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
             ) : (
               <>
+              {collecting.length > 1 && <DuesMatchChips teamId={id} matches={collecting} selected={duesMatch} />}
+              {duesMatch ? (
+                <MatchDuesList teamId={id} teamName={team.name} rows={matchDueRows(duesMatch, openDues, owedBack)}
+                  people={new Map(dues.map((d) => [d.player_id, {
+                    full_name: d.full_name, avatar_url: byId.get(d.player_id)?.avatar_url ?? null,
+                    phone: byId.get(d.player_id)?.phone ?? null, net_paise: d.net_paise }]))}
+                  owedTotal={new Map(dues.filter((d) => d.net_paise < 0).map((d) => [d.player_id, -d.net_paise]))}
+                  collectorHolding={collectorHolding} progress={progress.get(duesMatch)} />
+              ) : (
+              <>
               <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
                 {dues
                   .filter((d) => d.net_paise !== 0 || d.pending_claims_paise > 0)
@@ -339,6 +362,8 @@ export default async function TeamPage({ params }: { params: Promise<{ id: strin
                   })}
               </ul>
               {owing.length > 0 && <p className="mt-2 text-center text-xs text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
+              </>
+              )}
               </>
             )}
             </>

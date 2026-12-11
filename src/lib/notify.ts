@@ -8,7 +8,7 @@ import { sendNotReceived } from "@/lib/not-received";
 import { APP } from "@/config/app";
 import { payQrUrl } from "@/lib/server/pay-qr";
 import { payNote } from "@shared/upi";
-import { recordedMessage, type RecordedPayment } from "@/lib/payment-messages";
+import { matchOwedMessage, recordedMessage, type MatchOwed, type RecordedPayment } from "@/lib/payment-messages";
 import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
 
 /**
@@ -189,6 +189,19 @@ export async function notifyMatchDue(supabase: SupabaseClient, matchId: string) 
       const status = await deliver(supabase, d.phone, "match_due", m.body,
         { p_template: "match_due", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) },
         m.urlSuffix, image);
+      counts[status] += 1;
+    }
+  } catch {
+    /* never block finalizing */
+  }
+  // Players the team owes for this match (paid upfront): told too (owner, 11 Dec 2026). Not the collector.
+  try {
+    const { data } = await supabase.rpc("match_owed_message_data", { p_match: matchId });
+    for (const d of (data ?? []) as (MatchOwed & { player_id: string; phone: string })[]) {
+      const m = matchOwedMessage(d);
+      const status = await deliver(supabase, d.phone, "match_owed", m.body,
+        { p_template: "match_owed", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) },
+        m.urlSuffix);
       counts[status] += 1;
     }
   } catch {

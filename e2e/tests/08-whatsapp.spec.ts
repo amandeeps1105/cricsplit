@@ -92,6 +92,23 @@ test.describe("WhatsApp messages", () => {
     })).rejects.toThrow(/screenshot of the UPI payment/);
   });
 
+  test("finalizing tells a player the team owes for this match (he paid upfront), never the collector", async ({ as }) => {
+    const { team, ids } = await makeTeam("amandeep", "Owed Msg " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = pid(PEOPLE.amandeep.auth);
+    const m = await rpc<string>("amandeep", "create_match", {
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Owed XI", p_venue: "Test Ground", p_players: [me, ids["Rahul Sharma"]],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: ids["Rahul Sharma"], p_split_type: "all", p_sharers: [] });
+    const cap = await as("amandeep");
+    await cap.goto(`/matches/${m}`);
+    await confirm(cap, /Finalize and share dues/, "Finalize");
+    await expect(cap).toHaveURL(/finalized=1/);
+    await expect.poll(() => sqlValue(`select string_agg(status || ':' || amount_paise, ',') from message_log
+                                      where template = 'match_owed' and match_id = '${m}'`)).toBe("skipped:30000");
+    expect(sqlValue(`select player_id from message_log where template = 'match_owed' and match_id = '${m}'`)).toBe(ids["Rahul Sharma"]);
+    expect(sqlValue(`select count(*) from message_log where match_id = '${m}' and player_id = '${me}'`)).toBe("0");
+  });
+
   test("finalizing a match sends each player who owes his QR code (paying by QR)", async ({ as, request }) => {
     const { team, ids } = await makeTeam("amandeep", "QR Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
     const me = pid(PEOPLE.amandeep.auth);

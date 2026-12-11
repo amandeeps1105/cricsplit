@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { collectingMatches, matchDueRows, owedForText, owedParts, owesLine, type OwedBack } from "./dues-by-match";
+import type { OpenDue } from "./record";
+
+const due = (player_id: string, match_id: string, match_date: string, amt: number, left: number, review = 0): OpenDue =>
+  ({ player_id, match_id, opponent: match_id.toUpperCase(), match_date, ord: 1, amt, left_paise: left, review_paise: review });
+const open = [due("p1", "m1", "2026-11-28", 2900, 2900), due("p1", "m2", "2026-12-11", 1000, 1000), due("p2", "m2", "2026-12-11", 1000, 400, 300)];
+const owed: OwedBack[] = [
+  { player_id: "p8", match_id: "m1", opponent: "M1", match_date: "2026-11-28", owed_paise: 1500 },
+  { player_id: "p8", match_id: "m3", opponent: null, match_date: "2026-12-04", owed_paise: 1000 },
+  { player_id: "p9", match_id: null, opponent: null, match_date: null, owed_paise: 500 },
+];
+
+describe("dues by match", () => {
+  it("lists the matches being collected, newest first", () => {
+    expect(collectingMatches(open, owed).map((m) => m.label)).toEqual(["vs M2, 11 Dec", "vs TBD, 4 Dec", "vs M1, 28 Nov"]);
+  });
+  it("one match: who owes for it, then who the team owes for it", () => {
+    expect(matchDueRows("m1", open, owed)).toEqual([
+      { kind: "owes", player_id: "p1", amount_paise: 2900, share_paise: 2900, review_paise: 0 },
+      { kind: "owed", player_id: "p8", amount_paise: 1500 },
+    ]);
+    expect(matchDueRows("m2", open, owed).map((r) => r.player_id)).toEqual(["p1", "p2"]);
+  });
+  it("says how each one stands", () => {
+    const [a, b] = matchDueRows("m2", open, owed) as Extract<ReturnType<typeof matchDueRows>[number], { kind: "owes" }>[];
+    expect(owesLine(a)).toBe("Not paid yet");
+    expect(owesLine(b)).toBe("₹3 In Review");
+    expect(owesLine({ ...b, review_paise: 0 })).toBe("Part paid (₹10 share)");
+  });
+  it("a pay-back split by match, oldest first", () => {
+    expect(owedForText(owedParts(owed, "p8"))).toBe("For vs M1, 28 Nov (₹15) and vs TBD, 4 Dec (₹10)");
+    expect(owedForText(owedParts(owed, "p9"))).toBe("For money paid in advance");
+    expect(owedForText(owedParts([owed[0]], "p8"))).toBe("For vs M1, 28 Nov");
+    expect(owedForText([])).toBeNull();
+  });
+});

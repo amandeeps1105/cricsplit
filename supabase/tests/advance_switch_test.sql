@@ -122,4 +122,48 @@ select test.eq((select status from public.match_allocation(test.id('team_up')) a
                  cross join lateral (select case when a.paid >= a.amt then 'paid' else 'not' end as status) x
                 where a.match_id = test.id('up_new') and a.player_id = test.id('Up_Ammy')), 'paid', 'upfront: still shown as paid');
 
+-- Dues per match (11 Dec 2026): what the team owes per match, upfront covering its own match in
+-- match_allocation, and the WhatsApp for a player the team owes at finalizing.
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+insert into test.ids select 'team_ob', public.create_team('Owed XI');
+select public.add_player(test.id('team_ob'), 'Adv Ravi', '9300940002');
+insert into test.ids select 'Ob_Sam', public.add_player(test.id('team_ob'), 'Ob Sam', '9300940031');
+insert into test.ids select 'ob_m1', public.create_match(test.id('team_ob'), current_date - 9, 'First CC', 'Ground 1',
+  array[test.id('Adv_Captain'), test.id('Adv_Ravi'), test.id('Ob_Sam')]);
+select public.save_expense(null, test.id('ob_m1'), 90000, 'ground', null, test.id('Adv_Ravi'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('ob_m1'));
+insert into test.ids select 'ob_m2', public.create_match(test.id('team_ob'), current_date - 2, 'Second CC', 'Ground 1',
+  array[test.id('Adv_Captain'), test.id('Adv_Ravi'), test.id('Ob_Sam')]);
+select public.save_expense(null, test.id('ob_m2'), 30000, 'ground', null, test.id('Adv_Ravi'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('ob_m2'));
+-- Ravi is owed ₹600 + ₹200; ₹500 paid back comes off the oldest match first.
+select test.eq((select sum(owed_paise)::bigint from public.team_owed_back_by_match(test.id('team_ob')) where player_id = test.id('Adv_Ravi')),
+  80000::bigint, 'owed by match: ₹800 in all');
+select test.eq((select count(*)::int from public.match_owed_message_data(test.id('ob_m2'))), 1, 'owed message: one player');
+select test.eq((select first_name || '/' || owed_paise || '/' || upfront_paise || '/' || share_paise || '/' || collector_name
+                  from public.match_owed_message_data(test.id('ob_m2'))), 'Adv/20000/30000/10000/Adv', 'owed message: the words');
+select public.record_payment(test.id('team_ob'), test.id('Adv_Ravi'), 50000, 'out', 'cash', now());
+select test.eq((select owed_paise from public.team_owed_back_by_match(test.id('team_ob')) where match_id = test.id('ob_m1')), 10000::bigint,
+  'owed by match: the oldest match settled first');
+select test.eq((select owed_paise from public.team_owed_back_by_match(test.id('team_ob')) where match_id = test.id('ob_m2')), 20000::bigint,
+  'owed by match: the newer match still owed');
+-- Sam pays ₹60 upfront in a third match (his share ₹20): that match is paid, his older ones still owed.
+insert into test.ids select 'ob_m3', public.create_match(test.id('team_ob'), current_date, 'Third CC', 'Ground 1',
+  array[test.id('Adv_Captain'), test.id('Adv_Ravi'), test.id('Ob_Sam')]);
+select public.save_expense(null, test.id('ob_m3'), 6000, 'balls', null, test.id('Ob_Sam'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('ob_m3'));
+select test.eq((select count(*)::int from public.match_owed_message_data(test.id('ob_m3'))), 0, 'owed message: not to someone who owes overall');
+reset role;
+select test.eq((select paid = amt from public.match_allocation(test.id('team_ob')) where match_id = test.id('ob_m3') and player_id = test.id('Ob_Sam')),
+  true, 'allocation: upfront pays its own match first');
+select test.eq((select paid from public.match_allocation(test.id('team_ob')) where match_id = test.id('ob_m1') and player_id = test.id('Ob_Sam')),
+  4000::bigint, 'allocation: only the ₹40 beyond his own share goes to the oldest match');
+-- Players can't see what the team owes others.
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000002');
+select test.expect_error(format($q$select * from public.team_owed_back_by_match(%L)$q$, test.id('team_ob')), 'captain or treasurer');
+select test.expect_error(format($q$select * from public.match_owed_message_data(%L)$q$, test.id('ob_m2')), 'not allowed');
+reset role;
+
 \echo 'advance_switch_test.sql: all checks passed'

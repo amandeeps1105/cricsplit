@@ -1,3 +1,4 @@
+import type { OwedBack } from "@shared/dues-by-match";
 import "server-only";
 import type { PaidFor } from "@shared/payments";
 import type { OpenMatch } from "@shared/upi";
@@ -336,6 +337,8 @@ export interface OwedPlayer {
   full_name: string;
   avatar_url: string | null;
   owed_paise: number;
+  /** Which match(es) it's for: "For vs Lions, 4 Dec" (11 Dec 2026; captain/treasurer only). */
+  for_text?: string | null;
 }
 
 /** Players the team owes (for the captain/treasurer, or someone holding team money). */
@@ -426,4 +429,10 @@ export async function getAdjustments(supabase: SupabaseClient, matchId: string):
     ...a, amount_paise: Number(a.amount_paise), my_part: a.my_part === null ? null : Number(a.my_part),
     shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null,
   }));
+}
+
+/** What the team owes each player, per match (captain, treasurer, admin; 11 Dec 2026). */
+export async function getOwedBackByMatch(supabase: SupabaseClient, teamId: string): Promise<OwedBack[]> {
+  const { data } = await supabase.rpc("team_owed_back_by_match", { p_team: teamId });
+  return ((data ?? []) as OwedBack[]).map((o) => ({ ...o, owed_paise: Number(o.owed_paise) }));
 }

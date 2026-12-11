@@ -360,6 +360,13 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   "Pay from my own pocket" link that asks first (`ownPocketQuestion`), then shows the usual card. A former treasurer's
   cards compare with what he holds.
 
+## 4x. Dues by match and pay-back per match (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W14). For 0.5.3
+- Team screen Dues: match chips when two or more matches are being collected; one match's rows from `team_open_dues` +
+  `team_owed_back_by_match` (`shared/dues-by-match.ts`: `collectingMatches`, `matchDueRows`, `owesLine`), and the
+  "₹X of ₹Y collected" line from `team_match_progress`.
+- Pay-back cards: "For vs Lions, 4 Dec" (`owedParts`, `owedForText`), also in the check box.
+- The WhatsApp to the player owed is sent by the server when the app calls `/api/v1/matches/notify-due` (already does).
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

@@ -1188,6 +1188,19 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   "which payment for which match" place: Who owes what, the match PDF, screenshots on the match, "Your payments", the
   Pay note, and the Reverse lock. Amounts owed don't change.
 
+## W14. Dues by match, pay-back per match, WhatsApp to the player owed (owner, 11 Dec 2026; GO 11 Dec; SQL `20261211140000_dues_by_match_and_owed_message.sql`)
+- **Dues tab:** with two or more matches being collected, chips "All matches" / "vs Lions, 4 Dec"… (`?dues=<match>#dues`);
+  a match shows who still owes for it (left, In Review, part paid), who the team owes for it, and "₹X of ₹Y collected ·
+  N still to pay". Reminders still send the player's total. Words and rows: `shared/dues-by-match.ts`.
+- **Pay players back card** and its check box: "For vs Lions, 4 Dec", or each match with its part. `team_owed_back_by_match`:
+  per match, upfront less share there; what's been paid back comes off the oldest match first; money paid in advance has
+  no match.
+- **match_allocation** now lets a player's upfront pay his own share in that match first (as W13 does for dates).
+- **WhatsApp `cricsplit_match_owed`** (approved 11 Dec) at finalizing, to each registered current player the team owes
+  for that match (never the collector), only if the team owes him overall; amount = upfront − share, at most what's owed
+  overall. Switched with the QR message (`WHATSAPP_MATCH_DUE`). `match_owed_message_data`.
+- App side: `docs/APP-ROUND.md` 4x.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

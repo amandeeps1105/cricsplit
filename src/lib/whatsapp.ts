@@ -118,6 +118,8 @@ export const TEMPLATES = {
   money_sent: "cricsplit_money_sent",
   /** The team paid a player back by UPI: image header = the captain's screenshot (11 Dec 2026). */
   money_sent_screenshot: "cricsplit_money_sent_screenshot",
+  /** At finalizing, a player the team owes for this match (11 Dec 2026; with match_due, WHATSAPP_MATCH_DUE=on). */
+  match_owed: "cricsplit_match_owed",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

@@ -33,7 +33,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const rupees = (paise: number) => `₹${rupeesText(paise)}`;
 
 /** "Sky Hawks vs Delhi Dominators (28 Nov)", or "the Sky Hawks match on 28 Nov" with no opponent. */
-function matchText(team: string, m: { match_date: string; opponent: string | null }) {
+export function matchText(team: string, m: { match_date: string; opponent: string | null }) {
   const [, month, day] = m.match_date.split("-").map(Number);
   const when = `${day} ${MONTHS[month - 1]}`;
   return m.opponent?.trim() ? `${team} vs ${m.opponent.trim()} (${when})` : `the ${team} match on ${when}`;
@@ -66,4 +66,21 @@ export function recordedMessage(d: RecordedPayment): RecordedMessage | null {
   if (d.method === "cash") return { kind: "money_sent", body: [name, by, d.team_name, amount, "pay-back", owed] };
   if (!d.proof_path) return null;
   return { kind: "money_sent_screenshot", body: [name, by, d.team_name, amount, "pay-back", owed], proofPath: d.proof_path };
+}
+
+/**
+ * cricsplit_match_owed (11 Dec 2026), at finalizing, for a player the team owes for this match:
+ * "Hi {{1}}, {{2}} is finalized. You paid {{3}} upfront and your share is {{4}}, so the team owes you {{5}}
+ * for this match. {{6}} will pay you back once the others have paid." Button: /teams/<team id>.
+ */
+export interface MatchOwed {
+  first_name: string | null; team_name: string; opponent: string | null; match_date: string;
+  upfront_paise: number; share_paise: number; owed_paise: number; collector_name: string | null; team_id: string;
+}
+export function matchOwedMessage(d: MatchOwed) {
+  return {
+    body: [d.first_name?.trim() || "there", matchText(d.team_name, d), rupees(Number(d.upfront_paise)), rupees(Number(d.share_paise)),
+      rupees(Number(d.owed_paise)), d.collector_name?.trim() || "Your captain"],
+    urlSuffix: `teams/${d.team_id}`,
+  };
 }

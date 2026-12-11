@@ -68,6 +68,7 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
           </div>
           <span className="numerals text-xl font-bold text-pitch">{formatRupees(d.owed_paise)}</span>
         </div>
+        {d.for_text && <p className="mt-2 pl-[50px] text-xs font-semibold text-ink" data-testid="payback-for">{d.for_text}</p>}
         <div className="mt-3 pl-[50px]">
           <button type="button" disabled aria-disabled className={`${ui.buttonSmall} opacity-50`}>Pay back</button>
           <p className="mt-2 text-xs text-muted">{payBackWaitText(held, d.owed_paise)}</p>
@@ -98,6 +99,7 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
               </div>
               <span className="numerals text-xl font-bold text-pitch">{formatRupees(d.owed_paise)}</span>
             </div>
+            {d.for_text && <p className="mt-2 pl-[50px] text-xs font-semibold text-ink" data-testid="payback-for">{d.for_text}</p>}
             <div className="mt-3 pl-[50px]">
               <ProofPicker teamId={teamId} forPlayer={d.player_id} value={proof} onChange={setProof} onUploading={setBusy} compact
                 label="Add UPI screenshot" />
@@ -112,7 +114,7 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
                   payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
               )}
               <ActionForm action={recordPayment} className="contents" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}
-                confirm={(f) => recordCheck(f, { name: () => d.full_name, direction: "out" })}>
+                confirm={(f) => recordCheck(f, { name: () => d.full_name, direction: "out", forText: d.for_text })}>
                 <input type="hidden" name="proof" value={proof?.path ?? ""} />
                 <input type="hidden" name="team" value={teamId} />
                 <input type="hidden" name="direction" value="out" />
