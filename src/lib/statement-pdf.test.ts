@@ -11,6 +11,7 @@ const fonts = { regular: f("latin", 400), bold: f("latin", 700), extraBold: f("l
 export const sample = (players = 12): StatementData => ({
   ref: "CS-2026-00042", token: "abcdefghijklmnopqrstuvwx", issued_at: "2026-11-14T13:12:00Z",
   team_name: "Sky Hawks", match_date: "2026-11-09", opponent: "Infosys", venue: "Sector 21 Ground", finalized_at: "2026-11-10T06:00:00Z",
+  match_short_id: "M-SA636J", team_short_id: "T-7KQ3P",
   costs: [
     { category: "ground", description: null, amount_paise: 400000, paid_by: "Amandeep Singh" },
     { category: "balls", description: "2 new balls", amount_paise: 80000, paid_by: "Vikram Rao" },

@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { HeaderBell } from "@/components/HeaderBell";
 import { notFound } from "next/navigation";
-import { BackIcon } from "@/components/icons";
+import { BackLink } from "@/components/BackButton";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { EmailCodeCheck } from "@/components/EmailCodeCheck";
 import { createClient } from "@/lib/supabase/server";
@@ -30,10 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <header className="sky">
         <div className="relative z-10 mx-auto w-full max-w-5xl px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex items-center gap-1">
-            <Link href="/profile" aria-label="Back to profile"
-              className="sky-btn -ml-1 mr-2">
-              <BackIcon size={22} />
-            </Link>
+            <BackLink href="/profile" label="Back to profile" className="sky-btn -ml-1 mr-2" />
             <h1 className="font-display text-[1.9rem] font-semibold leading-tight tracking-tight">Admin</h1>
             <span className="ml-auto"><HeaderBell /></span>
           </div>

@@ -23,6 +23,7 @@ interface Totals { sent: number; delivered: number; read: number; failed: number
 const WHAT = {
   payment_approved: "Payment approved", dues_reminder: "Reminder", team_invite: "Team invite", amount_changed: "Amount changed",
   payment_not_received: "Payment not received", match_due: "Match finalized, QR code",
+  payment_recorded: "Payment recorded", money_sent: "Paid back (cash)", money_sent_screenshot: "Paid back (UPI, screenshot)",
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 } as const;
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];

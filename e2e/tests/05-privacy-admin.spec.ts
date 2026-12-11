@@ -246,4 +246,25 @@ test.describe("App switches", () => {
       sql("update app_settings set on_value = true");
     }
   });
+  test("paying in advance: the admin can switch it off, and the database then refuses extra money (11 Dec 2026)", async ({ as }) => {
+    const { team, ids } = await makeTeam("kabir", "Advance Team " + uid(), [{ name: "Adv Player", phone: "98765" + String(Date.now()).slice(-5) }]);
+    const player = Object.values(ids)[0];
+    try {
+      const admin = await as("admin");
+      await admin.goto("/admin");
+      const sw = admin.getByRole("switch", { name: "Players can pay in advance" });
+      await expect(sw).toHaveAttribute("aria-checked", "true"); // the test stack switches everything on
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "false");
+      await expect(admin.getByText("Off: nobody can pay or be recorded for more than they owe right now.")).toBeVisible();
+      expect(sqlValue("select on_value from app_settings where key = 'advance_open'")).toBe("f");
+      await expect(rpc("kabir", "record_payment", {
+        p_team: team, p_player: player, p_amount_paise: 10000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString(),
+      })).rejects.toThrow(/doesn't owe anything right now\. Advance payments are switched off/);
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+    } finally {
+      sql("update app_settings set on_value = true where key = 'advance_open'");
+    }
+  });
 });

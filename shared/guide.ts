@@ -122,7 +122,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "Who sees my payment screenshot?",
-    a: "Only you and your team's captain and treasurer. It's deleted 30 days after the payment is approved or marked not received. You can change it up to 3 times while the payment is In Review. In a money dispute you can let the CricSplit admin see it; you're told each time they do.",
+    a: "Only you and your team's captain and treasurer. It's deleted 30 days after the payment is approved or marked not received. You can change it up to 3 times while the payment is In Review. In a money dispute you can let the CricSplit admin see it; you're told each time they do. When your captain pays you back by UPI, the screenshot of that payment is also sent to you on WhatsApp.",
   },
   {
     q: "Where do I find the UTR?",

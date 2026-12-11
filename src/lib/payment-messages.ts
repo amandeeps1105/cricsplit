@@ -1,0 +1,69 @@
+import { rupeesText } from "./whatsapp";
+
+/**
+ * The words of the WhatsApp messages after a captain or treasurer records a payment
+ * (owner, 11 Dec 2026). Pure, so the unit test checks every case.
+ *
+ *  - cricsplit_payment_recorded (money in): "Hi {{1}}, {{2}} has recorded your payment of {{3}} by {{4}}
+ *    for {{5}}. Your balance left with {{6}} is {{7}}. …"
+ *  - cricsplit_money_sent (pay-back in cash): "Hi {{1}}, {{2}} has recorded that {{3}} paid you {{4}} in cash
+ *    as a {{5}}. The team now owes you {{6}}. …"
+ *  - cricsplit_money_sent_screenshot (pay-back by UPI, the screenshot as the header image): "Hi {{1}}, {{2}} has
+ *    recorded that {{3}} paid you {{4}} by UPI as a {{5}}. The payment screenshot is above. The team now owes
+ *    you {{6}}. …"
+ */
+
+export interface RecordedPayment {
+  first_name: string | null;
+  recorder_name: string | null;
+  team_name: string;
+  direction: "in" | "out";
+  method: "upi" | "cash";
+  amount_paise: number;
+  left_paise: number;
+  owed_back_paise: number;
+  proof_path: string | null;
+  /** The matches this money cleared, oldest first (money in only). */
+  matches: { match_date: string; opponent: string | null }[];
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "₹1,105" */
+export const rupees = (paise: number) => `₹${rupeesText(paise)}`;
+
+/** "Sky Hawks vs Delhi Dominators (28 Nov)", or "the Sky Hawks match on 28 Nov" with no opponent. */
+function matchText(team: string, m: { match_date: string; opponent: string | null }) {
+  const [, month, day] = m.match_date.split("-").map(Number);
+  const when = `${day} ${MONTHS[month - 1]}`;
+  return m.opponent?.trim() ? `${team} vs ${m.opponent.trim()} (${when})` : `the ${team} match on ${when}`;
+}
+
+/** What the money was for: one match, several (the newest named), or money kept as credit. */
+export function paidForText(team: string, matches: RecordedPayment["matches"]) {
+  if (!matches.length) return `your ${team} balance`;
+  const latest = matchText(team, matches[matches.length - 1]);
+  return matches.length === 1 ? latest : `${matches.length} matches, latest ${latest}`;
+}
+
+export type RecordedMessage =
+  | { kind: "payment_recorded" | "money_sent"; body: string[] }
+  | { kind: "money_sent_screenshot"; body: string[]; proofPath: string };
+
+/** Which template and its values; null when there's nothing to send (a UPI pay-back without its screenshot). */
+export function recordedMessage(d: RecordedPayment): RecordedMessage | null {
+  const name = d.first_name?.trim() || "there";
+  const by = d.recorder_name?.trim() || "Your captain";
+  const amount = rupees(Number(d.amount_paise));
+  if (d.direction === "in") {
+    return {
+      kind: "payment_recorded",
+      body: [name, by, amount, d.method === "upi" ? "UPI" : "cash", paidForText(d.team_name, d.matches ?? []), d.team_name,
+        rupees(Number(d.left_paise))],
+    };
+  }
+  const owed = rupees(Number(d.owed_back_paise));
+  if (d.method === "cash") return { kind: "money_sent", body: [name, by, d.team_name, amount, "pay-back", owed] };
+  if (!d.proof_path) return null;
+  return { kind: "money_sent_screenshot", body: [name, by, d.team_name, amount, "pay-back", owed], proofPath: d.proof_path };
+}

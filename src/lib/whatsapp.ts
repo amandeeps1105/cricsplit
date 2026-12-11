@@ -112,6 +112,12 @@ export const TEMPLATES = {
    * ₹{{3}} and you owe ₹{{4}} to {{5}}. …"; button "I've paid" → /{{1}}. Sent only with WHATSAPP_MATCH_DUE=on.
    */
   match_due: "cricsplit_match_due",
+  /** A captain/treasurer recorded a player's payment (11 Dec 2026; words in src/lib/payment-messages.ts). */
+  payment_recorded: "cricsplit_payment_recorded",
+  /** The team paid a player back in cash (11 Dec 2026). */
+  money_sent: "cricsplit_money_sent",
+  /** The team paid a player back by UPI: image header = the captain's screenshot (11 Dec 2026). */
+  money_sent_screenshot: "cricsplit_money_sent_screenshot",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

@@ -8,6 +8,8 @@ import { sendNotReceived } from "@/lib/not-received";
 import { APP } from "@/config/app";
 import { payQrUrl } from "@/lib/server/pay-qr";
 import { payNote } from "@shared/upi";
+import { recordedMessage, type RecordedPayment } from "@/lib/payment-messages";
+import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
 
 /**
  * WhatsApp messages from CricSplit: payment approved, payment not received, team invite, dues reminders.
@@ -64,6 +66,35 @@ export async function notifyPaymentApproved(supabase: SupabaseClient, paymentId:
       { p_template: "payment_approved", p_player: d.player_id, p_team: d.team_id, p_amount_paise: Number(d.amount_paise) });
   } catch {
     /* never block the approval */
+  }
+}
+
+/**
+ * After the captain/treasurer records a payment (owner, 11 Dec 2026): money in → "payment recorded";
+ * a pay-back in cash → "money sent"; by UPI → "money sent" with the captain's screenshot as the
+ * picture (a 5-minute private link Meta downloads once; the owner agreed the player may see it).
+ */
+export async function notifyPaymentRecorded(supabase: SupabaseClient, paymentId: string) {
+  try {
+    const { data } = await supabase.rpc("recorded_payment_message_data", { p_payment: paymentId });
+    const d = (data ?? [])[0] as (RecordedPayment & { player_id: string; team_id: string; phone: string | null }) | undefined;
+    if (!d?.phone) return;
+    const m = recordedMessage(d);
+    if (!m) return;
+    const log = { p_template: m.kind, p_player: d.player_id, p_team: d.team_id, p_amount_paise: Number(d.amount_paise) };
+    // No real send (tests, Beta's made-up numbers): logged as skipped, no screenshot link made.
+    if (m.kind !== "money_sent_screenshot" || !messagingConfigFromEnv() || isBetaTestNumber(d.phone)) {
+      await deliver(supabase, d.phone, m.kind, m.body, log);
+      return;
+    }
+    const { data: signed } = await supabase.storage.from(PROOF_BUCKET).createSignedUrl(m.proofPath, PROOF_LINK_SECONDS);
+    if (!signed?.signedUrl) {
+      await supabase.rpc("log_message", { ...log, p_status: "failed", p_detail: "Couldn't get the screenshot" });
+      return;
+    }
+    await deliver(supabase, d.phone, m.kind, m.body, log, undefined, signed.signedUrl);
+  } catch {
+    /* never block recording */
   }
 }
 

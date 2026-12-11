@@ -16,7 +16,8 @@ import { useState } from "react";
 /**
  * One card per player the team owes: pay them by UPI (when we're allowed
  * their real UPI ID, i.e. we hold the money), then record it in one tap.
- * Section T2: an optional screenshot of the UPI payment, and "Check before you record".
+ * Section T2: the screenshot of the UPI payment (required for UPI since 11 Dec 2026: it's sent
+ * to the player on WhatsApp), and "Check before you record".
  */
 export function PayBackList({
   teamId,
@@ -56,7 +57,10 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint }: {
             </div>
             <div className="mt-3 pl-[50px]">
               <ProofPicker teamId={teamId} forPlayer={d.player_id} value={proof} onChange={setProof} onUploading={setBusy} compact
-                label="Add UPI screenshot (optional)" />
+                label="Add UPI screenshot" />
+              <p className="mt-1 text-xs text-muted" data-testid="payback-screenshot-hint">
+                {proof ? "" : "Needed to mark it paid by UPI. "}It will also be sent to {d.full_name.split(" ")[0]} on WhatsApp.
+              </p>
             </div>
             <div className="mt-2 flex flex-wrap gap-2 pl-[50px]">
               {id && (
@@ -72,7 +76,7 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint }: {
                 <input type="hidden" name="player" value={d.player_id} />
                 <input type="hidden" name="amount" value={(d.owed_paise / 100).toFixed(2)} />
                 <input type="hidden" name="date" value={todayIST()} />
-                <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…" disabled={busy}>
+                <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…" disabled={busy || !proof}>
                   {id ? "2. " : ""}Mark paid by UPI
                 </SubmitButton>
                 <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">

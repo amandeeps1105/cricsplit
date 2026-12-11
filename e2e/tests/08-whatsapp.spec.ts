@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import sharp from "sharp";
 import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
@@ -27,6 +28,54 @@ test.describe("WhatsApp messages", () => {
     await cap.getByLabel("Mobile number").fill("98123" + String(Date.now()).slice(-5));
     await press(cap, "Add to team");
     await expect.poll(() => lastLog("team_invite", team)).toBe("skipped|WhatsApp isn't set up here");
+  });
+
+  test("recording a payment, and paying a player back (cash, or UPI with the required screenshot), each queue a message", async ({ as }) => {
+    const me = pid(PEOPLE.amandeep.auth);
+    const today = new Date().toISOString().slice(0, 10);
+    // Money in: Rahul owes ₹300; the captain records it in cash.
+    const one = await makeTeam("amandeep", "Rec Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const m1 = await rpc<string>("amandeep", "create_match", {
+      p_team: one.team, p_match_date: today, p_opponent: "Rec XI", p_venue: "Test Ground", p_players: [me, one.ids["Rahul Sharma"]],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m1, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m1 });
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${one.team}/payments`);
+    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await form.getByLabel("Player", { exact: true }).selectOption(one.ids["Rahul Sharma"]);
+    await form.getByLabel("Amount", { exact: true }).fill("300");
+    await press(cap, "Record payment");
+    await press(cap, "Yes, record it");
+    await expect(cap.getByText("Payment recorded.")).toBeVisible();
+    await expect.poll(() => lastLog("payment_recorded", one.team)).toBe("skipped|WhatsApp isn't set up here");
+
+    // Money out: Rahul paid the ground, so the team owes him ₹300. UPI needs the screenshot first.
+    const two = await makeTeam("amandeep", "Back Team " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const rahul = two.ids["Rahul Sharma"];
+    const m2 = await rpc<string>("amandeep", "create_match", {
+      p_team: two.team, p_match_date: today, p_opponent: "Back XI", p_venue: "Test Ground", p_players: [me, rahul],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m2, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: rahul, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m2 });
+    await cap.goto(`/teams/${two.team}/payments`);
+    const upi = cap.getByRole("button", { name: /Mark paid by UPI$/ });
+    await expect(upi).toBeDisabled();
+    await expect(cap.getByTestId("payback-screenshot-hint").first()).toHaveText("Needed to mark it paid by UPI. It will also be sent to Rahul on WhatsApp.");
+    const c = () => Math.floor(Math.random() * 256);
+    const buffer = await sharp({ create: { width: 720, height: 1480, channels: 3, background: { r: c(), g: c(), b: c() } } }).png().toBuffer();
+    await cap.getByTestId("proof-input").first().setInputFiles({ name: "Screenshot_upi.png", mimeType: "image/png", buffer });
+    await expect(cap.getByTestId("proof-done").first()).toBeVisible();
+    await expect(upi).toBeEnabled();
+    await upi.click();
+    await expect(cap.getByTestId("confirm-box")).toContainText("screenshot added (it goes to Rahul on WhatsApp)");
+    await press(cap, "Yes, record it");
+    await expect(cap.getByText(/paid back\./).first()).toBeVisible();
+    await expect.poll(() => lastLog("money_sent_screenshot", two.team)).toBe("skipped|WhatsApp isn't set up here");
+    // Recorded without a screenshot (say from an old app): the database refuses it.
+    await expect(rpc("amandeep", "record_payment", {
+      p_team: two.team, p_player: rahul, p_amount_paise: 100, p_direction: "out", p_method: "upi", p_paid_at: new Date().toISOString(),
+    })).rejects.toThrow(/screenshot of the UPI payment/);
   });
 
   test("finalizing a match sends each player who owes his QR code (paying by QR)", async ({ as, request }) => {

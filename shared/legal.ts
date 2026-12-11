@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "5 December 2026",
+  updated: "11 December 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -186,7 +186,7 @@ export const PRIVACY: LegalDoc = {
        "**Phone numbers and UPI IDs are always shown masked** (like +91 ••••• •3210 and ra••••@okaxis), to everyone except you, including the CricSplit admin. Your number is used only inside your captain's WhatsApp reminder button, and your UPI ID only inside a payment link when someone pays you.",
        "**Other CricSplit players** can look up your public card: name, photo and Form only.",
        "**The admin** (Amandeep Singh) can see players, teams and matches, and when each player last opened CricSplit, to fix problems, always with numbers and UPI IDs masked. Every admin change is recorded.",
-       "**A payment screenshot** is seen only by you and your team's captain and treasurer. The admin can open it only in a money dispute where you or your captain ticked \"Let the CricSplit admin see the payment screenshot\", only while that dispute is open, and you and the captain are told each time.",
+       "**A payment screenshot** is seen only by you and your team's captain and treasurer. The admin can open it only in a money dispute where you or your captain ticked \"Let the CricSplit admin see the payment screenshot\", only while that dispute is open, and you and the captain are told each time. When your captain or treasurer pays you back by UPI, the screenshot of that payment is also sent to you on WhatsApp.",
        "**Nobody** can download a list of players. We never sell your data."
       ]
      }
@@ -234,7 +234,7 @@ export const PRIVACY: LegalDoc = {
        "After changing your number or email: your previous and new details, 7 days (for an undo); the hold on your old number, 7 days.",
        "Warnings, holds and bans, with their reasons: 12 months, or for as long as a ban lasts.",
        "Reports and disputes: until they're closed, then 12 months.",
-       "Payment screenshots: 30 days after the payment is approved, recorded or marked not received (longer only while a dispute about it is open); a replaced one at once; all of yours within a day of deleting your account. They aren't in the backups.",
+       "Payment screenshots: 30 days after the payment is approved, recorded or marked not received (longer only while a dispute about it is open); a replaced one at once; all of yours within a day of deleting your account. They aren't in the backups. A pay-back screenshot sent to you on WhatsApp stays in your WhatsApp until you delete it.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",
        "Backups: 30 days.",

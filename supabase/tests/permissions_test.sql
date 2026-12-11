@@ -361,7 +361,9 @@ select test.eq(public.upi_for_payment(test.id('team_a'), test.id('Rahul')), 'rah
 -- Treasurer records Sunil's cash and reimburses the captain.
 select test.login(test.id('auth_vikram'));
 select public.record_payment(test.id('team_a'), test.id('Sunil'), 100000, 'in', 'cash', now() - interval '1 day', 'Cash at ground');
-select public.record_payment(test.id('team_a'), test.id('Amandeep'), 270000, 'out', 'upi', now(), 'Ground fee refund');
+-- Paying back by UPI needs the screenshot (11 Dec 2026): it's sent to the player on WhatsApp.
+select test.expect_error(format($q$select public.record_payment(%L, %L, 270000, 'out', 'upi', now(), 'Ground fee refund')$q$, test.id('team_a'), test.id('Amandeep')), 'screenshot of the UPI payment');
+select public.record_payment(test.id('team_a'), test.id('Amandeep'), 270000, 'out', 'cash', now(), 'Ground fee refund');
 select test.expect_error(format($q$select public.record_payment(%L, %L, 100, 'in', 'cash', now() + interval '2 days')$q$, test.id('team_a'), test.id('Sunil')), 'future');
 select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Sunil')), 0::bigint, 'Sunil settled in cash');
 select test.eq((select balance_paise from public.team_dues(test.id('team_a')) where player_id = test.id('Amandeep')), 0::bigint, 'captain reimbursed');
@@ -924,7 +926,7 @@ select test.eq(public.money_held(test.id('team_h'), test.id('Kabir')), 50000::bi
 select test.login(test.id('auth_vikram'));
 select test.eq((select owed_paise from public.players_owed(test.id('team_h')) where player_id = test.id('Kabir')), 150000::bigint, 'holder sees who the team owes');
 select test.expect_error(format($q$select public.record_payment(%L, %L, 60000, 'out', 'upi', now())$q$, test.id('team_h'), test.id('Kabir')), 'only the captain or treasurer');
-select public.record_payment(test.id('team_h'), test.id('Kabir'), 50000, 'out', 'upi', now());
+select public.record_payment(test.id('team_h'), test.id('Kabir'), 50000, 'out', 'cash', now());
 select test.eq(public.money_held(test.id('team_h'), test.id('Vikram')), 0::bigint, 'holder paid it all back');
 select test.expect_error(format($q$select public.record_handover(%L, %L, 100, 'cash')$q$, test.id('team_h'), test.id('Kabir')), 'only the captain or treasurer');
 select test.expect_error(format($q$select * from public.players_owed(%L)$q$, test.id('team_h')), 'someone holding team money');

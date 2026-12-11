@@ -15,7 +15,7 @@ describe("Privacy notice and Terms in the app", () => {
     (useLocalSearchParams as jest.Mock).mockReturnValue({ doc: "privacy" });
     await renderScreen(<Legal />);
     for (const s of PRIVACY.sections) expect(screen.getByText(s.title)).toBeOnTheScreen();
-    expect(screen.getByText(/Last updated 5 December 2026/)).toBeOnTheScreen();
+    expect(screen.getByText(/Last updated 11 December 2026/)).toBeOnTheScreen();
   });
 
   it("says captains and treasurers can see Last seen only while the admin's switch is on", async () => {

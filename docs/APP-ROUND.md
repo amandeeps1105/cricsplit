@@ -341,6 +341,18 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   sideways scroll, your row highlighted, reduced/waived marks, Total row, the same footnote. The Help FAQ picture is
   already shown by the app's Help once built.
 
+## 4v. Payment messages, UPI pay-back screenshot, advance switch (owner, 11 Dec 2026; SQL `20261211100000_advance_switch_and_payback_screenshot.sql`; website done). For 0.5.3
+- **Record a payment / pay back:** call `POST /api/v1/payments/record` (`recordPayment` in `mobile/src/lib/actions.ts`)
+  instead of the direct `record_payment`, so the player gets the WhatsApp message (payment recorded / paid back in cash
+  / paid back by UPI with the screenshot). Until then the app's recordings send no WhatsApp (the bell still works).
+- **UPI pay-back needs the screenshot:** the database refuses a UPI pay-back without it ("Add the screenshot of the UPI
+  payment you sent"). Make the screenshot box required for UPI on the app's pay-back card and "Paid a different amount"
+  form, with the website's hint: "Needed to mark it paid by UPI. It will also be sent to <first name> on WhatsApp."
+  Until then the app's UPI pay-back shows that error; cash works.
+- **Advance switch:** Admin → App switches gets "Players can pay in advance" (`advance_open`, `adminSetSwitch`; the
+  hint texts as on the website, `src/app/admin/AppSwitches.tsx`). The database already enforces it, so the app shows
+  the refusal ("Rahul owes ₹300. Advance payments are switched off, so record ₹300 or less") with no build.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

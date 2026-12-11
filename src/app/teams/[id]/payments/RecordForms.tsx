@@ -37,7 +37,9 @@ export function recordCheck(form: FormData, opts: {
   const upi = form.get("method") === "upi";
   const who = opts.name(player);
   const first = who.split(" ")[0];
-  const proof = upi ? (form.get("proof") ? ", screenshot added" : ", no screenshot") : "";
+  const proof = upi
+    ? (form.get("proof") ? (opts.direction === "out" ? `, screenshot added (it goes to ${who.split(" ")[0]} on WhatsApp)` : ", screenshot added") : ", no screenshot")
+    : "";
   const same = opts.direction === "in" && (opts.inReview?.[player] ?? []).includes(amount);
   // Which match(es) it clears, and a heads-up when that isn't the match picked.
   const mine = (opts.dues ?? []).filter((d) => d.player_id === player);
@@ -83,10 +85,14 @@ export function recordCheck(form: FormData, opts: {
       };
 }
 
-/** Cash | UPI, and for UPI the optional screenshot (for this player) and details line. */
-function HowPaid({ teamId, player, how, setHow, proof, setProof, setBusy, details = true }: {
-  teamId: string; player: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void;
+/**
+ * Cash | UPI, and for UPI the screenshot (for this player) and details line. Money in: the
+ * screenshot is optional. Paying back (`payBack`, 11 Dec 2026): required, and sent to the player.
+ */
+function HowPaid({ teamId, player, playerName, how, setHow, proof, setProof, setBusy, details = true, payBack = false }: {
+  teamId: string; player: string; playerName?: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void;
   proof: PickedProof | null; setProof: (p: PickedProof | null) => void; setBusy: (b: boolean) => void; details?: boolean;
+  payBack?: boolean;
 }) {
   return (
     <>
@@ -105,11 +111,19 @@ function HowPaid({ teamId, player, how, setHow, proof, setProof, setBusy, detail
           {player ? (
             <div>
               <ProofPicker teamId={teamId} forPlayer={player} value={proof} onChange={(p) => setProof(p)} onUploading={setBusy}
-                label="Add payment screenshot (optional)" />
-              {!proof && <p className={`${ui.hint} mt-1.5`}>The screenshot the player sent you, if you have one.</p>}
+                label={payBack ? "Add the UPI screenshot" : "Add payment screenshot (optional)"} />
+              {payBack ? (
+                <p className={`${ui.hint} mt-1.5`} data-testid="payback-screenshot-hint">
+                  {proof ? "" : "Needed for a UPI pay-back. "}It will also be sent to {playerName?.split(" ")[0] || "the player"} on WhatsApp.
+                </p>
+              ) : (
+                !proof && <p className={`${ui.hint} mt-1.5`}>The screenshot the player sent you, if you have one.</p>
+              )}
             </div>
           ) : (
-            <p className={ui.hint}>Pick the player first to add their payment screenshot (optional).</p>
+            <p className={ui.hint}>
+              {payBack ? "Pick the player first, then add the screenshot of the UPI payment you sent." : "Pick the player first to add their payment screenshot (optional)."}
+            </p>
           )}
           {details && (
             <label className="block">
@@ -230,12 +244,13 @@ export function RecordRefundForm({ teamId, players, today }: { teamId: string; p
         {players.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
       </select>
       <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
-      <HowPaid teamId={teamId} player={s.player} how={how} setHow={setHow} proof={s.proof} setProof={s.setProof} setBusy={s.setBusy} details={false} />
+      <HowPaid teamId={teamId} player={s.player} playerName={name(s.player)} how={how} setHow={setHow} proof={s.proof}
+        setProof={s.setProof} setBusy={s.setBusy} details={false} payBack />
       <label className="block">
         <span className={ui.label}>Date</span>
         <input name="date" type="date" defaultValue={today} max={today} className={ui.input} required aria-label="Date" />
       </label>
-      <SubmitButton pending="Saving…" disabled={s.busy}>Record refund</SubmitButton>
+      <SubmitButton pending="Saving…" disabled={s.busy || (how === "upi" && !s.proof)}>Record refund</SubmitButton>
     </ActionForm>
   );
 }

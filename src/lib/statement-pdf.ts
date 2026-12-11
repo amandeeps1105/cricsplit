@@ -1,12 +1,17 @@
-import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, type Color, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import { formatRupees } from "./money/split";
+import { STATEMENT_LOGO_PNG_BASE64 } from "./statement-logo";
 
 /**
  * The match PDF ("statement"). Built on the server from what the database
  * returns for the admin (admin_match_statement): names and amounts only, never
  * numbers, UPI IDs or UTRs. Pure: give it the data and the font files.
+ *
+ * Look (owner, 11 Dec 2026): the CricSplit logo in a green header, the match details stacked one
+ * below another, money at a glance with a progress bar, and tables with soft row shading and
+ * small coloured tags (Paid / due / Nothing to pay). Simple, and still prints well in black and white.
  */
 
 export interface StatementData {
@@ -43,21 +48,26 @@ const CATEGORY: Record<string, string> = {
 };
 
 // The app's colours.
+const hex = (h: number) => rgb(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255);
 const C = {
-  ink: rgb(0x0f / 255, 0x1d / 255, 0x16 / 255),
-  muted: rgb(0x5a / 255, 0x6a / 255, 0x61 / 255),
-  line: rgb(0xdc / 255, 0xe4 / 255, 0xde / 255),
-  outfield: rgb(0x0f / 255, 0x5b / 255, 0x3a / 255),
-  turf: rgb(0xe7 / 255, 0xf1 / 255, 0xea / 255),
-  pitch: rgb(0x0f / 255, 0x6b / 255, 0x40 / 255),
-  owe: rgb(0xc8 / 255, 0x2e / 255, 0x23 / 255),
-  gold: rgb(0x6b / 255, 0x4a / 255, 0x0d / 255),
+  ink: hex(0x0f1d16),
+  muted: hex(0x5a6a61),
+  line: hex(0xdce4de),
+  outfield: hex(0x0f5b3a),
+  deep: hex(0x0b4a2f),
+  turf: hex(0xe7f1ea),
+  zebra: hex(0xf5f9f6),
+  pitch: hex(0x0f6b40),
+  owe: hex(0xc82e23),
+  oweBg: hex(0xfbe9e7),
+  gold: hex(0x6b4a0d),
+  goldBg: hex(0xfaf1dc),
+  mint: hex(0xbfe3cc),
   white: rgb(1, 1, 1),
 };
-
 const A4 = { w: 595.28, h: 841.89 };
 const M = 40;            // page margin
-const FOOTER = 118;      // space kept for the check box at the bottom
+const FOOTER = 104;      // space kept for the check box at the bottom
 
 const IST = "Asia/Kolkata";
 const day = (iso: string) =>
@@ -105,7 +115,7 @@ class Writer {
     while (t.length > 1 && this.width(t + "…", size, face) > max) t = t.slice(0, -1);
     return t.trimEnd() + "…";
   }
-  draw(page: PDFPage, text: string, x: number, y: number, size: number, opts: { face?: Face; color?: ReturnType<typeof rgb>; align?: "left" | "right"; max?: number } = {}) {
+  draw(page: PDFPage, text: string, x: number, y: number, size: number, opts: { face?: Face; color?: Color; align?: "left" | "right"; max?: number } = {}) {
     const face = opts.face ?? "regular";
     const t = opts.max ? this.fit(text, size, opts.max, face) : text;
     let cx = opts.align === "right" ? x - this.width(t, size, face) : x;
@@ -129,93 +139,134 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   ]);
   const w = new Writer({ regular, bold, extraBold }, { regular: regularExt, bold: boldExt, extraBold: boldExt });
   const qr = await pdf.embedPng(await QRCode.toBuffer(checkUrl, { errorCorrectionLevel: "M", margin: 0, width: 300, color: { dark: "#0f1d16", light: "#ffffff" } }));
+  const logo = await pdf.embedPng(Uint8Array.from(atob(STATEMENT_LOGO_PNG_BASE64), (c) => c.charCodeAt(0)));
 
   const pages: PDFPage[] = [];
   let page = pdf.addPage([A4.w, A4.h]);
   pages.push(page);
-  let y = header(page, w, d);
+  let y = header(page, w, logo, d);
 
   /** The table being drawn, so its headings repeat on the next page. */
   let heading: Cols | null = null;
+  let row = 0;
   const newPage = () => {
     page = pdf.addPage([A4.w, A4.h]);
     pages.push(page);
+    page.drawRectangle({ x: 0, y: A4.h - 6, width: A4.w, height: 6, color: C.outfield });
     y = A4.h - M;
     w.draw(page, `${d.ref}. ${d.team_name} ${matchTitle(d)} (continued)`, M, y - 10, 9, { color: C.muted, max: A4.w - 2 * M });
     y -= 34;
     if (heading) {
       tableHead(page, w, y, heading);
-      y -= 16;
+      y -= 22;
     }
   };
-  const room = (h: number) => { if (y - h < FOOTER + M) newPage(); };
+  // Rows may come down to just above the check box (its top is at M + FOOTER - 18).
+  const room = (h: number) => { if (y - h < FOOTER + M - 22) newPage(); };
+  /** Soft shading behind every other row. */
+  const shade = (h: number) => {
+    if (row++ % 2 === 1) page.drawRectangle({ x: M, y: y - h + 13, width: A4.w - 2 * M, height: h, color: C.zebra });
+  };
 
-  // Money at a glance.
-  const boxW = (A4.w - 2 * M - 16) / 3;
-  [["Total cost", formatRupees(d.total_paise), C.ink], ["Collected", formatRupees(d.collected_paise), C.pitch],
-   ["Still owed", formatRupees(d.left_paise), d.left_paise > 0 ? C.owe : C.ink]].forEach(([label, value, color], i) => {
-    const x = M + i * (boxW + 8);
-    page.drawRectangle({ x, y: y - 50, width: boxW, height: 50, color: C.turf });
-    w.draw(page, label as string, x + 12, y - 18, 9, { color: C.muted, face: "bold" });
-    w.draw(page, value as string, x + 12, y - 39, 16, { face: "extraBold", color: color as ReturnType<typeof rgb> });
+  // The match details, stacked one below another (left), and money at a glance (right).
+  const details: [string, string][] = [
+    ["Date", longDay(d.match_date)],
+    ...(d.venue ? [["Ground", d.venue] as [string, string]] : []),
+    ...(d.finalized_at ? [["Finalized", day(d.finalized_at)] as [string, string]] : []),
+    ...(d.match_short_id ? [["Match ID", d.match_short_id] as [string, string]] : []),
+    ...(d.team_short_id ? [["Team ID", d.team_short_id] as [string, string]] : []),
+  ];
+  const gap = 12;
+  const leftW = 300;
+  const rightW = A4.w - 2 * M - leftW - gap;
+  const rowH = 17;
+  const cardH = Math.max(36 + details.length * rowH, 112);
+  // Details card.
+  roundRect(page, M, y, leftW, cardH, 10, { color: C.white, border: C.line });
+  w.draw(page, "MATCH DETAILS", M + 16, y - 20, 7.5, { face: "bold", color: C.pitch });
+  details.forEach(([label, value], i) => {
+    const ry = y - 40 - i * rowH;
+    w.draw(page, label, M + 16, ry, 9, { color: C.muted });
+    w.draw(page, value, M + 92, ry, 9.5, { face: "bold", max: leftW - 92 - 14 });
+    if (i < details.length - 1) {
+      page.drawLine({ start: { x: M + 16, y: ry - 6.5 }, end: { x: M + leftW - 16, y: ry - 6.5 }, thickness: 0.4, color: C.line });
+    }
   });
-  y -= 76;
+  // Money card.
+  const mx = M + leftW + gap;
+  roundRect(page, mx, y, rightW, cardH, 10, { color: C.turf });
+  w.draw(page, "MONEY AT A GLANCE", mx + 16, y - 20, 7.5, { face: "bold", color: C.pitch });
+  w.draw(page, "Total cost", mx + 16, y - 42, 9, { color: C.muted });
+  w.draw(page, formatRupees(d.total_paise), mx + rightW - 16, y - 44, 15, { face: "extraBold", align: "right" });
+  const share = d.total_paise > 0 ? Math.max(0, Math.min(1, d.collected_paise / Math.max(1, d.collected_paise + d.left_paise))) : 1;
+  const barY = y - 62;
+  const barW = rightW - 32;
+  roundRect(page, mx + 16, barY, barW, 7, 3.5, { color: C.mint });
+  if (share > 0) roundRect(page, mx + 16, barY, Math.max(7, barW * share), 7, 3.5, { color: C.pitch });
+  w.draw(page, "Collected", mx + 16, y - 82, 9, { color: C.muted });
+  w.draw(page, formatRupees(d.collected_paise), mx + rightW - 16, y - 82, 10.5, { face: "extraBold", color: C.pitch, align: "right" });
+  w.draw(page, "Still owed", mx + 16, y - 99, 9, { color: C.muted });
+  w.draw(page, d.left_paise > 0 ? formatRupees(d.left_paise) : "Nothing", mx + rightW - 16, y - 99, 10.5,
+    { face: "extraBold", color: d.left_paise > 0 ? C.owe : C.pitch, align: "right" });
+  y -= cardH + 24;
 
   // Costs.
-  w.draw(page, "Costs", M, y, 13, { face: "extraBold" });
-  y -= 18;
-  const cx = { cost: M, by: M + 250, amt: A4.w - M };
+  sectionTitle(page, w, "Costs", M, y);
+  y -= 22;
+  const cx = { cost: M + 10, by: M + 262, amt: A4.w - M - 10 };
   heading = [["Cost", cx.cost], ["Paid by", cx.by], ["Amount", cx.amt, "right"]];
   tableHead(page, w, y, heading);
-  y -= 16;
+  y -= 22;
+  row = 0;
   for (const c of d.costs) {
-    room(20);
+    room(18);
+    shade(18);
     const label = CATEGORY[c.category] ?? c.category;
     w.draw(page, c.description ? `${label}: ${c.description}` : label, cx.cost, y, 10, { max: 240 });
-    w.draw(page, c.paid_by, cx.by, y, 10, { max: 160, color: C.muted });
+    w.draw(page, c.paid_by, cx.by, y, 10, { max: 150, color: C.muted });
     w.draw(page, formatRupees(c.amount_paise), cx.amt, y, 10, { align: "right", face: "bold" });
-    y -= 6;
-    rule(page, y);
-    y -= 14;
+    y -= 18;
   }
-  room(20);
-  w.draw(page, "Total", cx.cost, y, 10, { face: "bold" });
-  w.draw(page, formatRupees(d.total_paise), cx.amt, y, 10, { align: "right", face: "extraBold" });
+  room(24);
+  page.drawLine({ start: { x: M, y: y + 12 }, end: { x: A4.w - M, y: y + 12 }, thickness: 1, color: C.ink });
+  w.draw(page, "Total", cx.cost, y - 2, 10, { face: "extraBold" });
+  w.draw(page, formatRupees(d.total_paise), cx.amt, y - 2, 11, { align: "right", face: "extraBold" });
   y -= 30;
   heading = null;
 
   // Players.
-  room(60);
-  w.draw(page, "Players", M, y, 13, { face: "extraBold" });
-  y -= 18;
-  const px = { name: M, share: M + 238, paid: M + 306, left: M + 374, on: M + 392 };
+  room(70);
+  sectionTitle(page, w, "Players", M, y);
+  y -= 22;
+  const px = { name: M + 10, share: M + 250, paid: M + 316, left: M + 392, on: M + 412 };
   heading = [["Player", px.name], ["Share", px.share, "right"], ["Paid", px.paid, "right"], ["Left", px.left, "right"], ["Paid on", px.on]];
   tableHead(page, w, y, heading);
-  y -= 16;
+  y -= 22;
+  row = 0;
   for (const p of d.players) {
     const notes = [
       ...(p.notes ?? (p.waived ? [`Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}`] : [])),
       ...(p.collector ? ["Collects the team's money"] : []),
     ];
-    room(22 + notes.length * 12);
+    const h = 18 + notes.length * 11;
+    room(h);
+    shade(h);
     w.draw(page, p.name, px.name, y, 10, { face: "bold", max: 170 });
     if (p.waived && p.share_paise === 0) {
-      w.draw(page, "Nothing to pay", px.left, y, 10, { align: "right", color: C.muted });
+      tag(page, w, "Nothing to pay", px.left, y, C.goldBg, C.gold);
     } else {
       w.draw(page, formatRupees(p.share_paise), px.share, y, 10, { align: "right" });
       w.draw(page, formatRupees(p.paid_paise), px.paid, y, 10, { align: "right", color: C.pitch });
-      w.draw(page, p.left_paise > 0 ? formatRupees(p.left_paise) : "Paid", px.left, y, 10,
-        { align: "right", face: "bold", color: p.left_paise > 0 ? C.owe : C.pitch });
+      if (p.left_paise > 0) tag(page, w, formatRupees(p.left_paise), px.left, y, C.oweBg, C.owe);
+      else tag(page, w, "Paid", px.left, y, C.turf, C.pitch);
       const on = p.collector ? "" : p.paid_on.map(shortDay).join(", ");
-      w.draw(page, on || (p.paid_paise > 0 && !p.collector ? "Credit" : ""), px.on, y, 9, { color: C.muted, max: A4.w - M - px.on });
+      w.draw(page, on || (p.paid_paise > 0 && !p.collector ? "Credit" : ""), px.on, y, 8.5, { color: C.muted, max: A4.w - M - 8 - px.on });
     }
     for (const note of notes) {
-      y -= 12;
-      w.draw(page, note, px.name, y, 8.5, { color: /^(Waived|Reduced)/.test(note) ? C.gold : C.muted, max: 360 });
+      y -= 11;
+      w.draw(page, note, px.name, y, 8, { color: /^(Waived|Reduced)/.test(note) ? C.gold : C.muted, max: 360 });
     }
-    y -= 6;
-    rule(page, y);
-    y -= 14;
+    y -= 18;
   }
 
   // Every page: the check box and page numbers.
@@ -227,49 +278,78 @@ function matchTitle(d: StatementData) {
   return d.opponent ? `vs ${d.opponent}` : "Match";
 }
 
-function header(page: PDFPage, w: Writer, d: StatementData) {
-  const top = A4.h;
-  page.drawRectangle({ x: 0, y: top - 96, width: A4.w, height: 96, color: C.outfield });
-  w.draw(page, "CricSplit", M, top - 44, 22, { face: "extraBold", color: C.white });
-  w.draw(page, "Match statement", M, top - 66, 11, { color: C.white });
-  w.draw(page, d.ref, A4.w - M, top - 44, 14, { face: "extraBold", color: C.white, align: "right" });
-  w.draw(page, `Made on ${dayTime(d.issued_at)}`, A4.w - M, top - 66, 9.5, { color: C.white, align: "right" });
+/** A rectangle with round corners; (x, top) is its top-left corner. */
+function roundRect(page: PDFPage, x: number, top: number, width: number, height: number, r: number,
+  o: { color?: Color; border?: Color }) {
+  const rr = Math.min(r, width / 2, height / 2);
+  const path = `M ${rr} 0 H ${width - rr} A ${rr} ${rr} 0 0 1 ${width} ${rr} V ${height - rr} A ${rr} ${rr} 0 0 1 ${width - rr} ${height} `
+    + `H ${rr} A ${rr} ${rr} 0 0 1 0 ${height - rr} V ${rr} A ${rr} ${rr} 0 0 1 ${rr} 0 Z`;
+  page.drawSvgPath(path, { x, y: top, color: o.color, borderColor: o.border, borderWidth: o.border ? 0.8 : 0 });
+}
 
-  let y = top - 96 - 40;
-  w.draw(page, `${d.team_name} ${matchTitle(d)}`, M, y, 20, { face: "extraBold", max: A4.w - 2 * M });
-  y -= 20;
-  const ids = [d.match_short_id && `Match ID ${d.match_short_id}`, d.team_short_id && `Team ID ${d.team_short_id}`].filter(Boolean).join(", ");
-  const bits = [longDay(d.match_date), d.venue, d.finalized_at ? `Finalized on ${day(d.finalized_at)}` : null, ids || null].filter(Boolean);
-  w.draw(page, bits.join(". ") + ".", M, y, 10, { color: C.muted, max: A4.w - 2 * M });
-  return y - 26;
+/** A small coloured tag ending at x (right-aligned), on the text line at y. */
+function tag(page: PDFPage, w: Writer, text: string, x: number, y: number, bg: Color, fg: Color) {
+  const size = 8.5;
+  const tw = w.width(text, size, "bold");
+  roundRect(page, x - tw - 14, y + 10, tw + 14, 14.5, 7.25, { color: bg });
+  w.draw(page, text, x - 7, y, size, { face: "bold", color: fg, align: "right" });
+}
+
+/** "Costs", with a short green bar in front. */
+function sectionTitle(page: PDFPage, w: Writer, text: string, x: number, y: number) {
+  roundRect(page, x, y + 12, 4, 14, 2, { color: C.pitch });
+  w.draw(page, text, x + 12, y, 13, { face: "extraBold" });
+}
+
+function header(page: PDFPage, w: Writer, logo: PDFImage, d: StatementData) {
+  const top = A4.h;
+  const bandH = 94;
+  page.drawRectangle({ x: 0, y: top - bandH, width: A4.w, height: bandH, color: C.outfield });
+  // A quiet ball-seam motif on the right of the band.
+  page.drawCircle({ x: A4.w - 40, y: top - 12, size: 76, color: C.deep, opacity: 0.4 });
+  page.drawCircle({ x: A4.w - 40, y: top - 12, size: 54, borderColor: C.white, borderWidth: 0.8, borderOpacity: 0.1, opacity: 0 });
+  page.drawRectangle({ x: 0, y: top - bandH, width: A4.w, height: 3, color: C.mint });
+  const ls = 44;
+  page.drawImage(logo, { x: M, y: top - 25 - ls, width: ls, height: ls });
+  w.draw(page, "CricSplit", M + ls + 12, top - 43, 22, { face: "extraBold", color: C.white });
+  w.draw(page, "Match statement", M + ls + 12, top - 61, 10.5, { color: C.mint });
+  w.draw(page, "STATEMENT NO.", A4.w - M, top - 27, 7.5, { face: "bold", color: C.mint, align: "right" });
+  w.draw(page, d.ref, A4.w - M, top - 45, 15, { face: "extraBold", color: C.white, align: "right" });
+  w.draw(page, `Made on ${dayTime(d.issued_at)}`, A4.w - M, top - 61, 9, { color: C.mint, align: "right" });
+
+  // "Sky Hawks vs Delhi Dominators": the team in ink, the rest in green.
+  const y = top - bandH - 36;
+  const vs = d.opponent ? ` vs ${d.opponent}` : " · Match";
+  const team = w.fit(d.team_name, 20, (A4.w - 2 * M) * 0.6, "extraBold");
+  w.draw(page, team, M, y, 20, { face: "extraBold" });
+  w.draw(page, vs, M + w.width(team, 20, "extraBold"), y, 20, { face: "extraBold", color: C.pitch, max: A4.w - 2 * M - w.width(team, 20, "extraBold") });
+  return y - 22;
 }
 
 type Cols = [string, number, ("right" | "left")?][];
 
 function tableHead(page: PDFPage, w: Writer, y: number, cols: Cols) {
-  for (const [label, x, align] of cols) w.draw(page, label, x, y, 8.5, { face: "bold", color: C.muted, align: align ?? "left" });
-  rule(page, y - 6);
-}
-
-function rule(page: PDFPage, y: number) {
-  page.drawLine({ start: { x: M, y }, end: { x: A4.w - M, y }, thickness: 0.6, color: C.line });
+  roundRect(page, M, y + 13, A4.w - 2 * M, 20, 5, { color: C.turf });
+  for (const [label, x, align] of cols) w.draw(page, label.toUpperCase(), x, y, 7.5, { face: "bold", color: C.pitch, align: align ?? "left" });
 }
 
 function footer(page: PDFPage, w: Writer, qr: PDFImage, d: StatementData, checkUrl: string, n: number, of: number) {
-  const size = 72;
-  const top = M + FOOTER - 20;
-  page.drawRectangle({ x: M, y: M + 18, width: A4.w - 2 * M, height: top - M - 18, borderColor: C.line, borderWidth: 0.8, color: C.white });
-  page.drawImage(qr, { x: M + 12, y: M + 18 + (top - M - 18 - size) / 2, width: size, height: size });
-  const tx = M + 12 + size + 16;
-  const maxW = A4.w - M - 12 - tx;
+  const size = 54;
+  const top = M + FOOTER - 18;
+  const boxH = top - M - 18;
+  roundRect(page, M, top, A4.w - 2 * M, boxH, 10, { color: C.zebra, border: C.line });
+  roundRect(page, M + 12, top - (boxH - size - 10) / 2, size + 10, size + 10, 6, { color: C.white, border: C.line });
+  page.drawImage(qr, { x: M + 17, y: top - (boxH - size - 10) / 2 - size - 5, width: size, height: size });
+  const tx = M + 12 + size + 26;
+  const maxW = A4.w - M - 14 - tx;
   let y = top - 24;
   w.draw(page, "Check this statement", tx, y, 11, { face: "extraBold" });
   y -= 15;
-  w.draw(page, `Scan the code or open ${checkUrl.replace(/^https:\/\//, "")}`, tx, y, 9, { color: C.pitch, max: maxW });
+  w.draw(page, `Scan the code or open ${checkUrl.replace(/^https:\/\//, "")}`, tx, y, 9, { color: C.pitch, face: "bold", max: maxW });
   y -= 13;
   w.draw(page, "It shows whether this statement is genuine and whether the match's costs have changed since.", tx, y, 8.5, { color: C.muted, max: maxW });
   y -= 12;
   w.draw(page, `Payments are as on ${dayTime(d.issued_at)}. Amounts are in Indian rupees.`, tx, y, 8.5, { color: C.muted, max: maxW });
-  w.draw(page, `${d.ref}`, M, M, 8, { color: C.muted });
+  w.draw(page, `CricSplit · ${d.ref}`, M, M, 8, { color: C.muted });
   w.draw(page, `Page ${n} of ${of}`, A4.w - M, M, 8, { color: C.muted, align: "right" });
 }

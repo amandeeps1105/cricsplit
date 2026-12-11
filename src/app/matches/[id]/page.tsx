@@ -7,7 +7,8 @@ import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
 import { Avatar, BottomAction, Chip, EmptyState, HeroCard, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
-import { ArrowIcon, BackIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { BackLink } from "@/components/BackButton";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
@@ -150,7 +151,7 @@ export default async function MatchPage({
       <header className="sky pb-24">
         <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex min-h-12 items-center justify-between gap-3">
-            <Link href={`/teams/${team.id}`} aria-label="Back" className="sky-btn -ml-1"><BackIcon size={22} /></Link>
+            <BackLink href={`/teams/${team.id}`} className="sky-btn -ml-1" />
             <span className="flex items-center gap-2">
               <HeaderBell />
               {editable && <Link href={`/matches/${id}/edit`} className={skyPill}>Edit</Link>}

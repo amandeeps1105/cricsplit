@@ -1153,6 +1153,26 @@ marked. No download (owner). Built by `splitTable` in `shared/split-explain.ts`.
 mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, website and app).
 - App: `docs/APP-ROUND.md` 4u (0.5.3).
 
+## W11. Payment messages, UPI pay-back screenshot, advance switch, PDF look, Back keeps your place (owner, 11 Dec 2026; GO 11 Dec; website built on beta 11 Dec; SQL `20261211100000_advance_switch_and_payback_screenshot.sql`)
+- **WhatsApp when a captain/treasurer records a payment** (three new Utility templates, submitted by the owner 11 Dec):
+  `cricsplit_payment_recorded` (money in: amount, UPI/cash, the match(es) it cleared oldest first, e.g. "Sky Hawks vs
+  Delhi Dominators (28 Nov)" / "2 matches, latest …" / "your Sky Hawks balance", balance left), `cricsplit_money_sent`
+  (pay-back in cash, what the team still owes) and `cricsplit_money_sent_screenshot` (pay-back by UPI, the captain's
+  screenshot as the picture; a 5-minute private link Meta downloads). Words: `src/lib/payment-messages.ts`. Not sent for
+  a former treasurer paying back out of money he still holds (he isn't a manager). Logged in Admin → Messages.
+- **Owner's decisions:** a new template (not the approved "payment approved" one), refunds and pay-backs too, the
+  screenshot only on pay-backs, the player may see the captain's UPI ID in it (exception to the masking rule, agreed
+  11 Dec), and the screenshot is **required** for a UPI pay-back (database rule; cash needs none).
+- **Admin switch "Players can pay in advance"** (`advance_open`, off by default): while off, the database refuses a
+  recorded payment or an "I've paid" above what the player owes now (In Review counts as paid). Pay-backs, refunds and
+  existing credits untouched.
+- **Match PDF:** logo in the green header, the details stacked (Date, Ground, Finalized, Match ID, Team ID), money at
+  a glance with a progress bar, shaded rows and coloured tags.
+- **Back keeps your place:** back arrows (`TopBar`/`HeroHeader` `back`, the match page, Admin) go back in history when
+  the screen they point to is the one just behind (`BackLink`, `src/components/BackButton.tsx`), so it isn't reopened
+  at the top. Test 29.
+- App side: `docs/APP-ROUND.md` 4v.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

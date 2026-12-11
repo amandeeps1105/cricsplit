@@ -1,6 +1,4 @@
-import { BackButton } from "./BackButton";
-import Link from "next/link";
-import { BackIcon } from "./icons";
+import { BackButton, BackLink } from "./BackButton";
 import { HeaderBell } from "./HeaderBell";
 
 /** Sticky top bar with an optional back link and a right-hand action. */
@@ -25,9 +23,7 @@ export function TopBar({
         {backTo ? (
           <BackButton fallback={backTo} />
         ) : back ? (
-          <Link href={back} aria-label="Back" className="sky-btn">
-            <BackIcon size={22} />
-          </Link>
+          <BackLink href={back} className="sky-btn" />
         ) : (
           <span className="w-2" />
         )}
@@ -174,9 +170,7 @@ export function HeroHeader({
       <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
         <div className="flex min-h-12 items-center justify-between gap-3">
           {back ? (
-            <Link href={back} aria-label="Back" className="sky-btn -ml-1">
-              <BackIcon size={22} />
-            </Link>
+            <BackLink href={back} className="sky-btn -ml-1" />
           ) : <span />}
           <span className="flex items-center gap-2">
             <HeaderBell />

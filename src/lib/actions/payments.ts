@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import * as server from "@/lib/server/payments";
-import { recordedAt } from "@shared/payments";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
@@ -71,30 +70,10 @@ export async function rejectPayment(_: ActionResult, form: FormData): Promise<Ac
 }
 
 export async function recordPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const team = str(form, "team");
-  const player = str(form, "player");
-  const direction = str(form, "direction") === "out" ? "out" : "in";
-  const method = str(form, "method") === "upi" ? "upi" : "cash";
-  const amount = parseRupees(str(form, "amount"));
-  const date = str(form, "date");
-  if (!player) return { error: "Choose the player." };
-  if (!amount || amount <= 0) return { error: "Enter the amount." };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick the date." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("record_payment", {
-    p_team: team,
-    p_player: player,
-    p_amount_paise: amount,
-    p_direction: direction,
-    p_method: method,
-    // Midday India time on the chosen date, so the date never shifts.
-    p_paid_at: recordedAt(date),
-    p_note: str(form, "note"),
-    // Section T2: the player's screenshot, UPI only.
-    p_proof: method === "upi" && isProofPath(str(form, "proof")) ? str(form, "proof") : null,
+  return server.recordPayment(await createClient(), {
+    team: str(form, "team"), player: str(form, "player"), direction: str(form, "direction"), method: str(form, "method"),
+    amount: str(form, "amount"), date: str(form, "date"), note: str(form, "note"), proof: str(form, "proof"),
   });
-  if (error) return { error: friendly(error) };
-  return { ok: true };
 }
 
 /** Undo a "Not received" or a reversal (within 7 days): Paid again at the original time. */

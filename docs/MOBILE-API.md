@@ -47,6 +47,7 @@ login), `SpeedCheck` timings (web only).
 | `POST /api/v1/account/session` | → `{ ended, check }`: right after login and when the app comes to the front; this becomes the account's one app login (an older one ends) and the "new login" email goes out. `ended`: log out now. `check`: `"dormant"` → email-code screen first; `"admin"` → email code before admin screens | `src/lib/server/sessions.ts` `claimSession` + `afterLogin` (the web does the same in `src/middleware.ts` and `LoginForm`) | S2 |
 | `POST /api/v1/account/email-code` | → `{ ok }`: email a 6-digit code (number unused 6 months, or admin) | `sendEmailCode` (also the web's `EmailCodeCheck`) | S2 |
 | `POST /api/v1/account/email-code/check` | `{ code }` → `{ ok }` | `checkEmailCode` (also the web's) | S2 |
+| `POST /api/v1/payments/record` | `{ teamId, playerId, direction: "in"\|"out", method: "upi"\|"cash", amount, date (YYYY-MM-DD), note?, proof? }` → `{ ok }`: record a payment or a pay-back (UPI pay-back needs `proof`); the player is told on WhatsApp | `src/lib/server/payments.ts` `recordPayment` (also the web's action) | 11 Dec 2026 (app 0.5.3) |
 | `POST /api/v1/payments/reject` | `{ paymentId, reason, neverArrived }` → `{ ok }`: Not received / reverse; WhatsApp unless "my mistake" | `src/lib/server/payments.ts` `rejectPayment` (also the web's action) | M4 |
 | `POST /api/v1/payments/screenshot` | multipart `file` (JPG, shrunk on the phone), `team`, `hash` (SHA-256 of the original, 64 hex), optional `player` (captain recording) → `{ path }` for `claim_payment`/`record_payment` `p_proof` or `replace_payment_proof`; the server checks and re-draws it into `payment-proofs` | `src/lib/server/payment-proof.ts` `handleProofUpload` (also the web's `/api/payments/screenshot`); the app: `mobile/src/lib/proof.ts` | T (app 0.5.2) |
 
@@ -131,7 +132,7 @@ None sends a message (bell items are written by database triggers), so all are d
 | `claimPayment` | `claim_payment` (UTR checks `cleanUtr`/`isValidUtr`, `PAY_OPTIONS`: move to `shared/`) | none | direct |
 | `confirmPayment` | `confirm_payment` | `notifyPaymentApproved` (WhatsApp `cricsplit_payment_approved`; `payment_message_data`, `log_message`) | **server** `POST /api/v1/payments/confirm` ✅ |
 | `rejectPayment` | `reject_payment` | `notifyNotReceived` (WhatsApp `cricsplit_payment_not_received`; `not_received_message_data`, `log_message`) | **server** `POST /api/v1/payments/reject` ✅ |
-| `recordPayment` | `record_payment` | none | direct |
+| `recordPayment` | `record_payment` | `notifyPaymentRecorded` (WhatsApp `cricsplit_payment_recorded` / `cricsplit_money_sent` / `cricsplit_money_sent_screenshot`) | direct today; **server** `POST /api/v1/payments/record` from 0.5.3 |
 | `restorePayment` | `restore_payment` | none | direct |
 | `recordHandover` | `record_handover` | none | direct |
 | `settleWriteOff` | `settle_write_off` | none | direct |
