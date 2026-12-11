@@ -162,6 +162,26 @@ select test.eq((select paid = amt from public.match_allocation(test.id('team_ob'
   true, 'allocation: upfront pays its own match first');
 select test.eq((select paid from public.match_allocation(test.id('team_ob')) where match_id = test.id('ob_m1') and player_id = test.id('Ob_Sam')),
   4000::bigint, 'allocation: only the ₹40 beyond his own share goes to the oldest match');
+-- Pay-backs follow the order matches were finalized, not their date: an older-dated match finalized
+-- last is paid back last (owner, 11 Dec 2026).
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+insert into test.ids select 'ob_m4', public.create_match(test.id('team_ob'), current_date - 20, 'Late Entry CC', 'Ground 1',
+  array[test.id('Adv_Captain'), test.id('Adv_Ravi'), test.id('Ob_Sam')]);
+select public.save_expense(null, test.id('ob_m4'), 30000, 'ground', null, test.id('Adv_Ravi'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('ob_m4'));
+-- The test runs in one transaction (one clock): say it was finalized a minute later than the others.
+reset role;
+update public.matches set first_finalized_at = now() + interval '1 minute' where id = test.id('ob_m4');
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+insert into test.ids select 'ob_back2', public.record_payment(test.id('team_ob'), test.id('Adv_Ravi'), 28000, 'out', 'cash', now());
+select test.eq((select string_agg(x->>'opponent', ',') from public.recorded_payment_message_data(test.id('ob_back2')) d,
+                       jsonb_array_elements(d.matches) x), 'First CC,Second CC', 'pay-back: settles the matches finalized first');
+select test.eq((select string_agg(coalesce(opponent, '-') || ':' || owed_paise, ',') from public.team_owed_back_by_match(test.id('team_ob'))
+                 where player_id = test.id('Adv_Ravi')), 'Late Entry CC:20000', 'owed by match: the match finalized last is still owed');
+reset role;
+
 -- Players can't see what the team owes others.
 set role authenticated;
 select test.login('c9e00000-0000-0000-0000-000000000002');

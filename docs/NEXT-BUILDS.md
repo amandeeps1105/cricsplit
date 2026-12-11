@@ -1201,6 +1201,11 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   overall. Switched with the QR message (`WHATSAPP_MATCH_DUE`). `match_owed_message_data`.
 - App side: `docs/APP-ROUND.md` 4x.
 
+## W15. Pay-backs follow the order matches were finalized (owner, 11 Dec 2026; SQL `20261211180000_payback_order_by_finalized.sql`)
+- Found on Beta: Aman XI (dated 10 Dec) was finalized after Old Tigers and Fiery Hunks (11 Dec), so the pay-back for it
+  was named "Fiery Hunks". What the team owes per match (Dues filter, pay-back card) and the match(es) a pay-back
+  message names now go in the order the team came to owe it (first finalized). Player dues keep match-date order.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
