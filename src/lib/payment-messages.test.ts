@@ -40,8 +40,10 @@ describe("recordedMessage", () => {
     });
   });
   it("pay-back by UPI: template 2b with the screenshot", () => {
-    expect(recordedMessage({ ...base, direction: "out", amount_paise: 20000, owed_back_paise: 10000, proof_path: "t/p/x.jpg" })).toEqual({
-      kind: "money_sent_screenshot", body: ["Rahul", "Amandeep", "Sky Hawks", "₹200", "pay-back", "₹100"], proofPath: "t/p/x.jpg",
+    expect(recordedMessage({ ...base, direction: "out", amount_paise: 20000, owed_back_paise: 10000, proof_path: "t/p/x.jpg",
+      matches: [{ match_date: "2026-11-28", opponent: "Delhi Dominators" }] })).toEqual({
+      kind: "money_sent_screenshot", body: ["Rahul", "Amandeep", "Sky Hawks", "₹200", "Sky Hawks vs Delhi Dominators (28 Nov)", "₹100"],
+      proofPath: "t/p/x.jpg",
     });
   });
   it("UPI pay-back without its screenshot: nothing is sent", () => {
