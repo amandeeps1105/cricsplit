@@ -1181,6 +1181,13 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   "Paid a different amount, or on another day?" still allows part payments. Rule and words: `shared/payback.ts`.
 - App side: `docs/APP-ROUND.md` 4w.
 
+## W13. Fix: a player who paid upfront showed a wrong "paid on" date (owner, 11 Dec 2026; SQL `20261211120000_upfront_covers_own_match.sql`)
+- Ammy paid ₹40 upfront for the ground (share ₹10); the match said "Paid 6 December · Cash", a payment that was for an
+  older match. Money that wasn't a payment (his upfront) was counted against his oldest match. Now what a player paid
+  upfront in a match covers his own share in that match first (`player_match_dues`, `player_covered_paise`), in every
+  "which payment for which match" place: Who owes what, the match PDF, screenshots on the match, "Your payments", the
+  Pay note, and the Reverse lock. Amounts owed don't change.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

@@ -95,4 +95,31 @@ select public.log_message('money_sent_screenshot', test.id('Adv_Ravi'), test.id(
 reset role;
 select test.eq((select count(*)::int from public.message_log where team_id = test.id('team_adv')), 3, 'log: new templates accepted');
 
+-- A player who paid upfront: his upfront covers his own share in that match first, so his real
+-- payment's date stays on the older match it paid (owner, 11 Dec 2026: "Paid 6 December" was wrong).
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+insert into test.ids select 'team_up', public.create_team('Upfront XI');
+insert into test.ids select 'Up_Ammy', public.add_player(test.id('team_up'), 'Up Ammy', '9300940009');
+insert into test.ids select 'up_old', public.create_match(test.id('team_up'), current_date - 5, 'Older CC', 'Ground 1',
+  array[test.id('Adv_Captain'), test.id('Up_Ammy')]);
+select public.save_expense(null, test.id('up_old'), 2000, 'ground', null, test.id('Adv_Captain'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('up_old'));
+select public.record_payment(test.id('team_up'), test.id('Up_Ammy'), 1000, 'in', 'cash', now() - interval '4 days');
+insert into test.ids select 'up_new', public.create_match(test.id('team_up'), current_date, 'Newer CC', 'Ground 2',
+  array[test.id('Adv_Captain'), test.id('Up_Ammy')]);
+select public.save_expense(null, test.id('up_new'), 2000, 'ground', null, test.id('Up_Ammy'), 'all', '[]'::jsonb);
+select public.finalize_match(test.id('up_new'));
+select public.record_payment(test.id('team_up'), test.id('Up_Ammy'), 1000, 'out', 'cash', now());
+reset role;
+select test.eq(public.match_payment_dates(test.id('team_up'), test.id('Up_Ammy'), test.id('up_new')), '{}'::date[],
+  'upfront: no payment date on the match he paid upfront for');
+select test.eq(public.match_payment_dates(test.id('team_up'), test.id('Up_Ammy'), test.id('up_old')),
+  array[(now() at time zone 'Asia/Kolkata')::date], 'upfront: his payment stays on the older match');
+select test.eq((select count(*)::int from public.match_payments_for(test.id('team_up'), test.id('Up_Ammy'), test.id('up_new'))), 0,
+  'upfront: Who owes what names no payment for the newer match');
+select test.eq((select status from public.match_allocation(test.id('team_up')) a
+                 cross join lateral (select case when a.paid >= a.amt then 'paid' else 'not' end as status) x
+                where a.match_id = test.id('up_new') and a.player_id = test.id('Up_Ammy')), 'paid', 'upfront: still shown as paid');
+
 \echo 'advance_switch_test.sql: all checks passed'
