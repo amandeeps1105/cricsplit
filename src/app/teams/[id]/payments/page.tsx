@@ -6,7 +6,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
@@ -19,7 +19,7 @@ import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
-import { paidWhen, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { paidWhen, REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
 
 export const dynamic = "force-dynamic";
@@ -42,10 +42,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived, paidForRes, disputesRes] = await Promise.all([
+  const [roster, payments, dues, notReceived, paidForRes, reverseUntil, access, disputesRes] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 300), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
     // History: which match(es) each payment was for (11 Dec 2026).
     supabase.rpc("team_payment_matches", { p_team: id }),
+    getReverseUntil(supabase, id), getCreationAccess(supabase),
     // Money disputes players raised with CricSplit (3b): the captain and treasurer see them, CricSplit decides.
     manager ? supabase.rpc("team_disputes", { p_team: id }) : Promise.resolve({ data: [] }),
   ]);
@@ -324,8 +325,18 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                         : <Chip tone="green">Paid</Chip>}
                   </div>
                 </div>
-                {/* Reverse is hidden for now (owner, 11 Dec 2026: comes back later, in the Pro version). The
-                    database still allows it, and Undo below still works for anything reversed before. */}
+                {/* Reverse (owner, 11 Dec 2026): only while the admin switch "Captains can reverse payments" is on
+                    (off by default; Pro later), and always for the admin. The database enforces the switch. Undo
+                    below still works for anything reversed before. */}
+                {p.status === "confirmed" && p.method !== "write_off" && (isAdmin === true || access.reverseOpen) && (
+                  reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
+                    <div className="mt-2">
+                      <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
+                  )
+                )}
                 {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
                   <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2" success="Marked as paid. Any hold on the player is lifted.">
                     <input type="hidden" name="team" value={id} />

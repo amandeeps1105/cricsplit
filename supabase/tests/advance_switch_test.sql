@@ -195,6 +195,21 @@ select test.login('c9e00000-0000-0000-0000-000000000002');
 select test.expect_error(format($q$select * from public.team_payment_matches(%L)$q$, test.id('team_ob')), 'captain or treasurer');
 reset role;
 
+-- Reverse switch (11 Dec 2026): off = a captain can't reverse an approved payment; on = he can.
+reset role;
+update public.app_settings set on_value = false where key = 'reverse_open';
+select test.eq(public.reverse_allowed(), false, 'reverse: off');
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+select test.expect_error(format($q$select public.reject_payment(%L, 'test', false)$q$, test.id('rec_sam')), 'Reversing payments is switched off');
+reset role;
+update public.app_settings set on_value = true where key = 'reverse_open';
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+select public.reject_payment(test.id('rec_sam'), 'Wrong player', false);
+reset role;
+select test.eq((select status::text from public.payments where id = test.id('rec_sam')), 'rejected', 'reverse: allowed when switched on');
+
 -- Players can't see what the team owes others.
 set role authenticated;
 select test.login('c9e00000-0000-0000-0000-000000000002');

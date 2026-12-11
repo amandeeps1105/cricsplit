@@ -123,7 +123,7 @@ export default async function AdminOverviewPage() {
 
       <SectionTitle>App switches</SectionTitle>
       <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} lastSeenCaptains={access.lastSeenCaptains}
-        advanceOpen={access.advanceOpen} />
+        advanceOpen={access.advanceOpen} reverseOpen={access.reverseOpen} />
 
       <SectionTitle>Mobile app versions</SectionTitle>
       <AppVersions rows={(versionRows ?? []) as AppVersionRow[]} />

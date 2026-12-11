@@ -1211,8 +1211,9 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
 - **Add a cost:** the big ₹ amount had shrunk to 16px on phones (the 9 Dec no-zoom rule caught it); `.amount-hero` boxes
   are left out of that rule (they're ~52px, so no zoom).
 - **Payments → History:** 10 at a time, "Show 10 more"; each payment names its match(es) ("For vs Wipro, 11 Dec";
-  `team_payment_matches`, `forMatchesText`); **Reverse hidden** for now (owner: back later in a Pro version). The database
-  still allows reversing; Undo stays for anything reversed before.
+  `team_payment_matches`, `forMatchesText`); **Reverse** only while the admin switch **"Captains can reverse payments"**
+  (`reverse_open`, off by default; owner: back later in a Pro version) is on, and always for the admin. The database
+  enforces it (`20261211220000_reverse_switch.sql`), so the app's Reverse is refused too. Undo stays.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the

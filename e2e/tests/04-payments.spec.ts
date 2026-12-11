@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -172,7 +172,7 @@ test.describe("Payments", () => {
     await expect.poll(() => status(team, "neha")).toBe("confirmed");
   });
 
-  test("History: Reverse is hidden for now (Pro later); each payment names its match", async ({ as }) => {
+  test("History names each payment's match; Reverse only while the admin switch is on, and it asks why", async ({ as }) => {
     const { team } = await teamWithDues();
     const rahul = await as("rahul");
     await payByUpi(rahul, team, utr());
@@ -180,10 +180,27 @@ test.describe("Payments", () => {
     await cap.goto(`/teams/${team}/payments`);
     await press(cap, "Approve");
     await expect.poll(() => status(team, "rahul")).toBe("confirmed");
-    await cap.reload();
-    const item = cap.getByTestId("history-item").first();
-    await expect(item.getByTestId("history-for")).toHaveText(/^For vs .+, \d+ \w+$/);
-    await expect(cap.getByRole("button", { name: "Reverse" })).toHaveCount(0);
+    try {
+      // Off (the default on Live): no Reverse for the captain, and the database refuses it too.
+      sql("update app_settings set on_value = false where key = 'reverse_open'");
+      await cap.reload();
+      await expect(cap.getByTestId("history-item").first().getByTestId("history-for")).toHaveText(/^For vs .+, \d+ \w+$/);
+      await expect(cap.getByRole("button", { name: "Reverse" })).toHaveCount(0);
+      const paymentId = sqlValue(`select id from payments where team_id = '${team}' and status = 'confirmed' limit 1`);
+      await expect(rpc("amandeep", "reject_payment", { p_payment: paymentId, p_reason: "test", p_never_arrived: false }))
+        .rejects.toThrow(/Reversing payments is switched off/);
+      // On: Reverse asks why; "my mistake" leaves no mark.
+      sql("update app_settings set on_value = true where key = 'reverse_open'");
+      await cap.reload();
+      await cap.getByRole("button", { name: "Reverse" }).first().click();
+      await expect(cap.getByText("Why are you reversing it?")).toBeVisible();
+      await cap.getByText("My mistake").click();
+      await cap.getByPlaceholder(/Reason/).fill("Approved the wrong player");
+      await press(cap, "Reverse");
+      await expect.poll(() => status(team, "rahul")).toBe("rejected");
+    } finally {
+      sql("update app_settings set on_value = true where key = 'reverse_open'");
+    }
   });
 
   test("History shows 10 payments, then 10 more at a time", async ({ as }) => {

@@ -368,7 +368,9 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - The WhatsApp to the player owed is sent by the server when the app calls `/api/v1/matches/notify-due` (already does).
 
 ## 4y. Payments History and Reverse (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W16). For 0.5.3
-- Hide Reverse in the app's team History (owner: comes back later, Pro). Keep Undo for anything already reversed.
+- Show Reverse in the app's team History only for the admin or while `reverse_open` is on (`creationAccess().reverseOpen`);
+  the database already refuses it otherwise (the app shows the error until then). Admin → App switches gets "Captains
+  can reverse payments". Keep Undo for anything already reversed.
 - History: 10 at a time with "Show 10 more", and the match line per payment (`team_payment_matches`, `forMatchesText` in
   `shared/dues-by-match.ts`). Home's next match: same-day matches newest-made first.
 

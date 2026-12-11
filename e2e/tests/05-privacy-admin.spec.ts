@@ -252,6 +252,7 @@ test.describe("App switches", () => {
     try {
       const admin = await as("admin");
       await admin.goto("/admin");
+      await expect(admin.getByRole("switch", { name: "Captains can reverse payments" })).toBeVisible();
       const sw = admin.getByRole("switch", { name: "Players can pay in advance" });
       await expect(sw).toHaveAttribute("aria-checked", "true"); // the test stack switches everything on
       await sw.click();

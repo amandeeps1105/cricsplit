@@ -206,6 +206,8 @@ export function creationAccess(settings: { key: string; on_value: boolean }[], a
     lastSeenCaptains: on.get("last_seen_captains") ?? false,
     /** Players may pay more than they owe, kept as credit (11 Dec 2026; off unless switched on). */
     advanceOpen: on.get("advance_open") ?? false,
+    /** Captains and treasurers can reverse approved payments (11 Dec 2026; off: Pro later). */
+    reverseOpen: on.get("reverse_open") ?? false,
     teamsBlocked,
     canCreateTeam: admin || (teamsOpen && !teamsBlocked),
     canCreateMatch: admin || matchesOpen,
