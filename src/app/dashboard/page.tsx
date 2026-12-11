@@ -45,8 +45,11 @@ export default async function HomePage() {
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
     // A few each way, with who played: a player's card shows only matches he plays in (owner, 7 Dec 2026).
-    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date").limit(10),
-    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lt("match_date", today).order("match_date", { ascending: false }).limit(10),
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date")
+      // Same day: the match made last first (11 Dec 2026: a second match the same day showed the older one).
+      .order("created_at", { ascending: false }).limit(10),
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lt("match_date", today).order("match_date", { ascending: false })
+      .order("created_at", { ascending: false }).limit(10),
     getCreationAccess(supabase),
     // A number that left a "give up" debt is on hold for a while.
     supabase.rpc("my_hold"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectingMatches, matchDueRows, owedForText, owedParts, owesLine, type OwedBack } from "./dues-by-match";
+import { collectingMatches, forMatchesText, matchDueRows, owedForText, owedParts, owesLine, type OwedBack } from "./dues-by-match";
 import type { OpenDue } from "./record";
 
 const due = (player_id: string, match_id: string, match_date: string, amt: number, left: number, review = 0): OpenDue =>
@@ -33,5 +33,14 @@ describe("dues by match", () => {
     expect(owedForText(owedParts(owed, "p9"))).toBe("For money paid in advance");
     expect(owedForText(owedParts([owed[0]], "p8"))).toBe("For vs M1, 28 Nov");
     expect(owedForText([])).toBeNull();
+  });
+});
+
+describe("forMatchesText", () => {
+  it("names the match(es) a payment was for", () => {
+    expect(forMatchesText([])).toBeNull();
+    expect(forMatchesText([{ opponent: "Wipro", match_date: "2026-12-11" }])).toBe("For vs Wipro, 11 Dec");
+    expect(forMatchesText([{ opponent: "B", match_date: "2026-12-05" }, { opponent: "A", match_date: "2026-12-04" }])).toBe("For vs A, 4 Dec and vs B, 5 Dec");
+    expect(forMatchesText(["1", "2", "3", "4"].map((d) => ({ opponent: "X" + d, match_date: `2026-12-0${d}` })))).toBe("For 4 matches, latest vs X4, 4 Dec");
   });
 });

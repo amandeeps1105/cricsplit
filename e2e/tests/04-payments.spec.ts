@@ -172,7 +172,7 @@ test.describe("Payments", () => {
     await expect.poll(() => status(team, "neha")).toBe("confirmed");
   });
 
-  test("reversing an approved payment asks why; 'my mistake' leaves no mark", async ({ as }) => {
+  test("History: Reverse is hidden for now (Pro later); each payment names its match", async ({ as }) => {
     const { team } = await teamWithDues();
     const rahul = await as("rahul");
     await payByUpi(rahul, team, utr());
@@ -181,12 +181,24 @@ test.describe("Payments", () => {
     await press(cap, "Approve");
     await expect.poll(() => status(team, "rahul")).toBe("confirmed");
     await cap.reload();
-    await cap.getByRole("button", { name: "Reverse" }).first().click();
-    await expect(cap.getByText("Why are you reversing it?")).toBeVisible();
-    await cap.getByText("My mistake").click();
-    await cap.getByPlaceholder(/Reason/).fill("Approved the wrong player");
-    await press(cap, "Reverse");
-    await expect.poll(() => status(team, "rahul")).toBe("rejected");
+    const item = cap.getByTestId("history-item").first();
+    await expect(item.getByTestId("history-for")).toHaveText(/^For vs .+, \d+ \w+$/);
+    await expect(cap.getByRole("button", { name: "Reverse" })).toHaveCount(0);
+  });
+
+  test("History shows 10 payments, then 10 more at a time", async ({ as }) => {
+    const { team } = await teamWithDues();
+    const neha = pid(PEOPLE.neha.auth);
+    const at = new Date().toISOString();
+    for (let i = 0; i < 12; i++) {
+      await rpc("amandeep", "record_payment", { p_team: team, p_player: neha, p_amount_paise: 100 + i, p_direction: "in", p_method: "cash", p_paid_at: at });
+    }
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    await expect(cap.getByTestId("history-item")).toHaveCount(10);
+    await cap.getByTestId("show-more").click();
+    await expect(cap.getByTestId("history-item")).toHaveCount(12);
+    await expect(cap.getByTestId("show-more")).toHaveCount(0);
   });
 
   test("the collector records cash; the player's dues clear", async ({ as }) => {

@@ -182,6 +182,19 @@ select test.eq((select string_agg(coalesce(opponent, '-') || ':' || owed_paise, 
                  where player_id = test.id('Adv_Ravi')), 'Late Entry CC:20000', 'owed by match: the match finalized last is still owed');
 reset role;
 
+-- Payments → History: each payment's match(es) (11 Dec 2026).
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+select test.eq((select string_agg(x->>'opponent', ',') from public.team_payment_matches(test.id('team_ob')) t,
+                       jsonb_array_elements(t.matches) x where t.payment_id = test.id('ob_back')), 'First CC', 'history: first pay-back for the first match');
+select test.eq((select string_agg(x->>'opponent', ',') from public.team_payment_matches(test.id('team_ob')) t,
+                       jsonb_array_elements(t.matches) x where t.payment_id = test.id('ob_back2')), 'First CC,Second CC', 'history: second pay-back');
+select test.eq((select string_agg(x->>'opponent', ',') from public.team_payment_matches(test.id('team_adv')) t,
+                       jsonb_array_elements(t.matches) x where t.payment_id = test.id('rec_300')), 'Old CC', 'history: money in names its match');
+select test.login('c9e00000-0000-0000-0000-000000000002');
+select test.expect_error(format($q$select * from public.team_payment_matches(%L)$q$, test.id('team_ob')), 'captain or treasurer');
+reset role;
+
 -- Players can't see what the team owes others.
 set role authenticated;
 select test.login('c9e00000-0000-0000-0000-000000000002');

@@ -6,7 +6,7 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getRoster, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
@@ -17,9 +17,10 @@ import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
-import { owedForText, owedParts } from "@shared/dues-by-match";
+import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
-import { paidWhen, REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { paidWhen, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { ShowMore } from "@/components/ShowMore";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -41,13 +42,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived, reverseUntil, disputesRes] = await Promise.all([
-    getRoster(supabase, id), getTeamPayments(supabase, id, 80), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
-    getReverseUntil(supabase, id),
+  const [roster, payments, dues, notReceived, paidForRes, disputesRes] = await Promise.all([
+    getRoster(supabase, id), getTeamPayments(supabase, id, 300), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
+    // History: which match(es) each payment was for (11 Dec 2026).
+    supabase.rpc("team_payment_matches", { p_team: id }),
     // Money disputes players raised with CricSplit (3b): the captain and treasurer see them, CricSplit decides.
     manager ? supabase.rpc("team_disputes", { p_team: id }) : Promise.resolve({ data: [] }),
   ]);
   const disputes = (disputesRes.data ?? []) as TeamDispute[];
+  const paidFor = new Map(((paidForRes.data ?? []) as { payment_id: string; matches: { opponent: string | null; match_date: string }[] }[])
+    .map((r) => [r.payment_id, r.matches]));
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = payments.filter((p) => p.status === "claimed");
@@ -283,9 +287,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         {history.length === 0 ? (
           <EmptyState title="No payments yet" />
         ) : (
-          <ul className={`${ui.card} divide-y divide-line`}>
-            {history.map((p) => (
-              <li key={p.id} className="px-4 py-3">
+          // 10 at a time (owner, 11 Dec 2026).
+          <ShowMore className={`${ui.card} divide-y divide-line`} items={history.map((p) => (
+              <li key={p.id} className="px-4 py-3" data-testid="history-item">
                 <div className={`flex items-center gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">
@@ -299,6 +303,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.note ? `. ${p.note}` : ""}
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
+                    {forMatchesText(paidFor.get(p.id) ?? []) && (
+                      <p className="text-xs font-semibold text-ink" data-testid="history-for">{forMatchesText(paidFor.get(p.id) ?? [])}</p>
+                    )}
                     {proofs.get(p.id) ? (
                       <ProofView url={proofs.get(p.id)} variant="link" />
                     ) : proofStatus(p) === "deleted" ? (
@@ -317,15 +324,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                         : <Chip tone="green">Paid</Chip>}
                   </div>
                 </div>
-                {p.status === "confirmed" && p.method !== "write_off" && (
-                  reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
-                    <div className="mt-2">
-                      <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-xs text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
-                  )
-                )}
+                {/* Reverse is hidden for now (owner, 11 Dec 2026: comes back later, in the Pro version). The
+                    database still allows it, and Undo below still works for anything reversed before. */}
                 {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
                   <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2" success="Marked as paid. Any hold on the player is lifted.">
                     <input type="hidden" name="team" value={id} />
@@ -348,8 +348,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   </ActionForm>
                 )}
               </li>
-            ))}
-          </ul>
+            ))} />
         )}
       </main>
     </>

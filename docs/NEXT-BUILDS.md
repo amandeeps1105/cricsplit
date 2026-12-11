@@ -1206,6 +1206,14 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   was named "Fiery Hunks". What the team owes per match (Dues filter, pay-back card) and the match(es) a pay-back
   message names now go in the order the team came to owe it (first finalized). Player dues keep match-date order.
 
+## W16. Home's next match, cost amount size, Payments History (owner, 11 Dec 2026; SQL `20261211200000_team_payment_matches.sql`)
+- **Home, Next/Last match:** two matches on the same day showed the older one; same-day matches now go newest-made first.
+- **Add a cost:** the big ₹ amount had shrunk to 16px on phones (the 9 Dec no-zoom rule caught it); `.amount-hero` boxes
+  are left out of that rule (they're ~52px, so no zoom).
+- **Payments → History:** 10 at a time, "Show 10 more"; each payment names its match(es) ("For vs Wipro, 11 Dec";
+  `team_payment_matches`, `forMatchesText`); **Reverse hidden** for now (owner: back later in a Pro version). The database
+  still allows reversing; Undo stays for anything reversed before.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

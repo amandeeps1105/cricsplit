@@ -61,3 +61,11 @@ export function owedForText(parts: { label: string; amount_paise: number }[]) {
   const each = parts.map((p) => `${p.label} (${formatRupees(p.amount_paise)})`);
   return `For ${each.slice(0, -1).join(", ")} and ${each[each.length - 1]}`;
 }
+
+/** Payments → History (11 Dec 2026): "For vs Lions, 4 Dec", "For vs Lions, 4 Dec and vs Hawks, 5 Dec", "For 4 matches, latest vs …". */
+export function forMatchesText(matches: { opponent: string | null; match_date: string }[]) {
+  if (!matches.length) return null;
+  const labels = [...matches].sort((a, b) => a.match_date.localeCompare(b.match_date)).map((m) => matchLabel(m));
+  if (labels.length > 3) return `For ${labels.length} matches, latest ${labels[labels.length - 1]}`;
+  return labels.length === 1 ? `For ${labels[0]}` : `For ${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
