@@ -310,28 +310,24 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
     return t;
   };
 
-  // How the money moved: who paid upfront, what was collected and paid back, what's left.
+  // How the money moved and Important terms side by side, two equal columns, same height (owner, 12 Dec 2026).
+  const colW2 = (boxW - G) / 2;
   const moved = moneyMoved(d.players, d.costs, (c) => CATEGORY[c] ?? c);
-  const movedLines = moved.flatMap((l) => w.lines(l, 8.5, boxW - 32));
-  const boxH = 34 + movedLines.length * 12;
-  let t = card(boxH);
-  roundRect(page, M, t, boxW, boxH, 10, { color: C.zebra, border: C.line });
+  const movedLines = moved.flatMap((l) => w.lines(l, 8.5, colW2 - 32));
+  const termRowH = 17;
+  const tagCol = 66; // the tags line up on the left; meanings start here
+  const cardH2 = Math.max(34 + movedLines.length * 12, 34 + TAG_KEY.length * termRowH) + 4;
+  const t = card(cardH2);
+  roundRect(page, M, t, colW2, cardH2, 10, { color: C.zebra, border: C.line });
   w.draw(page, "HOW THE MONEY MOVED", M + 16, t - 18, 7.5, { face: "bold", color: C.pitch });
   movedLines.forEach((l, k) => w.draw(page, l, M + 16, t - 34 - k * 12, 8.5));
-
-  // Important terms (owner, 12 Dec 2026): a 3 x 2 grid; each term is its tag with the meaning under it.
-  const cols = 3;
-  const cellW = (boxW - 32) / cols;
-  const cellH = 30;
-  const keyH = 32 + Math.ceil(TAG_KEY.length / cols) * cellH;
-  t = card(keyH);
-  roundRect(page, M, t, boxW, keyH, 10, { color: C.white, border: C.line });
-  w.draw(page, "IMPORTANT TERMS", M + 16, t - 18, 7.5, { face: "bold", color: C.pitch });
+  const kx = M + colW2 + G;
+  roundRect(page, kx, t, colW2, cardH2, 10, { color: C.white, border: C.line });
+  w.draw(page, "IMPORTANT TERMS", kx + 16, t - 18, 7.5, { face: "bold", color: C.pitch });
   TAG_KEY.forEach((k, i) => {
-    const cx0 = M + 16 + (i % cols) * cellW;
-    const cy = t - 38 - Math.floor(i / cols) * cellH;
-    tag(page, w, k.tag, cx0 + w.width(k.tag, 8.5, "bold") + 14, cy, TONES[k.tone][0], TONES[k.tone][1]);
-    w.draw(page, k.meaning, cx0 + 1, cy - 13, 8, { color: C.muted, max: cellW - 12 });
+    const ky = t - 35 - i * termRowH;
+    tag(page, w, k.tag, kx + 16 + w.width(k.tag, 8.5, "bold") + 14, ky, TONES[k.tone][0], TONES[k.tone][1]);
+    w.draw(page, k.meaning, kx + 16 + tagCol, ky, 8, { color: C.muted, max: colW2 - 32 - tagCol });
   });
   y = top;
 
