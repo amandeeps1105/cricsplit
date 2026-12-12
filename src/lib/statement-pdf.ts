@@ -297,37 +297,41 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
     y -= 6;
   }
 
-  // How the money moved (12 Dec 2026): who paid upfront, what was collected and paid back, what's left.
-  const moved = moneyMoved(d.players, d.costs, (c) => CATEGORY[c] ?? c);
+  // Two cards under the tables, 10pt apart (12 Dec 2026). `top` is where the next card starts.
   const boxW = A4.w - 2 * M;
-  const movedLines = moved.flatMap((l) => w.lines(l, 8.5, boxW - 32));
-  const boxH = 30 + movedLines.length * 11.5;
-  room(boxH - 6);
-  y += 8;
-  roundRect(page, M, y, boxW, boxH, 10, { color: C.zebra, border: C.line });
-  w.draw(page, "HOW THE MONEY MOVED", M + 16, y - 16, 7.5, { face: "bold", color: C.pitch });
-  movedLines.forEach((l, k) => w.draw(page, l, M + 16, y - 31 - k * 11.5, 8.5));
-  y -= boxH + 10;
+  const GAP = 10;
+  let top = y + 3;
+  const card = (h: number) => {
+    if (top - h < FOOTER + M - 10) { newPage(); top = y + 3; }
+    const t = top;
+    top -= h + GAP;
+    return t;
+  };
 
-  // Important terms (owner, 12 Dec 2026): what each tag means, a two-column table under the money box.
-  const keyRows = Math.ceil(TAG_KEY.length / 2);
-  const keyRowH = 18;
-  const keyH = 28 + keyRows * keyRowH;
-  room(keyH - 6);
-  y += 8;
-  roundRect(page, M, y, boxW, keyH, 10, { color: C.white, border: C.line });
-  w.draw(page, "IMPORTANT TERMS", M + 16, y - 16, 7.5, { face: "bold", color: C.pitch });
-  const colW = (boxW - 32) / 2;
+  // How the money moved: who paid upfront, what was collected and paid back, what's left.
+  const moved = moneyMoved(d.players, d.costs, (c) => CATEGORY[c] ?? c);
+  const movedLines = moved.flatMap((l) => w.lines(l, 8.5, boxW - 32));
+  const boxH = 34 + movedLines.length * 12;
+  let t = card(boxH);
+  roundRect(page, M, t, boxW, boxH, 10, { color: C.zebra, border: C.line });
+  w.draw(page, "HOW THE MONEY MOVED", M + 16, t - 18, 7.5, { face: "bold", color: C.pitch });
+  movedLines.forEach((l, k) => w.draw(page, l, M + 16, t - 34 - k * 12, 8.5));
+
+  // Important terms (owner, 12 Dec 2026): a 3 x 2 grid; each term is its tag with the meaning under it.
+  const cols = 3;
+  const cellW = (boxW - 32) / cols;
+  const cellH = 30;
+  const keyH = 32 + Math.ceil(TAG_KEY.length / cols) * cellH;
+  t = card(keyH);
+  roundRect(page, M, t, boxW, keyH, 10, { color: C.white, border: C.line });
+  w.draw(page, "IMPORTANT TERMS", M + 16, t - 18, 7.5, { face: "bold", color: C.pitch });
   TAG_KEY.forEach((k, i) => {
-    const col = i < keyRows ? 0 : 1;
-    const r = i % keyRows;
-    const ky = y - 38 - r * keyRowH;
-    const tx = M + 16 + col * colW;
-    tag(page, w, k.tag, tx + 74, ky, TONES[k.tone][0], TONES[k.tone][1]);
-    w.draw(page, k.meaning, tx + 82, ky, 8.5, { max: colW - 90 });
-    if (r < keyRows - 1) page.drawLine({ start: { x: tx, y: ky - 7 }, end: { x: tx + colW - 12, y: ky - 7 }, thickness: 0.5, color: C.line });
+    const cx0 = M + 16 + (i % cols) * cellW;
+    const cy = t - 38 - Math.floor(i / cols) * cellH;
+    tag(page, w, k.tag, cx0 + w.width(k.tag, 8.5, "bold") + 14, cy, TONES[k.tone][0], TONES[k.tone][1]);
+    w.draw(page, k.meaning, cx0 + 1, cy - 13, 8, { color: C.muted, max: cellW - 12 });
   });
-  y -= keyH + 10;
+  y = top;
 
   // Every page: the check box and page numbers.
   pages.forEach((pg, i) => footer(pg, w, qr, d, checkUrl, i + 1, pages.length));
