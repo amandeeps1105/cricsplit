@@ -34,11 +34,11 @@ export const sample = (players = 12): StatementData => ({
 });
 
 describe("match PDF", () => {
-  it("makes a one-page A4 PDF with the reference and amounts (a 3-player match)", async () => {
-    const bytes = await buildStatementPdf(sample(3), "https://cricsplit.com/check/abcdefghijklmnopqrstuvwx", fonts);
+  it("makes an A4 PDF with the reference and amounts (a 6-player match)", async () => {
+    const bytes = await buildStatementPdf(sample(6), "https://cricsplit.com/check/abcdefghijklmnopqrstuvwx", fonts);
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, bytes);
     const doc = await PDFDocument.load(bytes);
-    expect(doc.getPageCount()).toBe(1);
+    expect(doc.getPageCount()).toBe(2); // tables on page 1; the money box and terms can go to page 2 (12 Dec 2026)
     expect(doc.getTitle()).toBe("CricSplit statement CS-2026-00042");
   });
 

@@ -68,7 +68,8 @@ const C = {
 };
 const A4 = { w: 595.28, h: 841.89 };
 const M = 40;            // page margin
-const FOOTER = 104;      // space kept for the check box at the bottom
+const G = 16;            // the one gap between blocks on the page (owner, 12 Dec 2026)
+const FOOTER = 116;      // space kept for the check box at the bottom
 
 const IST = "Asia/Kolkata";
 const day = (iso: string) =>
@@ -220,7 +221,7 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
     { face: "extraBold", color: d.left_paise > 0 ? C.owe : C.pitch, align: "right" });
   // When the payments were counted, next to the money (12 Dec 2026).
   w.draw(page, `Payments as on ${dayTime(d.issued_at)}`, mx + 16, y - cardH + 12, 7.5, { color: C.muted, max: rightW - 32 });
-  y -= cardH + 18;
+  y -= cardH + G + 12; // the next title's bar starts 12pt above its baseline
 
 
   // Costs.
@@ -244,7 +245,7 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   page.drawLine({ start: { x: M, y: y + 12 }, end: { x: A4.w - M, y: y + 12 }, thickness: 1, color: C.ink });
   w.draw(page, "Total", cx.cost, y - 2, 10, { face: "extraBold" });
   w.draw(page, formatRupees(d.total_paise), cx.amt, y - 2, 11, { align: "right", face: "extraBold" });
-  y -= 24;
+  y -= 5 + G + 12;
   heading = null;
 
   // Players.
@@ -273,7 +274,7 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
     const st = playerStatus(p, fin);
     w.draw(page, p.name, px.name, y, 10, { face: "bold", max: 150 });
     w.draw(page, formatRupees(p.share_paise), px.share, y, 10, { align: "right" });
-    w.draw(page, p.collector ? "—" : formatRupees(p.paid_paise), px.paid, y, 10, { align: "right", color: p.collector ? C.muted : C.pitch });
+    w.draw(page, p.collector ? "—" : formatRupees(p.paid_paise), px.paid, y, 10, { align: "right", color: p.collector || p.paid_paise === 0 ? C.muted : C.pitch });
     tag(page, w, st.tag, px.left, y, TONES[st.tone][0], TONES[st.tone][1]);
     w.draw(page, st.paidOn, px.on, y, 8.5, { color: C.muted, max: A4.w - M - 8 - px.on });
     for (const note of notes) {
@@ -286,7 +287,8 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
 
   // Under the table: each pay-back explained.
   const after = payBackNotes(d.players).map((t) => ({ t, size: 9, color: C.ink }));
-  y -= 4;
+  y += 13; // the bottom edge of the last row
+  if (after.length) y -= 13;
   for (const a of after) {
     const ls = w.lines(a.t, a.size, A4.w - 2 * M - 20);
     room(ls.length * (a.size + 4) + 6);
@@ -294,15 +296,15 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
       w.draw(page, l, M + 10, y, a.size, { color: a.color });
       y -= a.size + 4;
     }
-    y -= 6;
   }
+  if (after.length) y += 9; // back up to the last line's bottom
 
-  // Two cards under the tables, 10pt apart (12 Dec 2026). `top` is where the next card starts.
+  // Two cards under the tables, one gap (G) apart (12 Dec 2026). `top` is where the next card starts.
   const boxW = A4.w - 2 * M;
-  const GAP = 10;
-  let top = y + 3;
+  const GAP = G;
+  let top = y - G;
   const card = (h: number) => {
-    if (top - h < FOOTER + M - 10) { newPage(); top = y + 3; }
+    if (top - h < FOOTER + M - 18 + G) { newPage(); top = y; }
     const t = top;
     top -= h + GAP;
     return t;
@@ -387,7 +389,7 @@ function header(page: PDFPage, w: Writer, logo: PDFImage, d: StatementData) {
   const team = w.fit(d.team_name, 20, (A4.w - 2 * M) * 0.6, "extraBold");
   w.draw(page, team, M, y, 20, { face: "extraBold" });
   w.draw(page, vs, M + w.width(team, 20, "extraBold"), y, 20, { face: "extraBold", color: C.pitch, max: A4.w - 2 * M - w.width(team, 20, "extraBold") });
-  return y - 18;
+  return y - 5 - G;
 }
 
 type Cols = [string, number, ("right" | "left")?][];
@@ -398,22 +400,26 @@ function tableHead(page: PDFPage, w: Writer, y: number, cols: Cols) {
 }
 
 function footer(page: PDFPage, w: Writer, qr: PDFImage, d: StatementData, checkUrl: string, n: number, of: number) {
-  const size = 54;
+  // Same padding as the other cards (owner, 12 Dec 2026): 16pt at the sides, 14pt top and bottom.
+  const PADX = 16;
+  const PADY = 14;
+  const frame = 52;            // white frame round the QR code
+  const size = frame - 8;      // the code itself
   const top = M + FOOTER - 18;
-  const boxH = top - M - 18;
+  const boxH = frame + 2 * PADY;
   roundRect(page, M, top, A4.w - 2 * M, boxH, 10, { color: C.zebra, border: C.line });
-  roundRect(page, M + 12, top - (boxH - size - 10) / 2, size + 10, size + 10, 6, { color: C.white, border: C.line });
-  page.drawImage(qr, { x: M + 17, y: top - (boxH - size - 10) / 2 - size - 5, width: size, height: size });
-  const tx = M + 12 + size + 26;
-  const maxW = A4.w - M - 14 - tx;
-  let y = top - 24;
+  roundRect(page, M + PADX, top - PADY, frame, frame, 6, { color: C.white, border: C.line });
+  page.drawImage(qr, { x: M + PADX + 4, y: top - PADY - 4 - size, width: size, height: size });
+  const tx = M + PADX + frame + 16;
+  const maxW = A4.w - M - PADX - tx;
+  let y = top - PADY - 11;
   w.draw(page, "Check this statement", tx, y, 11, { face: "extraBold" });
   y -= 15;
   w.draw(page, `Scan the code or open ${checkUrl.replace(/^https:\/\//, "")}`, tx, y, 9, { color: C.pitch, face: "bold", max: maxW });
   y -= 13;
   w.draw(page, "It shows whether this statement is genuine and whether the match's costs have changed since.", tx, y, 8.5, { color: C.muted, max: maxW });
   y -= 12;
-  w.draw(page, `Payments are as on ${dayTime(d.issued_at)}. Amounts are in Indian rupees.`, tx, y, 8.5, { color: C.muted, max: maxW });
+  w.draw(page, "Amounts are in Indian rupees.", tx, y, 8.5, { color: C.muted, max: maxW });
   w.draw(page, `CricSplit · ${d.ref}`, M, M, 8, { color: C.muted });
   w.draw(page, `Page ${n} of ${of}`, A4.w - M, M, 8, { color: C.muted, align: "right" });
 }
