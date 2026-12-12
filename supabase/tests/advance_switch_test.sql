@@ -210,6 +210,14 @@ select public.reject_payment(test.id('rec_sam'), 'Wrong player', false);
 reset role;
 select test.eq((select status::text from public.payments where id = test.id('rec_sam')), 'rejected', 'reverse: allowed when switched on');
 
+-- The match PDF's pay-backs per match (12 Dec 2026): how much of each pay-back settled each match.
+select test.eq((select string_agg(part::text, ',' order by ts) from public.match_paybacks_for(test.id('team_ob'), test.id('Adv_Ravi'), test.id('ob_m1'))),
+  '50000,8000', 'pdf: pay-backs for the first match');
+select test.eq((select string_agg(part::text || ':' || method, ',') from public.match_paybacks_for(test.id('team_ob'), test.id('Adv_Ravi'), test.id('ob_m2'))),
+  '20000:cash', 'pdf: pay-back for the second match');
+select test.eq((select count(*)::int from public.match_paybacks_for(test.id('team_ob'), test.id('Adv_Ravi'), test.id('ob_m4'))), 0,
+  'pdf: nothing paid back yet for the match finalized last');
+
 -- Players can't see what the team owes others.
 set role authenticated;
 select test.login('c9e00000-0000-0000-0000-000000000002');

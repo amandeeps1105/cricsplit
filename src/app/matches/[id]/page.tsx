@@ -9,6 +9,7 @@ import { Avatar, BottomAction, Chip, EmptyState, HeroCard, SectionTitle, TeamBad
 import { CountUp } from "@/components/CountUp";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { BackLink } from "@/components/BackButton";
+import { DownloadPdfButton } from "./DownloadPdfButton";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
@@ -480,9 +481,7 @@ export default async function MatchPage({
             </p>
             {pdfError && <p className={`${ui.error} mt-3`} role="alert">{pdfError}</p>}
             {adminUnlocked ? (
-              <form method="post" action={`/api/statements/${id}`} className="mt-3">
-                <button className={ui.buttonSmall}>Download match PDF</button>
-              </form>
+              <DownloadPdfButton matchId={id} />
             ) : (
               <Link href="/admin" className={`${ui.buttonSmall} mt-3`}>Confirm it&apos;s you in Admin first</Link>
             )}

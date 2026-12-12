@@ -1215,6 +1215,18 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   (`reverse_open`, off by default; owner: back later in a Pro version) is on, and always for the admin. The database
   enforces it (`20261211220000_reverse_switch.sql`), so the app's Reverse is refused too. Undo stays.
 
+## W17. Match PDF: clearer, and saving it on iPhone (owner, 12 Dec 2026; SQL `20261212100000_statement_details.sql`)
+- **Download on iPhone:** the PDF opened full-screen with no Back or Save (home-screen app has no browser bar). The button
+  now fetches the PDF and opens the phone's Share sheet (Save to Files, WhatsApp, Print); computers download it. Errors
+  show under the button (the route answers JSON when asked with `x-cricsplit-fetch: 1`).
+- **Left column tags:** Own share (collector), Waived (date = finalized), Paid back (blue, with when/how), Team owes ₹X,
+  ₹X due, Paid. Paid on shows how: "11 Dec · Google Pay".
+- **Under the table:** one line per player the team owed (paid ₹X upfront, share ₹Y, owed ₹Z, paid back or still to pay),
+  a key for the tags, and a "How the money moved" box. "Payments as on …" sits in the money card.
+- New internal function `match_paybacks_for` (which pay-backs settled a match); `admin_match_statement` adds upfront,
+  owed, paid-how and paid-back per player. Methods come out as words (UPI/Cash), never IDs.
+- Pinch-to-zoom: left as it is (owner).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

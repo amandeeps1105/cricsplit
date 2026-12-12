@@ -3,6 +3,7 @@ import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import { formatRupees } from "./money/split";
 import { STATEMENT_LOGO_PNG_BASE64 } from "./statement-logo";
+import { moneyMoved, payBackNotes, playerStatus, TAG_KEY, type StatementPlayer, type Tone } from "./statement-view";
 
 /**
  * The match PDF ("statement"). Built on the server from what the database
@@ -26,13 +27,11 @@ export interface StatementData {
   opponent: string | null;
   venue: string | null;
   finalized_at: string | null;
+  /** When the match was first finalized: a waiver's date (12 Dec 2026). */
+  first_finalized_at?: string | null;
   costs: { category: string; description: string | null; amount_paise: number; paid_by: string }[];
-  players: {
-    name: string; waived: boolean; waive_reason: string | null; share_paise: number; paid_paise: number;
-    left_paise: number; collector: boolean; paid_on: string[];
-    /** Waiver lines, as on the match screen (public.waiver_notes): "Waived: Birthday", "Waived (Ground): Injured"… */
-    notes?: string[];
-  }[];
+  /** Each player (see StatementPlayer in statement-view.ts for upfront, pay-backs and how each payment was made). */
+  players: StatementPlayer[];
   total_paise: number;
   collected_paise: number;
   left_paise: number;
@@ -64,6 +63,8 @@ const C = {
   goldBg: hex(0xfaf1dc),
   mint: hex(0xbfe3cc),
   white: rgb(1, 1, 1),
+  back: hex(0x1f4f9a),
+  backBg: hex(0xe3edfb),
 };
 const A4 = { w: 595.28, h: 841.89 };
 const M = 40;            // page margin
@@ -76,8 +77,6 @@ const longDay = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "short", year: "numeric", timeZone: IST }).format(new Date(iso + "T12:00:00+05:30"));
 const dayTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: IST }).format(new Date(iso));
-const shortDay = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: IST }).format(new Date(iso + "T12:00:00+05:30"));
 
 type Face = "regular" | "bold" | "extraBold";
 
@@ -114,6 +113,17 @@ class Writer {
     let t = text;
     while (t.length > 1 && this.width(t + "…", size, face) > max) t = t.slice(0, -1);
     return t.trimEnd() + "…";
+  }
+  /** Splits text into lines that fit the width. */
+  lines(text: string, size: number, max: number, face: Face = "regular") {
+    const out: string[] = [];
+    let cur = "";
+    for (const word of text.split(" ")) {
+      const t = cur ? `${cur} ${word}` : word;
+      if (cur && this.width(t, size, face) > max) { out.push(cur); cur = word; } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
   }
   draw(page: PDFPage, text: string, x: number, y: number, size: number, opts: { face?: Face; color?: Color; align?: "left" | "right"; max?: number } = {}) {
     const face = opts.face ?? "regular";
@@ -180,7 +190,7 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   const leftW = 300;
   const rightW = A4.w - 2 * M - leftW - gap;
   const rowH = 17;
-  const cardH = Math.max(36 + details.length * rowH, 112);
+  const cardH = Math.max(36 + details.length * rowH, 124);
   // Details card.
   roundRect(page, M, y, leftW, cardH, 10, { color: C.white, border: C.line });
   w.draw(page, "MATCH DETAILS", M + 16, y - 20, 7.5, { face: "bold", color: C.pitch });
@@ -203,12 +213,15 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   const barW = rightW - 32;
   roundRect(page, mx + 16, barY, barW, 7, 3.5, { color: C.mint });
   if (share > 0) roundRect(page, mx + 16, barY, Math.max(7, barW * share), 7, 3.5, { color: C.pitch });
-  w.draw(page, "Collected", mx + 16, y - 82, 9, { color: C.muted });
+  w.draw(page, "Shares paid", mx + 16, y - 82, 9, { color: C.muted });
   w.draw(page, formatRupees(d.collected_paise), mx + rightW - 16, y - 82, 10.5, { face: "extraBold", color: C.pitch, align: "right" });
   w.draw(page, "Still owed", mx + 16, y - 99, 9, { color: C.muted });
   w.draw(page, d.left_paise > 0 ? formatRupees(d.left_paise) : "Nothing", mx + rightW - 16, y - 99, 10.5,
     { face: "extraBold", color: d.left_paise > 0 ? C.owe : C.pitch, align: "right" });
-  y -= cardH + 24;
+  // When the payments were counted, next to the money (12 Dec 2026).
+  w.draw(page, `Payments as on ${dayTime(d.issued_at)}`, mx + 16, y - cardH + 12, 7.5, { color: C.muted, max: rightW - 32 });
+  y -= cardH + 18;
+
 
   // Costs.
   sectionTitle(page, w, "Costs", M, y);
@@ -231,43 +244,70 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   page.drawLine({ start: { x: M, y: y + 12 }, end: { x: A4.w - M, y: y + 12 }, thickness: 1, color: C.ink });
   w.draw(page, "Total", cx.cost, y - 2, 10, { face: "extraBold" });
   w.draw(page, formatRupees(d.total_paise), cx.amt, y - 2, 11, { align: "right", face: "extraBold" });
-  y -= 30;
+  y -= 24;
   heading = null;
 
   // Players.
   room(70);
   sectionTitle(page, w, "Players", M, y);
   y -= 22;
-  const px = { name: M + 10, share: M + 250, paid: M + 316, left: M + 392, on: M + 412 };
+  const px = { name: M + 10, share: M + 222, paid: M + 280, left: M + 362, on: M + 376 };
   heading = [["Player", px.name], ["Share", px.share, "right"], ["Paid", px.paid, "right"], ["Left", px.left, "right"], ["Paid on", px.on]];
   tableHead(page, w, y, heading);
   y -= 22;
   row = 0;
+  const fin = d.first_finalized_at ?? d.finalized_at;
+  const TONES: Record<Tone, [Color, Color]> = {
+    paid: [C.turf, C.pitch], due: [C.oweBg, C.owe], back: [C.backBg, C.back], owes: [C.goldBg, C.gold],
+    waived: [C.goldBg, C.gold], own: [C.line, C.muted],
+  };
   for (const p of d.players) {
     const notes = [
       ...(p.notes ?? (p.waived ? [`Waived${p.waive_reason ? `: ${p.waive_reason}` : ""}`] : [])),
       ...(p.collector ? ["Collects the team's money"] : []),
+      ...((p.upfront_paise ?? 0) > 0 && !p.collector ? [`Paid ${formatRupees(p.upfront_paise ?? 0)} upfront`] : []),
     ];
     const h = 18 + notes.length * 11;
     room(h);
     shade(h);
-    w.draw(page, p.name, px.name, y, 10, { face: "bold", max: 170 });
-    if (p.waived && p.share_paise === 0) {
-      tag(page, w, "Nothing to pay", px.left, y, C.goldBg, C.gold);
-    } else {
-      w.draw(page, formatRupees(p.share_paise), px.share, y, 10, { align: "right" });
-      w.draw(page, formatRupees(p.paid_paise), px.paid, y, 10, { align: "right", color: C.pitch });
-      if (p.left_paise > 0) tag(page, w, formatRupees(p.left_paise), px.left, y, C.oweBg, C.owe);
-      else tag(page, w, "Paid", px.left, y, C.turf, C.pitch);
-      const on = p.collector ? "" : p.paid_on.map(shortDay).join(", ");
-      w.draw(page, on || (p.paid_paise > 0 && !p.collector ? "Credit" : ""), px.on, y, 8.5, { color: C.muted, max: A4.w - M - 8 - px.on });
-    }
+    const st = playerStatus(p, fin);
+    w.draw(page, p.name, px.name, y, 10, { face: "bold", max: 150 });
+    w.draw(page, formatRupees(p.share_paise), px.share, y, 10, { align: "right" });
+    w.draw(page, p.collector ? "—" : formatRupees(p.paid_paise), px.paid, y, 10, { align: "right", color: p.collector ? C.muted : C.pitch });
+    tag(page, w, st.tag, px.left, y, TONES[st.tone][0], TONES[st.tone][1]);
+    w.draw(page, st.paidOn, px.on, y, 8.5, { color: C.muted, max: A4.w - M - 8 - px.on });
     for (const note of notes) {
       y -= 11;
       w.draw(page, note, px.name, y, 8, { color: /^(Waived|Reduced)/.test(note) ? C.gold : C.muted, max: 360 });
     }
     y -= 18;
   }
+  heading = null;
+
+  // Under the table: each pay-back explained, then the key to the tags.
+  const after = [...payBackNotes(d.players).map((t) => ({ t, size: 9, color: C.ink })), { t: TAG_KEY, size: 7.5, color: C.muted }];
+  y -= 4;
+  for (const a of after) {
+    const ls = w.lines(a.t, a.size, A4.w - 2 * M - 20);
+    room(ls.length * (a.size + 4) + 6);
+    for (const l of ls) {
+      w.draw(page, l, M + 10, y, a.size, { color: a.color });
+      y -= a.size + 4;
+    }
+    y -= 6;
+  }
+
+  // How the money moved (12 Dec 2026): who paid upfront, what was collected and paid back, what's left.
+  const moved = moneyMoved(d.players, d.costs, (c) => CATEGORY[c] ?? c);
+  const boxW = A4.w - 2 * M;
+  const movedLines = moved.flatMap((l) => w.lines(l, 8.5, boxW - 32));
+  const boxH = 30 + movedLines.length * 11.5;
+  room(boxH - 6);
+  y += 8;
+  roundRect(page, M, y, boxW, boxH, 10, { color: C.zebra, border: C.line });
+  w.draw(page, "HOW THE MONEY MOVED", M + 16, y - 16, 7.5, { face: "bold", color: C.pitch });
+  movedLines.forEach((l, k) => w.draw(page, l, M + 16, y - 31 - k * 11.5, 8.5));
+  y -= boxH + 10;
 
   // Every page: the check box and page numbers.
   pages.forEach((pg, i) => footer(pg, w, qr, d, checkUrl, i + 1, pages.length));
@@ -318,12 +358,12 @@ function header(page: PDFPage, w: Writer, logo: PDFImage, d: StatementData) {
   w.draw(page, `Made on ${dayTime(d.issued_at)}`, A4.w - M, top - 61, 9, { color: C.mint, align: "right" });
 
   // "Sky Hawks vs Delhi Dominators": the team in ink, the rest in green.
-  const y = top - bandH - 36;
+  const y = top - bandH - 32;
   const vs = d.opponent ? ` vs ${d.opponent}` : " · Match";
   const team = w.fit(d.team_name, 20, (A4.w - 2 * M) * 0.6, "extraBold");
   w.draw(page, team, M, y, 20, { face: "extraBold" });
   w.draw(page, vs, M + w.width(team, 20, "extraBold"), y, 20, { face: "extraBold", color: C.pitch, max: A4.w - 2 * M - w.width(team, 20, "extraBold") });
-  return y - 22;
+  return y - 18;
 }
 
 type Cols = [string, number, ("right" | "left")?][];

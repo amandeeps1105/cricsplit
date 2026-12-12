@@ -19,6 +19,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ mat
   if (!/^[0-9a-f-]{36}$/i.test(match)) return new NextResponse("Not found", { status: 404 });
   const result = await matchStatement(await createClient(), match);
   if ("error" in result) {
+    // The Download button (12 Dec 2026) asks with fetch and shows the error itself.
+    if (request.headers.get("x-cricsplit-fetch") === "1") return NextResponse.json({ error: result.error }, { status: 400 });
     const back = new URL(`/matches/${match}`, request.url);
     back.searchParams.set("pdf", result.error);
     return NextResponse.redirect(back, 303);
