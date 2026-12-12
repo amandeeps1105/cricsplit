@@ -107,7 +107,12 @@ export function moneyMoved(players: StatementPlayer[], costs: { amount_paise: nu
   return lines;
 }
 
-/** The key under the Players table. */
-export const TAG_KEY =
-  "Paid: paid in full · Due: still to pay · Paid back: the team repaid what he paid upfront · Team owes: not repaid yet · "
-  + "Waived: nothing to pay · Own share: the collector's share, already with him.";
+/** The tags in the Left column and what each means (a small table at the end of the PDF, owner 12 Dec 2026). */
+export const TAG_KEY: { tag: string; tone: Tone; meaning: string }[] = [
+  { tag: "Paid", tone: "paid", meaning: "Paid his share in full" },
+  { tag: "₹ due", tone: "due", meaning: "Still has this much to pay" },
+  { tag: "Waived", tone: "waived", meaning: "Nothing to pay for this match" },
+  { tag: "Own share", tone: "own", meaning: "Collector's share, already with him" },
+  { tag: "Team owes", tone: "owes", meaning: "Paid extra; not repaid yet" },
+  { tag: "Paid back", tone: "back", meaning: "Team repaid what he paid extra" },
+];

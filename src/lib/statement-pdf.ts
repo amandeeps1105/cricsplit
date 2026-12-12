@@ -284,8 +284,8 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   }
   heading = null;
 
-  // Under the table: each pay-back explained, then the key to the tags.
-  const after = [...payBackNotes(d.players).map((t) => ({ t, size: 9, color: C.ink })), { t: TAG_KEY, size: 7.5, color: C.muted }];
+  // Under the table: each pay-back explained.
+  const after = payBackNotes(d.players).map((t) => ({ t, size: 9, color: C.ink }));
   y -= 4;
   for (const a of after) {
     const ls = w.lines(a.t, a.size, A4.w - 2 * M - 20);
@@ -308,6 +308,26 @@ export async function buildStatementPdf(d: StatementData, checkUrl: string, font
   w.draw(page, "HOW THE MONEY MOVED", M + 16, y - 16, 7.5, { face: "bold", color: C.pitch });
   movedLines.forEach((l, k) => w.draw(page, l, M + 16, y - 31 - k * 11.5, 8.5));
   y -= boxH + 10;
+
+  // Important terms (owner, 12 Dec 2026): what each tag means, a two-column table under the money box.
+  const keyRows = Math.ceil(TAG_KEY.length / 2);
+  const keyRowH = 18;
+  const keyH = 28 + keyRows * keyRowH;
+  room(keyH - 6);
+  y += 8;
+  roundRect(page, M, y, boxW, keyH, 10, { color: C.white, border: C.line });
+  w.draw(page, "IMPORTANT TERMS", M + 16, y - 16, 7.5, { face: "bold", color: C.pitch });
+  const colW = (boxW - 32) / 2;
+  TAG_KEY.forEach((k, i) => {
+    const col = i < keyRows ? 0 : 1;
+    const r = i % keyRows;
+    const ky = y - 38 - r * keyRowH;
+    const tx = M + 16 + col * colW;
+    tag(page, w, k.tag, tx + 74, ky, TONES[k.tone][0], TONES[k.tone][1]);
+    w.draw(page, k.meaning, tx + 82, ky, 8.5, { max: colW - 90 });
+    if (r < keyRows - 1) page.drawLine({ start: { x: tx, y: ky - 7 }, end: { x: tx + colW - 12, y: ky - 7 }, thickness: 0.5, color: C.line });
+  });
+  y -= keyH + 10;
 
   // Every page: the check box and page numbers.
   pages.forEach((pg, i) => footer(pg, w, qr, d, checkUrl, i + 1, pages.length));

@@ -21,6 +21,8 @@ export async function matchStatement(supabase: SupabaseClient, matchId: string):
   d.match_short_id = row?.short_id ?? null;
   d.team_short_id = (Array.isArray(row?.teams) ? row?.teams[0]?.short_id : row?.teams?.short_id) ?? null;
   const pdf = await buildStatementPdf(d, `${APP.url}/check/${d.token}`, await statementFonts());
-  const name = `CricSplit-${d.ref}-${d.team_name}-${d.match_date}.pdf`.replace(/[^A-Za-z0-9._-]+/g, "-");
+  // File name with the match (owner, 12 Dec 2026): CricSplit-CS-2026-00042-Sky-Hawks-vs-Wipro-2026-11-09.pdf
+  const match = d.opponent ? `${d.team_name} vs ${d.opponent}` : d.team_name;
+  const name = `CricSplit-${d.ref}-${match}-${d.match_date}`.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/-+/g, "-").replace(/-$/, "") + ".pdf";
   return { pdf, name };
 }

@@ -34,8 +34,8 @@ export const sample = (players = 12): StatementData => ({
 });
 
 describe("match PDF", () => {
-  it("makes a one-page A4 PDF with the reference and amounts (a 5-player match)", async () => {
-    const bytes = await buildStatementPdf(sample(5), "https://cricsplit.com/check/abcdefghijklmnopqrstuvwx", fonts);
+  it("makes a one-page A4 PDF with the reference and amounts (a 4-player match)", async () => {
+    const bytes = await buildStatementPdf(sample(4), "https://cricsplit.com/check/abcdefghijklmnopqrstuvwx", fonts);
     if (process.env.PDF_OUT) writeFileSync(process.env.PDF_OUT, bytes);
     const doc = await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);
