@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -107,18 +107,18 @@ export function TabBar() {
   const hidden = !signedIn || HIDDEN.some((r) => r.test(path));
   const canCreateMatch = useCanCreateMatch(!hidden, path);
   const { slow, tapped } = useSlowTabOutline(path);
+  const lens = useLens(path, hidden, canCreateMatch);
   if (hidden) return null;
   const waiting = slow ? TABS.find((t) => t.href === slow) : undefined;
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.match(path);
     return (
       // The four tabs are prepared in the background, so a tap shows them at once (kept up to 30 s; see next.config).
-      <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined}
-        onClick={() => { if (!on) tapped(t.href); }}
-        className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-muted"}`}>
+      <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined} data-tab={t.href}
+        onClick={() => { if (!on) { tapped(t.href); lens.moveTo(t.href); } }}
+        className={`relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-ink/65"}`}>
         {t.icon}
         {t.label}
-        <span aria-hidden className={`h-1 w-1 rounded-full ${on ? "bg-ink" : "bg-transparent"}`} />
       </Link>
     );
   };
@@ -127,16 +127,20 @@ export function TabBar() {
     {waiting && (
       <div className="fixed inset-0 z-20 overflow-hidden bg-chalk">{waiting.outline}</div>
     )}
-    {/* A frosted bar floating just above the bottom edge (and the phone's home bar). Its edges line up
+    {/* A liquid-glass bar floating just above the bottom edge (and the phone's home bar). Its edges line up
         with the page's cards at every width (owner, 13 Dec 2026): same side margins as ui.page. */}
     <nav aria-label="Main" data-tabbar
       className="fixed inset-x-0 bottom-0 z-30 px-4 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
-      <div className="pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] border border-card/90 bg-card/85 px-1.5 shadow-[0_20px_40px_-20px_rgb(11_15_20/0.45)] backdrop-blur-xl backdrop-saturate-150">
+      <div ref={lens.bar} className="glass-bar pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] px-1.5">
+        {/* The bright "lens" behind the selected tab; slides to a tapped tab straight away. */}
+        <span aria-hidden data-testid="tab-lens"
+          className={`glass-lens pointer-events-none absolute left-0 top-1.5 bottom-1.5 rounded-[1.25rem] ${lens.animate ? "" : "!transition-none"}`}
+          style={{ width: lens.pos?.w ?? 0, transform: `translateX(${lens.pos?.x ?? 0}px)`, opacity: lens.pos ? 1 : 0 }} />
         {tab(TABS[0])}
         {tab(TABS[1])}
         {canCreateMatch && (
           <Link href="/new" aria-label="New match"
-            className="mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
+            className="relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
             <PlusIcon size={24} strokeWidth={2.4} />
           </Link>
         )}
@@ -146,4 +150,38 @@ export function TabBar() {
     </nav>
     </>
   );
+}
+
+/**
+ * Where the lens sits: under the tab for this screen, or under a tab just tapped (before its screen
+ * arrives). Hidden on screens that aren't one of the four tabs. Measured from the tabs themselves, so
+ * it fits with or without the "new match" button and at any width. No slide on its first showing.
+ */
+function useLens(path: string, hidden: boolean, canCreateMatch: boolean) {
+  const bar = useRef<HTMLDivElement>(null);
+  const [tappedHref, setTappedHref] = useState<string | null>(null);
+  const [pos, setPos] = useState<{ x: number; w: number } | null>(null);
+  const [animate, setAnimate] = useState(false);
+  useEffect(() => setTappedHref(null), [path]);
+  const target = tappedHref ?? TABS.find((t) => t.match(path))?.href ?? null;
+
+  useLayoutEffect(() => {
+    if (hidden) return;
+    const measure = () => {
+      const el = target ? bar.current?.querySelector<HTMLElement>(`[data-tab="${target}"]`) : null;
+      setPos(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [target, hidden, canCreateMatch]);
+
+  // Slide only once the lens has been placed (not from the left edge on first load).
+  useEffect(() => {
+    if (!pos || animate) return;
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, [pos, animate]);
+
+  return { bar, pos, animate, moveTo: setTappedHref };
 }

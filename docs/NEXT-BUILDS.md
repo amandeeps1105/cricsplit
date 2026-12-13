@@ -1238,6 +1238,13 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   so a dark phone turned the site dark in Light mode. `KeepChoices` (layout) puts them back from this device's storage;
   the status bar colour follows the chosen theme too.
 
+## W19. Bottom bar as liquid glass, lens on the selected tab (owner, 13 Dec 2026; no SQL)
+- `.glass-bar` (globals.css): see-through glass (blur 22px, saturate 1.8), bright top edge, inner glow; dark variant.
+  Refraction faked with the shine (backdrop distortion is Chrome-only and heavy). "Reduce transparency" → solid bar.
+- `.glass-lens`: a bright pill behind the selected tab (white in light, light glass in dark); slides 260ms to a tapped tab
+  at once; hidden on screens that aren't one of the four tabs; no slide with "Reduce motion". Replaces the dot.
+- Inactive labels `text-ink/65` for contrast over the glass. Help pictures retaken. App: APP-ROUND 4z (0.5.3).
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

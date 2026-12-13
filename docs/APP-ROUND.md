@@ -382,6 +382,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   "Nobody owes the team anything right now. You can record a payment once a match is finalized and someone owes."
   instead of the form. With it on, the whole squad as now.
 - History (and In Review): tap a name for the player card (`player_card`); former players stay plain text.
+- Bottom bar: glass look (expo-blur) with a bright pill behind the selected tab that slides on tap, like the website (W19).
 
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check

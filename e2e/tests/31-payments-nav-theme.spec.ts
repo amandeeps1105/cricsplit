@@ -71,6 +71,19 @@ test.describe("Payments page, bottom bar, saved choices", () => {
     }
   });
 
+  test("the bright lens sits behind the selected tab and moves when another tab is tapped", async ({ as }) => {
+    const page = await as("amandeep");
+    const centre = async (sel: string) => { const b = (await page.locator(sel).boundingBox())!; return b.x + b.width / 2; };
+    await page.goto("/dashboard");
+    await expect.poll(async () => Math.abs(await centre("[data-testid=tab-lens]") - await centre('[data-tab="/dashboard"]'))).toBeLessThan(2);
+    await page.locator('[data-tab="/teams"]').click();
+    await expect(page).toHaveURL(/\/teams$/);
+    await expect.poll(async () => Math.abs(await centre("[data-testid=tab-lens]") - await centre('[data-tab="/teams"]'))).toBeLessThan(2);
+    // Not one of the four tabs (a match, the bell list...): no lens.
+    await page.goto("/notifications");
+    await expect(page.getByTestId("tab-lens")).toHaveCSS("opacity", "0");
+  });
+
   test("Light mode and Hide amounts come back if a redraw wipes them (dark phone)", async ({ as }) => {
     const page = await as("amandeep");
     await page.emulateMedia({ colorScheme: "dark" });
