@@ -127,10 +127,11 @@ export function TabBar() {
     {waiting && (
       <div className="fixed inset-0 z-20 overflow-hidden bg-chalk">{waiting.outline}</div>
     )}
-    {/* A frosted bar floating just above the bottom edge (and the phone's home bar). */}
+    {/* A frosted bar floating just above the bottom edge (and the phone's home bar). Its edges line up
+        with the page's cards at every width (owner, 13 Dec 2026): same side margins as ui.page. */}
     <nav aria-label="Main" data-tabbar
-      className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
-      <div className="pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-lg items-center gap-1 rounded-[1.75rem] border border-card/90 bg-card/85 px-1.5 shadow-[0_20px_40px_-20px_rgb(11_15_20/0.45)] backdrop-blur-xl backdrop-saturate-150">
+      className="fixed inset-x-0 bottom-0 z-30 px-4 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
+      <div className="pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] border border-card/90 bg-card/85 px-1.5 shadow-[0_20px_40px_-20px_rgb(11_15_20/0.45)] backdrop-blur-xl backdrop-saturate-150">
         {tab(TABS[0])}
         {tab(TABS[1])}
         {canCreateMatch && (

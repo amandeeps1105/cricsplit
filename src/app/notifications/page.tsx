@@ -92,12 +92,15 @@ function AnnouncementRow({ a }: { a: Announcement }) {
 
 export default async function NotificationsPage() {
   const supabase = await createClient();
-  const [{ data: rows }, { data: news }] = await Promise.all([
-    supabase.from("notifications").select("id, kind, title, body, created_at, read_at")
+  // Every unread item (the bell counts them all), then the newest 100 read ones (13 Dec 2026).
+  const cols = "id, kind, title, body, created_at, read_at";
+  const [{ data: unreadRows }, { data: readRows }, { data: news }] = await Promise.all([
+    supabase.from("notifications").select(cols).is("read_at", null).order("created_at", { ascending: false }),
+    supabase.from("notifications").select(cols).not("read_at", "is", null)
       .order("created_at", { ascending: false }).limit(100),
     supabase.rpc("recent_announcements"),
   ]);
-  const items = (rows ?? []) as Item[];
+  const items = [...(unreadRows ?? []), ...(readRows ?? [])] as Item[];
   const announcements = (news ?? []) as Announcement[];
   // Announcements not seen yet sit at the very top; once seen they join "Earlier" by date.
   const pinned = announcements.filter((a) => a.seen === false);

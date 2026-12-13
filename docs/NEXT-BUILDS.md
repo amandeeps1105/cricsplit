@@ -1227,6 +1227,17 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   owed, paid-how and paid-back per player. Methods come out as words (UPI/Cash), never IDs.
 - Pinch-to-zoom: left as it is (owner).
 
+## W18. Bell count, bottom bar, Record a payment, theme kept (owner, 13 Dec 2026; SQL `20261213100000_bell_unseen_from_database.sql`)
+- **Bell 2, list 1:** the bell decided "announcement seen" from a note in one browser, the list from the database. Now
+  `my_bell_status()` returns `unseen_announcement` (same rule as `recent_announcements().seen`); the website uses it.
+  Notifications lists every unread item (was capped at 100). App: APP-ROUND 4z.
+- **Bottom bar** lines up with the page's cards at every width (same side margins as `ui.page`; was up to 24px wider).
+- **Record a payment:** with "Players can pay in advance" off, only players who owe are listed; nobody owing → a note
+  instead of the form. History and In Review names open the player card (former players plain text).
+- **Light/Dark and Hide amounts kept:** React's full redraw after error #418 wiped `data-theme`/`data-hide` from <html>,
+  so a dark phone turned the site dark in Light mode. `KeepChoices` (layout) puts them back from this device's storage;
+  the status bar colour follows the chosen theme too.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { KeepChoices } from "@/components/KeepChoices";
 import { NavProgress } from "@/components/NavProgress";
 import { Toaster } from "@/components/Toaster";
 import type { Metadata, Viewport } from "next";
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body className="antialiased">
+        <KeepChoices />
         {IS_BETA && (
           <div role="note" className="relative z-30 bg-[#e2ae34] px-3 py-1 text-center text-xs font-bold text-[#2e2003]">
             Beta: test data only. Real matches go on cricsplit.com

@@ -7,8 +7,6 @@ import { createClient } from "../lib/supabase/client";
 import { badgeText } from "../lib/notification-link";
 import { BellIcon } from "./icons";
 
-/** Newest announcement time this phone has seen on the Notifications screen. */
-export const ANNOUNCEMENT_SEEN = "cs-bell-seen";
 /** Fired after items are marked read, so the badge updates without waiting for the next screen. */
 export const BELL_REFRESH = "cs-bell-refresh";
 
@@ -23,7 +21,7 @@ let last: Status | null = null;
 
 /**
  * The bell in the header of every signed-in screen: how many unread notifications, plus 1
- * for an announcement this phone hasn't seen yet (9+ cap). Always a number, never a dot.
+ * for an announcement the player hasn't seen yet (9+ cap). Always a number, never a dot.
  * Refreshes on each screen change, when the app comes back to the foreground, and once a
  * minute while it's on screen; no live connection needed. Signed out, it shows nothing.
  */
@@ -39,13 +37,11 @@ export function HeaderBell() {
     const load = async () => {
       const { data, error } = await supabase.rpc("my_bell_status");
       if (!live || error) return;
-      const row = ((data ?? []) as { unread: number; newest_announcement: string | null }[])[0];
+      const row = ((data ?? []) as { unread: number; unseen_announcement?: boolean | null }[])[0];
       if (!row) { last = null; setStatus(null); return; }
-      let seen: string | null = null;
-      try { seen = localStorage.getItem(ANNOUNCEMENT_SEEN); } catch { /* private window */ }
-      const newest = row.newest_announcement;
-      const announcement = !!newest && (!seen || Date.parse(newest) > Date.parse(seen));
-      last = { count: (Number(row.unread) || 0) + (announcement ? 1 : 0) };
+      // "Seen" comes from the database, the same rule the Notifications list uses (13 Dec 2026):
+      // a note kept in one browser went missing after a fresh login and the bell said 2 for 1.
+      last = { count: (Number(row.unread) || 0) + (row.unseen_announcement ? 1 : 0) };
       setStatus(last);
     };
     load();

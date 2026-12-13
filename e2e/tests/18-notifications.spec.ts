@@ -1,8 +1,9 @@
-import type { Page } from "@playwright/test";
 import { expect, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
-/** Announcements from other tests count as "seen" on this phone, so counts here are notifications only. */
-const announcementsSeen = (page: Page) => page.addInitScript(() => { try { localStorage.setItem("cs-bell-seen", "2999-01-01T00:00:00Z"); } catch {} });
+/** Announcements from other tests count as "seen" by this player (in the database, as the bell
+ *  and the list both ask since 13 Dec 2026), so counts here are notifications only. */
+const announcementsSeen = (playerId: string) =>
+  sql(`update profiles set announcements_seen_at = '2999-01-01' where id = '${playerId}'`);
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -46,9 +47,9 @@ test.describe("Notifications", () => {
   });
 
   test("the bell shows the unread count; tapping an item opens it and marks it read; Mark all read clears it", async ({ as }) => {
-    const { player } = await setUp();
+    const { player, playerId } = await setUp();
+    announcementsSeen(playerId);
     const page = await as(player);
-    await announcementsSeen(page);
     await page.goto("/dashboard");
     // Added to the team, match costs, payment approved.
     const bell = page.getByRole("link", { name: "Notifications, 3 new" });
@@ -95,8 +96,8 @@ test.describe("Notifications", () => {
     const { player, playerId, cap } = await setUp();
     sql(`insert into notifications (player_id, kind, title, body, link)
          select '${playerId}', 'team_reopened', 'Test ' || g, '', '/teams' from generate_series(1, 9) g`);
+    announcementsSeen(playerId);
     const page = await as(player);
-    await announcementsSeen(page);
     await page.goto("/teams");
     await expect(page.getByTestId("bell-count")).toHaveText("9+");
     await expect(page.getByRole("link", { name: "Notifications, 12 new" })).toBeVisible();
@@ -110,7 +111,7 @@ test.describe("Notifications", () => {
   });
 
   test("Not received: the player gets a bell item and the WhatsApp message is queued", async ({ as }) => {
-    const { cap, player, team } = await setUp();
+    const { cap, player, playerId, team } = await setUp();
     await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 10000, p_method: "upi", p_app: "gpay", p_utr: utr() });
     const capPage = await as(cap);
     await capPage.goto(`/teams/${team}/payments`);
@@ -122,8 +123,8 @@ test.describe("Notifications", () => {
                                         where template = 'payment_not_received' and team_id = '${team}' order by id desc limit 1`))
       .toBe("skipped|WhatsApp isn't set up here");
 
+    announcementsSeen(playerId);
     const page = await as(player);
-    await announcementsSeen(page);
     await page.goto("/notifications");
     const item = page.getByTestId("notification").first();
     await expect(item).toContainText("Payment not received");
@@ -132,8 +133,8 @@ test.describe("Notifications", () => {
     await expect(page).toHaveURL(new RegExp(`/teams/${team}/pay$`));
   });
 
-  test("an announcement this phone hasn't seen adds 1 to the number (never a dot); opening Notifications clears it", async ({ as }) => {
-    const { player } = await setUp();
+  test("an announcement the player hasn't seen adds 1 to the number (never a dot); opening Notifications clears it", async ({ as }) => {
+    const { player, playerId } = await setUp();
     const title = "Bell news " + uid();
     sql(`insert into announcements (title, body, place) values ('${title}', 'Nets on Friday.', 'home')`);
     try {
@@ -143,9 +144,13 @@ test.describe("Notifications", () => {
       await expect(page.getByRole("link", { name: "Notifications, 4 new" })).toBeVisible();
       await page.getByRole("link", { name: /^Notifications/ }).click();
       await expect(page.getByText(title)).toBeVisible();
-      await expect.poll(() => page.evaluate(() => localStorage.getItem("cs-bell-seen"))).not.toBeNull();
+      await expect.poll(() => sqlValue(`select announcements_seen_at is not null from profiles where id = '${playerId}'`)).toBe("t");
       await page.goto("/dashboard");
       await expect(page.getByTestId("bell-count")).toHaveText("3");
+      // A fresh login in another browser agrees with the list: no +1 for the announcement (13 Dec 2026).
+      const other = await as(player);
+      await other.goto("/dashboard");
+      await expect(other.getByTestId("bell-count")).toHaveText("3");
     } finally {
       sql(`delete from announcements where title = '${title}'`);
     }

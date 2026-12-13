@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
+import { PlayerName } from "@/components/PlayerCard";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -60,6 +61,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const collector = collectorOf(team);
   // Who owes, who's owed, who holds team money (shared with the app).
   const { holding, owing, owed, cashFrom, holders } = teamPaymentsView(dues, collector);
+  // Who can be recorded as paying: everyone with advance payments on, else only players who owe.
+  const recordFrom = access.advanceOpen ? cashFrom : cashFrom.filter((d) => d.net_paise > 0);
   const collectorName = name.get(collector) ?? "The treasurer";
   // Real UPI IDs of players the team owes, only for the collector, only inside "Pay back" links.
   const payBack =
@@ -123,7 +126,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 <div className="flex items-center gap-3">
                   <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={44} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{name.get(p.player_id) ?? "Former player"}</p>
+                    <p className="truncate font-semibold">
+                      {name.get(p.player_id)
+                        ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} className="font-semibold" />
+                        : "Former player"}
+                    </p>
                     <p className="text-xs text-muted">Paid {paidWhen(p.paid_at)}</p>
                   </div>
                   {pending.length > 1 && <span className="label-mono text-muted">{i + 1} of {pending.length}</span>}
@@ -250,14 +257,23 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         )}
 
         <SectionTitle>Record a payment</SectionTitle>
-        {/* Section T2: optional screenshot for UPI, and "Check before you record" before it saves. */}
+        {/* Owner, 13 Dec 2026: with "Players can pay in advance" off, only players who owe are listed,
+            and with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
+        {!access.advanceOpen && recordFrom.length === 0 ? (
+          <div className={`${ui.card} p-5 text-sm text-muted`} data-testid="record-none">
+            <p className="font-semibold text-ink">Nobody owes the team anything right now.</p>
+            <p className="mt-1">You can record a payment once a match is finalized and someone owes.</p>
+          </div>
+        ) : (
+        /* Section T2: optional screenshot for UPI, and "Check before you record" before it saves. */
         <RecordPaymentForm teamId={id} today={todayIST()} dues={openDues}
-          players={cashFrom.map((d) => ({ id: d.player_id, name: d.full_name,
+          players={recordFrom.map((d) => ({ id: d.player_id, name: d.full_name,
             label: `${whoLabel(d)}${owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}` }))}
           inReview={pending.reduce<Record<string, number[]>>((acc, p) => {
             if (p.direction === "in") (acc[p.player_id] ??= []).push(p.amount_paise);
             return acc;
           }, {})} />
+        )}
 
 
         </>)}
@@ -294,7 +310,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 <div className={`flex items-center gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">
-                      {name.get(p.player_id) ?? "Former player"}
+                      {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
+                      {name.get(p.player_id)
+                        ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} className="font-semibold" />
+                        : "Former player"}
                       {p.direction === "out" && <span className="font-normal text-muted"> (paid back)</span>}
                     </p>
                     <p className="text-xs text-muted">

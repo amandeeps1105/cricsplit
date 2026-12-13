@@ -374,6 +374,15 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - History: 10 at a time with "Show 10 more", and the match line per payment (`team_payment_matches`, `forMatchesText` in
   `shared/dues-by-match.ts`). Home's next match: same-day matches newest-made first.
 
+## 4z. Bell count and Record a payment list (owner, 13 Dec 2026; website done, `docs/NEXT-BUILDS.md` W18). For 0.5.3
+- Bell: add 1 for an announcement only when `my_bell_status().unseen_announcement` is true (database, same rule as
+  the list). Stop using the phone note `cs-bell-seen` (`mobile/src/lib/seen.ts`): after a fresh login it went missing and
+  the bell showed one more than the list.
+- Record a payment: with `advance_open` off, list only players who owe (`net_paise > 0`); with nobody owing, show
+  "Nobody owes the team anything right now. You can record a payment once a match is finalized and someone owes."
+  instead of the form. With it on, the whole squad as now.
+- History (and In Review): tap a name for the player card (`player_card`); former players stay plain text.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

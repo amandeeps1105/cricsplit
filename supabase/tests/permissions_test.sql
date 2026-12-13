@@ -1865,12 +1865,14 @@ set role authenticated;
 -- Announcements on top until seen; seen is per player and never moves backwards.
 select public.mark_announcements_seen(now());
 select test.eq((select count(*) from public.recent_announcements() where not seen), 0::bigint, 'announcements: seen once Notifications is opened');
+select test.eq((select unseen_announcement from public.my_bell_status()), false, 'bell: no +1 once the list counts it seen (13 Dec)');
 select public.mark_announcements_seen('2000-01-01');
 select test.eq((select count(*) from public.recent_announcements() where not seen), 0::bigint, 'announcements: seen never moves backwards');
 reset role;
 update public.profiles set announcements_seen_at = '2000-01-01', created_at = '2000-01-01' where id = test.id('Vikram');
 set role authenticated;
 select test.eq((select count(*) from public.recent_announcements() where not seen) > 0, true, 'announcements: newer ones are not seen yet');
+select test.eq((select unseen_announcement from public.my_bell_status()), true, 'bell: +1 exactly when the list shows it as new (13 Dec)');
 select test.eq((select count(*) from public.my_activity(30)) > 0, true, 'activity: has events');
 select test.eq((select count(*) from public.my_activity(30) x
                 where x.kind <> 'to_approve'
