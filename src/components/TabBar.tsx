@@ -132,6 +132,8 @@ export function TabBar() {
     <nav aria-label="Main" data-tabbar
       className="fixed inset-x-0 bottom-0 z-30 px-4 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
       <div ref={lens.bar} className="glass-bar pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] px-1.5">
+        <span aria-hidden className="glass-fill" />
+        <span aria-hidden className="glass-rimblur" />
         {/* The bright "lens" behind the selected tab; slides to a tapped tab straight away. */}
         <span aria-hidden data-testid="tab-lens"
           className={`glass-lens pointer-events-none absolute left-0 top-1.5 bottom-1.5 rounded-[1.25rem] ${lens.animate ? "" : "!transition-none"}`}
