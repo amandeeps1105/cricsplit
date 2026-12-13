@@ -84,6 +84,34 @@ test.describe("Payments page, bottom bar, saved choices", () => {
     await expect(page.getByTestId("tab-lens")).toHaveCSS("opacity", "0");
   });
 
+  test("the bar slims while reading down and comes back on scrolling up, at the top, and on a tap", async ({ as }) => {
+    const page = await as("amandeep");
+    await page.goto("/help");
+    const nav = page.locator("[data-tabbar]");
+    const body = page.locator(".tabbar-body");
+    await expect(nav).not.toHaveAttribute("data-compact", /.*/);
+    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    await expect(nav).toHaveAttribute("data-compact", "");
+    await expect.poll(async () => (await body.boundingBox())!.height).toBeLessThan(56);
+    await expect(page.locator(".tab-label").first()).toHaveCSS("opacity", "0");
+    // A small wobble doesn't bring it back; a real scroll up does.
+    await page.mouse.wheel(0, -4);
+    await page.waitForTimeout(150);
+    await expect(nav).toHaveAttribute("data-compact", "");
+    await page.mouse.wheel(0, -60);
+    await expect(nav).not.toHaveAttribute("data-compact", /.*/);
+    await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(66);
+    // Small again, then a tap on the bar brings it back.
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    await expect(nav).toHaveAttribute("data-compact", "");
+    await body.dispatchEvent("pointerdown");
+    await expect(nav).not.toHaveAttribute("data-compact", /.*/);
+    // Back at the top: full.
+    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(nav).not.toHaveAttribute("data-compact", /.*/);
+  });
+
   test("Light mode and Hide amounts come back if a redraw wipes them (dark phone)", async ({ as }) => {
     const page = await as("amandeep");
     await page.emulateMedia({ colorScheme: "dark" });

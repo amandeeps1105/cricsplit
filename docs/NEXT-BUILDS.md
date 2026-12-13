@@ -1245,6 +1245,12 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   at once; hidden on screens that aren't one of the four tabs; no slide with "Reduce motion". Replaces the dot.
 - Inactive labels `text-ink/65` for contrast over the glass. Help pictures retaken. App: APP-ROUND 4z (0.5.3).
 
+## W20. Bottom bar slims while scrolling down (owner, 13 Dec 2026; style 1, icons only; no SQL)
+- `useCompactOnScroll` (TabBar): after 10px down past the top, the bar goes 68 → 52px, labels fade (still read by screen
+  readers), + button scales to 0.8 (transform, so tabs and the lens don't move). Full again after 10px up, at the top
+  (≤ 8px), on a tap of the bar, or on another screen. Ignores the bounce past either end; never on pages under 80px of
+  scroll; checked once per frame. "Reduce motion": changes without animation. CSS `.tabbar-body` in globals.css.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

@@ -504,3 +504,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .glass-lens { transition: opacity 120ms ease; }
 }
+
+/* The bottom bar slims while reading down a page (owner, 13 Dec 2026): shorter, labels fade, the + button
+   shrinks (by transform, so the tabs and the lens keep their places). The lens follows the bar's height. */
+.tabbar-body { height: 4.25rem; transition: height 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+.tabbar-body .tab-label { display: block; max-height: 1rem; overflow: hidden; transition: max-height 220ms ease, opacity 160ms ease; }
+.tabbar-body .tab-new { transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+[data-compact] .tabbar-body { height: 3.25rem; }
+[data-compact] .tabbar-body .tab-label { max-height: 0; opacity: 0; }
+[data-compact] .tabbar-body .tab-new { transform: scale(0.8); }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar-body, .tabbar-body .tab-label, .tabbar-body .tab-new { transition: none; }
+}

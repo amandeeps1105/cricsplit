@@ -108,6 +108,7 @@ export function TabBar() {
   const canCreateMatch = useCanCreateMatch(!hidden, path);
   const { slow, tapped } = useSlowTabOutline(path);
   const lens = useLens(path, hidden, canCreateMatch);
+  const compact = useCompactOnScroll(path, hidden);
   if (hidden) return null;
   const waiting = slow ? TABS.find((t) => t.href === slow) : undefined;
   const tab = (t: (typeof TABS)[number]) => {
@@ -118,7 +119,7 @@ export function TabBar() {
         onClick={() => { if (!on) { tapped(t.href); lens.moveTo(t.href); } }}
         className={`relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-ink/65"}`}>
         {t.icon}
-        {t.label}
+        <span className="tab-label">{t.label}</span>
       </Link>
     );
   };
@@ -129,9 +130,9 @@ export function TabBar() {
     )}
     {/* A liquid-glass bar floating just above the bottom edge (and the phone's home bar). Its edges line up
         with the page's cards at every width (owner, 13 Dec 2026): same side margins as ui.page. */}
-    <nav aria-label="Main" data-tabbar
+    <nav aria-label="Main" data-tabbar data-compact={compact.on ? "" : undefined}
       className="fixed inset-x-0 bottom-0 z-30 px-4 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
-      <div ref={lens.bar} className="glass-bar pointer-events-auto relative mx-auto flex h-[4.25rem] w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] px-1.5">
+      <div ref={lens.bar} onPointerDown={compact.expand} className="glass-bar tabbar-body pointer-events-auto relative mx-auto flex w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] px-1.5">
         <span aria-hidden className="glass-fill" />
         <span aria-hidden className="glass-rimblur" />
         {/* The bright "lens" behind the selected tab; slides to a tapped tab straight away. */}
@@ -142,7 +143,7 @@ export function TabBar() {
         {tab(TABS[1])}
         {canCreateMatch && (
           <Link href="/new" aria-label="New match"
-            className="relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
+            className="tab-new relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
             <PlusIcon size={24} strokeWidth={2.4} />
           </Link>
         )}
@@ -186,4 +187,43 @@ function useLens(path: string, hidden: boolean, canCreateMatch: boolean) {
   }, [pos, animate]);
 
   return { bar, pos, animate, moveTo: setTappedHref };
+}
+
+/**
+ * The bar slims down while you read further down a page and comes back as soon as you scroll back up
+ * (owner, 13 Dec 2026; icons only while small). Full again at the top of the page, on another screen,
+ * or on a tap. Ignores the iPhone's bounce past the top and bottom and moves under 10px, and never
+ * shrinks on a page too short to scroll. Checked at most once per screen refresh.
+ */
+function useCompactOnScroll(path: string, hidden: boolean) {
+  const [on, setOn] = useState(false);
+  const onRef = useRef(false);
+  const set = (v: boolean) => { if (onRef.current !== v) { onRef.current = v; setOn(v); } };
+
+  useEffect(() => {
+    set(false);
+    if (hidden) return;
+    const STEP = 10;
+    let turn = window.scrollY; // where the scroll last changed direction
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const y = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      if (max < 80 || y <= 8) { set(false); turn = Math.max(0, y); return; }
+      if (y < 0 || y > max) return; // the bounce past either end
+      if (onRef.current) {
+        if (y > turn) turn = y;                       // still going down: keep small
+        else if (turn - y > STEP) { set(false); turn = y; }
+      } else {
+        if (y < turn) turn = y;                       // still going up: keep full
+        else if (y - turn > STEP) { set(true); turn = y; }
+      }
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(check); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [path, hidden]);
+
+  return { on, expand: () => set(false) };
 }
