@@ -13,8 +13,10 @@ import { isProofPath } from "@shared/proof";
  * and words are identical. They run on the server because the player is told on
  * WhatsApp, after the response.
  */
-export async function confirmPayment(supabase: SupabaseClient, paymentId: string): Promise<ActionResult> {
-  const { error } = await supabase.rpc("confirm_payment", { p_payment: paymentId });
+export async function confirmPayment(supabase: SupabaseClient, paymentId: string, method?: string): Promise<ActionResult> {
+  // Optional (15 Dec 2026): approve it as paid another way (e.g. he picked UPI but paid cash).
+  const asMethod = method === "cash" || method === "upi" ? method : null;
+  const { error } = await supabase.rpc("confirm_payment", { p_payment: paymentId, p_method: asMethod });
   if (error) return { error: friendly(error) };
   after(() => notifyPaymentApproved(supabase, paymentId));
   return { ok: true };

@@ -60,7 +60,7 @@ export async function replacePaymentProof(_: ActionResult, form: FormData): Prom
 }
 
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  return server.confirmPayment(await createClient(), str(form, "payment"));
+  return server.confirmPayment(await createClient(), str(form, "payment"), str(form, "method"));
 }
 
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {

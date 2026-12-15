@@ -1251,6 +1251,21 @@ mentions it, with a picture (`faq-split-table`; FAQs can carry a picture now, we
   (≤ 8px), on a tap of the bar, or on another screen. Ignores the bounce past either end; never on pages under 80px of
   scroll; checked once per frame. "Reduce motion": changes without animation. CSS `.tabbar-body` in globals.css.
 
+## W21. Approve another way; "Approve it instead" (owner, 15 Dec 2026; SQL `20261215120000_approve_with_method.sql`)
+
+Found by the owner testing a one-payer match on Beta: a player said he'd paid by UPI but handed over cash. Approving
+kept "Google Pay" in the history and the match PDF; recording the cash instead was refused (the money was In Review,
+advance payments off) only after the whole form was filled in; "Not received" would have given him a late mark.
+- **As built:** `confirm_payment(p_payment, p_method default null)`. `'cash'` on a UPI claim clears the app and UTR;
+  `'upi'` on a cash claim sets "Other UPI app". Amount and the player's locked payment time never change (Form
+  unchanged); the audit log keeps before/after with who. Server action and `/api/v1/payments/confirm` take an optional
+  `method`. In Review card: "Paid in cash instead?" / "Paid by UPI instead?" → **Approve as cash / UPI** (card has
+  `id="review-<payment>"`).
+- **Record a payment:** money In Review counts as paid (as the database's advance check does). Players whose whole due
+  is In Review are listed above the form ("Already In Review", **Approve it instead** → their card) and left out of
+  "Who paid?" while advance payments are off; part In Review reads "owes ₹200 more (₹100 In Review)".
+- Tests: `supabase/tests/approve_with_method_test.sql`, `e2e/tests/32-in-review-approve.spec.ts`. App: APP-ROUND 4aa.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

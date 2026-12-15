@@ -424,6 +424,21 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Bottom bar: glass look (expo-blur) with a bright pill behind the selected tab that slides on tap, like the website (W19);
   slims to icons only while scrolling down, back on scrolling up (W20).
 
+## 4aa. Approve another way; "Approve it instead" (owner, 15 Dec 2026; SQL `20261215120000_approve_with_method.sql`; website done on `beta`). For the next app build (after 0.5.3)
+- In Review card (team Payments): under Approve / Not received, a "Paid in cash instead?" (UPI claim) or "Paid by UPI
+  instead?" (cash claim) section: "<First name> said <method>. If you got the money <other way>, approve it that way so
+  the history is right. The amount and payment time stay the same." and an **Approve as cash** / **Approve as UPI**
+  button. It calls `POST /api/v1/payments/confirm { paymentId, method: "cash" | "upi" }` (the route already takes the
+  optional `method`; without it, approving is unchanged). The database clears the app and UTR when approving as cash
+  and uses "Other UPI app" when approving as UPI.
+- Record a payment: money In Review counts as paid. A player whose whole due is In Review isn't in "Who paid?" (with
+  `advance_open` off); he's listed above the form under "Already In Review": "₹300 In Review. Paid you another way? You
+  can approve it as that." with **Approve it instead**, which scrolls to his In Review card. Part In Review: his row reads
+  "owes ₹200 more (₹100 In Review)". With nobody left to record but someone In Review, show only that list (no
+  "Nobody owes" note). Website: `src/app/teams/[id]/payments/page.tsx` (`inReviewBy`, `leftToPay`, `waitingReview`).
+- Until then the app approves as the player picked, and recording money that's already In Review is refused by the
+  database with "… Approve that payment instead", as now.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

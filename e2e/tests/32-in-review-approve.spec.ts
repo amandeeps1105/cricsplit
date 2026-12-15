@@ -1,0 +1,68 @@
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+
+/**
+ * Owner, 15 Dec 2026 (found testing a one-payer match on Beta):
+ * - In Review: approve a payment as paid another way ("Paid in cash instead?" → Approve as cash). The history then
+ *   shows the right method; amount and payment time stay the same.
+ * - Record a payment: a player whose whole due is already In Review isn't offered for recording; he's listed with
+ *   "Approve it instead", which jumps to his In Review card. Part In Review shows what's left.
+ */
+test.describe("In Review: approve another way, and Approve it instead", () => {
+  test("approve as cash, and Record a payment points to the In Review card", async ({ as }) => {
+    const sam = newPerson(`Sam Review ${uid()}`);
+    const { team, ids } = await makeTeam("amandeep", "Review XI " + uid(), [
+      { name: "Rahul Sharma", phone: PEOPLE.rahul.phone }, { name: sam.name, phone: sam.phone },
+    ]);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    sql("update app_settings set on_value = false where key = 'advance_open'");
+    try {
+      // The captain paid ₹900; Rahul and Sam owe ₹300 each.
+      const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Review CC", p_venue: "Test Ground",
+        p_players: [me, ids["Rahul Sharma"], ids[sam.name]] });
+      await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 90000, p_category: "ground", p_description: null,
+        p_paid_by: me, p_split_type: "all", p_sharers: [] });
+      await rpc("amandeep", "finalize_match", { p_match: m });
+
+      // Rahul says he paid all ₹300 by Google Pay; Sam has ₹100 of his ₹300 In Review (recorded straight in the table:
+      // he has never logged in, so he can't submit it himself).
+      const utr = String(Date.now()).slice(-12).padStart(12, "7");
+      const rahulPay = await rpc<string>("rahul", "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "upi", p_app: "gpay", p_utr: utr });
+      sql(`insert into payments (team_id, player_id, amount_paise, direction, method, status, paid_at, created_by, claimed_by_player, handled_by)
+           values ('${team}', '${ids[sam.name]}', 10000, 'in', 'cash', 'claimed', now(), '${ids[sam.name]}', true, '${me}')`);
+
+      const cap = await as("amandeep");
+      await cap.goto(`/teams/${team}/payments`);
+
+      // Record a payment: Rahul is under "Already In Review", not in the list; Sam shows what's left.
+      const waiting = cap.getByTestId("record-in-review");
+      await expect(waiting).toContainText("Rahul Sharma");
+      await expect(waiting).toContainText("₹300 In Review");
+      await expect(waiting).not.toContainText(sam.name);
+      const options = await cap.locator("select option:not([disabled])").allTextContents();
+      expect(options.some((o) => o.includes("Rahul Sharma"))).toBe(false);
+      expect(options.some((o) => o.includes(sam.name) && o.includes("owes ₹200 more (₹100 In Review)"))).toBe(true);
+
+      // "Approve it instead" jumps to Rahul's In Review card.
+      await waiting.getByRole("link", { name: "Approve it instead" }).click();
+      await expect(cap).toHaveURL(new RegExp(`#review-${rahulPay}$`));
+      const card = cap.locator(`#review-${rahulPay}`);
+      await expect(card).toBeInViewport();
+
+      // He actually paid cash: approve it as cash.
+      await card.getByText("Paid in cash instead?").click();
+      await expect(card).toContainText("Rahul said Google Pay");
+      await card.getByRole("button", { name: "Approve as cash" }).click();
+      await expect(cap.locator(`#review-${rahulPay}`)).toHaveCount(0);
+      expect(sqlValue(`select status || '/' || method || '/' || coalesce(pay_app, '-') || '/' || coalesce(utr, '-') from payments where id = '${rahulPay}'`))
+        .toBe("confirmed/cash/-/-");
+
+      // Rahul is square now: gone from "Already In Review" and from the list. Sam's cash claim offers the UPI way.
+      await expect(cap.getByTestId("record-in-review")).toHaveCount(0);
+      const samCard = cap.locator("li[id^=review-]").filter({ hasText: sam.name });
+      await expect(samCard.getByText("Paid by UPI instead?")).toBeVisible();
+    } finally {
+      sql("update app_settings set on_value = true where key = 'advance_open'");
+    }
+  });
+});

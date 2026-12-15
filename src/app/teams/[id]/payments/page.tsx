@@ -62,7 +62,18 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // Who owes, who's owed, who holds team money (shared with the app).
   const { holding, owing, owed, cashFrom, holders } = teamPaymentsView(dues, collector);
   // Who can be recorded as paying: everyone with advance payments on, else only players who owe.
-  const recordFrom = access.advanceOpen ? cashFrom : cashFrom.filter((d) => d.net_paise > 0);
+  // Money In Review per player (owner, 15 Dec 2026): it counts as paid for "Record a payment", the same way
+  // the database's advance check counts it, so a player whose whole due is In Review isn't offered for recording.
+  const inReviewBy = new Map<string, { paise: number; first: string }>();
+  for (const p of pending) {
+    if (p.direction !== "in") continue;
+    const cur = inReviewBy.get(p.player_id);
+    inReviewBy.set(p.player_id, { paise: (cur?.paise ?? 0) + p.amount_paise, first: cur?.first ?? p.id });
+  }
+  const leftToPay = (d: { player_id: string; net_paise: number }) => d.net_paise - (inReviewBy.get(d.player_id)?.paise ?? 0);
+  // Players who owe, but have already sent all of it for review: approve that instead of recording it again.
+  const waitingReview = cashFrom.filter((d) => d.net_paise > 0 && inReviewBy.has(d.player_id) && leftToPay(d) <= 0);
+  const recordFrom = access.advanceOpen ? cashFrom : cashFrom.filter((d) => leftToPay(d) > 0);
   const collectorName = name.get(collector) ?? "The treasurer";
   // Real UPI IDs of players the team owes, only for the collector, only inside "Pay back" links.
   const payBack =
@@ -122,7 +133,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           // One payment at a time: big cards side by side, swiped like a deck. All of them stay on the page.
           <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]" aria-label="Payments to check">
             {pending.map((p, i) => (
-              <li key={p.id} className={`${ui.card} w-[88%] shrink-0 snap-center p-4 ${pending.length === 1 ? "w-full" : ""}`}>
+              <li key={p.id} id={`review-${p.id}`} className={`${ui.card} w-[88%] shrink-0 scroll-mt-20 snap-center p-4 ${pending.length === 1 ? "w-full" : ""}`}>
                 <div className="flex items-center gap-3">
                   <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={44} />
                   <div className="min-w-0 flex-1">
@@ -178,6 +189,28 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   )}
                   <RejectControl teamId={id} paymentId={p.id} label="Not received" />
                 </div>
+                {/* Owner, 15 Dec 2026: he picked UPI but handed over cash (or the other way round).
+                    Approve it as what really happened; amount and payment time stay the same. */}
+                {!adminOnly && (p.method === "upi" || p.method === "cash") && (
+                  <details className="mt-2 text-sm" data-testid="approve-other-way">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted">
+                      Paid {p.method === "upi" ? "in cash" : "by UPI"} instead?
+                    </summary>
+                    <p className={`${ui.hint} mt-1.5`}>
+                      {name.get(p.player_id)?.split(" ")[0] ?? "The player"} said {paymentMethodLabel(p)}. If you got the money{" "}
+                      {p.method === "upi" ? "in cash" : "by UPI"}, approve it that way so the history is right. The amount and
+                      payment time stay the same.
+                    </p>
+                    <ActionForm action={confirmPayment} className="mt-2 block">
+                      <input type="hidden" name="team" value={id} />
+                      <input type="hidden" name="payment" value={p.id} />
+                      <input type="hidden" name="method" value={p.method === "upi" ? "cash" : "upi"} />
+                      <SubmitButton className={`${ui.buttonSmall} min-h-11 w-full`} pending="…">
+                        Approve as {p.method === "upi" ? "cash" : "UPI"}
+                      </SubmitButton>
+                    </ActionForm>
+                  </details>
+                )}
               </li>
             ))}
           </ul>
@@ -259,16 +292,35 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         <SectionTitle>Record a payment</SectionTitle>
         {/* Owner, 13 Dec 2026: with "Players can pay in advance" off, only players who owe are listed,
             and with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
+        {waitingReview.length > 0 && (
+          <ul className={`${ui.card} mb-2.5 divide-y divide-line`} aria-label="Already In Review" data-testid="record-in-review">
+            {waitingReview.map((d) => (
+              <li key={d.player_id} className="flex items-center gap-3 p-3.5">
+                <Avatar name={d.full_name} src={photo.get(d.player_id)} size={34} />
+                <span className="min-w-0 flex-1 text-sm">
+                  <b className="block truncate font-semibold">{d.full_name}</b>
+                  <span className="text-xs text-muted">{formatRupees(inReviewBy.get(d.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.</span>
+                </span>
+                <a href={`#review-${inReviewBy.get(d.player_id)!.first}`} className={`${ui.buttonSmall} min-h-11 shrink-0`}>Approve it instead</a>
+              </li>
+            ))}
+          </ul>
+        )}
         {!access.advanceOpen && recordFrom.length === 0 ? (
+          waitingReview.length > 0 ? null : (
           <div className={`${ui.card} p-5 text-sm text-muted`} data-testid="record-none">
             <p className="font-semibold text-ink">Nobody owes the team anything right now.</p>
             <p className="mt-1">You can record a payment once a match is finalized and someone owes.</p>
           </div>
+          )
         ) : (
         /* Section T2: optional screenshot for UPI, and "Check before you record" before it saves. */
         <RecordPaymentForm teamId={id} today={todayIST()} dues={openDues}
           players={recordFrom.map((d) => ({ id: d.player_id, name: d.full_name,
-            label: `${whoLabel(d)}${owing.includes(d) ? `, owes ${formatRupees(d.net_paise)}` : ""}` }))}
+            label: `${whoLabel(d)}${!owing.includes(d) ? ""
+              : inReviewBy.has(d.player_id) && leftToPay(d) > 0
+                ? `, owes ${formatRupees(leftToPay(d))} more (${formatRupees(inReviewBy.get(d.player_id)!.paise)} In Review)`
+                : `, owes ${formatRupees(d.net_paise)}`}` }))}
           inReview={pending.reduce<Record<string, number[]>>((acc, p) => {
             if (p.direction === "in") (acc[p.player_id] ??= []).push(p.amount_paise);
             return acc;
