@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 15 Dec 2026 (0.5.3 batches 1 and 2 built on `beta`; batches 3–4 next).
+Last updated: 15 Dec 2026 (0.5.3 batches 1–3 built on `beta`; batch 4 next).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -89,7 +89,15 @@ from the first batch not marked done.
   Everyone cost; Finalize asks in a card in the middle of a dimmed screen. `CostEditor.tsx`: tab follows the category
   on a new cost, Reduce fee / Waive only on Everyone (older costs keep theirs, notice when leaving drops them), the
   summary line, "Match fee waived · pays this cost", "Pays ₹", the live self-paid line. App label "Ground Fee".
-- **Batch 3, players and screens (4p):** waiting for GO.
+- **Batch 3, players and screens (4p, plus W5's Active/Closed tags): done on `beta` (15 Dec).** "Confirm it's you"
+  sends the bot check answer (`useBotCheck` in `ConfirmItsYou.tsx`, `sendConfirmCode(phone, token)`), so admin, UPI ID,
+  email and delete keep working once CAPTCHA is on. Player card (`PlayerName`) on squad names and "Who owes what".
+  Players see only matches they played (team list and count, Home's next/last card); a ₹0 match is tagged "Waived".
+  Match card "1 waived · 1 reduced" (`waiverSummary`); no "Collected so far"; **Match log** card (`MatchLog.tsx`,
+  `match_log`, captain/treasurer/admin, 10 then 20 more); Match ID and Team ID at the bottom. Home Activity with waived
+  and reduced rows (`my_activity` `p_waivers: true`) and "Your share: ₹X" (`ActivityList.tsx`); "See all" opens the new
+  **Activity screen** (`mobile/src/app/activity.tsx`, 30 at a time, Show older; App Link `/activity`). Payments tab
+  lists waived/reduced fees (`my_waivers`). Teams list: "Active" or "Closed" instead of "Settled" (W5).
 - **Batch 4, offline (4o) and the bottom bar (4z):** waiting for GO. Then version 0.5.3 and the owner's build.
 - Owner's checks in that build: the ₹1 payment, largest font, Urdu/Arabic, aeroplane mode.
 
@@ -315,7 +323,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Also in 0.5.3 from `docs/NEXT-BUILDS.md` W3: player card on tap in the squad, Confirm it's you bot check, and the
   match and waiver fixes.
 
-## 4p. W3 + W4 for the app (owner, 7–9 Dec 2026; website done, `docs/NEXT-BUILDS.md` W3/W4). For 0.5.3, plan when building
+## 4p. W3 + W4 for the app (owner, 7–9 Dec 2026; website done, `docs/NEXT-BUILDS.md` W3/W4). For 0.5.3, plan when building **Done on `beta` 15 Dec 2026 (batch 3), ships with 0.5.3.**
 - Already shared (the app shows them as soon as it's built): "Ground Fee", the waiver lines with amounts, the
   "1 waived · 1 reduced" line data (`matchView().waiverSummary`), full paid dates.
 - To do in the app: players' match list only matches they played (+ Home card), "Waived" tag, no Waive before a cost,

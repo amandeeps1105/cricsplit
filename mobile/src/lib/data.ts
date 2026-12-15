@@ -30,6 +30,8 @@ export interface Team {
   logo_url: string | null;
   closed_at: string | null;
   auto_reminders?: boolean;
+  /** "T-K7Q2M" at the bottom of the team screen (4p, W4 item 7). */
+  short_id?: string | null;
 }
 
 export interface RosterRow {
@@ -61,7 +63,7 @@ export interface AddAllowance {
 }
 
 export interface ActivityRow {
-  kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve";
+  kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve" | "waived" | "reduced";
   at: string;
   team_id: string;
   team_name: string;
@@ -71,6 +73,8 @@ export interface ActivityRow {
   method: string | null;
   pay_app: string | null;
   who: string | null;
+  /** Waived/reduced fees: the reason. */
+  note?: string | null;
 }
 
 export interface Announcement { id: string; title: string; body: string }
@@ -128,12 +132,12 @@ export async function loadHome() {
     myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade").eq("id", myId).single().then((r) => r.data) : null,
     myTeams(myId),
     supabase.rpc("player_dues"),
-    supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").order("created_at", { ascending: false }).limit(1),
-    supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1),
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date").order("created_at", { ascending: false }).limit(10),
+    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lt("match_date", today).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10),
     supabase.from("payments").select("team_id").eq("status", "claimed"),
     supabase.rpc("my_questioned_adjustments"),
     supabase.rpc("current_announcement", { p_place: "home" }),
-    supabase.rpc("my_activity", { p_limit: 6 }),
+    supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
     loadAccess(),
   ]);
   const managed = teams.filter((t) => t.role !== "player" && !t.closed_at);
@@ -142,7 +146,13 @@ export async function loadHome() {
   for (const r of (claimed ?? []) as { team_id: string }[]) {
     if (managedIds.has(r.team_id)) inReview.set(r.team_id, (inReview.get(r.team_id) ?? 0) + 1);
   }
-  const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as MatchLite | undefined;
+  // Home's next/last match: matches he plays in, or any match of a team he runs (4p, W3 item 1).
+  type WithPlayers = MatchLite & { match_participants: { player_id: string }[] | null };
+  const mineOnly = (rows: unknown) => ((rows ?? []) as WithPlayers[])
+    .filter((m) => managedIds.has(m.team_id) || (m.match_participants ?? []).some((x) => x.player_id === myId))
+    .map(({ match_participants: _p, ...m }) => m as MatchLite);
+  const myUpcoming = mineOnly(upcoming);
+  const next = myUpcoming[0] ?? mineOnly(recent)[0];
   // Who pays him back, per team that owes him (owner, 10 Dec 2026, W9). Names come from each team's roster
   // (teammates' profiles aren't readable directly); usually one team.
   const myDues = toMyDues(dues);
@@ -163,7 +173,7 @@ export async function loadHome() {
     dues: myDues,
     inReview,
     next: next ?? null,
-    nextIsUpcoming: !!(upcoming ?? []).length,
+    nextIsUpcoming: myUpcoming.length > 0,
     questioned: (questioned ?? []) as { match_id: string; team_name: string; reason: string }[],
     announcement: ((notice ?? []) as Announcement[])[0] ?? null,
     activity: ((activity ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) })),
@@ -196,7 +206,7 @@ async function roster(teamId: string): Promise<RosterRow[]> {
 }
 
 async function teamRow(teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select(`${TEAM_COLS}, auto_reminders`).eq("id", teamId).maybeSingle();
+  const { data } = await supabase.from("teams").select(`${TEAM_COLS}, auto_reminders, short_id`).eq("id", teamId).maybeSingle();
   return (data as Team | null) ?? null;
 }
 
@@ -232,8 +242,16 @@ export async function loadTeam(teamId: string) {
   const role = roleOf(team, myId);
   const manager = role !== "player";
   const myRow = toMyDues(dues).find((d: MyDues) => d.team_id === teamId);
+  // Players see only the matches they played in; the captain and treasurer see all (4p, W3 item 1).
+  let shownMatches = matches;
+  if (!manager && myId) {
+    const { data: playedRows } = await supabase.from("match_participants").select("match_id, matches!inner(team_id)")
+      .eq("player_id", myId).eq("matches.team_id", teamId);
+    const played = new Set(((playedRows ?? []) as { match_id: string }[]).map((r) => r.match_id));
+    shownMatches = matches.filter((m) => played.has(m.id));
+  }
   return {
-    team, myId, role, manager, roster: players, matches, myRow, access,
+    team, myId, role, manager, roster: players, matches: shownMatches, myRow, access,
     collector: collectorOf(team),
     dues: teamDuesRows,
     totals,
@@ -412,6 +430,14 @@ export async function loadPlayerCard(teamId: string, playerId: string): Promise<
 export interface NotificationItem { id: string; kind: string; title: string; body: string; created_at: string; read_at: string | null }
 export interface NewsItem { id: string; title: string; body: string; created_at: string; showing: boolean; seen?: boolean }
 
+/** The Activity screen (4p, W4 item 6; website /activity): 30 money events at a time, older than `before`. */
+export const ACTIVITY_PAGE = 30;
+export async function loadActivity(before: string | null): Promise<ActivityRow[]> {
+  const { data, error } = await supabase.rpc("my_activity", { p_limit: ACTIVITY_PAGE, p_waivers: true, p_before: before });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }));
+}
+
 export async function loadNotifications() {
   const [{ data: rows }, { data: news }] = await Promise.all([
     supabase.from("notifications").select("id, kind, title, body, created_at, read_at").order("created_at", { ascending: false }).limit(100),
@@ -423,7 +449,7 @@ export async function loadNotifications() {
 
 // Matches (slice 3)
 
-const MATCH_FULL = "id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at";
+const MATCH_FULL = "id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at, short_id";
 
 /** Whether to show the round "+" (new match): captain or treasurer of an open team (TabBar.tsx on the website). */
 export async function loadManagesTeam() {
@@ -480,7 +506,7 @@ export async function loadMatch(matchId: string) {
   ]);
   const proofsBy = new Map<string, string[]>();
   for (const r of (proofRows ?? []) as { player_id: string; payment_id: string }[]) proofsBy.set(r.player_id, [...(proofsBy.get(r.player_id) ?? []), r.payment_id]);
-  const match = m as MatchLite | null;
+  const match = m as (MatchLite & { short_id?: string | null }) | null;
   if (!match) return null;
   const expenses = ((exps ?? []) as MatchExpense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
   const ids = expenses.map((e) => e.id);
@@ -501,6 +527,10 @@ export async function loadMatch(matchId: string) {
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
+  // Match log (4p, W4 item 3): captain, treasurer and admin only; the database checks it too.
+  const log = manager || isAdminAccount === true
+    ? (((await supabase.rpc("match_log", { p_match: matchId })).data ?? []) as MatchLogLine[])
+    : [];
   const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
     ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
   }));
@@ -521,8 +551,10 @@ export async function loadMatch(matchId: string) {
     unpaid: ((manager ? unpaidRows ?? [] : []) as { full_name: string; left_paise: number; in_review: boolean }[])
       .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
     proofsBy,
+    log,
   };
 }
+export interface MatchLogLine { at: string; who: string; what: string; tone: "green" | "gold" | "red" | "neutral" }
 export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
@@ -543,11 +575,18 @@ async function myPaymentMatches(teamId?: string): Promise<Map<string, PaidFor[]>
   return new Map(((data ?? []) as { payment_id: string; matches: PaidFor[] }[]).map((r) => [r.payment_id, r.matches]));
 }
 
+export interface WaiverRow {
+  match_id: string; team_id: string; team_name: string; match_date: string; title: string; at: string;
+  kind: "waived" | "reduced"; saved_paise: number; reason: string | null;
+}
+
 export async function loadPaymentsTab() {
   const myId = await me();
-  const [teams, { data: dues }, { data: pays }, paidFor] = await Promise.all([
+  const [teams, { data: dues }, { data: pays }, paidFor, { data: waiverRows }] = await Promise.all([
     myTeams(myId), supabase.rpc("player_dues"), supabase.from("payments").select(PAY_COLS).order("paid_at", { ascending: false }).limit(60),
     myPaymentMatches(),
+    // Waived and reduced fees among "Your payments" (4p, W3 item 6): no money moved, just what it was.
+    supabase.rpc("my_waivers"),
   ]);
   const collects = new Set(teams.filter((t) => collectorOf(t) === myId).map((t) => t.id));
   const { owing, owe } = leftToPay(((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[]), collects);
@@ -556,7 +595,8 @@ export async function loadPaymentsTab() {
   const managedIds = new Set(managed.map((t) => t.id));
   const toConfirm = new Map<string, number>();
   for (const p of payments) if (p.status === "claimed" && p.team_id && managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
-  return { teams, managed, owing, owe, toConfirm, paidFor, mine: payments.filter((p) => p.player_id === myId).slice(0, 15) };
+  const waivers = ((waiverRows ?? []) as WaiverRow[]).slice(0, 15).map((w) => ({ ...w, saved_paise: Number(w.saved_paise) }));
+  return { teams, managed, owing, owe, toConfirm, paidFor, waivers, mine: payments.filter((p) => p.player_id === myId).slice(0, 15) };
 }
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx). */

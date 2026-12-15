@@ -12,6 +12,7 @@ export function bellTarget(link: string | null | undefined): BellTarget {
   const path = typeof link === "string" && /^\/[A-Za-z0-9/_-]*$/.test(link) && !link.startsWith("//") ? link : "/notifications";
   if (path === "/dashboard" || path === "/") return { app: "/home" };
   if (path === "/notifications") return { app: "/notifications" };
+  if (path === "/activity") return { app: "/activity" };
   if (path === "/profile") return { app: "/profile" };
   if (path === "/teams") return { app: "/teams" };
   let m = new RegExp(`^/teams/(${UUID})$`, "i").exec(path);

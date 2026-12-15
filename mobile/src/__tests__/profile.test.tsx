@@ -40,8 +40,9 @@ describe("Profile", () => {
     expect(await screen.findByText("Saved.")).toBeOnTheScreen();
   });
 
-  it("changing a saved UPI ID needs a WhatsApp code first", async () => {
+  it("changing a saved UPI ID needs a WhatsApp code first, sent with the bot check answer (4p)", async () => {
     const user = userEvent.setup();
+    (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
     mockProfile.mockResolvedValue(profile("aman@okaxis"));
     await renderScreen(<Profile />);
     const field = await screen.findByLabelText("UPI ID");
@@ -50,7 +51,8 @@ describe("Profile", () => {
     expect(screen.getByText(/Changing your UPI ID needs a WhatsApp code/)).toBeOnTheScreen();
     expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
     await user.press(screen.getByRole("button", { name: "Send code on WhatsApp" }));
-    expect(mockActions.sendConfirmCode).toHaveBeenCalledWith("919205701105");
+    expect(mockActions.sendConfirmCode).toHaveBeenCalledWith("919205701105", "tok-1");
+    delete (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply;
     await user.type(await screen.findByLabelText("Enter the code to change your UPI ID"), "123456");
     await user.press(screen.getByRole("button", { name: "Confirm" }));
     expect(mockActions.checkConfirmCode).toHaveBeenCalledWith("919205701105", "123456");
@@ -75,7 +77,7 @@ describe("Profile", () => {
     await user.press(await screen.findByTestId("email-edit"));
     expect(screen.getByText(/Adding your email needs a WhatsApp code first/)).toBeOnTheScreen();
     await user.press(screen.getByTestId("confirm-send"));
-    expect(mockActions.sendConfirmCode).toHaveBeenCalledWith("919205701105");
+    expect(mockActions.sendConfirmCode).toHaveBeenCalledWith("919205701105", undefined);
     await user.type(screen.getByTestId("confirm-code"), "123456");
     await user.press(screen.getByTestId("confirm-check"));
     await user.type(await screen.findByTestId("new-email"), "aman@example.com");

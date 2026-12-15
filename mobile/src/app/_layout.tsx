@@ -92,6 +92,7 @@ function Gated() {
           <Stack.Screen name="team/[id]/squad" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="notifications" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="activity" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="team/[id]/match/new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/index" options={{ animation: "slide_from_right" }} />

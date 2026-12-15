@@ -8,7 +8,8 @@ import { ChevronIcon } from "@/components/icons";
 import {
   Body, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, SectionTitle, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
-import { loadPaymentsTab } from "@/lib/data";
+import { loadPaymentsTab, type WaiverRow } from "@/lib/data";
+import { shortDate } from "@shared/format";
 import { keys, refreshTeam } from "@/lib/query";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -29,7 +30,10 @@ export default function PaymentsTab() {
   useScreenTiming("/app/payments", !!q.data);
   const shown = useCountUp(q.data?.owe ?? 0);
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Payments" eyebrow="Pay and get paid" />;
-  const { owing, owe, managed, toConfirm, mine, teams, paidFor } = q.data;
+  const { owing, owe, managed, toConfirm, mine, teams, paidFor, waivers } = q.data;
+  // Payments and waived/reduced fees together, newest first (website src/app/payments/page.tsx).
+  const list = [...mine.map((p) => ({ at: p.paid_at, p, w: null })), ...waivers.map((w) => ({ at: w.at, p: null, w }))]
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const teamName = new Map(teams.map((t) => [t.id, t.name]));
   return (
     <PavilionScreen testID="payments-screen" onRefresh={() => q.refetch()}>
@@ -75,11 +79,11 @@ export default function PaymentsTab() {
         )}
 
         <SectionTitle>Your payments</SectionTitle>
-        {mine.length === 0 ? (
+        {list.length === 0 ? (
           <EmptyState title="No payments yet">When you pay your team, it shows up here.</EmptyState>
         ) : (
           <ListCard label="Your payments">
-            {mine.map((p, i) => (
+            {list.map(({ p, w }, i) => w ? <Waiver key={`w-${w.match_id}`} w={w} first={i === 0} /> : p && (
               <View key={p.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
                 <View style={{ flex: 1 }}>
                   <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{teamName.get(p.team_id ?? "") ?? "Team"}</T>
@@ -102,5 +106,25 @@ export default function PaymentsTab() {
         )}
       </Body>
     </PavilionScreen>
+  );
+}
+
+/** A waived or reduced fee among "Your payments" (4p, W3 item 6): no money moved, so no status, just what it was. */
+function Waiver({ w, first }: { w: WaiverRow; first: boolean }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={() => router.push(`/match/${w.match_id}`)} accessibilityRole="button" testID="waiver-row"
+      style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 12,
+        borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ flex: 1 }}>
+        <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{w.team_name}</T>
+        <T style={{ color: c.muted, fontSize: 12 }}>{`${w.kind === "waived" ? "Fee waived" : "Fee reduced"}, ${w.title}, ${shortDate(w.match_date)}`}</T>
+        {w.reason ? <T numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>{`Reason: ${w.reason}`}</T> : null}
+      </View>
+      <View style={{ alignItems: "flex-end", gap: 4 }}>
+        {w.saved_paise > 0 ? <T style={{ fontFamily: font.semibold, color: c.muted }}>{`${w.kind === "reduced" ? "−" : ""}${formatRupees(w.saved_paise)}`}</T> : null}
+        <Chip tone="gold">{w.kind === "waived" ? "Waived" : "Reduced"}</Chip>
+      </View>
+    </Pressable>
   );
 }

@@ -49,7 +49,7 @@ const ENV = {
  */
 const ID = "....................................";
 const APP_LINK_PATHS = [
-  { path: "/dashboard" }, { path: "/notifications" }, { path: "/payments" }, { path: "/teams" },
+  { path: "/dashboard" }, { path: "/notifications" }, { path: "/activity" }, { path: "/payments" }, { path: "/teams" },
   { pathPattern: `/teams/${ID}` }, { pathPattern: `/teams/${ID}/pay` }, { pathPattern: `/teams/${ID}/payments` },
   { pathPattern: `/teams/${ID}/players` }, { pathPattern: `/matches/${ID}` },
 ];

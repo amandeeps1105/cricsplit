@@ -41,5 +41,5 @@ export function gateFor(f: GateFacts): Gate {
  * listed here (src/__tests__/gate.test.ts checks this).
  */
 export const SIGNED_IN = new Set([
-  "(tabs)", "team", "notifications", "match", "new", "help", "account", "admin", "report",
+  "(tabs)", "team", "notifications", "activity", "match", "new", "help", "account", "admin", "report",
 ]);

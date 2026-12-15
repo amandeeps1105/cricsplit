@@ -113,6 +113,7 @@ function TeamRow({ team: t, players, money, closed, first }: {
           {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
         </View>
       }
-      right={!closed && money ? <TeamAmount owe={money.owe} owedToMe={money.owedToMe} holding={money.holding} /> : undefined} />
+      // Money first when there is some; otherwise the team's status: Active or Closed (W5).
+      right={closed ? <Chip>Closed</Chip> : <TeamAmount owe={money?.owe ?? 0} owedToMe={money?.owedToMe ?? 0} holding={money?.holding ?? 0} />} />
   );
 }

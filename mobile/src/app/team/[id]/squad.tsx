@@ -14,6 +14,7 @@ import { HINTS, LIMITS } from "@shared/text-rules";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronDownIcon, WhatsAppIcon } from "@/components/icons";
 import { PlayerMenu, VerifiedBadge, type MenuItem } from "@/components/PlayerMenu";
+import { PlayerName } from "@/components/PlayerCard";
 import {
   Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, HeroHeader, Row,
   Select, SectionTitle, SmallButton, SwitchRow, T, TeamBadge,
@@ -316,7 +317,10 @@ function PlayerRow({ r, first, teamId, me, captain, invite, upiReminder, notRece
         <Avatar name={r.full_name} src={r.avatar_url} size={48} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", minWidth: 0 }}>
-            <T numberOfLines={1} style={{ flexShrink: 1, fontFamily: font.semibold, fontSize: 16.5 }}>{r.full_name}</T>
+            {/* Tap the name for his Form card (4p, W3 item 7); it looks like a plain name. */}
+            <View style={{ flexShrink: 1 }}>
+              <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} style={{ fontFamily: font.semibold, fontSize: 16.5 }} testID={`name-${r.player_id}`} />
+            </View>
             {isMe ? <T style={{ color: c.muted, paddingLeft: 4 }}>(you)</T> : null}
             {r.verified && <VerifiedBadge />}
           </View>

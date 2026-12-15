@@ -508,7 +508,7 @@ describe("The Payments tab", () => {
     mockLoad.tab.mockResolvedValue({
       teams: [team], managed: [team], owing: [{ team_id: "t2", team_name: "Weekend Warriors", owe: 70000 }], owe: 70000,
       toConfirm: new Map([["t1", 2]]), mine: [payment({ id: "m1", status: "confirmed" })],
-      paidFor: new Map([["m1", [{ opponent: "Royal Strikers", match_date: "2026-11-04" }]]]),
+      paidFor: new Map([["m1", [{ opponent: "Royal Strikers", match_date: "2026-11-04" }]]]), waivers: [],
     });
     await renderScreen(<PaymentsTab />);
     expect(await screen.findByText("2 In Review")).toBeOnTheScreen();
@@ -518,5 +518,22 @@ describe("The Payments tab", () => {
     expect(router.push).toHaveBeenCalledWith("/team/t2/pay");
     await user.press(screen.getByTestId("collect-t1"));
     expect(router.push).toHaveBeenCalledWith("/team/t1/payments");
+  });
+
+  it("lists waived and reduced fees among Your payments, newest first, opening the match (4p)", async () => {
+    const user = userEvent.setup();
+    mockLoad.tab.mockResolvedValue({
+      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(),
+      mine: [payment({ id: "m1", status: "confirmed", paid_at: "2026-11-01T10:00:00Z" })],
+      waivers: [{ match_id: "mw", team_id: "t1", team_name: "Office XI", match_date: "2026-12-06", title: "vs XPL 11", at: "2026-12-06T10:00:00Z",
+        kind: "waived", saved_paise: 50000, reason: "Injured" }],
+    });
+    await renderScreen(<PaymentsTab />);
+    const row = await screen.findByTestId("waiver-row");
+    expect(within(row).getByText("Fee waived, vs XPL 11, 6 Dec")).toBeOnTheScreen();
+    expect(within(row).getByText("Reason: Injured")).toBeOnTheScreen();
+    expect(within(row).getByText("₹500")).toBeOnTheScreen();
+    await user.press(row);
+    expect(router.push).toHaveBeenCalledWith("/match/mw");
   });
 });

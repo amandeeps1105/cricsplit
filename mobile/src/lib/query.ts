@@ -69,6 +69,7 @@ export const keys = {
   emailVerify: ["emailVerify"] as const,
   bell: ["bell"] as const,
   notifications: ["notifications"] as const,
+  activity: ["activity"] as const,
   access: ["access"] as const,
   managesTeam: ["managesTeam"] as const,
   newMatch: (teamId: string) => ["newMatch", teamId] as const,

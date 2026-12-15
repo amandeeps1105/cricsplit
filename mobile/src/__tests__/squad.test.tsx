@@ -13,7 +13,8 @@ jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }
 jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" } }));
 jest.mock("@/lib/query", () => ({ keys: { squad: (id: string) => ["squad", id] }, refreshTeam: jest.fn() }));
 const mockSquad = jest.fn();
-jest.mock("@/lib/data", () => ({ loadSquad: () => mockSquad() }));
+const mockCard = jest.fn();
+jest.mock("@/lib/data", () => ({ loadSquad: () => mockSquad(), loadPlayerCard: (t: string, p: string) => mockCard(t, p) }));
 
 const player = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   player_id: id, full_name: name, avatar_url: null, verified: true, member_status: "active", role: "player", upi_id: null,
@@ -34,6 +35,22 @@ beforeEach(() => {
   for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
   // Confirm every dialog with its last (action) button.
   jest.spyOn(Alert, "alert").mockImplementation((_t, _m, buttons) => { buttons?.[buttons.length - 1]?.onPress?.(); });
+});
+
+describe("Player card (4p)", () => {
+  it("tapping a teammate's name in the squad shows his Form card, nothing private", async () => {
+    const user = userEvent.setup();
+    mockCard.mockResolvedValue({ full_name: "Rahul Sharma", avatar_url: null, player_types: [], pay_grade: "A", dues_count: 2,
+      on_time_pct: 100, avg_days_to_pay: 0.2, streak: 2 });
+    mockSquad.mockResolvedValue(squad("player"));
+    await renderScreen(<Squad />);
+    await user.press(await screen.findByTestId("name-p1"));
+    expect(mockCard).toHaveBeenCalledWith("t1", "p1");
+    const card = await screen.findByTestId("player-card");
+    expect(within(card).getByText("Based on 2 matches so far")).toBeOnTheScreen();
+    expect(within(card).getByText("2 on time in a row")).toBeOnTheScreen();
+    expect(within(card).queryByText(/okaxis|98765/)).toBeNull();
+  });
 });
 
 describe("Team profile (captain)", () => {

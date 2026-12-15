@@ -1,3 +1,4 @@
+import { codeRequest } from "@shared/login";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
@@ -75,10 +76,17 @@ export async function saveProfile(input: { fullName: string; upiId: string; play
 }
 
 /** "Confirm it's you": a WhatsApp code to the player's own number (never creates an account). */
-export async function sendConfirmCode(phoneDigits: string): Promise<Result> {
-  const { error } = await supabase.auth.signInWithOtp({ phone: "+" + phoneDigits, options: { shouldCreateUser: false } });
+/**
+ * The WhatsApp code for "Confirm it's you", with the same bot check answer as login (4p, W3 item 5): with CAPTCHA on
+ * in Supabase Auth a code asked for without it is refused, which broke admin, UPI ID, email and delete.
+ */
+export async function sendConfirmCode(phoneDigits: string, captchaToken?: string): Promise<Result> {
+  const req = codeRequest("+" + phoneDigits, captchaToken);
+  const { error } = await supabase.auth.signInWithOtp({ ...req, options: { ...req.options, shouldCreateUser: false } });
   if (!error) return { ok: true };
-  return { error: error.status === 429 ? "Too many codes asked for. Please wait a few minutes and try again." : "We couldn't send the code. Please try again." };
+  return { error: error.status === 429 ? "Too many codes asked for. Please wait a few minutes and try again."
+    : error.code === "captcha_failed" ? "The quick bot check didn't finish. Please try again."
+    : "We couldn't send the code. Please try again." };
 }
 
 export async function checkConfirmCode(phoneDigits: string, code: string): Promise<Result> {

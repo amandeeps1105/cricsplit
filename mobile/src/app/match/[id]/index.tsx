@@ -29,6 +29,8 @@ import { InfoTip } from "@/components/InfoTip";
 import { ReportLink } from "@/components/ReportLink";
 import { ReasonPicker } from "@/components/ReasonPicker";
 import { ExplainedCost, SplitTableCard } from "@/components/SplitExplain";
+import { PlayerName } from "@/components/PlayerCard";
+import { MatchLog } from "@/components/MatchLog";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
@@ -160,7 +162,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
             </View>
           </View>
           <T style={{ color: obs.muted, fontSize: 14, marginTop: 8 }}>
-            {v.paying < participants.length ? `${participants.length - v.paying} waived` : "Nobody waived"}
+            {v.waiverSummary}
           </T>
           {!manager && v.myLines.length > 0 && (
             <View style={{ marginTop: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}>
@@ -263,9 +265,14 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                 <Avatar name={r.name} src={photos.get(r.player_id)} size={36} />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <T numberOfLines={1} style={{ fontFamily: font.medium, fontSize: 16 }}>
-                    {r.name}{r.you ? <T style={{ color: c.muted }}> (you)</T> : null}
-                  </T>
+                  {/* Tap the name for his Form card (4p); former players stay plain text. */}
+                  <View style={{ flexDirection: "row", alignItems: "baseline", minWidth: 0 }}>
+                    <View style={{ flexShrink: 1 }}>
+                      <PlayerName teamId={team.id} playerId={names.has(r.player_id) ? r.player_id : null} name={r.name}
+                        style={{ fontFamily: font.medium, fontSize: 16 }} testID={`name-${r.player_id}`} />
+                    </View>
+                    {r.you ? <T style={{ color: c.muted, fontSize: 16 }}> (you)</T> : null}
+                  </View>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
                     {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
                     {r.status && <Chip tone={PAID_LOOK[r.status].tone}>{PAID_LOOK[r.status].text}</Chip>}
@@ -273,7 +280,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                       <Waiver matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} after={after} />
                     )}
                   </View>
-                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter((t): t is string => !!t).map((t) => (
+                  {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter((t): t is string => !!t).map((t) => (
                     <T key={t} style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t}</T>
                   ))}
                   {r.netText ? <T style={{ fontSize: 12, fontFamily: font.semibold, marginTop: 4 }} testID="net-line">{r.netText}</T> : null}
@@ -312,9 +319,17 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
 
         {d.adminAccount && !draft && <MatchPdf matchId={id} unlocked={d.admin} />}
 
+        {d.log.length > 0 && <MatchLog lines={d.log} />}
+
         <View style={{ alignItems: "center", marginTop: 32 }}>
           <ReportLink match={id} title="Report a problem with this match" size={14} />
         </View>
+
+        {match.short_id ? (
+          <T selectable style={{ marginTop: 24, textAlign: "center", color: c.faint, fontSize: 12 }} testID="match-short-id">
+            Match ID <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{match.short_id}</T>
+          </T>
+        ) : null}
 
         {editable && (
           <Pressable accessibilityRole="button" testID="delete-match" style={{ alignSelf: "center", marginTop: 32, minHeight: 44, justifyContent: "center" }}

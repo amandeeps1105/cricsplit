@@ -294,6 +294,12 @@ export default function TeamScreen() {
             </Card>
           </>
         )}
+        {/* Team ID at the bottom, for everyone (4p, W4 item 7). */}
+        {team.short_id ? (
+          <T selectable style={{ marginTop: 32, textAlign: "center", color: c.faint, fontSize: 12 }} testID="team-short-id">
+            Team ID <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{team.short_id}</T>
+          </T>
+        ) : null}
       </Body>
     </PavilionScreen>
   );
@@ -344,7 +350,10 @@ function MatchRow({ r, manager }: {
     draft: <Chip>Draft</Chip>,
     collecting: <Chip tone="gold">{manager ? "Collecting" : "To pay"}</Chip>,
     review: <Chip tone="gold">In Review</Chip>,
-    settled: share === undefined && !manager ? <Chip>Didn&apos;t play</Chip> : lockLabel(m, p) === "archived" ? <Chip>Archived</Chip> : <Chip tone="green">{manager ? "Settled" : "Paid"}</Chip>,
+    settled: share === undefined && !manager ? <Chip>Didn&apos;t play</Chip>
+      // He played but pays nothing: "Waived", not "Paid" (4p, W3 item 4).
+      : share === 0 && !manager ? <Chip tone="gold">Waived</Chip>
+      : lockLabel(m, p) === "archived" ? <Chip>Archived</Chip> : <Chip tone="green">{manager ? "Settled" : "Paid"}</Chip>,
   }[stage];
   const left = p ? p.due_paise - p.paid_paise : 0;
   const myLeft = p?.my_left_paise ?? 0;

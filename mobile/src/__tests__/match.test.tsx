@@ -22,7 +22,9 @@ jest.mock("@/lib/query", () => ({
 }));
 const mockLoadMatch = jest.fn();
 const mockLoadNewMatch = jest.fn();
+const mockCard = jest.fn();
 jest.mock("@/lib/data", () => ({
+  loadPlayerCard: (t: string, p: string) => mockCard(t, p),
   loadMatch: () => mockLoadMatch(), loadNewMatch: () => mockLoadNewMatch(), loadBell: () => Promise.resolve(null), loadManagesTeam: () => Promise.resolve(false),
 }));
 
@@ -46,6 +48,7 @@ function matchData(o: { me: string; manager: boolean; status: "draft" | "finaliz
     ] : [],
     unpaid: finalized && o.manager ? [{ name: "Rahul Sharma", leftPaise: 100000 }] : [],
     proofsBy: (o.proofsBy ?? new Map()) as Map<string, string[]>,
+    log: [] as { at: string; who: string; what: string; tone: "green" | "gold" | "red" | "neutral" }[],
   };
 }
 
@@ -153,6 +156,39 @@ describe("Match", () => {
     expect(screen.getByTestId("split-table-payback")).toHaveTextContent("Amandeep will collect what you're owed (₹2,000) from the others, then pay you by UPI or cash.");
     expect(within(screen.getByTestId("owes-p1")).getByTestId("net-line"))
       .toHaveTextContent("₹1,000 share − ₹3,000 paid upfront = team owes you ₹2,000. Amandeep will pay you back");
+  });
+
+  it("the captain sees the match log, 10 lines then more; everyone sees the Match ID; the waiver line counts every kind (4p)", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "cap", manager: true, status: "finalized" });
+    d.log = Array.from({ length: 12 }, (_, k) => ({ at: "2026-11-21T10:00:00Z", who: "Amandeep Singh", what: `did thing ${k}`, tone: "neutral" as const }));
+    (d.match as Record<string, unknown>).short_id = "M-K7Q2MX";
+    d.participants = [{ ...parts[0] }, { ...parts[1], waived: true, waive_reason: "Injured" }, { ...parts[2] }];
+    d.shares = d.shares.map((x) => (x.player_id === "p1" ? { ...x, amount_paise: 0 } : x));
+    mockLoadMatch.mockResolvedValue(d);
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByText("Match log")).toBeOnTheScreen();
+    expect(screen.getByText("12 entries · only captain, treasurer and admin")).toBeOnTheScreen();
+    expect(screen.queryByText(/did thing 0/)).toBeNull();
+    await user.press(screen.getByTestId("match-log-open"));
+    expect(screen.getByText(/did thing 9/)).toBeOnTheScreen();
+    expect(screen.queryByText(/did thing 10/)).toBeNull();
+    await user.press(screen.getByTestId("match-log-more"));
+    expect(screen.getByText(/did thing 11/)).toBeOnTheScreen();
+    expect(screen.getByTestId("match-short-id")).toHaveTextContent("Match ID M-K7Q2MX");
+    expect(screen.getByText("1 waived")).toBeOnTheScreen();
+    expect(screen.queryByText(/Collected .* so far/)).toBeNull();
+  });
+
+  it("players don't get the match log; tapping a name opens his card (4p)", async () => {
+    const user = userEvent.setup();
+    mockCard.mockResolvedValue({ full_name: "Dev Patel", avatar_url: null, player_types: [], pay_grade: null, dues_count: 0, on_time_pct: null, avg_days_to_pay: null, streak: 0 });
+    mockLoadMatch.mockResolvedValue(matchData({ me: "p1", manager: false, status: "finalized" }));
+    await renderScreen(<MatchScreen />);
+    await user.press(await screen.findByTestId("name-p2"));
+    expect(mockCard).toHaveBeenCalledWith("t1", "p2");
+    expect(within(await screen.findByTestId("player-card")).getByText("Rated after their first match")).toBeOnTheScreen();
+    expect(screen.queryByText("Match log")).toBeNull();
   });
 
   it("no Waive match fee until there's an Everyone cost (4r)", async () => {

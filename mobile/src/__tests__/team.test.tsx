@@ -91,3 +91,16 @@ describe("Money on the team screen (batch 1)", () => {
     expect(screen.getByTestId("payback-later")).toBeOnTheScreen();
   });
 });
+
+describe("Team screen (batch 3)", () => {
+  it("a ₹0 match is tagged Waived for the player; the Team ID shows at the bottom (4p)", async () => {
+    const t = { ...team("t2", "player", null), manager: false };
+    t.team = { ...t.team, short_id: "T-K7Q2M" } as typeof t.team;
+    t.matches = [{ id: "m1", team_id: "t1", match_date: "2026-11-04", opponent: "Lions", venue: null, status: "finalized", finalized_at: "2026-11-04T10:00:00Z" }] as never[];
+    t.mine = new Map([["m1", 0]]) as never;
+    mockTeam.mockResolvedValue(t);
+    await renderScreen(<TeamScreen />);
+    expect(await screen.findByText("Waived")).toBeOnTheScreen();
+    expect(screen.getByTestId("team-short-id")).toHaveTextContent("Team ID T-K7Q2M");
+  });
+});

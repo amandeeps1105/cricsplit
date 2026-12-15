@@ -8,18 +8,18 @@ import { longDate, todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { GRADE_LABELS, type Grade } from "@shared/money/payScore";
 import { homeSummary } from "@shared/teams";
-import { paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
 import { TeamAmount } from "@/components/TeamAmount";
 import {
-  AlertIcon, ArrowDownLeftIcon, ArrowIcon, CATEGORY_META, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, EyeIcon, EyeOffIcon, HistoryIcon,
+  ArrowIcon, CheckIcon, ChevronIcon, ClockIcon, CloseIcon, EyeIcon, EyeOffIcon, HistoryIcon,
   MegaphoneIcon, PeopleIcon, PlusIcon, WalletIcon,
 } from "@/components/icons";
 import {
   Amount, Avatar, Body, Card, Chip, EmptyState, GradeBadge, HeroAmount, IconWell, LabelMono, ListCard, Loading, ObsCard, ObsRule, PavilionScreen,
   Ring, Row, SectionTitle, Shortcut, SmallButton, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
-import { loadHome, type ActivityRow } from "@/lib/data";
+import { loadHome } from "@/lib/data";
+import { ActivityList } from "@/components/ActivityList";
 import { keys } from "@/lib/query";
 import { closeAnnouncement, closedAnnouncement } from "@/lib/seen";
 import { obs, useColors } from "@/theme/colors";
@@ -30,7 +30,6 @@ import { useScreenTiming } from "@/lib/speed";
 const SPLIT_COLOURS = ["#ff8fb8", "#7febc4", "#ffc978", "#8faeff", "#c79bff"];
 const HIDE_KEY = "cs-hide-amounts";
 const HALVES = ["M347.1 134.9A150 150 0 0 0 134.9 347.1Z", "M164.9 377.1A150 150 0 0 0 377.1 164.9Z"];
-const BallIcon = CATEGORY_META.balls.icon;
 
 function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
@@ -233,7 +232,13 @@ export default function Home() {
           </>
         )}
 
-        {d.activity.length > 0 && <Activity rows={d.activity} money={money} />}
+        {d.activity.length > 0 && (
+          <>
+            <SectionTitle right={<Pressable onPress={() => router.push("/activity")} hitSlop={8} accessibilityRole="link" testID="activity-all">
+              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>See all</Text></Pressable>}>Activity</SectionTitle>
+            <ActivityList rows={d.activity} money={money} />
+          </>
+        )}
 
         <SectionTitle right={d.access.canCreateTeam ? <SmallButton title="New team" icon={<PlusIcon size={16} />} onPress={() => router.push("/team/new")} testID="home-new-team" /> : undefined}>
           My teams
@@ -295,74 +300,6 @@ function DateTile({ iso }: { iso: string }) {
       <Text style={{ color: c.ctaInk, fontSize: 30, lineHeight: 33, fontFamily: font.regular, letterSpacing: -0.6 }}>{part({ day: "numeric" })}</Text>
       <LabelMono color={c.ctaInk} style={{ fontSize: 10, opacity: 0.7 }}>{part({ month: "short" })}</LabelMono>
     </View>
-  );
-}
-
-const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
-function dayLabel(key: string, today: string, yesterday: string) {
-  if (key === today) return "Today";
-  if (key === yesterday) return "Yesterday";
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(key + "T00:00:00Z"));
-}
-
-/** Home's Activity (src/app/dashboard/Activity.tsx): your latest money events, grouped by day (India time). */
-function Activity({ rows, money }: { rows: ActivityRow[]; money: (p: number) => string }) {
-  const c = useColors();
-  const [now] = useState(() => Date.now());
-  const today = dayKey(new Date(now).toISOString());
-  const yesterday = dayKey(new Date(now - 86400000).toISOString());
-  const groups: { key: string; rows: ActivityRow[] }[] = [];
-  for (const r of rows) {
-    const key = dayKey(r.at);
-    const g = groups[groups.length - 1];
-    if (g && g.key === key) g.rows.push(r);
-    else groups.push({ key, rows: [r] });
-  }
-  return (
-    <>
-      <SectionTitle right={<Pressable onPress={() => router.push("/payments")} hitSlop={8}><Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>See all</Text></Pressable>}>Activity</SectionTitle>
-      <Card style={{ paddingHorizontal: 16 }}>
-        {groups.map((g, gi) => (
-          <View key={g.key} style={gi ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
-            <LabelMono style={{ paddingTop: 14, paddingBottom: 4 }}>{dayLabel(g.key, today, yesterday)}</LabelMono>
-            {g.rows.map((r, i) => <ActivityItem key={`${r.kind}-${r.at}-${i}`} r={r} first={i === 0} money={money} />)}
-          </View>
-        ))}
-      </Card>
-    </>
-  );
-}
-
-function ActivityItem({ r, first, money }: { r: ActivityRow; first: boolean; money: (p: number) => string }) {
-  const c = useColors();
-  const how = r.method ? paymentMethodLabel({ method: r.method, pay_app: r.pay_app }) : "";
-  const v = {
-    due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · your share`, chip: null, color: c.owe,
-      go: () => router.push(r.match_id ? `/match/${r.match_id}` : `/team/${r.team_id}`) },
-    in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="gold">In Review</Chip>,
-      color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
-    paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="green">Paid</Chip>,
-      color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
-    not_received: { icon: <AlertIcon size={20} />, title: "Marked not received", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
-      chip: <Chip tone="red">Not received</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
-    paid_back: { icon: <ArrowDownLeftIcon size={20} />, title: "Paid back to you", sub: r.team_name, chip: <Chip tone="green">Received</Chip>,
-      color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
-    to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
-      chip: <Chip tone="gold">To approve</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/payments`) },
-  }[r.kind];
-  return (
-    <Pressable onPress={v.go} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64, paddingVertical: 12,
-      borderTopWidth: first ? 0 : 1, borderTopColor: c.line, opacity: pressed ? 0.7 : 1 })}>
-      <IconWell>{v.icon}</IconWell>
-      <View style={{ flex: 1 }}>
-        <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{v.title}</T>
-        <T numberOfLines={1} style={{ color: c.muted, fontSize: 13 }}>{v.sub}</T>
-      </View>
-      <View style={{ alignItems: "flex-end", gap: 4 }}>
-        <Amount text={money(r.amount_paise)} color={v.color} size={16} />
-        {v.chip}
-      </View>
-    </Pressable>
   );
 }
 

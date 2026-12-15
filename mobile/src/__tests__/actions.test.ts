@@ -1,11 +1,12 @@
 /**
  * The app's own checks before a database call (src/lib/actions.ts): paying by QR (28 Nov 2026).
  */
-import { claimPayment, createMatch, finalizeMatch, recordPayment, updateMatch } from "@/lib/actions";
+import { claimPayment, createMatch, finalizeMatch, recordPayment, sendConfirmCode, updateMatch } from "@/lib/actions";
 
 const mockRpc = jest.fn();
 const mockApi = jest.fn();
-jest.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+const mockOtp = jest.fn();
+jest.mock("@/lib/supabase", () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), auth: { signInWithOtp: (...a: unknown[]) => mockOtp(...a) } } }));
 jest.mock("@/lib/api", () => ({ api: (...a: unknown[]) => mockApi(...a) }));
 jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" } }));
 jest.mock("expo-sharing", () => ({}));
@@ -97,5 +98,17 @@ describe("no signal (security round, group 4)", () => {
     mockApi.mockResolvedValue({ error: "Only the captain or treasurer can do that." });
     expect(await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", note: "" }))
       .toEqual({ error: "Only the captain or treasurer can do that." });
+  });
+});
+
+describe("sendConfirmCode (4p, W3 item 5)", () => {
+  it("sends the bot check answer with the code request, or none while the check is off", async () => {
+    mockOtp.mockResolvedValue({ error: null });
+    await sendConfirmCode("919205701105", "tok-1");
+    expect(mockOtp).toHaveBeenCalledWith({ phone: "+919205701105", options: { captchaToken: "tok-1", shouldCreateUser: false } });
+    await sendConfirmCode("919205701105", undefined);
+    expect(mockOtp).toHaveBeenLastCalledWith({ phone: "+919205701105", options: { shouldCreateUser: false } });
+    mockOtp.mockResolvedValue({ error: { status: 400, code: "captcha_failed" } });
+    expect(await sendConfirmCode("919205701105", "")).toEqual({ error: "The quick bot check didn't finish. Please try again." });
   });
 });
