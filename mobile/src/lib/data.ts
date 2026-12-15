@@ -1,3 +1,4 @@
+import { offlineSafe } from "./net";
 import { todayIST } from "@shared/format";
 import { toProgressMap, type MatchLite, type MatchProgress } from "@shared/matches";
 import {
@@ -114,7 +115,7 @@ async function myTeams(myId: string | null) {
   return ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, myId) }));
 }
 
-export async function loadAccess() {
+async function loadAccessRaw() {
   const [{ data: rows }, admin, { data: mayStart }] = await Promise.all([
     supabase.from("app_settings").select("key, on_value"),
     adminAccount(),
@@ -124,7 +125,7 @@ export async function loadAccess() {
 }
 
 /** Home (src/app/dashboard/page.tsx). */
-export async function loadHome() {
+async function loadHomeRaw() {
   const today = todayIST();
   const myId = await me();
   const [profile, teams, { data: dues }, { data: upcoming }, { data: recent }, { data: claimed }, { data: questioned },
@@ -182,7 +183,7 @@ export async function loadHome() {
 }
 
 /** Teams tab (src/app/teams/(tab)/page.tsx). */
-export async function loadTeams() {
+async function loadTeamsRaw() {
   const myId = await me();
   const [teams, { data: members }, access, { data: dues }] = await Promise.all([
     myTeams(myId),
@@ -216,7 +217,7 @@ async function teamDues(teamId: string): Promise<DuesRow[]> {
 }
 
 /** The team screen (src/app/teams/[id]/page.tsx). */
-export async function loadTeam(teamId: string) {
+async function loadTeamRaw(teamId: string) {
   // One round: the totals start as soon as the match list arrives, the team's dues as soon as we know the role.
   const teamP = teamRow(teamId);
   const meP = me();
@@ -292,7 +293,7 @@ export interface Lifecycle {
 }
 
 /** The team profile / squad (src/app/teams/[id]/players/page.tsx). */
-export async function loadSquad(teamId: string) {
+async function loadSquadRaw(teamId: string) {
   // One round, not three: each part asks as soon as it knows whether this player may see it.
   const teamP = teamRow(teamId);
   const meP = me();
@@ -367,13 +368,13 @@ export interface ProfileData {
 }
 
 /** The website's switch: adding an email is on (/api/v1/me). Its own read, so Profile never waits for the server. */
-export async function loadEmailVerify() {
+async function loadEmailVerifyRaw() {
   const r = await api<{ playerId: string | null; emailVerify?: boolean }>("/api/v1/me");
   return "emailVerify" in r && r.emailVerify === true;
 }
 
 /** Profile (src/app/profile/(tab)/page.tsx). */
-export async function loadProfile(): Promise<ProfileData | null> {
+async function loadProfileRaw(): Promise<ProfileData | null> {
   const myId = await me();
   if (!myId) return null;
   const [{ data: p }, { data: priv }, { data: user }, { data: streak }, { data: upi }, { data: trust }, isAdmin] = await Promise.all([
@@ -407,7 +408,7 @@ export async function loadProfile(): Promise<ProfileData | null> {
 
 export interface BellStatus { unread: number; newestAnnouncement: string | null; unseenAnnouncement: boolean }
 
-export async function loadBell(): Promise<BellStatus | null> {
+async function loadBellRaw(): Promise<BellStatus | null> {
   const { data, error } = await supabase.rpc("my_bell_status");
   if (error) throw new Error(error.message);
   const row = ((data ?? []) as { unread: number; newest_announcement: string | null; unseen_announcement?: boolean | null }[])[0];
@@ -420,7 +421,7 @@ export interface PlayerCardData {
   dues_count: number; on_time_pct: number | null; avg_days_to_pay: number | null; streak: number | null;
 }
 
-export async function loadPlayerCard(teamId: string, playerId: string): Promise<PlayerCardData | null> {
+async function loadPlayerCardRaw(teamId: string, playerId: string): Promise<PlayerCardData | null> {
   const { data, error } = await supabase.rpc("player_card", { p_team: teamId, p_player: playerId });
   if (error) throw new Error(error.message);
   const row = ((data ?? []) as PlayerCardData[])[0];
@@ -432,13 +433,13 @@ export interface NewsItem { id: string; title: string; body: string; created_at:
 
 /** The Activity screen (4p, W4 item 6; website /activity): 30 money events at a time, older than `before`. */
 export const ACTIVITY_PAGE = 30;
-export async function loadActivity(before: string | null): Promise<ActivityRow[]> {
+async function loadActivityRaw(before: string | null): Promise<ActivityRow[]> {
   const { data, error } = await supabase.rpc("my_activity", { p_limit: ACTIVITY_PAGE, p_waivers: true, p_before: before });
   if (error) throw new Error(error.message);
   return ((data ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }));
 }
 
-export async function loadNotifications() {
+async function loadNotificationsRaw() {
   const [{ data: rows }, { data: news }] = await Promise.all([
     supabase.from("notifications").select("id, kind, title, body, created_at, read_at").order("created_at", { ascending: false }).limit(100),
     supabase.rpc("recent_announcements"),
@@ -452,20 +453,20 @@ export async function loadNotifications() {
 const MATCH_FULL = "id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at, short_id";
 
 /** Whether to show the round "+" (new match): captain or treasurer of an open team (TabBar.tsx on the website). */
-export async function loadManagesTeam() {
+async function loadManagesTeamRaw() {
   const [myId, { data }] = await Promise.all([me(), supabase.from("teams").select("captain_id, treasurer_id").is("closed_at", null)]);
   return !!myId && ((data ?? []) as { captain_id: string; treasurer_id: string | null }[]).some((t) => t.captain_id === myId || t.treasurer_id === myId);
 }
 
 /** The "+" chooser (src/app/new/page.tsx): the teams you run. */
-export async function loadNewMatchChooser() {
+async function loadNewMatchChooserRaw() {
   const myId = await me();
   const [teams, access] = await Promise.all([myTeams(myId), loadAccess()]);
   return { managed: teams.filter((t) => !t.closed_at && t.role !== "player"), access };
 }
 
 /** New match (src/app/teams/[id]/matches/new/page.tsx): the squad and who played last time. */
-export async function loadNewMatch(teamId: string) {
+async function loadNewMatchRaw(teamId: string) {
   const [team, access, players, { data: last }] = await Promise.all([
     teamRow(teamId), loadAccess(), roster(teamId),
     supabase.from("matches").select("id, opponent, match_date, match_participants(player_id)").eq("team_id", teamId)
@@ -494,7 +495,7 @@ export interface MatchAdjustment {
 }
 
 /** One match (src/app/matches/[id]/page.tsx and its edit and cost pages). */
-export async function loadMatch(matchId: string) {
+async function loadMatchRaw(matchId: string) {
   const [{ data: m }, myId, { data: parts }, { data: exps }, { data: proofRows }] = await Promise.all([
     supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle(),
     me(),
@@ -580,7 +581,7 @@ export interface WaiverRow {
   kind: "waived" | "reduced"; saved_paise: number; reason: string | null;
 }
 
-export async function loadPaymentsTab() {
+async function loadPaymentsTabRaw() {
   const myId = await me();
   const [teams, { data: dues }, { data: pays }, paidFor, { data: waiverRows }] = await Promise.all([
     myTeams(myId), supabase.rpc("player_dues"), supabase.from("payments").select(PAY_COLS).order("paid_at", { ascending: false }).limit(60),
@@ -600,7 +601,7 @@ export async function loadPaymentsTab() {
 }
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx). */
-export async function loadPay(teamId: string) {
+async function loadPayRaw(teamId: string) {
   // One round on mobile data, not three: what needs the team or my dues starts the moment those arrive.
   const teamP = teamRow(teamId);
   const meP = me();
@@ -657,7 +658,7 @@ async function owedBackByMatch(teamId: string): Promise<OwedBack[]> {
 }
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): captain, treasurer, or the admin (reverse / undo only). */
-export async function loadTeamPayments(teamId: string) {
+async function loadTeamPaymentsRaw(teamId: string) {
   // Everything is asked for at once (the database only answers the captain, treasurer or admin);
   // the pay-back UPI IDs follow as soon as the team and its dues arrive.
   const teamP = teamRow(teamId);
@@ -725,7 +726,7 @@ export interface NumberChangeState {
 }
 
 /** Change your number (src/app/profile/number/page.tsx). */
-export async function loadNumberChange() {
+async function loadNumberChangeRaw() {
   const [{ data: user }, { data, error }] = await Promise.all([supabase.auth.getUser(), supabase.rpc("my_number_change")]);
   if (!user.user || error) return null;
   return { phone: user.user.phone || null, state: data as NumberChangeState };
@@ -740,7 +741,7 @@ export interface DeletionCheck {
 }
 
 /** Delete your account (src/app/profile/delete/page.tsx). */
-export async function loadDeletionCheck(): Promise<DeletionCheck | null> {
+async function loadDeletionCheckRaw(): Promise<DeletionCheck | null> {
   const { data } = await supabase.rpc("my_deletion_check");
   if (!data) return null;
   const d = data as DeletionCheck;
@@ -750,14 +751,14 @@ export async function loadDeletionCheck(): Promise<DeletionCheck | null> {
 // Admin (slice 7). The same reads as the website's /admin pages (shared/admin.ts); the database checks is_admin each time.
 
 export interface AdminCheck { admin: boolean; fresh_until?: string | null; login_phone?: string | null; email_ok?: boolean; email?: string | null }
-export async function loadAdminCheck(): Promise<AdminCheck> {
+async function loadAdminCheckRaw(): Promise<AdminCheck> {
   const { data } = await supabase.rpc("admin_check");
   return (data ?? { admin: false }) as AdminCheck;
 }
 
 export interface AppVersionRow { platform: "android" | "ios"; min_supported_version: string; latest_version: string; update_message: string | null; update_url: string | null }
 
-export async function loadAdminOverview() {
+async function loadAdminOverviewRaw() {
   const [o, attention, access, { data: speed }, { data: weeks }, { data: versions }] = await Promise.all([
     getAdminOverview(supabase), getAdminAttention(supabase), loadAccess(), supabase.rpc("admin_nav_timings"),
     supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
@@ -785,7 +786,7 @@ export interface StandingRow {
 }
 export interface StandingEvent { kind: "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted"; reason: string; until: string | null; created_at: string; by_name: string | null }
 
-export async function loadAdminPlayers(o: { q: string; filter: string; grade?: string; page: number; sort?: PlayerSort }) {
+async function loadAdminPlayersRaw(o: { q: string; filter: string; grade?: string; page: number; sort?: PlayerSort }) {
   const dupMode = o.filter === "duplicates";
   const standingMode = o.filter === "standing";
   const [list, dup, { data: blocked }, { data: standing }] = await Promise.all([
@@ -800,7 +801,7 @@ export async function loadAdminPlayers(o: { q: string; filter: string; grade?: s
 }
 
 /** One player's warnings, holds and bans (kept 12 months), newest first. */
-export async function loadAdminStanding(playerId: string): Promise<StandingEvent[]> {
+async function loadAdminStandingRaw(playerId: string): Promise<StandingEvent[]> {
   const { data } = await supabase.rpc("admin_player_standing", { p_player: playerId });
   return (data ?? []) as StandingEvent[];
 }
@@ -814,7 +815,7 @@ export const loadAdminTeams = (o: { filter: string; q: string }) => getAdminTeam
 export const loadAdminRoster = (teamId: string) => roster(teamId);
 export const loadAdminMatches = (o: { status: string; team?: string; q: string; page: number }) => getAdminMatches(supabase, { ...o, perPage: PER_PAGE });
 
-export async function loadAdminActivity(o: { team?: string; page: number }) {
+async function loadAdminActivityRaw(o: { team?: string; page: number }) {
   const { rows, total } = await getAdminActivity(supabase, { ...o, perPage: PER_PAGE });
   return { total, items: dedupeActivity(rows).map((r) => ({ id: r.id, at: r.created_at, who: r.actor_name, teamId: r.team_id, teamName: r.team_name, ...describeActivity(r) })) };
 }
@@ -826,7 +827,7 @@ export interface AdminMessage {
   delivered_at?: string | null; read_at?: string | null;
 }
 export interface MessageTotals { sent: number; delivered: number; read: number; failed: number }
-export async function loadAdminMessages(page: number) {
+async function loadAdminMessagesRaw(page: number) {
   const [{ data }, { data: totalsData }] = await Promise.all([
     supabase.rpc("admin_messages", { p_limit: PER_PAGE, p_offset: (page - 1) * PER_PAGE }),
     supabase.rpc("admin_message_totals", { p_days: 30 }),
@@ -841,7 +842,7 @@ export interface ContactChange {
   id: number; changed_at: string; player_id: string | null; player_name: string; kind: "phone" | "email";
   old_masked: string | null; new_masked: string | null; undone_at: string | null; can_undo: boolean;
 }
-export async function loadAdminLogins() {
+async function loadAdminLoginsRaw() {
   const { data } = await supabase.rpc("admin_contact_changes");
   return (data ?? []) as ContactChange[];
 }
@@ -849,7 +850,37 @@ export async function loadAdminLogins() {
 export interface AdminAnnouncement {
   id: string; title: string; body: string; place: "both" | "landing" | "home"; ends_at: string | null; created_at: string; ended_at: string | null; showing: boolean;
 }
-export async function loadAdminAnnouncements() {
+async function loadAdminAnnouncementsRaw() {
   const { data } = await supabase.rpc("admin_announcements");
   return (data ?? []) as AdminAnnouncement[];
 }
+
+// Every screen loader fails with "You're offline" when a request didn't get through, instead of showing gaps (4o).
+export const loadAccess = offlineSafe(loadAccessRaw);
+export const loadHome = offlineSafe(loadHomeRaw);
+export const loadTeams = offlineSafe(loadTeamsRaw);
+export const loadTeam = offlineSafe(loadTeamRaw);
+export const loadSquad = offlineSafe(loadSquadRaw);
+export const loadEmailVerify = offlineSafe(loadEmailVerifyRaw);
+export const loadProfile = offlineSafe(loadProfileRaw);
+export const loadBell = offlineSafe(loadBellRaw);
+export const loadPlayerCard = offlineSafe(loadPlayerCardRaw);
+export const loadActivity = offlineSafe(loadActivityRaw);
+export const loadNotifications = offlineSafe(loadNotificationsRaw);
+export const loadManagesTeam = offlineSafe(loadManagesTeamRaw);
+export const loadNewMatchChooser = offlineSafe(loadNewMatchChooserRaw);
+export const loadNewMatch = offlineSafe(loadNewMatchRaw);
+export const loadMatch = offlineSafe(loadMatchRaw);
+export const loadPaymentsTab = offlineSafe(loadPaymentsTabRaw);
+export const loadPay = offlineSafe(loadPayRaw);
+export const loadTeamPayments = offlineSafe(loadTeamPaymentsRaw);
+export const loadNumberChange = offlineSafe(loadNumberChangeRaw);
+export const loadDeletionCheck = offlineSafe(loadDeletionCheckRaw);
+export const loadAdminCheck = offlineSafe(loadAdminCheckRaw);
+export const loadAdminOverview = offlineSafe(loadAdminOverviewRaw);
+export const loadAdminPlayers = offlineSafe(loadAdminPlayersRaw);
+export const loadAdminStanding = offlineSafe(loadAdminStandingRaw);
+export const loadAdminActivity = offlineSafe(loadAdminActivityRaw);
+export const loadAdminMessages = offlineSafe(loadAdminMessagesRaw);
+export const loadAdminLogins = offlineSafe(loadAdminLoginsRaw);
+export const loadAdminAnnouncements = offlineSafe(loadAdminAnnouncementsRaw);

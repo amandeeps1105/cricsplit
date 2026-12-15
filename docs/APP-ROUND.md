@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 15 Dec 2026 (0.5.3 batches 1–3 built on `beta`; batch 4 next).
+Last updated: 15 Dec 2026 (0.5.3 complete on `beta`: all four batches; waiting for the owner's build, section 10).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -98,8 +98,18 @@ from the first batch not marked done.
   and reduced rows (`my_activity` `p_waivers: true`) and "Your share: ₹X" (`ActivityList.tsx`); "See all" opens the new
   **Activity screen** (`mobile/src/app/activity.tsx`, 30 at a time, Show older; App Link `/activity`). Payments tab
   lists waived/reduced fees (`my_waivers`). Teams list: "Active" or "Closed" instead of "Settled" (W5).
-- **Batch 4, offline (4o) and the bottom bar (4z):** waiting for GO. Then version 0.5.3 and the owner's build.
-- Owner's checks in that build: the ₹1 payment, largest font, Urdu/Arabic, aeroplane mode.
+- **Batch 4, offline (4o) and the bottom bar (4z): done on `beta` (15 Dec).** Offline: every request goes through
+  `trackedFetch` (`mobile/src/lib/net.ts`, the Supabase client's fetch); each screen loader in `data.ts` is wrapped in
+  `offlineSafe`, so a request that never reached CricSplit fails the load (React Query keeps the last data) instead of
+  returning empty lists; NetInfo feeds React Query's `onlineManager` (waits offline, refreshes when back); `OfflineBanner`
+  ("You're offline. Connect to the internet and pull down to try again.", above the tab bar) and the full-screen "You're
+  offline… Try again" in `Loading`. Bottom bar (`TabBar.tsx`): glass (real blur on iPhone via expo-blur; on Android the
+  same see-through look without blur, as the website fakes it; solid with Reduce transparency), the pill behind the
+  selected tab sliding in 260 ms (none off the tabs; no slide with Reduce motion), slims 68 → 52 while scrolling down
+  (`reportScroll` from PavilionScreen; labels fade but stay for screen readers; "+" to 0.8), full again on scrolling up,
+  at the top, on a tap or another screen. New packages (SDK 58 versions, both over two weeks old): **expo-blur ~58.0.6**,
+  **@react-native-community/netinfo 12.0.1** (native: need this build).
+- **App version 0.5.3.** Next (owner): build and test (section 10).
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
@@ -462,5 +472,24 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Report a problem on a payment with a screenshot: the share tick box.
 - Recording a payment for today shows the real time (not 12 pm).
 - Still open from before: largest font size, Urdu or Arabic, aeroplane mode then a save.
+
+## 10. Testing 0.5.3 on the phone (owner)
+- Build: on the PC `git pull`, `cd mobile`, `npm ci` (two new packages), `npx eas-cli@latest build --profile preview --platform android`.
+- **Real money (paying changed: recording now goes through the server):** a ₹1 UPI payment by QR with a screenshot in
+  Google Pay, PhonePe and CRED (Paytm if at hand); approve it. Record a payment (cash) and check the player's WhatsApp.
+  Pay a player back by UPI: the screenshot is required and reaches him on WhatsApp.
+- Pay back: greyed until the team money in hand covers it; "Pay from my own pocket". Dues: match chips with two matches.
+- Team owes you: the note on the team screen and the Home line; History: match line, Show 10 more, no Reverse (switch off).
+- Match: tap a cost (How the split works), Understand the Split Better (swipe sideways), Waive match fee line, Finalize card,
+  Match log (captain), Match ID / Team ID, tap a name for the player card (also in the squad, History, In Review).
+- Add cost: tab follows the category; summary line; One player paid by himself shows the warning.
+- Home → Activity → See all → Show older; Payments tab shows waived fees.
+- Admin → App switches: "Players can pay in advance", "Captains can reverse payments". Confirm it's you (UPI ID change)
+  asks the bot check and sends the code.
+- **Aeroplane mode:** open a screen you've seen, pull down: last data stays with "You're offline…" at the bottom;
+  a screen never opened says "You're offline… Try again"; turn the internet back on: it refreshes by itself; a save says
+  "You're offline, so this wasn't saved".
+- Bottom bar: glass look, the pill slides between tabs, the bar slims scrolling down and comes back scrolling up.
+- Still open: largest font size, Urdu or Arabic.
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

@@ -1,0 +1,51 @@
+/** The bottom bar (4z): glass, a pill behind the selected tab, and it slims while scrolling down (W19, W20). */
+import { act, fireEvent, screen } from "@testing-library/react-native";
+import { reportScroll, resetBar, StackTabBar } from "@/components/TabBar";
+import { renderScreen } from "../../test/render";
+
+jest.mock("@/lib/data", () => ({ loadManagesTeam: () => Promise.resolve(true) }));
+jest.mock("@/lib/query", () => ({ keys: { managesTeam: ["m"] } }));
+const HIDDEN = { includeHiddenElements: true };
+const slim = () => screen.getByTestId("tab-bar").props.accessibilityHint === "Compact";
+
+beforeEach(async () => { await act(async () => resetBar()); });
+
+it("slims after 10px down, comes back after 10px up or at the top; short pages never slim", async () => {
+  await renderScreen(<StackTabBar current="home" />);
+  await screen.findByTestId("tab-new");
+  await act(async () => { reportScroll(0, 1000); reportScroll(30, 1000); });
+  expect(slim()).toBe(true);
+  await act(async () => reportScroll(25, 1000));
+  expect(slim()).toBe(true); // less than 10px back
+  await act(async () => reportScroll(10, 1000));
+  expect(slim()).toBe(false);
+  await act(async () => { reportScroll(200, 1000); });
+  expect(slim()).toBe(true);
+  await act(async () => reportScroll(4, 1000));
+  expect(slim()).toBe(false);
+  await act(async () => { reportScroll(0, 60); reportScroll(50, 60); });
+  expect(slim()).toBe(false);
+});
+
+it("a tap on the bar brings it back full; tab names stay for screen readers", async () => {
+  await renderScreen(<StackTabBar current="teams" />);
+  await screen.findByTestId("tab-new");
+  await act(async () => { reportScroll(0, 1000); reportScroll(100, 1000); });
+  expect(slim()).toBe(true);
+  await fireEvent(screen.getByTestId("tab-bar"), "touchStart");
+  expect(slim()).toBe(false);
+  expect(screen.getByRole("tab", { name: "Teams", selected: true })).toBeOnTheScreen();
+  expect(screen.getByRole("tab", { name: "Payments", selected: false })).toBeOnTheScreen();
+});
+
+it("the pill sits behind the selected tab, and there's none on screens that aren't a tab", async () => {
+  const view = await renderScreen(<StackTabBar current="payments" />);
+  await screen.findByTestId("tab-new");
+  await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 200, y: 0, width: 70, height: 52 } } });
+  const lens = screen.getByTestId("tab-lens", HIDDEN);
+  expect(lens).toHaveStyle({ left: 200, width: 70 });
+  view.unmount();
+  await renderScreen(<StackTabBar />);
+  await screen.findByTestId("tab-new");
+  expect(screen.queryByTestId("tab-lens", HIDDEN)).toBeNull();
+});

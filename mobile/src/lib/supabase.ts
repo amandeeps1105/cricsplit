@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
 import { CONFIG } from "./config";
+import { trackedFetch } from "./net";
 import { LargeSecureStore } from "./secure-storage";
 
 /**
@@ -15,6 +16,8 @@ export const supabase = createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey, {
     persistSession: true,
     detectSessionInUrl: false,
   },
+  // Counts requests that never reached CricSplit, so screens say "You're offline" instead of going empty (4o).
+  global: { fetch: trackedFetch },
 });
 
 AppState.addEventListener("change", (state) => {

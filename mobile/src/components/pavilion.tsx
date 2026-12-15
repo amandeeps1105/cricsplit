@@ -1,3 +1,4 @@
+import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors"
 import { withTap } from "@/lib/haptics";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
-import { StackTabBar, type TabName } from "./TabBar";
+import { reportScroll, StackTabBar, type TabName } from "./TabBar";
 import { ArrowIcon, BackIcon } from "./icons";
 
 /**
@@ -276,6 +277,11 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
+        // The tab bar slims while scrolling down (4z, W20).
+        scrollEventThrottle={16} onScroll={tabBar ? (e) => {
+          const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
+          reportScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
+        } : undefined}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.muted} onRefresh={async () => {
           setRefreshing(true);
           try { await onRefresh(); } finally { setRefreshing(false); }
@@ -283,6 +289,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         <Sky height={skyHeight} />
         {children}
       </ScrollView>
+      <OfflineBanner bottom={(tabBar ? 86 : 0) + insets.bottom + (footer ? 84 : 0) + 10} />
       {footer ? (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom }}>
           <LinearGradient colors={[c.chalk + "00", c.chalk + "e6", c.chalk]} locations={[0, 0.35, 1]} style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBar ? 8 : 16 }}>
@@ -291,6 +298,25 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         </View>
       ) : null}
       {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} />}
+    </View>
+  );
+}
+
+/**
+ * "You're offline" over a screen that still shows its last data (4o): no internet, or the last refresh couldn't reach
+ * CricSplit. Pull down to try again; it goes by itself once the internet is back.
+ */
+export function OfflineBanner({ bottom = 10 }: { bottom?: number }) {
+  const c = useColors();
+  const offline = useOffline();
+  if (!offline) return null;
+  // Above the tab bar (and a pinned button), so it never covers Back or the bell; taps pass through it.
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 12, right: 12, bottom }}>
+      <View accessibilityRole="alert" accessibilityLiveRegion="polite" testID="offline-banner"
+        style={{ borderRadius: 16, backgroundColor: c.goldSoft, borderWidth: 1, borderColor: c.goldInk + "40", paddingHorizontal: 14, paddingVertical: 10 }}>
+        <T style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14 }}>{OFFLINE_LOAD}</T>
+      </View>
     </View>
   );
 }
@@ -308,12 +334,16 @@ export function Loading({ error, onRetry, title, eyebrow, hero = true, rows = 4,
   error?: unknown; onRetry?: () => void; title?: string; eyebrow?: string; hero?: boolean; rows?: number; back?: boolean;
 }) {
   const c = useColors();
-  if (error) {
+  const offline = useOffline() || error instanceof OfflineError;
+  // Nothing saved for this screen yet and no internet (React Query waits while offline): say so, with Try again (4o).
+  if (error || offline) {
     return (
       <View style={{ flex: 1, backgroundColor: c.chalk }}>
         <Sky height={260} />
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14 }}>
-          <T style={{ fontFamily: font.semibold, textAlign: "center" }}>Couldn't load this. Check your internet connection.</T>
+          <T style={{ fontFamily: font.semibold, textAlign: "center" }} testID={offline ? "offline-full" : undefined}>
+            {offline ? "You're offline. Connect to the internet and try again." : "Couldn't load this. Check your internet connection."}
+          </T>
           {onRetry && <SmallButton title="Try again" onPress={onRetry} />}
         </View>
       </View>

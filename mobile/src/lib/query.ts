@@ -4,6 +4,7 @@ import { focusManager, QueryClient, type QueryKey } from "@tanstack/react-query"
 import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
 import { AppState, Platform } from "react-native";
 import { CONFIG } from "./config";
+import { watchConnection } from "./net";
 
 const WEEK = 7 * 24 * 60 * 60_000;
 
@@ -51,8 +52,9 @@ export const persistOptions: Omit<PersistQueryClientOptions, "queryClient"> = {
   },
 };
 
-// "Window focus" on a phone = the app coming back to the foreground.
+// "Window focus" on a phone = the app coming back to the foreground; online = the phone has internet (4o).
 if (Platform.OS !== "web") {
+  watchConnection();
   focusManager.setEventListener((handleFocus) => {
     const sub = AppState.addEventListener("change", (state) => handleFocus(state === "active"));
     return () => sub.remove();
