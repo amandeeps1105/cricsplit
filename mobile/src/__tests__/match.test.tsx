@@ -83,22 +83,30 @@ describe("Match", () => {
     expect(await screen.findByTestId("proof-full")).toBeOnTheScreen();
   });
 
-  it("a captain finalizes a draft, after a yes", async () => {
+  it("a captain finalizes a draft after a yes in a card in the middle of the screen (4r)", async () => {
     const user = userEvent.setup();
     mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "draft" }));
     await renderScreen(<MatchScreen />);
     expect(await screen.findByText(/Players don't owe anything until you finalize/)).toBeOnTheScreen();
     await user.press(screen.getByTestId("finalize"));
+    const sheet = screen.getByTestId("finalize-sheet");
+    expect(within(sheet).getByText("Finalize this match?")).toBeOnTheScreen();
+    expect(mockActions.finalizeMatch).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("finalize-cancel"));
+    expect(mockActions.finalizeMatch).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("finalize"));
+    await user.press(screen.getByTestId("finalize-yes"));
     expect(mockActions.finalizeMatch).toHaveBeenCalledWith("m1");
     expect(router.setParams).toHaveBeenCalledWith({ finalized: "1" });
   });
 
-  it("a captain waives a fee with a reason", async () => {
+  it("a captain waives a match fee with a reason, seeing what it waives (4r)", async () => {
     const user = userEvent.setup();
     mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "draft" }));
     await renderScreen(<MatchScreen />);
     const rahul = await screen.findByTestId("owes-p1");
-    await user.press(within(rahul).getByRole("button", { name: "Waive" }));
+    await user.press(within(rahul).getByRole("button", { name: "Waive match fee" }));
+    expect(within(rahul).getByTestId("waive-effect")).toHaveTextContent("Waives ₹1,000 (Ground Fee).");
     // No reason: refused before anything is sent.
     await user.press(within(rahul).getByTestId("waive-fee"));
     expect(await within(rahul).findByText("Pick or type a reason.")).toBeOnTheScreen();
@@ -112,6 +120,48 @@ describe("Match", () => {
     await user.press(within(rahul).getByRole("button", { name: "Why waive Rahul Sharma: Player of the match" }));
     await user.press(within(rahul).getByTestId("waive-fee"));
     expect(mockActions.setWaiver).toHaveBeenCalledWith("m1", "p1", true, "Player of the match");
+  });
+
+  it("finalized: each cost opens to show how it was split, then your sum and Still looks wrong (4r)", async () => {
+    const user = userEvent.setup();
+    mockLoadMatch.mockResolvedValue(matchData({ me: "p1", manager: false, status: "finalized" }));
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByText("Match costs")).toBeOnTheScreen();
+    expect(screen.getByText("Tap a cost to see how it was split.")).toBeOnTheScreen();
+    expect(screen.getByText("Shared among All")).toBeOnTheScreen();
+    expect(screen.queryByTestId("cost-0-how")).toBeNull();
+    await user.press(screen.getByTestId("cost-0"));
+    const how = screen.getByTestId("cost-0-how");
+    expect(within(how).getByText("Amandeep Singh paid ₹3,000 for it, so the team pays him back.")).toBeOnTheScreen();
+    expect(within(how).getByText("Shared by everyone who played.")).toBeOnTheScreen();
+    expect(within(how).getByText("₹3,000 for 3 players: ₹1,000 each.")).toBeOnTheScreen();
+    expect(screen.getByTestId("my-sum")).toHaveTextContent("Your share of this match's costs: ₹1,000.");
+    expect(screen.getByText("Still looks wrong? Ask Amandeep Singh, or report it below.")).toBeOnTheScreen();
+  });
+
+  it("Understand the Split Better: the table opens, and the player owed is told who pays him; the net line too (4u, 4s)", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "p1", manager: false, status: "finalized" });
+    d.expenses = [{ ...d.expenses[0], paid_by: "p1" }];
+    mockLoadMatch.mockResolvedValue(d);
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByTestId("split-table")).toBeOnTheScreen();
+    expect(screen.queryByTestId("split-row-p1")).toBeNull();
+    await user.press(screen.getByTestId("split-table-open"));
+    expect(within(screen.getByTestId("split-row-p1")).getByText("owed ₹2,000")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("split-row-p2")).getByText("owes ₹1,000")).toBeOnTheScreen();
+    expect(screen.getByTestId("split-table-payback")).toHaveTextContent("Amandeep will collect what you're owed (₹2,000) from the others, then pay you by UPI or cash.");
+    expect(within(screen.getByTestId("owes-p1")).getByTestId("net-line"))
+      .toHaveTextContent("₹1,000 share − ₹3,000 paid upfront = team owes you ₹2,000. Amandeep will pay you back");
+  });
+
+  it("no Waive match fee until there's an Everyone cost (4r)", async () => {
+    const d = matchData({ me: "cap", manager: true, status: "draft" });
+    d.expenses = [{ ...d.expenses[0], split_type: "selected" }];
+    mockLoadMatch.mockResolvedValue(d);
+    await renderScreen(<MatchScreen />);
+    const rahul = await screen.findByTestId("owes-p1");
+    expect(within(rahul).queryByRole("button", { name: "Waive match fee" })).toBeNull();
   });
 
   it("shows waiver lines and lets the captain undo a waiver without a reason", async () => {
@@ -198,6 +248,25 @@ describe("Add a cost", () => {
       matchId: "m1", amount: "1200", category: "ground", splitType: "all", paidBy: "cap", sharers: [],
     }));
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it("the tab follows what it's for; one line says what will happen; a player can't be charged for what he paid (4q, 4s)", async () => {
+    const user = userEvent.setup();
+    const d = matchData({ me: "cap", manager: true, status: "draft" });
+    mockLoadMatch.mockResolvedValue({ ...d, expenses: [], shares: [] });
+    await renderScreen(<NewCost />);
+    for (const k of ["9", "0", "0"]) await user.press(await screen.findByTestId(`key-${k}`));
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Ground Fee · ₹900 split between 3 players");
+    await user.press(screen.getByTestId("cat-food"));
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food · ₹900 split between 3 players");
+    expect(screen.getByTestId("split-selected")).toBeSelected();
+    // Reduce fee / Waive only on Everyone.
+    expect(screen.queryByLabelText("Fee for Rahul Sharma: Normal share")).toBeNull();
+    await user.press(screen.getByTestId("split-single"));
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food · ₹900 charged to Amandeep Singh");
+    expect(screen.getByTestId("self-paid")).toHaveTextContent("Amandeep Singh paid for it himself, so there's nothing to split. No need to add it.");
+    await user.press(screen.getByTestId("save-cost"));
+    expect(mockActions.saveExpense).not.toHaveBeenCalled();
   });
 
   it("shows the database's refusal", async () => {

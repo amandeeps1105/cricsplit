@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, Text, View } from "react-native";
+import { Alert, Linking, Modal, Pressable, Text, View } from "react-native";
 import { longDate } from "@shared/format";
 import { isArchived, lockLabel } from "@shared/matches";
-import { byName, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
+import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
+import { explainCosts, mySum, splitTable } from "@shared/split-explain";
 import { UNDO_PICKS, WAIVE_PICKS, undoReasonProblem, waiverReasonProblem } from "@shared/waiver-reasons";
 import { ProofView } from "@/components/Proof";
 import { PAY_APP_LABEL } from "@shared/upi";
@@ -14,7 +15,7 @@ import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, Note,
+  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note,
   ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -27,6 +28,7 @@ import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
 import { ReportLink } from "@/components/ReportLink";
 import { ReasonPicker } from "@/components/ReasonPicker";
+import { ExplainedCost, SplitTableCard } from "@/components/SplitExplain";
 
 /** One match (src/app/matches/[id]/page.tsx): the fixture, its cost, the costs, who owes what. */
 export default function MatchScreen() {
@@ -62,6 +64,21 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   const shown = useCountUp(showMine ? v.myShare ?? 0 : v.total);
   const collector = d.roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
   const after = () => refreshMatch(id, team.id);
+
+  // "How the split works" and the split table for everyone, once the match is finalized (4r, 4u).
+  const explained = draft ? [] : explainCosts({ costs: v.costs, shares: d.shares, participants, name, me: myId });
+  const mine = draft ? null : mySum({ costs: v.costs, shares: d.shares, me: myId });
+  const table = draft || !explained.length ? null : splitTable({ costs: v.costs, shares: d.shares, participants, name, me: myId });
+  const captainName = d.roster.find((r) => r.player_id === team.captain_id)?.full_name;
+  // "Waive match fee" covers only Everyone costs: say how much, and which (4r).
+  const everyoneCosts = v.costs.filter((e) => e.split_type === "all");
+  const waiveEffect = (pid: string) => {
+    const mineShares = d.shares.filter((x) => x.player_id === pid && x.adjustment === "none" && everyoneCosts.some((e) => e.id === x.expense_id));
+    const what = [...new Set(everyoneCosts.map((e) => CAT_LABEL[e.category]))].join(", ");
+    const amount = mineShares.reduce((t, x) => t + x.amount_paise, 0);
+    const rest = v.costs.some((e) => e.split_type !== "all") ? " Food, drinks and one-player costs still count." : "";
+    return `Waives ${formatRupees(amount)} (${what}).${rest}`;
+  };
 
   const shareText = matchShareText(CONFIG.site, {
     teamName: team.name, match, totalPaise: v.total, teamId: team.id, treasurerName: collector?.full_name,
@@ -187,33 +204,50 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         )}
 
         <SectionTitle right={editable ? <SmallButton title="Add cost" icon={<PlusIcon size={16} />} onPress={() => router.push(`/match/${id}/cost/new`)} testID="add-cost" /> : undefined}>
-          Costs
+          Match costs
         </SectionTitle>
+        {explained.length > 0 && <Hint style={{ marginTop: -4, marginBottom: 8 }}>Tap a cost to see how it was split.</Hint>}
         {v.costs.length === 0 ? (
           <EmptyState title="No costs added yet">{manager ? "Start with the ground fee." : "The treasurer hasn't added costs yet."}</EmptyState>
         ) : (
-          <ListCard label="Costs">
+          <ListCard label="Match costs">
             {v.costs.map((e, i) => {
               const meta = CATEGORY_META[e.category];
+              const x = explained.find((k) => k.id === e.id);
               const row = (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i && !x ? 1 : 0, borderTopColor: c.line }}>
                   <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: c.turf, alignItems: "center", justifyContent: "center" }}>
                     <meta.icon size={22} color={c.pitch} />
                   </View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 16 }}>{e.description || meta.label}</T>
-                    <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>{v.splitLabel(e, name)}. Paid by {name(e.paid_by)}</T>
+                    <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>{v.splitLabel(e, name)}</T>
+                    <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>Paid by <T style={{ color: c.ink, fontFamily: font.medium, fontSize: 14 }}>{name(e.paid_by)}</T></T>
                   </View>
                   <T style={{ fontFamily: font.bold, fontSize: 18 }}>{formatRupees(e.amount_paise)}</T>
                   {editable ? <ChevronIcon size={18} color={c.muted} /> : null}
                 </View>
               );
+              // Finalized: the cost opens to show how it was split.
+              if (x) return <ExplainedCost key={e.id} row={row} x={x} first={i === 0} testID={`cost-${i}`} />;
               return editable ? (
                 <Pressable key={e.id} onPress={() => router.push(`/match/${id}/cost/${e.id}`)} accessibilityRole="button" testID={`cost-${i}`}
                   style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>{row}</Pressable>
               ) : <View key={e.id}>{row}</View>;
             })}
           </ListCard>
+        )}
+        {mine && explained.length > 0 && (
+          <Card style={{ marginTop: 12, padding: 16 }} testID="my-sum"><T style={{ fontFamily: font.semibold, fontSize: 14 }}>{mine.text}</T></Card>
+        )}
+        {table && (
+          <SplitTableCard table={table}
+            collectorFirst={collector && collector.player_id !== myId ? collector.full_name.split(" ")[0] : null} />
+        )}
+        {explained.length > 0 && (
+          <View style={{ marginTop: 12, alignItems: "center" }}>
+            <T style={{ color: c.muted, fontSize: 14, textAlign: "center" }}>{`Still looks wrong? Ask ${captainName ?? "your captain"}, or report it below.`}</T>
+          </View>
         )}
 
         <SectionTitle tip={<InfoTip id="shares" label="waived, reduced and paid" />}>{manager ? "Who owes what" : "Who pays what"}</SectionTitle>
@@ -235,11 +269,14 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
                     {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}
                     {r.status && <Chip tone={PAID_LOOK[r.status].tone}>{PAID_LOOK[r.status].text}</Chip>}
-                    {editable && <Waiver matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} after={after} />}
+                    {editable && (everyoneCosts.length > 0 || r.waived) && (
+                      <Waiver matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} after={after} />
+                    )}
                   </View>
                   {[r.paidText, r.reviewText, ...r.extras, r.upfrontText, r.collectedText].filter((t): t is string => !!t).map((t) => (
                     <T key={t} style={{ color: c.muted, fontSize: 12, marginTop: 4 }}>{t}</T>
                   ))}
+                  {r.netText ? <T style={{ fontSize: 12, fontFamily: font.semibold, marginTop: 4 }} testID="net-line">{r.netText}</T> : null}
                   {(d.proofsBy.get(r.player_id) ?? []).map((pid, i, all) => (
                     <ProofView key={pid} paymentId={pid} link={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} testID={`match-proof-${r.player_id}`} />
                   ))}
@@ -298,27 +335,56 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   );
 }
 
-/** "Finalize and share dues", after a yes (the pinned button on a draft). */
+/**
+ * "Finalize and share dues": asks in a card in the middle of a dimmed, still screen (4r; the website's ConfirmSubmit
+ * with `sheet`): "Finalize this match?", Cancel | Finalize, "Finalizing…" until it's done.
+ */
 function Finalize({ matchId, teamId, hasCosts }: { matchId: string; teamId: string; hasCosts: boolean }) {
+  const c = useColors();
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    setBusy(true);
+    setError(null);
+    const r = await A.finalizeMatch(matchId);
+    if (r.error) {
+      setBusy(false);
+      return setError(r.error);
+    }
+    await refreshMatch(matchId, teamId);
+    setBusy(false);
+    setAsking(false);
+    router.setParams({ finalized: "1" });
+  }
   return (
-    <Button title={hasCosts ? "Finalize and share dues" : "Add costs to finalize"} busyTitle="Finalizing…" busy={busy} testID="finalize"
-      onPress={() => Alert.alert(hasCosts ? "Finalize and share dues" : "Add costs to finalize", "Dues go live for everyone.", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Finalize", onPress: async () => {
-          setBusy(true);
-          const r = await A.finalizeMatch(matchId);
-          setBusy(false);
-          if (r.error) return Alert.alert("Couldn't do that", r.error);
-          await refreshMatch(matchId, teamId);
-          router.setParams({ finalized: "1" });
-        } },
-      ])} />
+    <>
+      <Button title={hasCosts ? "Finalize and share dues" : "Add costs to finalize"} testID="finalize" onPress={() => { setError(null); setAsking(true); }} />
+      <Modal visible={asking} transparent animationType="fade" statusBarTranslucent onRequestClose={() => { if (!busy) setAsking(false); }}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 20 }}>
+          <View accessibilityViewIsModal style={{ borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, padding: 20 }} testID="finalize-sheet">
+            <T accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 18 }}>Finalize this match?</T>
+            <T style={{ marginTop: 8, color: c.muted, fontSize: 14, lineHeight: 20 }}>
+              Dues go live for everyone, and players get their QR code on WhatsApp. You can reopen it to fix mistakes.
+            </T>
+            <ErrorText>{error}</ErrorText>
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 16 }}>
+              <View style={{ flex: 1 }}><Button variant="ghost" title="Cancel" disabled={busy} onPress={() => setAsking(false)} testID="finalize-cancel" /></View>
+              <View style={{ flex: 1 }}><Button title="Finalize" busyTitle="Finalizing…" busy={busy} onPress={() => void run()} testID="finalize-yes" /></View>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
 /** Waive a player's fee for this match (reason required), or undo it (reason optional) (WaiverControl.tsx). */
-function Waiver({ matchId, playerId, playerName, waived, after }: { matchId: string; playerId: string; playerName: string; waived: boolean; after: () => Promise<unknown> }) {
+function Waiver({ matchId, playerId, playerName, waived, effect, after }: {
+  matchId: string; playerId: string; playerName: string; waived: boolean;
+  /** What waiving does, e.g. "Waives ₹33 (Ground Fee, Balls). Food, drinks and one-player costs still count." */
+  effect: string; after: () => Promise<unknown>;
+}) {
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -339,15 +405,16 @@ function Waiver({ matchId, playerId, playerName, waived, after }: { matchId: str
   if (!open) {
     return (
       <Pressable onPress={() => { setReason(""); setError(null); setOpen(true); }} accessibilityRole="button" hitSlop={8}>
-        <Text style={{ color: waived ? c.pitch : c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{waived ? "Undo waiver" : "Waive"}</Text>
+        <Text style={{ color: waived ? c.pitch : c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{waived ? "Undo waiver" : "Waive match fee"}</Text>
       </Pressable>
     );
   }
   return (
     <View style={{ width: "100%", marginTop: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      {!waived ? <T style={{ width: "100%", color: c.muted, fontSize: 12 }} testID="waive-effect">{effect}</T> : null}
       <ReasonPicker picks={waived ? UNDO_PICKS : WAIVE_PICKS} optional={waived} value={reason} onChange={setReason}
         label={waived ? `Why remove ${playerName}'s waiver` : `Why waive ${playerName}`} />
-      <SmallButton title={waived ? "Remove waiver" : "Waive fee"} busy={busy} onPress={() => void run()} testID={waived ? "remove-waiver" : "waive-fee"} />
+      <SmallButton title={waived ? "Remove waiver" : "Waive match fee"} busy={busy} onPress={() => void run()} testID={waived ? "remove-waiver" : "waive-fee"} />
       <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
       {error ? <T style={{ width: "100%", color: c.owe, fontSize: 12 }}>{error}</T> : null}
     </View>

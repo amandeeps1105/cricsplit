@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 15 Dec 2026 (0.5.3 batch 1, money and payments, built on `beta`; batches 2–4 next).
+Last updated: 15 Dec 2026 (0.5.3 batches 1 and 2 built on `beta`; batches 3–4 next).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -81,7 +81,14 @@ from the first batch not marked done.
   who pays you back (team note, Home line, match screen); History match line, 10 at a time, Reverse rule; Record a
   payment only for players who owe; bell from `unseen_announcement` (`cs-bell-seen` gone); `PlayerName` card on
   History and In Review. Help opens an answer with `/help?q=<id>`.
-- **Batch 2, match screen and costs (4r, 4s, 4u, 4q):** waiting for GO.
+- **Batch 2, match screen and costs (4r, 4s, 4u, 4q): done on `beta` (15 Dec).** Match screen: one **Match costs**
+  list (two lines: split, Paid by), finalized costs open to "How the split works" (`ExplainedCost` in
+  `mobile/src/components/SplitExplain.tsx`), "Your share − paid upfront" card, **Understand the Split Better** table
+  (`SplitTableCard`: names fixed, costs scroll sideways, Total, footnote, "X will collect what you're owed"), "Still
+  looks wrong?", the net line under "Paid ₹X upfront"; **Waive match fee** with "Waives ₹X (…)", none before an
+  Everyone cost; Finalize asks in a card in the middle of a dimmed screen. `CostEditor.tsx`: tab follows the category
+  on a new cost, Reduce fee / Waive only on Everyone (older costs keep theirs, notice when leaving drops them), the
+  summary line, "Match fee waived · pays this cost", "Pays ₹", the live self-paid line. App label "Ground Fee".
 - **Batch 3, players and screens (4p):** waiting for GO.
 - **Batch 4, offline (4o) and the bottom bar (4z):** waiting for GO. Then version 0.5.3 and the owner's build.
 - Owner's checks in that build: the ₹1 payment, largest font, Urdu/Arabic, aeroplane mode.
@@ -316,7 +323,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   Payments waivers (`my_waivers`), player card on tap (`player_card`, bottom sheet), Confirm it's you bot check,
   match log (`match_log`) for captain/treasurer/admin, two-line cost card, no "Collected so far", short IDs.
 
-## 4q. Add cost fixes (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W6). For 0.5.3
+## 4q. Add cost fixes (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W6). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 2), ships with 0.5.3.**
 - Already shared: the new rounding (`shared/money/split.ts`, so the preview matches what's saved once built) and the
   ⓘ next to "Split between" (`TIPS.split`, already in `CostEditor.tsx`). Until 0.5.3, 0.5.2's Add cost preview can show the old rounding; the saved
   amounts are the new ones.
@@ -324,7 +331,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   keep theirs), "charged" for match-waived players ticked on Some players, summary line instead of the tab hints,
   tab follows the category on a new cost, notice when leaving Everyone drops reductions.
 
-## 4r. "Waive match fee" and "How the split works" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W7). For 0.5.3
+## 4r. "Waive match fee" and "How the split works" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W7). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 2), ships with 0.5.3.**
 - The database rule (match waiver = Everyone costs only) already applies to the app; `CostEditor.tsx`'s preview
   already follows it.
 - Match screen: "Waive" → **Waive match fee** with the "Waives ₹X (…)" line (same as `waiveEffect` in the website's
@@ -335,7 +342,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Finalize: confirm in a card in the middle of a dimmed screen that can't scroll ("Finalize this match?", the same line as the website's
   `ConfirmSubmit` with `sheet`, Cancel | Finalize, "Finalizing…"), not an inline question.
 
-## 4s. Paid-upfront sum; no self-paid One player cost (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W8). For 0.5.3
+## 4s. Paid-upfront sum; no self-paid One player cost (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W8). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 2), ships with 0.5.3.**
 - Match screen, Who owes what: show `netText` from `whoOwes` under the "Paid ₹X upfront" line.
 - Match screen: one **Match costs** list; on a finalized match each cost opens to show its split (as the website).
   `splitLabel` and "How we got" now give "Shared among All" / "Shared among 3 of 5" (shared, so the app shows it once built).
@@ -348,7 +355,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - To do: the note under "Team owes you" on the team screen (with a link to Help → that answer), and the Home line with
   the collector's name per team (names from `team_roster`).
 
-## 4u. "Understand the Split Better" (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W10). For 0.5.3
+## 4u. "Understand the Split Better" (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W10). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 2), ships with 0.5.3.**
 - Match screen, finalized: the collapsible table from `splitTable` (`shared/split-explain.ts`): names fixed on the left,
   sideways scroll, your row highlighted, reduced/waived marks, Total row, the same footnote. The Help FAQ picture is
   already shown by the app's Help once built.

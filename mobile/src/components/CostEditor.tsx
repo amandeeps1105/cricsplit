@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
@@ -9,7 +9,7 @@ import { saveExpense, type ExpenseInput } from "@/lib/actions";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackspaceIcon, CATEGORY_META, CheckIcon, ChevronDownIcon, type Category } from "./icons";
-import { Avatar, Button, ErrorText, Hint, LabelMono, ObsCard } from "./pavilion";
+import { Avatar, Button, ErrorText, Hint, LabelMono, ObsCard, T } from "./pavilion";
 import { InfoTip } from "./InfoTip";
 import { ReasonPicker } from "./ReasonPicker";
 
@@ -22,11 +22,18 @@ export interface EditorInitial {
   selected: string[]; adjustments: Record<string, { mode: Mode; fixed: string; reason: string }>;
 }
 
-const SPLITS: { value: SplitType; label: string; hint: string }[] = [
-  { value: "all", label: "Everyone", hint: "Ground, balls, umpire" },
-  { value: "selected", label: "Some players", hint: "Food, drinks" },
-  { value: "single", label: "One player", hint: "Someone's extra" },
+const SPLITS: { value: SplitType; label: string }[] = [
+  { value: "all", label: "Everyone" },
+  { value: "selected", label: "Some players" },
+  { value: "single", label: "One player" },
 ];
+
+// Picking one of these on a new cost moves the split tab (owner, 10 Dec 2026, 4q), until the tab is picked by hand.
+const TAB_FOR: Partial<Record<Category, SplitType>> = {
+  ground: "all", balls: "all", umpire: "all", food: "selected", drinks: "selected",
+};
+
+const plural = (n: number) => `${n} player${n === 1 ? "" : "s"}`;
 
 /** Add or change a cost (src/app/matches/[id]/expenses/ExpenseEditor.tsx): the same split rules as the database. */
 export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
@@ -47,21 +54,33 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
   const [pad, setPad] = useState(!initial.expenseId);
   const [phoneKeys, setPhoneKeys] = useState(false);
   const [openMode, setOpenMode] = useState<string | null>(null);
+  // Reduce fee / Waive only on Everyone (4q). An older Some/One player cost that already has one keeps it
+  // (and its dropdown), so editing it changes nothing by surprise.
+  const legacy = useMemo(() => new Set(initial.splitType === "all" ? [] : Object.entries(initial.adjustments)
+    .filter(([, a]) => a.mode === "fixed" || a.mode === "waived").map(([id]) => id)), [initial]);
+  const [tabPicked, setTabPicked] = useState(!!initial.expenseId);
+  const [dropped, setDropped] = useState(false);
 
   const amountPaise = parseRupees(amount) ?? 0;
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
 
-  // Same rules as the database: a match waiver applies unless this cost charges the player anyway, and never to a one-player extra.
+  // What is saved for a player: Reduce fee / Waive / Charge anyway only on Everyone (older costs keep theirs).
+  const modeOf = (id: string): Mode => {
+    const mode = adj[id]?.mode ?? "none";
+    return splitType === "all" || legacy.has(id) ? mode : "none";
+  };
+  const showsOptions = (id: string) => splitType === "all" || legacy.has(id);
+  // Same rules as the database: "Waive match fee" covers only Everyone costs, unless this cost charges him anyway.
+  const effective = (id: string): Adjustment | undefined => {
+    const a = adj[id];
+    const mode = modeOf(id);
+    if (mode === "fixed") return { type: "fixed", amountPaise: parseRupees(a.fixed || "0") ?? 0 };
+    if (mode === "waived") return { type: "waived" };
+    if (mode === "none" && byId.get(id)?.waivedForMatch && splitType === "all") return { type: "waived" };
+    return undefined;
+  };
   const preview = (() => {
-    const effective = (id: string): Adjustment | undefined => {
-      const a = adj[id];
-      const mode = a?.mode ?? "none";
-      if (mode === "fixed") return { type: "fixed", amountPaise: parseRupees(a.fixed || "0") ?? 0 };
-      if (mode === "waived") return { type: "waived" };
-      if (mode === "none" && byId.get(id)?.waivedForMatch && splitType === "all") return { type: "waived" };
-      return undefined;
-    };
     if (amountPaise <= 0 || sharerIds.length === 0) return { shares: null as Map<string, number> | null, problem: null as string | null };
     try {
       const out = allocate(amountPaise, sharerIds.map((id) => ({ playerId: id, adjustment: effective(id) })), [roundingTo, paidBy]);
@@ -71,6 +90,43 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
     }
   })();
   const each = perHead(preview.shares);
+
+  // One player paying for himself: nothing to split, so it isn't a match cost (4s; the database refuses it too).
+  const selfPaid = splitType === "single" && sharerIds.length === 1 && sharerIds[0] === paidBy
+    ? `${byId.get(paidBy)?.name ?? "This player"} paid for it himself, so there's nothing to split. No need to add it.` : null;
+
+  // One line under the tabs saying what is about to happen (4q, website ExpenseEditor).
+  const summary = (() => {
+    const what = CATEGORY_META[category].label;
+    if (splitType === "single") {
+      const who = byId.get(sharerIds[0] ?? "")?.name;
+      if (!who) return `${what} · pick the player`;
+      return amountPaise > 0 ? `${what} · ${formatRupees(amountPaise)} charged to ${who}` : `${what} · charged to ${who}`;
+    }
+    if (sharerIds.length === 0) return `${what} · tick who shares it`;
+    const reduced = sharerIds.filter((id) => modeOf(id) === "fixed").length;
+    const waived = sharerIds.filter((id) => effective(id)?.type === "waived").length;
+    const extra = [reduced ? `${reduced} reduced` : "", waived ? `${waived} waived` : ""].filter(Boolean).join(", ");
+    const money = amountPaise > 0 ? `${formatRupees(amountPaise)} ` : "";
+    return `${what} · ${money}split between ${plural(sharerIds.length)}${extra ? ` (${extra})` : ""}`;
+  })();
+
+  function pickTab(value: SplitType) {
+    setSplitType(value);
+    if (value === "single" && selected.size !== 1) setSelected(new Set(selected.size ? [[...selected][0]] : []));
+    // Leaving Everyone drops its reductions and waivers (old costs keep theirs).
+    if (value !== "all") {
+      const gone = Object.entries(adj).some(([id, a]) => (a.mode === "fixed" || a.mode === "waived") && !legacy.has(id));
+      if (gone) setAdj((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => legacy.has(id))));
+      setDropped(gone);
+    } else setDropped(false);
+  }
+
+  function pickCategory(k: Category) {
+    setCategory(k);
+    const tab = TAB_FOR[k];
+    if (!tabPicked && tab && tab !== splitType) pickTab(tab);
+  }
 
   function toggle(id: string) {
     if (splitType === "single") return setSelected(new Set([id]));
@@ -87,20 +143,18 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
-    // One player paying for himself: nothing to split (owner, 10 Dec 2026; the database refuses it too).
-    if (splitType === "single" && sharerIds.length === 1 && sharerIds[0] === paidBy)
-      return setError(`${byId.get(paidBy)?.name ?? "This player"} paid for it himself, so there's nothing to split. No need to add it.`);
+    if (selfPaid) return setError(selfPaid);
     // Waive and Reduce fee need a real reason (the database checks too).
     for (const id of sharerIds) {
       const a = adj[id];
-      if (a?.mode !== "fixed" && a?.mode !== "waived") continue;
+      if (modeOf(id) !== "fixed" && modeOf(id) !== "waived") continue;
       const problem = waiverReasonProblem(a.reason);
       if (problem) return setError(`${byId.get(id)?.name ?? "A player"}: ${problem}`);
     }
     const sharers: ExpenseInput["sharers"] = sharerIds
       .map((id) => {
         const a = adj[id];
-        const mode = a?.mode ?? "none";
+        const mode = modeOf(id);
         return { player_id: id, adjustment: mode, fixed_paise: mode === "fixed" ? parseRupees(a.fixed || "0") : null, reason: mode === "none" ? "" : a?.reason ?? "" };
       })
       .filter((s) => splitType !== "all" || s.adjustment !== "none");
@@ -166,7 +220,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
             const on = k === category;
             const Icon = CATEGORY_META[k].icon;
             return (
-              <Pressable key={k} onPress={() => setCategory(k)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`cat-${k}`}
+              <Pressable key={k} onPress={() => pickCategory(k)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`cat-${k}`}
                 style={{ width: "23.5%", alignItems: "center", gap: 4, paddingVertical: 10, borderRadius: 16, borderWidth: 1,
                   borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : c.card }}>
                 <Icon size={22} color={on ? c.ctaInk : c.ink} />
@@ -207,7 +261,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
             const on = splitType === s.value;
             return (
               <Pressable key={s.value} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`split-${s.value}`}
-                onPress={() => { setSplitType(s.value); if (s.value === "single" && selected.size !== 1) setSelected(new Set(selected.size ? [[...selected][0]] : [])); }}
+                onPress={() => { setTabPicked(true); pickTab(s.value); }}
                 style={[{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
                   on && { backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 1 }]}>
                 <Text style={{ color: on ? c.ink : c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{s.label}</Text>
@@ -215,7 +269,9 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
             );
           })}
         </View>
-        <Hint style={{ marginTop: 6 }}>{SPLITS.find((s) => s.value === splitType)?.hint}</Hint>
+        <Hint style={{ marginTop: 6 }} testID="split-summary">{summary}</Hint>
+        {selfPaid ? <T style={{ marginTop: 6, color: c.owe, fontSize: 13 }} testID="self-paid">{selfPaid}</T> : null}
+        {dropped ? <T style={{ marginTop: 4, color: c.goldInk, fontSize: 13 }}>Reduced and waived fees only work on Everyone, so they were removed.</T> : null}
       </View>
 
       <View style={{ borderRadius: 24, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
@@ -225,7 +281,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
           const share = preview.shares?.get(p.id);
           const matchWaived = p.waivedForMatch && splitType === "all";
           const modes: { v: Mode; t: string }[] = [
-            { v: "none", t: matchWaived ? "Waived (match)" : "Normal share" }, { v: "fixed", t: "Reduce fee" }, { v: "waived", t: "Waive" },
+            { v: "none", t: matchWaived ? "Waived (match fee)" : "Normal share" }, { v: "fixed", t: "Reduce fee" }, { v: "waived", t: "Waive" },
             ...(matchWaived ? [{ v: "charged" as Mode, t: "Charge anyway" }] : []),
           ];
           return (
@@ -245,13 +301,15 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
                 <Avatar name={p.name} src={p.avatar} size={34} />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ color: c.ink, fontFamily: font.medium, fontSize: 15 }}>{p.name}</Text>
-                  {p.waivedForMatch && <Text style={{ color: c.goldInk, fontSize: 12 }}>Waived for this match</Text>}
+                  {p.waivedForMatch && (
+                    <Text style={{ color: c.goldInk, fontSize: 12 }}>{splitType !== "all" && included ? "Match fee waived · pays this cost" : "Match fee waived"}</Text>
+                  )}
                 </View>
                 <Text style={{ width: 84, textAlign: "right", color: share === 0 ? c.muted : c.ink, fontFamily: font.bold, fontSize: 18 }}>
                   {included && share !== undefined ? formatRupees(share) : included ? "–" : ""}
                 </Text>
               </Pressable>
-              {included && (
+              {included && showsOptions(p.id) && (
                 <View style={{ marginTop: 8, paddingLeft: splitType !== "all" ? 80 : 46, gap: 8 }}>
                   <View style={{ alignSelf: "flex-start" }}>
                     <Pressable onPress={() => setOpenMode(openMode === p.id ? null : p.id)} accessibilityRole="button" accessibilityLabel={`Fee for ${p.name}: ${modes.find((m) => m.v === a.mode)?.t}`}
@@ -272,9 +330,10 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
                   </View>
                   {a.mode === "fixed" && (
                     <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                      <Text style={{ color: c.ink, fontSize: 14 }}>₹</Text>
+                      {/* What he pays for this cost (not how much is taken off). */}
+                      <Text style={{ color: c.ink, fontSize: 14 }}>Pays ₹</Text>
                       <TextInput value={a.fixed} onChangeText={(t) => setPlayer(p.id, { fixed: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="300"
-                        placeholderTextColor={c.muted} accessibilityLabel={`Reduced fee for ${p.name}`}
+                        placeholderTextColor={c.muted} accessibilityLabel={`What ${p.name} pays`}
                         style={{ width: 80, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, color: c.ink, fontFamily: font.medium }} />
                     </View>
                   )}
@@ -288,7 +347,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
         })}
       </View>
 
-      <ErrorText>{preview.problem ?? error}</ErrorText>
+      <ErrorText>{preview.problem ?? (error !== selfPaid ? error : null)}</ErrorText>
       <Button title={initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`} busyTitle="Saving…" busy={saving}
         onPress={save} testID="save-cost" />
     </View>
