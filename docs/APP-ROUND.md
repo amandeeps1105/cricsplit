@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 5 Dec 2026 (4k, 4l and 4m built on `beta`: app 0.5.2, waiting for the owner's build).
+Last updated: 15 Dec 2026 (0.5.3 batch 1, money and payments, built on `beta`; batches 2–4 next).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -73,6 +73,18 @@ from the first batch not marked done.
   `p_proof` (UPI only). Tests: `payments.test.tsx`, `match.test.tsx`, `shared/record.test.ts`.
 - **App version 0.5.2** (with the 12 pm time fix from section 8 and cross-spawn 7.1.2).
 - **Next (owner):** build 0.5.2 and test on the phone (section 9).
+
+### Round 0.5.3 (started 15 Dec 2026): four batches on `beta`, then one build
+- **Batch 1, money and payments (4t, 4v, 4w, 4x, 4y, 4z without the bottom bar): done on `beta` (15 Dec).** Recording
+  goes through `/api/v1/payments/record`; UPI pay-back needs the screenshot; Admin switches `advance_open` and
+  `reverse_open`; Pay back waits for team money (`PayBackList`, team Dues); dues-by-match chips (`DuesByMatch.tsx`);
+  who pays you back (team note, Home line, match screen); History match line, 10 at a time, Reverse rule; Record a
+  payment only for players who owe; bell from `unseen_announcement` (`cs-bell-seen` gone); `PlayerName` card on
+  History and In Review. Help opens an answer with `/help?q=<id>`.
+- **Batch 2, match screen and costs (4r, 4s, 4u, 4q):** waiting for GO.
+- **Batch 3, players and screens (4p):** waiting for GO.
+- **Batch 4, offline (4o) and the bottom bar (4z):** waiting for GO. Then version 0.5.3 and the owner's build.
+- Owner's checks in that build: the ₹1 payment, largest font, Urdu/Arabic, aeroplane mode.
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
 - Payments tab and the team Pay screen's "Your payments": a line under each payment, text only:
