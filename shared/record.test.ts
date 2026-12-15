@@ -32,6 +32,9 @@ describe("recording a payment (T2, T3)", () => {
     expect(cash.warning).toBeNull();
     const back = recordCheckText({ direction: "out", amount: 20000, who: "Dev Patel", upi: true, hasProof: false });
     expect(back.summary).toBe("₹200 paid back to Dev Patel by UPI, no screenshot.");
+    const sent = recordCheckText({ direction: "out", amount: 20000, who: "Dev Patel", upi: true, hasProof: true, forText: "For vs Lions, 4 Dec" });
+    expect(sent.summary).toBe("₹200 paid back to Dev Patel by UPI, screenshot added (it goes to Dev on WhatsApp).");
+    expect(sent.countsFor).toBe("For vs Lions, 4 Dec.");
     expect(back.question).toBe("It's saved straight away. Are the player, amount and method right?");
   });
 });

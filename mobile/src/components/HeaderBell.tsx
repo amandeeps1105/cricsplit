@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import { badgeText } from "@/lib/bell-link";
 import { loadBell } from "@/lib/data";
 import { keys } from "@/lib/query";
-import { announcementSeenAt } from "@/lib/seen";
 import { useColors } from "@/theme/colors";
 import { BellIcon } from "./icons";
 import { Badge, SkyButton } from "./pavilion";
@@ -11,13 +10,14 @@ import { Badge, SkyButton } from "./pavilion";
 /** While the app is open, check for new items this often. */
 const REFRESH_MS = 60_000;
 
-/** Unread items plus 1 for an announcement this phone hasn't seen yet (as on the website). Always a number. */
+/**
+ * Unread items plus 1 for an announcement this player hasn't seen yet (4z). The database keeps "seen" for the
+ * player (my_bell_status), so the website and the app agree; nothing is kept on the phone. Always a number.
+ */
 export async function bellCount() {
-  const [status, seen] = await Promise.all([loadBell(), announcementSeenAt()]);
+  const status = await loadBell();
   if (!status) return 0;
-  const newest = status.newestAnnouncement;
-  const announcement = !!newest && (!seen || Date.parse(newest) > Date.parse(seen));
-  return status.unread + (announcement ? 1 : 0);
+  return status.unread + (status.unseenAnnouncement ? 1 : 0);
 }
 
 /** The frosted bell on the sky: opens Notifications; refreshed when the app comes to the front and once a minute. */

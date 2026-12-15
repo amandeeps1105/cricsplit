@@ -1,6 +1,6 @@
 /**
  * Notifications (W2): announcements not seen yet sit on top under From CricSplit; once seen they join Earlier by date.
- * Opening the screen marks them seen, on this phone (the bell) and in the database (every device).
+ * Opening the screen marks them seen in the database, so the bell drops its +1 on every device (4z).
  */
 import { screen, within } from "@testing-library/react-native";
 import Notifications from "@/app/notifications";
@@ -11,8 +11,6 @@ jest.mock("@/lib/data", () => ({ loadNotifications: () => mockLoad(), loadManage
 const mockEverywhere = jest.fn(async (_upto: string) => ({ ok: true }));
 jest.mock("@/lib/actions", () => ({ markAllRead: jest.fn(), openNotification: jest.fn(), markAnnouncementsSeenEverywhere: (x: string) => mockEverywhere(x) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn() }));
-const mockSeen = jest.fn(async (_newest: string | null) => {});
-jest.mock("@/lib/seen", () => ({ markAnnouncementsSeen: (x: string | null) => mockSeen(x) }));
 
 const item = (o: Record<string, unknown>) => ({ id: "n1", kind: "payment_approved", title: "Payment approved", body: "₹500, Sky Hawks", created_at: "2026-12-02T10:00:00Z", read_at: null, ...o });
 const news = (o: Record<string, unknown>) => ({ id: "a1", title: "New: Pay by QR", body: "Save the QR, scan it in your UPI app.", created_at: "2026-12-03T10:00:00Z", showing: true, seen: false, ...o });
@@ -26,7 +24,6 @@ describe("Notifications", () => {
     expect(screen.getByLabelText("New from CricSplit")).toBeOnTheScreen();
     expect(within(screen.getByLabelText("New from CricSplit")).getByText("New: Pay by QR")).toBeOnTheScreen();
     expect(screen.getByText("Now")).toBeOnTheScreen();
-    expect(mockSeen).toHaveBeenCalledWith("2026-12-03T10:00:00Z");
     expect(mockEverywhere).toHaveBeenCalledWith("2026-12-03T10:00:00Z");
   });
 

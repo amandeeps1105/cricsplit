@@ -19,7 +19,12 @@ const team = (myId: string, role: "captain" | "treasurer" | "player", treasurer:
   myId, role, manager: role !== "player",
   roster: [player("c1", "Amandeep Singh", { role: "captain", upi_id: "am•••@okhdfc" }), player("t2", "Rahul Sharma", { role: treasurer ? "treasurer" : "player" })],
   matches: [], myRow: undefined, access: { canCreateMatch: true },
-  collector: treasurer ?? "c1", dues: [], totals: new Map(), mine: new Map(), progress: new Map(),
+  collector: treasurer ?? "c1", dues: [] as Record<string, unknown>[], totals: new Map(), mine: new Map(), progress: new Map(),
+  openDues: [] as Record<string, unknown>[], owedBack: [] as Record<string, unknown>[],
+});
+const due = (id: string, name: string, net: number) => ({
+  player_id: id, full_name: name, member_status: "active", verified: true, owed_paise: Math.max(net, 0), paid_in_paise: 0, written_off_paise: 0,
+  pending_claims_paise: 0, balance_paise: net, held_paise: 0, net_paise: net,
 });
 
 beforeEach(() => (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "t1" }));
@@ -56,5 +61,33 @@ describe("Team screen: the collector needs a UPI ID (section R)", () => {
     await renderScreen(<TeamScreen />);
     await screen.findAllByText("Sky Hawks");
     expect(screen.queryByTestId("collector-needs-upi")).toBeNull();
+  });
+});
+
+describe("Money on the team screen (batch 1)", () => {
+  it("a player the team owes is told who pays him back, with a link to Help (4t)", async () => {
+    const user = userEvent.setup();
+    mockTeam.mockResolvedValue({ ...team("t2", "player", null), manager: false, myRow: { net_paise: -25000, pending_claims_paise: 0 } });
+    await renderScreen(<TeamScreen />);
+    expect(await screen.findByTestId("paid-back-note")).toHaveTextContent(/^Amandeep collects the team's money, so he'll pay you back once the others have paid\./);
+    await user.press(screen.getByText("How paying back works"));
+    expect(router.push).toHaveBeenCalledWith("/help?q=paid-back");
+  });
+
+  it("Dues by match: chips once two matches are collected; Pay back greyed until the money's in hand (4x, 4w)", async () => {
+    const user = userEvent.setup();
+    const open = (match: string, date: string, left: number) => ({ player_id: "t2", match_id: match, opponent: `Opp ${match}`, match_date: date, ord: 1, amt: left, left_paise: left, review_paise: 0 });
+    mockTeam.mockResolvedValue({ ...team("c1", "captain", null),
+      dues: [due("c1", "Amandeep Singh", 0), due("t2", "Rahul Sharma", 30000), due("p3", "Dev Patel", -10000)],
+      roster: [...team("c1", "captain", null).roster, player("p3", "Dev Patel")],
+      openDues: [open("m1", "2026-11-04", 10000), open("m2", "2026-11-11", 20000)],
+      owedBack: [{ player_id: "p3", match_id: "m1", opponent: "Opp m1", match_date: "2026-11-04", owed_paise: 10000 }],
+      progress: new Map([["m1", { due_paise: 40000, paid_paise: 30000 }]]) });
+    await renderScreen(<TeamScreen />);
+    await user.press(await screen.findByText("Dues"));
+    expect(screen.getByTestId("dues-chip-all")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("dues-chip-m1"));
+    expect(screen.getByTestId("match-dues-summary")).toHaveTextContent("₹300 of ₹400 collected · 1 still to pay");
+    expect(screen.getByTestId("payback-later")).toBeOnTheScreen();
   });
 });

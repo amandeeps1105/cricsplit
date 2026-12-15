@@ -3,7 +3,6 @@ import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
 import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
-import { recordedAt } from "@shared/payments";
 import { PROOF_TEXT } from "@shared/proof";
 import { checkText } from "@shared/text-rules";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
@@ -247,10 +246,13 @@ export async function recordPayment(x: {
   if (!x.playerId) return { error: "Choose the player." };
   if (!amount || amount <= 0) return { error: "Enter the amount." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(x.date)) return { error: "Pick the date." };
-  return rpc("record_payment", {
-    p_team: x.teamId, p_player: x.playerId, p_amount_paise: amount, p_direction: x.direction, p_method: x.method,
-    p_paid_at: recordedAt(x.date), p_note: (x.note ?? "").trim(), p_proof: x.method === "upi" ? x.proof ?? null : null,
-  });
+  // Through our server (11 Dec 2026, 4v), like the website: it records, then tells the player on WhatsApp
+  // (payment recorded / paid back in cash / paid back by UPI with the screenshot).
+  const r = await api("/api/v1/payments/record", { method: "POST", body: {
+    teamId: x.teamId, playerId: x.playerId, direction: x.direction, method: x.method, amount: x.amount, date: x.date,
+    note: (x.note ?? "").trim(), proof: x.method === "upi" ? x.proof ?? "" : "",
+  } });
+  return "error" in r && r.error ? { error: r.error } : { ok: true };
 }
 
 export const restorePayment = (paymentId: string) => rpc("restore_payment", { p_payment: paymentId });
@@ -378,7 +380,8 @@ export const adminSetCaptain = (teamId: string, playerId: string) =>
 export const adminFixPlayer = (playerId: string, name: string, phone: string) => rpc("admin_fix_player", { p_player: playerId, p_full_name: name.trim(), p_phone: phone.trim() });
 export const adminMergePlayers = (keep: string, remove: string) => rpc("admin_merge_players", { p_keep: keep, p_remove: remove });
 export const adminRefreshGrades = () => rpc("admin_refresh_grades");
-export const adminSetSwitch = (key: "teams_open" | "matches_open" | "signups_open" | "last_seen_captains", on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
+export type AppSwitchKey = "teams_open" | "matches_open" | "signups_open" | "last_seen_captains" | "advance_open" | "reverse_open";
+export const adminSetSwitch = (key: AppSwitchKey, on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
 export const adminSetCanCreateTeams = (playerId: string, on: boolean) => rpc("admin_set_can_create_teams", { p_player: playerId, p_on: on });
 export const adminEndAnnouncement = (id: string) => rpc("admin_end_announcement", { p_id: id });
 

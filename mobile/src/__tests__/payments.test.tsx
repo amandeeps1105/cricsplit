@@ -23,10 +23,11 @@ const mockProof = {
   proofLink: jest.fn(), proofLinks: jest.fn(),
 };
 jest.mock("@/lib/proof", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockProof as Record<string, jest.Mock>)[k](...a) }));
-const mockLoad = { pay: jest.fn(), team: jest.fn(), tab: jest.fn() };
+const mockLoad = { pay: jest.fn(), team: jest.fn(), tab: jest.fn(), card: jest.fn() };
 jest.mock("@/lib/data", () => ({
   loadPay: () => mockLoad.pay(), loadTeamPayments: () => mockLoad.team(), loadPaymentsTab: () => mockLoad.tab(),
   loadBell: () => Promise.resolve(null), loadManagesTeam: () => Promise.resolve(false),
+  loadPlayerCard: (t: string, p: string) => mockLoad.card(t, p),
 }));
 
 const team = { id: "t1", name: "Office XI", captain_id: "cap", treasurer_id: null, logo_url: null, closed_at: null };
@@ -227,7 +228,8 @@ const teamPay = (o: Record<string, unknown> = {}) => ({
   payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
   cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
-  notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], proofThumbs: new Map<string, string>(), openDues: [] as Record<string, unknown>[], ...o,
+  notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], proofThumbs: new Map<string, string>(), openDues: [] as Record<string, unknown>[],
+  owedBack: [] as Record<string, unknown>[], paidFor: new Map<string, { opponent: string | null; match_date: string }[]>(), reverseOpen: true, advanceOpen: false, ...o,
 });
 
 describe("A team's Payments", () => {
@@ -391,17 +393,20 @@ describe("A team's Payments", () => {
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ direction: "in", method: "upi", amount: "400", note: "Google Pay 412345678901", proof: null }));
   });
 
-  it("Pay players back: optional UPI screenshot, then the check; the other-amount form too (T2)", async () => {
+  it("Pay players back: UPI needs the screenshot (it goes to the player), then the check; the other-amount form too (4v)", async () => {
     const user = userEvent.setup();
     const owedRow = { player_id: "p2", full_name: "Dev Patel", net_paise: -20000, held_paise: 0, member_status: "active" };
-    mockLoad.team.mockResolvedValue(teamPay({ owed: [owedRow], payBackUpi: { p2: "dev@okaxis" } }));
+    mockLoad.team.mockResolvedValue(teamPay({ owed: [owedRow], payBackUpi: { p2: "dev@okaxis" },
+      owedBack: [{ player_id: "p2", match_id: "m1", opponent: "Royal Strikers", match_date: "2026-11-04", owed_paise: 20000 }] }));
     await renderScreen(<TeamPayments />);
     const card = await screen.findByTestId("payback-p2");
-    await user.press(within(card).getByText("Add UPI screenshot (optional)"));
+    expect(within(card).getByTestId("payback-screenshot-hint")).toHaveTextContent("Needed to mark it paid by UPI. It will also be sent to Dev on WhatsApp.");
+    expect(within(card).getByTestId("payback-upi")).toBeDisabled();
+    await user.press(within(card).getByText("Add UPI screenshot"));
     expect(mockProof.uploadProof).toHaveBeenCalledWith("file:///picked.png", "t1", "p2");
     await within(card).findByText("Screenshot added");
     await user.press(within(card).getByTestId("payback-upi"));
-    expect(screen.getByTestId("record-check-summary")).toHaveTextContent("₹200 paid back to Dev Patel by UPI, screenshot added.");
+    expect(screen.getByTestId("record-check-summary")).toHaveTextContent("₹200 paid back to Dev Patel by UPI, screenshot added (it goes to Dev on WhatsApp).");
     expect(screen.getByText("It's saved straight away. Are the player, amount and method right?")).toBeOnTheScreen();
     await user.press(screen.getByTestId("record-check-yes"));
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ playerId: "p2", direction: "out", method: "upi", amount: "200.00", proof: PROOF }));
@@ -417,6 +422,21 @@ describe("A team's Payments", () => {
     expect(mockActions.recordPayment).toHaveBeenLastCalledWith(expect.objectContaining({ direction: "out", method: "cash", amount: "150", proof: null }));
   });
 
+  it("Pay back waits until the team money in hand covers it; From my own pocket pays early (4w)", async () => {
+    const user = userEvent.setup();
+    const owedRow = { player_id: "p2", full_name: "Dev Patel", net_paise: -20000, held_paise: 0, member_status: "active" };
+    mockLoad.team.mockResolvedValue(teamPay({ owed: [owedRow], holding: 5000, payBackUpi: { p2: "dev@okaxis" } }));
+    await renderScreen(<TeamPayments />);
+    const wait = await screen.findByTestId("payback-waiting");
+    expect(within(wait).getByTestId("payback-disabled")).toBeDisabled();
+    expect(within(wait).getByText("Team money in hand: ₹50 of the ₹200 needed. Pay back once the others pay.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("payback-p2")).toBeNull();
+    await user.press(within(wait).getByTestId("own-pocket"));
+    expect(screen.getByText("Pay Dev ₹200 from your own money now? The team pays you back as players pay.")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("own-pocket-yes"));
+    expect(await screen.findByTestId("payback-p2")).toBeOnTheScreen();
+  });
+
   it("the admin can't approve or record", async () => {
     mockLoad.team.mockResolvedValue(teamPay({ adminOnly: true, myId: "adm" }));
     await renderScreen(<TeamPayments />);
@@ -429,6 +449,50 @@ describe("A team's Payments", () => {
     mockLoad.team.mockResolvedValue(teamPay({ reverseUntil: new Map([["h1", "2020-01-01T00:00:00Z"]]) }));
     await renderScreen(<TeamPayments />);
     expect(await screen.findByTestId("reverse-locked")).toBeOnTheScreen();
+  });
+
+  it("History: the match each payment was for, 10 at a time, and Reverse only while captains may (4y)", async () => {
+    const user = userEvent.setup();
+    const many = Array.from({ length: 12 }, (_, k) => payment({ id: `h${k}`, status: "confirmed", player_id: "p2", method: "cash", pay_app: "cash", utr: null, claimed_by_player: false }));
+    mockLoad.team.mockResolvedValue(teamPay({ payments: many, reverseOpen: false,
+      paidFor: new Map([["h0", [{ opponent: "Royal Strikers", match_date: "2026-11-04" }]]]) }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("history-for")).toHaveTextContent("For vs Royal Strikers, 4 Nov");
+    expect(screen.queryByTestId("reverse")).toBeNull();
+    expect(screen.queryByTestId("history-name-h10")).toBeNull();
+    await user.press(screen.getByTestId("history-more"));
+    expect(screen.getByTestId("history-name-h11")).toBeOnTheScreen();
+    expect(screen.queryByTestId("history-more")).toBeNull();
+  });
+
+  it("the admin can always Reverse", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ adminOnly: true, admin: true, myId: "adm", reverseOpen: false }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("reverse")).toBeOnTheScreen();
+  });
+
+  it("Record a payment: only players who owe, or a note when nobody does (4z)", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ owing: [], cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 0, held_paise: 0, member_status: "active" }] }));
+    await renderScreen(<TeamPayments />);
+    const none = await screen.findByTestId("record-none");
+    expect(within(none).getByText("Nobody owes the team anything right now.")).toBeOnTheScreen();
+    expect(screen.queryByTestId("record-cash")).toBeNull();
+  });
+
+  it("tapping a name shows the player's Form card; former players stay plain text (4z)", async () => {
+    const user = userEvent.setup();
+    mockLoad.card.mockResolvedValue({ full_name: "Dev Patel", avatar_url: null, player_types: ["batter"], pay_grade: "A", dues_count: 6,
+      on_time_pct: 83, avg_days_to_pay: 1.5, streak: 3 });
+    mockLoad.team.mockResolvedValue(teamPay({ payments: [...teamPay().payments, payment({ id: "gone", status: "confirmed", player_id: "left" })] }));
+    await renderScreen(<TeamPayments />);
+    await user.press(await screen.findByTestId("history-name-h1"));
+    expect(mockLoad.card).toHaveBeenCalledWith("t1", "p2");
+    const card = await screen.findByTestId("player-card");
+    expect(within(card).getByText("83% paid on time across 6 matches")).toBeOnTheScreen();
+    expect(within(card).queryByText(/@|\+91/)).toBeNull();
+    await user.press(screen.getByTestId("player-card-close"));
+    await user.press(screen.getByTestId("history-name-gone"));
+    expect(mockLoad.card).toHaveBeenCalledTimes(1);
   });
 
   it("players are sent to their own Pay screen", async () => {

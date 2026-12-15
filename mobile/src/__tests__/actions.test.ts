@@ -56,9 +56,16 @@ describe("claimPayment", () => {
 });
 
 describe("recordPayment", () => {
-  it("saves the UPI details as the payment's note", async () => {
+  it("goes through our server (so a pay-back's screenshot reaches the player on WhatsApp), with the UPI details as the note (4v)", async () => {
     await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "upi", amount: "400", date: "2026-12-03", note: " Google Pay 412345678901 " });
-    expect(mockRpc).toHaveBeenCalledWith("record_payment", expect.objectContaining({ p_method: "upi", p_amount_paise: 40000, p_note: "Google Pay 412345678901" }));
+    expect(mockApi).toHaveBeenCalledWith("/api/v1/payments/record", { method: "POST", body: expect.objectContaining({
+      teamId: "t1", playerId: "p2", direction: "in", method: "upi", amount: "400", note: "Google Pay 412345678901", proof: "" }) });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("a screenshot goes only with UPI", async () => {
+    await recordPayment({ teamId: "t1", playerId: "p2", direction: "out", method: "cash", amount: "200", date: "2026-12-03", note: "", proof: "x.jpg" });
+    expect(mockApi).toHaveBeenCalledWith("/api/v1/payments/record", { method: "POST", body: expect.objectContaining({ method: "cash", proof: "" }) });
   });
 });
 
@@ -82,12 +89,12 @@ describe("new and edited matches: opponent and ground are required (security rou
 
 describe("no signal (security round, group 4)", () => {
   it("a save that never reached CricSplit says so, like the website", async () => {
-    mockRpc.mockResolvedValue({ error: { message: "TypeError: Network request failed" } });
+    mockApi.mockResolvedValue({ error: "You're offline, so this wasn't saved. Check your internet and try again." });
     expect(await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", note: "" }))
       .toEqual({ error: "You're offline, so this wasn't saved. Check your internet and try again." });
   });
   it("the database's own messages still come through", async () => {
-    mockRpc.mockResolvedValue({ error: { message: "only the captain or treasurer can do that" } });
+    mockApi.mockResolvedValue({ error: "Only the captain or treasurer can do that." });
     expect(await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", note: "" }))
       .toEqual({ error: "Only the captain or treasurer can do that." });
   });

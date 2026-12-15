@@ -7,14 +7,14 @@ import { Alert, Pressable, Text, View } from "react-native";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
-import { GRADE_HINTS, GRADE_LABELS, GRADES, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
-import { PLAYER_TYPES, playerTypesLabel, UPI_PATTERN } from "@shared/profile";
+import { GRADE_HINTS, GRADE_LABELS, GRADES, type Grade } from "@shared/money/payScore";
+import { PLAYER_TYPES, UPI_PATTERN } from "@shared/profile";
 import { HeaderBell } from "@/components/HeaderBell";
 import {
-  CameraIcon, DocIcon, FlameIcon, HelpIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, TrashIcon,
+  CameraIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, TrashIcon,
 } from "@/components/icons";
 import {
-  Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, LabelMono, ListCard, Loading, Note, ObsCard, ObsChip,
+  Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, ListCard, Loading, Note, ObsCard,
   PavilionScreen, Row, SectionTitle, SmallButton, T,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -23,19 +23,11 @@ import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { loadEmailVerify, loadProfile, type ProfileData } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
-import { obs, useColors, useTheme, type ThemeMode } from "@/theme/colors";
+import { useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
-
-/** Average days to pay, in words for the Form card. */
-function payTime(days: number | null) {
-  if (days === null || days === undefined) return "–";
-  const d = Number(days);
-  if (d < 1) return "Same day";
-  const r = Math.round(d * 10) / 10;
-  return `${r} day${r === 1 ? "" : "s"}`;
-}
+import { FormCardBody } from "@/components/PlayerCard";
 
 /** Profile (src/app/profile/(tab)/page.tsx): your Form, details, login, appearance and help. */
 export default function Profile() {
@@ -52,40 +44,7 @@ export default function Profile() {
       <HeroHeader eyebrow="Your Form and details" title="Profile" bell={<HeaderBell />} />
       <Body>
         <ObsCard testID="form-card">
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-            <Photo p={p} />
-            <View style={{ flex: 1 }}>
-              <T numberOfLines={1} style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 22, letterSpacing: -0.4 }}>{p.full_name}</T>
-              <T style={{ color: obs.muted, fontSize: 14 }}>{playerTypesLabel(p.player_types) || "Player"}</T>
-            </View>
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 22, minHeight: 28 }}>
-            <LabelMono color={obs.muted}>Form</LabelMono>
-            {p.streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T maxFontSizeMultiplier={1.2} style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{p.streak} on time in a row</T></ObsChip>}
-          </View>
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 }}>
-            {grade ? <Text maxFontSizeMultiplier={1.2} style={{ color: obs.ink, fontFamily: font.light, fontSize: 60, lineHeight: 64, letterSpacing: -2 }}>{grade}</Text> : null}
-            <T numberOfLines={1} style={{ flexShrink: 1, color: obs.ink, fontFamily: font.medium, fontSize: 19 }}>{grade ? GRADE_LABELS[grade] : "New, no history yet"}</T>
-          </View>
-          <T style={{ color: obs.muted, fontSize: 14, marginTop: 4 }}>
-            {grade
-              ? p.dues_count < PROVISIONAL_BELOW
-                ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
-                : `${p.on_time_pct ?? 0}% paid on time across ${p.dues_count} matches`
-              : "Rated after your first match"}
-          </T>
-          {p.dues_count > 0 && (
-            <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)", paddingTop: 16, marginTop: 18 }}>
-              {/* Three equal columns, each label and value on one line (big phone text sizes shrink to fit). */}
-              {[["Matches", String(p.dues_count)], ["On time", `${p.on_time_pct ?? 0}%`], ["Pay time", payTime(p.avg_days_to_pay)]].map(([k, v], i) => (
-                <View key={k} style={{ flex: 1, minWidth: 0, paddingLeft: i ? 8 : 0 }}>
-                  <LabelMono color={obs.muted} style={{ fontSize: 10 }}>{k}</LabelMono>
-                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2}
-                    style={{ color: obs.ink, fontSize: 22, fontFamily: font.light, letterSpacing: -0.5, marginTop: 6 }}>{v}</Text>
-                </View>
-              ))}
-            </View>
-          )}
+          <FormCardBody p={p} photo={<Photo p={p} />} />
         </ObsCard>
 
         <Card style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between" }}>

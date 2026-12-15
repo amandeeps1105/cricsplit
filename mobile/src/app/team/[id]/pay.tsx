@@ -114,7 +114,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
             {d.owed.length > 0 && (
               <>
                 <Hint style={{ marginTop: 16, marginBottom: 8 }}>Players the team owes:</Hint>
-                <PayBackList teamId={team.id} teamName={team.name} owed={d.owed} upi={d.owedUpi} holdingHint />
+                <PayBackList teamId={team.id} teamName={team.name} owed={d.owed} upi={d.owedUpi} holdingHint holdingPaise={pos.heldByMe} />
               </>
             )}
           </>

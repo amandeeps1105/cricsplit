@@ -629,15 +629,16 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   );
 }
 
-export function SmallButton({ title, onPress, primary, danger, whatsapp, disabled, busy, testID, icon }: {
+export function SmallButton({ title, onPress, primary, danger, whatsapp, disabled, busy, testID, icon, accessibilityLabel }: {
   title: string; onPress: () => void; primary?: boolean; danger?: boolean; whatsapp?: boolean; disabled?: boolean; busy?: boolean; testID?: string; icon?: React.ReactNode;
+  accessibilityLabel?: string;
 }) {
   const c = useColors();
   const off = disabled || busy;
   const bg = whatsapp ? "#0a7a4d" : danger ? c.ball : primary ? c.cta : c.card;
   const fg = whatsapp || danger ? "#fff" : primary ? c.ctaInk : c.ink;
   return (
-    <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
+    <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
       style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
         backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}

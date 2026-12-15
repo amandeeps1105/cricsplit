@@ -71,14 +71,19 @@ export function recordCheckText(o: {
   dues?: OpenDue[];
   /** The match picked under "For which match?". */
   forMatch?: string;
+  /** Pay-back: which match(es) it's for ("For vs Lions, 4 Dec"; 11 Dec 2026). */
+  forText?: string | null;
 }) {
   const first = o.who.split(" ")[0];
-  const proof = o.upi ? (o.hasProof ? ", screenshot added" : ", no screenshot") : "";
+  // A pay-back's screenshot goes to the player on WhatsApp (11 Dec 2026).
+  const proof = o.upi
+    ? (o.hasProof ? (o.direction === "out" ? `, screenshot added (it goes to ${first} on WhatsApp)` : ", screenshot added") : ", no screenshot")
+    : "";
   if (o.direction === "out") {
     return {
       title: "Check before you record",
       summary: `${formatRupees(o.amount)} paid back to ${o.who} by ${o.upi ? "UPI" : "cash"}${proof}.`,
-      countsFor: null as string | null,
+      countsFor: (o.forText ? `${o.forText}.` : null) as string | null,
       question: "It's saved straight away. Are the player, amount and method right?",
       warning: null as string | null,
       yes: "Yes, record it",

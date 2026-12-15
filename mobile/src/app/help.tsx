@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import { APP_INFO } from "@shared/app";
@@ -82,7 +82,9 @@ function Topics({ topics }: { topics: GuideTopic[] }) {
 
 function Faqs() {
   const c = useColors();
-  const [open, setOpen] = useState<string | null>(null);
+  // /help?q=paid-back opens that answer (the website's /help#paid-back).
+  const { q } = useLocalSearchParams<{ q?: string }>();
+  const [open, setOpen] = useState<string | null>(() => FAQS.find((f) => f.id && f.id === q)?.q ?? null);
   return (
     <Card>
       {FAQS.map((f, i) => {

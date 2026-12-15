@@ -5,14 +5,15 @@ import { renderScreen } from "../../test/render";
 
 const mockOpenSite = jest.fn();
 jest.mock("@/lib/links", () => ({ openSite: (p: string) => mockOpenSite(p), emailSupport: jest.fn() }));
-jest.mock("@/lib/seen", () => ({ closedAnnouncement: jest.fn(async () => null), closeAnnouncement: jest.fn(), announcementSeenAt: jest.fn(async () => null) }));
+jest.mock("@/lib/seen", () => ({ closedAnnouncement: jest.fn(async () => null), closeAnnouncement: jest.fn() }));
 
 const team = (id: string, name: string, captain: string, treasurer: string | null = null) =>
   ({ id, name, captain_id: captain, treasurer_id: treasurer, logo_url: null, closed_at: null, role: "player" as const });
 const mockHome = jest.fn();
+const mockBell = jest.fn();
 jest.mock("@/lib/data", () => ({
   loadHome: () => mockHome(),
-  loadBell: async () => ({ unread: 2, newestAnnouncement: null }),
+  loadBell: async () => mockBell(),
 }));
 
 const base = {
@@ -26,11 +27,14 @@ const base = {
   ],
   inReview: new Map([["t2", 2]]),
   next: null, nextIsUpcoming: false, questioned: [], announcement: null, activity: [],
-  access: { canCreateTeam: false },
+  access: { canCreateTeam: false }, payBack: [] as { team_id: string; team_name: string; collector: string }[],
 };
+
+const owedDues = [{ team_id: "t1", team_name: "Sky Hawks", member_status: "active", owed_paise: 0, paid_in_paise: 25000, net_paise: -25000, pending_claims_paise: 0 }];
 
 beforeEach(() => {
   mockHome.mockReset().mockResolvedValue(base);
+  mockBell.mockReset().mockResolvedValue({ unread: 2, newestAnnouncement: "2026-12-03T10:00:00Z", unseenAnnouncement: false });
   mockOpenSite.mockReset();
 });
 
@@ -44,6 +48,25 @@ describe("Home", () => {
     expect(await screen.findByTestId("bell-count")).toHaveTextContent("2");
     expect(screen.getByText("Sky Hawks")).toBeOnTheScreen();
     expect(screen.getByText("Captain")).toBeOnTheScreen();
+  });
+
+  it("the bell adds 1 only for an announcement the database says he hasn't seen (4z)", async () => {
+    mockBell.mockResolvedValue({ unread: 2, newestAnnouncement: "2026-12-03T10:00:00Z", unseenAnnouncement: true });
+    await renderScreen(<Home />);
+    expect(await screen.findByTestId("bell-count")).toHaveTextContent("3");
+  });
+
+  it("says who pays him back when one team owes him (4t)", async () => {
+    mockHome.mockResolvedValue({ ...base, dues: owedDues, payBack: [{ team_id: "t1", team_name: "Sky Hawks", collector: "Rahul" }] });
+    await renderScreen(<Home />);
+    expect(await screen.findByText("Your teams owe you ₹250. Rahul will pay you back once the others have paid.")).toBeOnTheScreen();
+  });
+
+  it("names each team's collector when several teams owe him (4t)", async () => {
+    mockHome.mockResolvedValue({ ...base, dues: owedDues,
+      payBack: [{ team_id: "t1", team_name: "Sky Hawks", collector: "Rahul" }, { team_id: "t3", team_name: "Office XI", collector: "Dev" }] });
+    await renderScreen(<Home />);
+    expect(await screen.findByText(/Each team's collector pays you back: Rahul \(Sky Hawks\), Dev \(Office XI\)\./)).toBeOnTheScreen();
   });
 
   it("Pay and a team both open in the app", async () => {

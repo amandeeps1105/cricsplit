@@ -7,6 +7,9 @@ import { matchTitle, shortDate } from "@shared/format";
 import { lockLabel, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
 import { reminderText, upiReminderText, waLink } from "@shared/share";
+import { payBackReady } from "@shared/payback";
+import { collectingMatches, matchDueRows } from "@shared/dues-by-match";
+import { DuesMatchChips, MatchDuesList } from "@/components/DuesByMatch";
 import { collectSummary, duesRowLabel, myTeamPosition, type DuesRow } from "@shared/teams";
 import { HeaderBell } from "@/components/HeaderBell";
 import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
@@ -32,6 +35,7 @@ export default function TeamScreen() {
   const q = useQuery({ queryKey: keys.team(id), queryFn: () => loadTeam(id) });
   useScreenTiming("/app/team/[id]", !!q.data);
   const [tab, setTab] = useState<Tab>("matches");
+  const [duesFor, setDuesFor] = useState<string | null>(null);
   const [moreSettled, setMoreSettled] = useState(false);
   const d = q.data;
   const manager = !!d?.manager;
@@ -58,6 +62,11 @@ export default function TeamScreen() {
       ? "You're captain & treasurer"
       : role !== "player" ? `You're ${role}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
   const canNewMatch = manager && !team.closed_at && d.access.canCreateMatch;
+  // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
+  const collectorHolding = d.dues.find((y) => y.player_id === d.collector)?.net_paise ?? 0;
+  // Dues by match (W14): chips once two or more matches are being collected.
+  const collecting = collectingMatches(d.openDues, d.owedBack);
+  const duesMatch = collecting.length > 1 && collecting.some((m) => m.match_id === duesFor) ? duesFor : null;
   // Players pay the collector by his UPI ID: without one there's no QR code on their Pay screen (4 Dec 2026, section R).
   const iCollect = d.myId === d.collector;
   const collectorRow = byId.get(d.collector);
@@ -128,6 +137,14 @@ export default function TeamScreen() {
             <T style={{ color: obs.muted, fontSize: 14, marginTop: 16 }}>
               {sum.owing.length > 0 ? `${sum.owing.length} player${sum.owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
               {me.balance > 0 ? `. Your own share: ${formatRupees(me.toPay)}` : ""}
+            </T>
+          )}
+          {/* Owed money (owner, 10 Dec 2026, W9): who pays him back, and when. */}
+          {!manager && !iCollect && me.holding === 0 && me.balance < 0 && (
+            <T style={{ color: obs.muted, fontSize: 14, lineHeight: 20, marginTop: 16 }} testID="paid-back-note">
+              {`${collectorRow?.full_name.split(" ")[0] ?? "Your collector"} collects the team's money, so he'll pay you back once the others have paid. You'll see it under Payments when he does. `}
+              <T style={{ color: obs.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link"
+                onPress={() => router.push("/help?q=paid-back")}>How paying back works</T>
             </T>
           )}
           {(me.balance > 0 || manager) && (
@@ -226,10 +243,22 @@ export default function TeamScreen() {
             ) : duesShown.length === 0 ? (
               <EmptyState title="All square">Everyone has paid, and nobody is owed anything.</EmptyState>
             ) : (
-              <ListCard label="Dues">
-                {duesShown.map((x, i) => <DuesItem key={x.player_id} d={x} r={byId.get(x.player_id)} collector={d.collector} teamName={team.name}
-                  teamId={id} me={d.myId} first={i === 0} />)}
-              </ListCard>
+              <>
+                {collecting.length > 1 && <DuesMatchChips matches={collecting} selected={duesMatch} onPick={setDuesFor} />}
+                {duesMatch ? (
+                  <MatchDuesList teamId={id} teamName={team.name} rows={matchDueRows(duesMatch, d.openDues, d.owedBack)}
+                    people={new Map(d.dues.map((x) => [x.player_id, {
+                      full_name: x.full_name, avatar_url: byId.get(x.player_id)?.avatar_url ?? null,
+                      phone: byId.get(x.player_id)?.phone ?? null, net_paise: x.net_paise }]))}
+                    owedTotal={new Map(d.dues.filter((x) => x.net_paise < 0).map((x) => [x.player_id, -x.net_paise]))}
+                    collectorHolding={collectorHolding} progress={d.progress.get(duesMatch)} />
+                ) : (
+                  <ListCard label="Dues">
+                    {duesShown.map((x, i) => <DuesItem key={x.player_id} d={x} r={byId.get(x.player_id)} collector={d.collector} teamName={team.name}
+                      teamId={id} me={d.myId} first={i === 0} collectorHolding={collectorHolding} />)}
+                  </ListCard>
+                )}
+              </>
             )}
           </>
         )}
@@ -375,8 +404,10 @@ function Amt({ v, color, sub }: { v: string; color: string; sub?: string }) {
 }
 
 /** One dues line, with Remind on WhatsApp for players who owe (the same message as the website's). */
-function DuesItem({ d, r, collector, teamName, teamId, me, first }: {
+function DuesItem({ d, r, collector, teamName, teamId, me, first, collectorHolding }: {
   d: DuesRow; r: RosterRow | undefined; collector: string; teamName: string; teamId: string; me: string | null; first: boolean;
+  /** Team money the collector holds now: Pay back waits until it covers the player (11 Dec 2026). */
+  collectorHolding: number;
 }) {
   const c = useColors();
   const l = duesRowLabel(d, collector);
@@ -403,7 +434,14 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first }: {
         <View style={{ paddingLeft: 54 }}><SmallButton title="Collect" onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
       )}
       {!l.isCollector && d.net_paise < 0 && (
-        <View style={{ paddingLeft: 54 }}><SmallButton primary title="Pay back" onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
+        // Live once the collector holds enough team money to cover this player (11 Dec 2026); until then greyed
+        // (team Payments says how much is in hand, and offers "Pay from my own pocket").
+        <View style={{ paddingLeft: 54 }}>
+          {payBackReady(collectorHolding, -d.net_paise).ready
+            ? <SmallButton primary title="Pay back" onPress={() => router.push(`/team/${teamId}/payments`)} />
+            : <View style={{ opacity: 0.5 }}><SmallButton title="Pay back" testID="payback-later"
+                accessibilityLabel={`Pay back ${d.full_name} later: not enough team money in hand yet`} onPress={() => router.push(`/team/${teamId}/payments`)} /></View>}
+        </View>
       )}
     </Row>
   );

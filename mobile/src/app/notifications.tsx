@@ -14,7 +14,6 @@ import { bellTarget } from "@/lib/bell-link";
 import { loadNotifications, type NewsItem, type NotificationItem } from "@/lib/data";
 import { openSite } from "@/lib/links";
 import { keys, queryClient } from "@/lib/query";
-import { markAnnouncementsSeen } from "@/lib/seen";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
@@ -57,8 +56,7 @@ export default function Notifications() {
   // off the top next time, on every device.
   useEffect(() => {
     if (!q.data) return;
-    void markAnnouncementsSeen(newest).then(() => queryClient.invalidateQueries({ queryKey: keys.bell }));
-    if (newest) void markAnnouncementsSeenEverywhere(newest).catch(() => {});
+    if (newest) void markAnnouncementsSeenEverywhere(newest).catch(() => {}).then(() => queryClient.invalidateQueries({ queryKey: keys.bell }));
   }, [q.data, newest]);
 
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={6} />;

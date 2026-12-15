@@ -330,7 +330,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - `CostEditor.tsx` already refuses a One player cost paid by that player (the database does too); show it live as the
   website does (`self-paid` line under the summary).
 
-## 4t. "Who pays you back" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W9). For 0.5.3
+## 4t. "Who pays you back" (owner, 10 Dec 2026; website done, `docs/NEXT-BUILDS.md` W9). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1), ships with 0.5.3.**
 - Already in the app: the bell item `owed_back` (cash icon, opens the team; `notifications.tsx`), the Help FAQ text and
   the match page's "Amandeep will pay you back" once `whoOwes` gets `collector` (pass it as the website does).
 - To do: the note under "Team owes you" on the team screen (with a link to Help → that answer), and the Home line with
@@ -341,7 +341,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   sideways scroll, your row highlighted, reduced/waived marks, Total row, the same footnote. The Help FAQ picture is
   already shown by the app's Help once built.
 
-## 4v. Payment messages, UPI pay-back screenshot, advance switch (owner, 11 Dec 2026; SQL `20261211100000_advance_switch_and_payback_screenshot.sql`; website done). For 0.5.3
+## 4v. Payment messages, UPI pay-back screenshot, advance switch (owner, 11 Dec 2026; SQL `20261211100000_advance_switch_and_payback_screenshot.sql`; website done). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1), ships with 0.5.3.**
 - **Record a payment / pay back:** call `POST /api/v1/payments/record` (`recordPayment` in `mobile/src/lib/actions.ts`)
   instead of the direct `record_payment`, so the player gets the WhatsApp message (payment recorded / paid back in cash
   / paid back by UPI with the screenshot). Until then the app's recordings send no WhatsApp (the bell still works).
@@ -353,28 +353,28 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   hint texts as on the website, `src/app/admin/AppSwitches.tsx`). The database already enforces it, so the app shows
   the refusal ("Rahul owes ₹300. Advance payments are switched off, so record ₹300 or less") with no build.
 
-## 4w. Pay back waits for the money (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W12). For 0.5.3
+## 4w. Pay back waits for the money (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W12). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1), ships with 0.5.3.**
 - Team screen Dues and the pay-back cards: the Pay back button is live only once the collector holds enough team money
   to cover that player (`payBackReady` in `shared/payback.ts`; holding = the collector's positive net). Until then:
   greyed out, "Team money in hand: ₹11 of the ₹25 needed. Pay back once the others pay." (`payBackWaitText`), and a
   "Pay from my own pocket" link that asks first (`ownPocketQuestion`), then shows the usual card. A former treasurer's
   cards compare with what he holds.
 
-## 4x. Dues by match and pay-back per match (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W14). For 0.5.3
+## 4x. Dues by match and pay-back per match (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W14). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1), ships with 0.5.3.**
 - Team screen Dues: match chips when two or more matches are being collected; one match's rows from `team_open_dues` +
   `team_owed_back_by_match` (`shared/dues-by-match.ts`: `collectingMatches`, `matchDueRows`, `owesLine`), and the
   "₹X of ₹Y collected" line from `team_match_progress`.
 - Pay-back cards: "For vs Lions, 4 Dec" (`owedParts`, `owedForText`), also in the check box.
 - The WhatsApp to the player owed is sent by the server when the app calls `/api/v1/matches/notify-due` (already does).
 
-## 4y. Payments History and Reverse (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W16). For 0.5.3
+## 4y. Payments History and Reverse (owner, 11 Dec 2026; website done, `docs/NEXT-BUILDS.md` W16). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1), ships with 0.5.3.**
 - Show Reverse in the app's team History only for the admin or while `reverse_open` is on (`creationAccess().reverseOpen`);
   the database already refuses it otherwise (the app shows the error until then). Admin → App switches gets "Captains
   can reverse payments". Keep Undo for anything already reversed.
 - History: 10 at a time with "Show 10 more", and the match line per payment (`team_payment_matches`, `forMatchesText` in
   `shared/dues-by-match.ts`). Home's next match: same-day matches newest-made first.
 
-## 4z. Bell count and Record a payment list (owner, 13 Dec 2026; website done, `docs/NEXT-BUILDS.md` W18). For 0.5.3
+## 4z. Bell count and Record a payment list (owner, 13 Dec 2026; website done, `docs/NEXT-BUILDS.md` W18). For 0.5.3 **Done on `beta` 15 Dec 2026 (batch 1) except the bottom bar (batch 4).**
 - Bell: add 1 for an announcement only when `my_bell_status().unseen_announcement` is true (database, same rule as
   the list). Stop using the phone note `cs-bell-seen` (`mobile/src/lib/seen.ts`): after a fresh login it went missing and
   the bell showed one more than the list.
@@ -382,6 +382,8 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   "Nobody owes the team anything right now. You can record a payment once a match is finalized and someone owes."
   instead of the form. With it on, the whole squad as now.
 - History (and In Review): tap a name for the player card (`player_card`); former players stay plain text.
+  Built as `PlayerName` in `mobile/src/components/PlayerCard.tsx` (a card over the screen; the Profile shares its
+  `FormCardBody`). 4p can reuse it for the squad and match names.
 - Bottom bar: glass look (expo-blur) with a bright pill behind the selected tab that slides on tap, like the website (W19);
   slims to icons only while scrolling down, back on scrolling up (W20).
 

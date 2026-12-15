@@ -8,6 +8,8 @@ import { ProofPicker, ProofView } from "@/components/Proof";
 import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
 import { discardProof, type PickedProof } from "@/lib/proof";
 import { openMatchLabel, openMatches, recordCheckText, type OpenDue } from "@shared/record";
+import { PlayerName } from "@/components/PlayerCard";
+import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
@@ -48,6 +50,8 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
   const photo = new Map(d.roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = d.payments.filter((p) => p.status === "claimed");
   const history = d.payments.filter((p) => p.status !== "claimed");
+  const [shown, setShown] = useState(HISTORY_STEP);
+  const recordFrom = d.advanceOpen ? cashFrom : cashFrom.filter((x) => x.net_paise > 0);
   const collectorName = name.get(collector) ?? "The treasurer";
   const iCollect = collector === myId;
   const [now] = useState(() => Date.now());
@@ -89,7 +93,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
           <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
         ) : (
           <Deck items={pending} render={(p, i) => (
-            <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} photo={photo.get(p.player_id) ?? null}
+            <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} photo={photo.get(p.player_id) ?? null}
               thumb={d.proofThumbs.get(p.id) ?? null}
               notReceived={d.notReceived.get(p.player_id) ?? 0} adminOnly={adminOnly} teamId={teamId} />
           )} />
@@ -114,15 +118,25 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
                   {`The team owes these players for costs they paid upfront. Pay them from the team money${iCollect ? " you're holding" : ` ${collectorName.split(" ")[0]} is holding`}, then mark it paid back.`}
                   {holding > 0 && holding < owedTotal ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.` : ""}
                 </Hint>
-                <PayBackList teamId={teamId} teamName={team.name} holdingHint={iCollect} upi={d.payBackUpi}
-                  owed={owed.map((x) => ({ player_id: x.player_id, full_name: x.full_name, avatar_url: photo.get(x.player_id) ?? null, owed_paise: -x.net_paise }))} />
+                <PayBackList teamId={teamId} teamName={team.name} holdingHint={iCollect} upi={d.payBackUpi} holdingPaise={holding}
+                  owed={owed.map((x) => ({ player_id: x.player_id, full_name: x.full_name, avatar_url: photo.get(x.player_id) ?? null, owed_paise: -x.net_paise,
+                    for_text: owedForText(owedParts(d.owedBack, x.player_id)) }))} />
                 <OtherRefund teamId={teamId} owed={owed} />
               </>
             )}
 
             <SectionTitle>Record a payment</SectionTitle>
-            <RecordPayment teamId={teamId} cashFrom={cashFrom} owing={new Set(owing.map((x) => x.player_id))} dues={d.openDues}
-              inReview={pending.reduce((m, p) => (p.direction === "in" ? m.set(p.player_id, [...(m.get(p.player_id) ?? []), p.amount_paise]) : m), new Map<string, number[]>())} />
+            {/* 4z (owner, 13 Dec 2026): with "Players can pay in advance" off, only players who owe are listed, and
+                with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
+            {recordFrom.length === 0 ? (
+              <Card testID="record-none">
+                <T style={{ fontFamily: font.semibold }}>Nobody owes the team anything right now.</T>
+                <T style={{ color: c.muted, fontSize: 14, marginTop: 4 }}>You can record a payment once a match is finalized and someone owes.</T>
+              </Card>
+            ) : (
+              <RecordPayment teamId={teamId} cashFrom={recordFrom} owing={new Set(owing.map((x) => x.player_id))} dues={d.openDues}
+                inReview={pending.reduce((m, p) => (p.direction === "in" ? m.set(p.player_id, [...(m.get(p.player_id) ?? []), p.amount_paise]) : m), new Map<string, number[]>())} />
+            )}
           </>
         )}
 
@@ -130,9 +144,15 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
 
         <SectionTitle>History</SectionTitle>
         {history.length === 0 ? <EmptyState title="No payments yet" /> : (
-          <ListCard label="History">
-            {history.map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} teamId={teamId} now={now} admin={d.admin} until={d.reverseUntil.get(p.id)} />)}
-          </ListCard>
+          <>
+            <ListCard label="History">
+              {history.slice(0, shown).map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} teamId={teamId} now={now}
+                admin={d.admin} canReverse={d.admin || d.reverseOpen} until={d.reverseUntil.get(p.id)} forText={forMatchesText(d.paidFor.get(p.id) ?? [])} />)}
+            </ListCard>
+            {history.length > shown && (
+              <SmallButton title={`Show ${Math.min(HISTORY_STEP, history.length - shown)} more`} onPress={() => setShown((n) => n + HISTORY_STEP)} testID="history-more" />
+            )}
+          </>
         )}
       </Body>
     </PavilionScreen>
@@ -152,8 +172,8 @@ function Deck<T>({ items, render }: { items: T[]; render: (item: T, i: number) =
   );
 }
 
-function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, teamId, thumb }: {
-  p: PaymentRow; index: number; total: number; name: string; photo: string | null; notReceived: number; adminOnly: boolean; teamId: string; thumb: string | null;
+function ReviewCard({ p, index, total, name, known, photo, notReceived, adminOnly, teamId, thumb }: {
+  p: PaymentRow; index: number; total: number; name: string; known: boolean; photo: string | null; notReceived: number; adminOnly: boolean; teamId: string; thumb: string | null;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -178,7 +198,8 @@ function ReviewCard({ p, index, total, name, photo, notReceived, adminOnly, team
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar name={name} src={photo} size={44} />
         <View style={{ flex: 1 }}>
-          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}</T>
+          {/* Tap a name for the player's card (4z); former players stay plain text. */}
+          <PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold }} testID={`review-name-${p.id}`} />
           <T style={{ color: c.muted, fontSize: 12 }}>Paid {paidWhen(p.paid_at)}</T>
         </View>
         {total > 1 && <LabelMono>{index + 1} of {total}</LabelMono>}
@@ -377,10 +398,10 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
           <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={s.player} onChange={s.setPlayer} testID="refund-player"
             options={owed.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}, team owes ${formatRupees(-x.net_paise)}` }))} />
           <Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" testID="refund-amount" />
-          <HowPaid teamId={teamId} player={s.player} how={method} setHow={setMethod} s={s} prefix="refund" />
+          <HowPaid teamId={teamId} player={s.player} playerName={s.player ? name(s.player) : undefined} how={method} setHow={setMethod} s={s} prefix="refund" payBack />
           <DateField label="Date" value={date} onChange={setDate} />
           <ErrorText>{error}</ErrorText>
-          <Button title="Record refund" disabled={s.uploading} onPress={review} testID="refund-save" />
+          <Button title="Record refund" disabled={s.uploading || (method === "upi" && !s.proof)} onPress={review} testID="refund-save" />
           <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
         </>
       )}
@@ -428,8 +449,10 @@ function usePlayerProof() {
 }
 
 /** Cash | UPI, and for UPI the optional screenshot for this player (T2). */
-function HowPaid({ teamId, player, how, setHow, s, prefix }: {
-  teamId: string; player: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void; s: ReturnType<typeof usePlayerProof>; prefix: string;
+function HowPaid({ teamId, player, playerName, how, setHow, s, prefix, payBack = false }: {
+  teamId: string; player: string; playerName?: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void; s: ReturnType<typeof usePlayerProof>; prefix: string;
+  /** Paying a player back: by UPI the screenshot is needed, and it goes to him on WhatsApp (11 Dec 2026). */
+  payBack?: boolean;
 }) {
   const c = useColors();
   return (
@@ -447,10 +470,18 @@ function HowPaid({ teamId, player, how, setHow, s, prefix }: {
         })}
       </View>
       {how === "upi" && (player ? (
-        <ProofPicker teamId={teamId} forPlayer={player} value={s.proof} onChange={(p) => s.setProof(p)} onUploading={s.setUploading}
-          label="Add payment screenshot (optional)" hint="The screenshot the player sent you, if you have one." />
+        <View style={{ gap: 4 }}>
+          <ProofPicker teamId={teamId} forPlayer={player} value={s.proof} onChange={(p) => s.setProof(p)} onUploading={s.setUploading}
+            label={payBack ? "Add the UPI screenshot" : "Add payment screenshot (optional)"}
+            hint={payBack ? undefined : "The screenshot the player sent you, if you have one."} />
+          {payBack ? (
+            <Hint testID="payback-screenshot-hint">
+              {`${s.proof ? "" : "Needed for a UPI pay-back. "}It will also be sent to ${playerName?.split(" ")[0] || "the player"} on WhatsApp.`}
+            </Hint>
+          ) : null}
+        </View>
       ) : (
-        <Hint>Pick the player first to add their payment screenshot (optional).</Hint>
+        <Hint>{payBack ? "Pick the player first, then add the screenshot of the UPI payment you sent." : "Pick the player first to add their payment screenshot (optional)."}</Hint>
       ))}
     </>
   );
@@ -554,7 +585,12 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview }: {
   );
 }
 
-function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentRow; first: boolean; name: string; teamId: string; now: number; admin: boolean; until?: string }) {
+/** History shows 10 payments at a time (4y), like the website's ShowMore. */
+const HISTORY_STEP = 10;
+
+function HistoryRow({ p, first, name, known, teamId, now, admin, canReverse, until, forText }: {
+  p: PaymentRow; first: boolean; name: string; known: boolean; teamId: string; now: number; admin: boolean; canReverse: boolean; until?: string; forText: string | null;
+}) {
   const c = useColors();
   const gone = p.status === "rejected";
   const after = () => refreshTeam(teamId);
@@ -562,10 +598,14 @@ function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentR
     <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 8 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, opacity: gone ? 0.6 : 1 }}>
         <View style={{ flex: 1 }}>
-          <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{name}{p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}</T>
+          <View style={{ flexDirection: "row", alignItems: "baseline", minWidth: 0 }}>
+            <View style={{ flexShrink: 1 }}><PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold }} testID={`history-name-${p.id}`} /></View>
+            {p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}
+          </View>
           <T style={{ color: c.muted, fontSize: 12 }}>
             {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
+          {forText ? <T style={{ fontSize: 12, fontFamily: font.semibold }} testID="history-for">{forText}</T> : null}
           {proofStatus(p) === "kept" ? <ProofView paymentId={p.id} testID={`history-proof-${p.id}`} />
             : proofStatus(p) === "deleted" ? <T style={{ color: c.faint, fontSize: 12 }}>{PROOF_TEXT.deleted}</T> : null}
         </View>
@@ -576,7 +616,8 @@ function HistoryRow({ p, first, name, teamId, now, admin, until }: { p: PaymentR
             : <Chip tone="green">Paid</Chip>}
         </View>
       </View>
-      {p.status === "confirmed" && p.method !== "write_off" && (
+      {/* Reverse only for the admin, or while "Captains can reverse payments" is on (4y). Undo below still works. */}
+      {p.status === "confirmed" && p.method !== "write_off" && canReverse && (
         reversible(p, until, now, admin)
           ? <Reject paymentId={p.id} teamId={teamId} label="Reverse" small askWhy={!!p.claimed_by_player && p.direction === "in"} />
           : <T style={{ color: c.muted, fontSize: 12 }} testID="reverse-locked">{REVERSE_LOCKED_NOTE}</T>

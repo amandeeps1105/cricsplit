@@ -156,7 +156,7 @@ export default function Home() {
           {(s.holding > 0 || s.owedToMe > 0) && (
             <View style={{ marginTop: 12, backgroundColor: obs.turf, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 9 }}>
               <T style={{ color: obs.pitch, fontSize: 14, fontFamily: font.medium }}>
-                {`${s.holding > 0 ? `You're holding ${money(s.holding)} of team money. ` : ""}${s.owedToMe > 0 ? `Your teams owe you ${money(s.owedToMe)}.` : ""}`.trim()}
+                {`${s.holding > 0 ? `You're holding ${money(s.holding)} of team money. ` : ""}${s.owedToMe > 0 ? `Your teams owe you ${money(s.owedToMe)}.` : ""}${payBackLine(d.payBack)}`.trim()}
               </T>
             </View>
           )}
@@ -364,4 +364,11 @@ function ActivityItem({ r, first, money }: { r: ActivityRow; first: boolean; mon
       </View>
     </Pressable>
   );
+}
+
+/** Who pays him back (W9): "Rahul will pay you back once the others have paid.", or each team's collector. */
+function payBackLine(rows: { team_name: string; collector: string }[]) {
+  if (rows.length === 1) return ` ${rows[0].collector} will pay you back once the others have paid.`;
+  if (rows.length > 1) return ` Each team's collector pays you back: ${rows.map((r) => `${r.collector} (${r.team_name})`).join(", ")}.`;
+  return "";
 }

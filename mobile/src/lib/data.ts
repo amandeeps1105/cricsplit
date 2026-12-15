@@ -1,7 +1,7 @@
 import { todayIST } from "@shared/format";
 import { toProgressMap, type MatchLite, type MatchProgress } from "@shared/matches";
 import {
-  byName, collectorOf, creationAccess, roleOf, toDuesRows, toMyDues, type DuesRow, type MyDues, type Role,
+  byName, collectorOf, creationAccess, homeSummary, roleOf, toDuesRows, toMyDues, type DuesRow, type MyDues, type Role,
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
@@ -14,6 +14,7 @@ import { supabase } from "./supabase";
 import { proofLinks } from "./proof";
 import { proofStatus } from "@shared/proof";
 import type { OpenDue } from "@shared/record";
+import type { OwedBack } from "@shared/dues-by-match";
 
 /**
  * The app's reads: the same database functions and tables as the website's pages
@@ -127,8 +128,8 @@ export async function loadHome() {
     myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade").eq("id", myId).single().then((r) => r.data) : null,
     myTeams(myId),
     supabase.rpc("player_dues"),
-    supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").limit(1),
-    supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).limit(1),
+    supabase.from("matches").select(MATCH_COLS).gte("match_date", today).order("match_date").order("created_at", { ascending: false }).limit(1),
+    supabase.from("matches").select(MATCH_COLS).lt("match_date", today).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1),
     supabase.from("payments").select("team_id").eq("status", "claimed"),
     supabase.rpc("my_questioned_adjustments"),
     supabase.rpc("current_announcement", { p_place: "home" }),
@@ -142,12 +143,24 @@ export async function loadHome() {
     if (managedIds.has(r.team_id)) inReview.set(r.team_id, (inReview.get(r.team_id) ?? 0) + 1);
   }
   const next = ((upcoming ?? [])[0] ?? (recent ?? [])[0]) as MatchLite | undefined;
+  // Who pays him back, per team that owes him (owner, 10 Dec 2026, W9). Names come from each team's roster
+  // (teammates' profiles aren't readable directly); usually one team.
+  const myDues = toMyDues(dues);
+  const owedRows = homeSummary(myDues, teams, myId).rows.filter((r) => r.owedToMe > 0 && !r.collects);
+  const payBack = await Promise.all(owedRows.map(async (r) => {
+    const t = teams.find((x) => x.id === r.team_id);
+    const col = t ? collectorOf(t) : null;
+    const { data: roster } = col ? await supabase.rpc("team_roster", { p_team: r.team_id }) : { data: [] };
+    const name = ((roster ?? []) as { player_id: string; full_name: string }[]).find((p) => p.player_id === col)?.full_name.split(" ")[0];
+    return { team_id: r.team_id, team_name: r.team_name, collector: name ?? "The collector" };
+  }));
   return {
     myId,
+    payBack,
     profile: profile as { id: string; full_name: string; avatar_url: string | null; pay_grade: string | null } | null,
     teams,
     managed,
-    dues: toMyDues(dues),
+    dues: myDues,
     inReview,
     next: next ?? null,
     nextIsUpcoming: !!(upcoming ?? []).length,
@@ -201,7 +214,8 @@ export async function loadTeam(teamId: string) {
     .eq("team_id", teamId).order("match_date", { ascending: false }).order("created_at", { ascending: false })
     .then((r) => (r.data ?? []) as MatchLite[]);
   const idsP = matchesP.then((ms) => ms.map((m) => m.id));
-  const [team, myId, players, matches, { data: dues }, access, teamDuesRows, totals, mine, { data: progress }] = await Promise.all([
+  const managerP = Promise.all([teamP, meP]).then(([t, id]) => !!t && roleOf(t, id) !== "player");
+  const [team, myId, players, matches, { data: dues }, access, teamDuesRows, totals, mine, { data: progress }, openDues, owedBack] = await Promise.all([
     teamP, meP, roster(teamId), matchesP,
     supabase.rpc("player_dues"),
     loadAccess(),
@@ -209,6 +223,10 @@ export async function loadTeam(teamId: string) {
     idsP.then((ids) => matchTotals(ids)),
     Promise.all([meP, idsP]).then(([id, ids]) => (id ? myShares(id, ids) : new Map<string, number>())),
     supabase.rpc("team_match_progress", { p_team: teamId }),
+    // Dues by match (W14): what each player owes, and is owed, per match (captain/treasurer only).
+    managerP.then(async (m) => (m ? (((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[])
+      .map((x) => ({ ...x, amt: Number(x.amt), left_paise: Number(x.left_paise), review_paise: Number(x.review_paise) })) : [] as OpenDue[])),
+    managerP.then((m) => (m ? owedBackByMatch(teamId) : [] as OwedBack[])),
   ]);
   if (!team) return null;
   const role = roleOf(team, myId);
@@ -221,6 +239,7 @@ export async function loadTeam(teamId: string) {
     totals,
     mine,
     progress: toProgressMap(progress) as Map<string, MatchProgress>,
+    openDues, owedBack,
   };
 }
 
@@ -368,13 +387,26 @@ export async function loadProfile(): Promise<ProfileData | null> {
   };
 }
 
-export interface BellStatus { unread: number; newestAnnouncement: string | null }
+export interface BellStatus { unread: number; newestAnnouncement: string | null; unseenAnnouncement: boolean }
 
 export async function loadBell(): Promise<BellStatus | null> {
   const { data, error } = await supabase.rpc("my_bell_status");
   if (error) throw new Error(error.message);
-  const row = ((data ?? []) as { unread: number; newest_announcement: string | null }[])[0];
-  return row ? { unread: Number(row.unread) || 0, newestAnnouncement: row.newest_announcement } : null;
+  const row = ((data ?? []) as { unread: number; newest_announcement: string | null; unseen_announcement?: boolean | null }[])[0];
+  return row ? { unread: Number(row.unread) || 0, newestAnnouncement: row.newest_announcement, unseenAnnouncement: row.unseen_announcement === true } : null;
+}
+
+/** A teammate's Form card (4z; website PlayerName): teammates only, never phone, UPI ID or email. */
+export interface PlayerCardData {
+  full_name: string; avatar_url: string | null; player_types: string[] | null; pay_grade: string | null;
+  dues_count: number; on_time_pct: number | null; avg_days_to_pay: number | null; streak: number | null;
+}
+
+export async function loadPlayerCard(teamId: string, playerId: string): Promise<PlayerCardData | null> {
+  const { data, error } = await supabase.rpc("player_card", { p_team: teamId, p_player: playerId });
+  if (error) throw new Error(error.message);
+  const row = ((data ?? []) as PlayerCardData[])[0];
+  return row ? { ...row, dues_count: Number(row.dues_count) || 0 } : null;
 }
 
 export interface NotificationItem { id: string; kind: string; title: string; body: string; created_at: string; read_at: string | null }
@@ -576,7 +608,13 @@ export async function loadPay(teamId: string) {
 }
 export type PayData = NonNullable<Awaited<ReturnType<typeof loadPay>>>;
 
-export interface OwedPlayer { player_id: string; full_name: string; avatar_url: string | null; owed_paise: number }
+export interface OwedPlayer { player_id: string; full_name: string; avatar_url: string | null; owed_paise: number; for_text?: string | null }
+
+/** What the team owes each player, per match (team_owed_back_by_match; 11 Dec 2026). Captain/treasurer only. */
+async function owedBackByMatch(teamId: string): Promise<OwedBack[]> {
+  const { data } = await supabase.rpc("team_owed_back_by_match", { p_team: teamId });
+  return ((data ?? []) as OwedBack[]).map((o) => ({ ...o, owed_paise: Number(o.owed_paise) }));
+}
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): captain, treasurer, or the admin (reverse / undo only). */
 export async function loadTeamPayments(teamId: string) {
@@ -591,7 +629,7 @@ export async function loadTeamPayments(teamId: string) {
     const owed = teamPaymentsView(dues, col).owed;
     return Object.fromEntries(await Promise.all(owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)));
   });
-  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw] = await Promise.all([
+  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw, owedBack, paidForRaw, access] = await Promise.all([
     teamP, meP, supabase.rpc("is_admin"),
     roster(teamId),
     supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80),
@@ -604,8 +642,16 @@ export async function loadTeamPayments(teamId: string) {
     // "For which match?" (T3): what each player still owes per match (captain/treasurer only).
     Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player"
       ? ((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[] : [] as OpenDue[])),
+    // Which match each pay-back is for (W14).
+    Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? owedBackByMatch(teamId) : [] as OwedBack[])),
+    // The match each payment in History was for (4y).
+    supabase.rpc("team_payment_matches", { p_team: teamId }).then(({ data }) => data),
+    // "Captains can reverse payments" (4y): off by default; the admin always can. The database enforces it.
+    loadAccess(),
   ]);
   if (!team) return null;
+  const paidFor = new Map(((paidForRaw ?? []) as { payment_id: string; matches: { opponent: string | null; match_date: string }[] }[])
+    .map((r) => [r.payment_id, r.matches]));
   const manager = roleOf(team, myId) !== "player";
   const admin = !manager && unlocked === true;
   if (!manager && !admin) return { team, allowed: false as const };
@@ -623,7 +669,8 @@ export async function loadTeamPayments(teamId: string) {
     : new Map<string, string>();
   return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, payBackUpi,
     disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs,
-    openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })) };
+    openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })),
+    owedBack, paidFor, reverseOpen: access.reverseOpen, advanceOpen: access.advanceOpen };
 }
 export type TeamPaymentsData = Extract<NonNullable<Awaited<ReturnType<typeof loadTeamPayments>>>, { allowed: true }>;
 

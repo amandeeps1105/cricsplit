@@ -222,6 +222,8 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
             participants, expenses: d.expenses, shares: d.shares, details: d.payDetails, name, me: myId,
             adjustmentDates: new Map(d.adjustments.map((a) => [a.id, a.created_at])),
             appLabel: (app) => PAY_APP_LABEL[app],
+            // "Amandeep will pay you back" (4t, W9), as on the website.
+            collector: collector ? { id: collector.player_id, name: collector.full_name } : null,
           }).map((r, i) => (
             <View key={r.player_id} style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`owes-${r.player_id}`}>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
