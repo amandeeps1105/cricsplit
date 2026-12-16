@@ -5,7 +5,7 @@ The website and database already do all of this (on cricsplit.com); the app only
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
 Last updated: 16 Dec 2026 (0.5.3 complete on `beta`: all four batches; waiting for the owner's build, section 10.
-New since: 4aa, 4ab, 4ac, whose website parts are Live since 16 Dec (`7896f86`); add them to 0.5.3 before the build, or
+New since: 4aa, 4ab, 4ac (website Live 16 Dec, `7896f86`) and 4ad (website Live 16 Dec, `05fdc52`); add them to 0.5.3 before the build, or
 do them in 0.5.4, owner's choice).
 
 ## Progress (app round, started 3 Dec 2026)
