@@ -5,11 +5,16 @@ import type { AnnouncementData } from "@/components/Announcement";
 
 /**
  * The announcement for logged-out visitors, read without any login cookie so
- * the landing page can stay cached. Refreshed straight away when the admin posts
- * or takes one down; otherwise once an hour (so one whose end date passes drops off
- * within the hour). Was every minute, which rebuilt the page on the server up to
- * ~1,400 times a day for bots (Vercel CPU, 16 Dec 2026).
+ * the landing page can stay cached. Posting or ending one on the website refreshes it
+ * straight away (the ANNOUNCEMENT_TAG below). Otherwise it's re-read every 10 minutes:
+ * that covers one posted or ended from the phone app (which talks to the database
+ * directly), an end date passing, and a slow answer that left it out. Was every minute,
+ * which rebuilt the page on the server up to ~1,400 times a day, mostly for bots
+ * (Vercel CPU, 16 Dec 2026).
  */
+/** Cache tag of the landing page's announcement: revalidateTag(ANNOUNCEMENT_TAG) refreshes it. */
+export const ANNOUNCEMENT_TAG = "announcement";
+
 export async function landingAnnouncement(): Promise<AnnouncementData | null> {
   try {
     const { url, key } = supabaseEnv();
@@ -21,7 +26,7 @@ export async function landingAnnouncement(): Promise<AnnouncementData | null> {
         method: "POST",
         headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_place: "landing" }),
-        next: { revalidate: 3600 },
+        next: { revalidate: 600, tags: [ANNOUNCEMENT_TAG] },
       }),
       new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), WAIT_MS.announcement); }),
     ]).finally(() => clearTimeout(timer));

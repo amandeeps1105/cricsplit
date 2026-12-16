@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { ANNOUNCEMENT_TAG } from "@/lib/announcement";
 import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
 import { storagePath } from "@/lib/storage-path";
@@ -140,13 +141,15 @@ export async function adminPostAnnouncement(_: ActionResult, form: FormData): Pr
   const result = await run("admin_post_announcement", {
     p_title: title, p_body: body, p_place: place, p_ends_at: until ? `${until}T23:59:59+05:30` : null,
   });
-  if (result.ok) revalidatePath("/");
+  // The tag clears the cached announcement itself; the path alone rebuilt the page with the old answer.
+  if (result.ok) { revalidateTag(ANNOUNCEMENT_TAG); revalidatePath("/"); }
   return result;
 }
 
 export async function adminEndAnnouncement(_: ActionResult, form: FormData): Promise<ActionResult> {
   const result = await run("admin_end_announcement", { p_id: str(form, "id") });
-  if (result.ok) revalidatePath("/");
+  // The tag clears the cached announcement itself; the path alone rebuilt the page with the old answer.
+  if (result.ok) { revalidateTag(ANNOUNCEMENT_TAG); revalidatePath("/"); }
   return result;
 }
 
