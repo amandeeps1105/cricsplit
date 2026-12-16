@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
 import { Avatar, BottomAction, Chip, EmptyState, HeroCard, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
-import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, CATEGORY_META, ChevronIcon, ClockIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { BackLink } from "@/components/BackButton";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { ui } from "@/components/ui";
@@ -510,9 +510,17 @@ export default async function MatchPage({
 
       {!manager && myLeft !== null && myLeft > 0 && !draft && (
         <BottomAction>
-          <Link href={`/teams/${team.id}/pay`} className={ui.button}>
-            Pay {formatRupees(myLeft)} <ArrowIcon size={18} strokeWidth={2.2} />
-          </Link>
+          {/* Owner, 16 Dec 2026: once what's left is all In Review, the button rests as "In Review". */}
+          {progress.get(id)?.my_in_review ? (
+            <span aria-disabled="true" data-testid="match-in-review"
+              className={`${ui.button} pointer-events-none !bg-gold-soft !text-gold-ink !shadow-none`}>
+              <ClockIcon size={18} /> In Review
+            </span>
+          ) : (
+            <Link href={`/teams/${team.id}/pay`} className={ui.button}>
+              Pay {formatRupees(myLeft)} <ArrowIcon size={18} strokeWidth={2.2} />
+            </Link>
+          )}
         </BottomAction>
       )}
       {manager && (

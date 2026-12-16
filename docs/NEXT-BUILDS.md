@@ -1266,6 +1266,15 @@ advance payments off) only after the whole form was filled in; "Not received" wo
   "Who paid?" while advance payments are off; part In Review reads "owes ₹200 more (₹100 In Review)".
 - Tests: `supabase/tests/approve_with_method_test.sql`, `e2e/tests/32-in-review-approve.spec.ts`. App: APP-ROUND 4aa.
 
+## W22. Pay buttons rest as "In Review"; bottom button width (owner, 16 Dec 2026; no SQL)
+
+- **Home:** the dark card's button asks only for what isn't In Review yet ("Pay ₹X now" with X = owed − In Review);
+  with everything owed In Review it shows a resting "In Review" pill (not a link).
+- **Match page (player):** when what's left on the match is all In Review (`my_in_review`), the pinned Pay button
+  becomes a resting gold "In Review"; part In Review keeps "Pay ₹X".
+- **`BottomAction`:** as wide as the page's cards and the tab bar (max 30rem, 29rem from 640px), not 32rem.
+- Tests: `e2e/tests/32-in-review-approve.spec.ts` (second test). App: APP-ROUND 4ab.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

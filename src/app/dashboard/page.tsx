@@ -203,10 +203,19 @@ export default async function HomePage() {
           {owe > 0 ? (
             <div className="mt-4 flex items-center justify-between gap-3">
               <span className="min-w-0 truncate text-[13px] text-muted">{owing.length === 1 ? `To ${owing[0].team_name}` : "All teams in one go"}</span>
-              <Link href={payHref}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-cta px-5 text-[15px] font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] transition active:scale-[0.97]">
-                Pay <span className="private">{formatRupees(owe)}</span> now <ArrowIcon size={16} strokeWidth={2.2} />
-              </Link>
+              {/* Owner, 16 Dec 2026: what's In Review is already sent, so the button asks only for the rest,
+                  and with everything In Review it rests as "In Review" instead of asking him to pay again. */}
+              {owe - myInReview > 0 ? (
+                <Link href={payHref}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-cta px-5 text-[15px] font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] transition active:scale-[0.97]">
+                  Pay <span className="private">{formatRupees(owe - myInReview)}</span> now <ArrowIcon size={16} strokeWidth={2.2} />
+                </Link>
+              ) : (
+                <span aria-disabled="true" data-testid="home-in-review"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/10 px-5 text-[15px] font-semibold text-muted">
+                  <ClockIcon size={16} /> In Review
+                </span>
+              )}
             </div>
           ) : (
             <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-pitch"><CheckIcon size={16} strokeWidth={2.4} /> All square. Nothing to pay.</p>

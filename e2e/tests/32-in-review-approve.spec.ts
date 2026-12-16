@@ -65,4 +65,51 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
       sql("update app_settings set on_value = true where key = 'advance_open'");
     }
   });
+
+  test("with everything In Review, Home and the match page say In Review instead of Pay; the button lines up with the cards", async ({ as }) => {
+    const { team, ids } = await makeTeam("amandeep", "Waiting XI " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Wait CC", p_venue: "Test Ground",
+      p_players: [me, ids["Rahul Sharma"]] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 40000, p_category: "ground", p_description: null,
+      p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+
+    const rahul = await as("rahul");
+    // Before paying: the match page's Pay button, as wide as the cards (phone and wider screen).
+    for (const width of [390, 700]) {
+      await rahul.setViewportSize({ width, height: 860 });
+      await rahul.goto(`/matches/${m}`);
+      const pay = rahul.getByRole("link", { name: /Pay ₹200/ });
+      await expect(pay).toBeVisible();
+      const box = (await pay.boundingBox())!;
+      const main = await rahul.locator("main").first().evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        return { left: r.left + parseFloat(st.paddingLeft), right: r.right - parseFloat(st.paddingRight) };
+      });
+      expect(Math.abs(box.x - main.left), `left edge at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.x + box.width - main.right), `right edge at ${width}px`).toBeLessThanOrEqual(1);
+    }
+
+    // Home before: what the Pay button asks for (Rahul is in other test teams too).
+    await rahul.goto("/dashboard");
+    const before = (await rahul.getByRole("link", { name: /Pay .* now/ }).textContent()) ?? "";
+
+    // He sends all ₹200 for review (cash): both buttons rest as "In Review".
+    await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 20000, p_method: "cash", p_app: null, p_utr: null });
+    await rahul.goto(`/matches/${m}`);
+    await expect(rahul.getByTestId("match-in-review")).toHaveText("In Review");
+    await expect(rahul.getByRole("link", { name: /Pay ₹200/ })).toHaveCount(0);
+    await rahul.goto("/dashboard");
+    // Home sums every team Rahul is in; the button asks only for what isn't In Review yet.
+    const waiting = rahul.getByTestId("home-in-review");
+    const payNow = rahul.getByRole("link", { name: /Pay .* now/ });
+    await expect(waiting.or(payNow)).toBeVisible();
+    if (await payNow.count()) {
+      const toPaise = (t: string) => Math.round(Number((t.match(/₹([\d,]+(?:\.\d+)?)/)?.[1] ?? "0").replace(/,/g, "")) * 100);
+      expect(toPaise(before) - toPaise((await payNow.textContent()) ?? "")).toBe(20000);
+    }
+  });
 });

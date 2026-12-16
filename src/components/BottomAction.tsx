@@ -20,8 +20,9 @@ export function BottomAction({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div aria-hidden style={{ height }} />
-      <div ref={bar} data-bottom-bar className="fixed inset-x-0 bottom-[calc(5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-20 bg-gradient-to-b from-chalk/0 via-chalk/90 to-chalk px-4 pb-2 pt-5">
-        <div className="mx-auto w-full max-w-lg">{children}</div>
+      <div ref={bar} data-bottom-bar className="fixed inset-x-0 bottom-[calc(5rem+max(0.75rem,env(safe-area-inset-bottom)))] z-20 bg-gradient-to-b from-chalk/0 via-chalk/90 to-chalk px-4 pb-2 pt-5 sm:px-6">
+        {/* Same width as the page's cards and the tab bar (owner, 16 Dec 2026). */}
+        <div className="mx-auto w-full max-w-[30rem] sm:max-w-[29rem]">{children}</div>
       </div>
     </>
   );

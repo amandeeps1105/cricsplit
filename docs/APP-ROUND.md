@@ -439,6 +439,13 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Until then the app approves as the player picked, and recording money that's already In Review is refused by the
   database with "… Approve that payment instead", as now.
 
+## 4ab. Pay buttons rest as "In Review"; bottom button width (owner, 16 Dec 2026; no SQL; website done on `beta`). For the next app build
+- Home dark card: the button asks for `owe − myInReview` ("Pay ₹200 now"); when that's ₹0 (everything owed is In
+  Review), show a resting, non-tappable "🕒 In Review" pill instead (website: `data-testid="home-in-review"`).
+- Match screen (player): when `my_in_review` (from `team_match_progress`) is true, the pinned Pay button becomes a
+  resting gold "🕒 In Review" (not tappable); otherwise "Pay ₹X" as now.
+- The pinned bottom button is as wide as the screen's cards (website `BottomAction`: max 30rem, 29rem from 640px).
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.
