@@ -5,8 +5,10 @@ import type { AnnouncementData } from "@/components/Announcement";
 
 /**
  * The announcement for logged-out visitors, read without any login cookie so
- * the landing page can stay cached. Refreshed every minute, and straight away
- * when the admin posts or takes one down.
+ * the landing page can stay cached. Refreshed straight away when the admin posts
+ * or takes one down; otherwise once an hour (so one whose end date passes drops off
+ * within the hour). Was every minute, which rebuilt the page on the server up to
+ * ~1,400 times a day for bots (Vercel CPU, 16 Dec 2026).
  */
 export async function landingAnnouncement(): Promise<AnnouncementData | null> {
   try {
@@ -19,7 +21,7 @@ export async function landingAnnouncement(): Promise<AnnouncementData | null> {
         method: "POST",
         headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ p_place: "landing" }),
-        next: { revalidate: 60 },
+        next: { revalidate: 3600 },
       }),
       new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), WAIT_MS.announcement); }),
     ]).finally(() => clearTimeout(timer));

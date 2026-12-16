@@ -16,6 +16,11 @@ const SEEN_EVERY_SECONDS = 60 * 60;
 /** Pages a signed-in Google user can open before verifying a mobile number. */
 const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change"];
 
+/** A Supabase login cookie (sb-<project>-auth-token, maybe split into .0/.1) or "was logged in here". */
+function hasLoginCookie(request: NextRequest) {
+  return request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(\.\d+)?$/.test(name) || name === WAS_LOGGED_IN);
+}
+
 export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   // One address for the app: www.cricsplit.com -> cricsplit.com. Logins are
   // saved per address, so mixing the two looks like being logged out.
@@ -25,6 +30,15 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
     apex.host = host.slice(4);
     return NextResponse.redirect(apex, 308);
   }
+
+  const path = request.nextUrl.pathname;
+  // The match PDF's QR code opens /check/<code> for anyone (a summary only).
+  const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
+
+  // A logged-out visitor (no login cookie, never logged in here) on a public page: nothing
+  // below applies to them, so skip the login check. Most of these are bots and link
+  // previews; this keeps them from using server time (Vercel CPU, 16 Dec 2026).
+  if (isPublic && !hasLoginCookie(request)) return NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -64,10 +78,6 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
       httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", path: "/", maxAge: 400 * 24 * 60 * 60,
     });
   }
-
-  const path = request.nextUrl.pathname;
-  // The match PDF's QR code opens /check/<code> for anyone (a summary only).
-  const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
 
   // One browser login at a time (the newest wins), checked every few minutes; a
   // login waiting for its email code can only open that page.
