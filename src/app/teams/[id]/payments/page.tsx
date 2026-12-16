@@ -7,7 +7,7 @@ import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitl
 import { ui } from "@/components/ui";
 import { PlayerName } from "@/components/PlayerCard";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
+import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getTakenBackCounts, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
@@ -20,7 +20,7 @@ import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
-import { paidWhen, REVERSE_LOCKED_NOTE, reversible, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
+import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +43,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived, paidForRes, reverseUntil, access, disputesRes] = await Promise.all([
+  const [roster, payments, dues, notReceived, takenBack, paidForRes, reverseUntil, access, disputesRes] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 300), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
+    getTakenBackCounts(supabase, id),
     // History: which match(es) each payment was for (11 Dec 2026).
     supabase.rpc("team_payment_matches", { p_team: id }),
     getReverseUntil(supabase, id), getCreationAccess(supabase),
@@ -175,6 +176,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 {(notReceived.get(p.player_id) ?? 0) > 0 && (
                   <p className="mt-2 text-xs font-semibold text-owe">
                     {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
+                  </p>
+                )}
+                {(takenBack.get(p.player_id) ?? 0) > 0 && (
+                  <p className="mt-1 text-xs text-muted" data-testid="taken-back-count">
+                    {takenBackText(takenBack.get(p.player_id) ?? 0)}
                   </p>
                 )}
                 <div className="mt-3 flex flex-wrap items-center gap-2">

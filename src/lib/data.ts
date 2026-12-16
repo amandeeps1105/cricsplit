@@ -322,6 +322,12 @@ export async function getNotReceivedCounts(supabase: SupabaseClient, teamId: str
   return counts;
 }
 
+/** How many payments each player took back in this team in the last 30 days (captain/treasurer/admin; database-checked). */
+export async function getTakenBackCounts(supabase: SupabaseClient, teamId: string) {
+  const { data } = await supabase.rpc("team_taken_back_counts", { p_team: teamId });
+  return new Map(((data ?? []) as { player_id: string; taken_back: number }[]).map((r) => [r.player_id, r.taken_back]));
+}
+
 /** When this player's UPI ID was changed, if in the last 48 hours (only for people who may pay them). */
 export async function upiRecentlyChanged(supabase: SupabaseClient, teamId: string, playerId: string): Promise<string | null> {
   const { data } = await supabase.rpc("upi_recently_changed", { p_team: teamId, p_player: playerId });

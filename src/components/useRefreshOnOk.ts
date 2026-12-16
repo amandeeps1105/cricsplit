@@ -13,7 +13,7 @@ export function useRefreshOnOk(state: ActionResult) {
   const router = useRouter();
   const [, startTransition] = useTransition();
   useEffect(() => {
-    if (!state.ok) return;
+    if (!state.ok && !state.gone) return;
     // Refresh once the save has fully settled.
     const t = setTimeout(() => startTransition(() => router.refresh()), 30);
     return () => clearTimeout(t);

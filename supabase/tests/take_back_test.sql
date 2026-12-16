@@ -74,6 +74,51 @@ insert into test.ids select 'rec_back', public.record_payment(test.id('team_back
 select test.login('c9f10000-0000-0000-0000-000000000003');
 select test.expect_error(format($q$select public.take_back_payment(%L)$q$, test.id('rec_back')), 'only take back your own payment');
 
+-- Taken back first, then the captain taps Approve or Not received: told in plain words (16 Dec 2026).
+select test.login('c9f10000-0000-0000-0000-000000000002');
+insert into test.ids select 'claim_late', public.claim_payment(test.id('team_back'), 10000, 'cash', null, null);
+select public.take_back_payment(test.id('claim_late'));
+select test.login('c9f10000-0000-0000-0000-000000000001');
+select test.expect_error(format($q$select public.confirm_payment(%L)$q$, test.id('claim_late')), 'Back took this payment back, so there''s nothing to approve');
+select test.expect_error(format($q$select public.reject_payment(%L, 'x')$q$, test.id('claim_late')), 'Back took this payment back, so there''s nothing to mark');
+select test.eq((select status::text || '/' || reject_kind from public.payments where id = test.id('claim_late')),
+  'rejected/withdrawn', 'still taken back after the late taps');
+-- A payment the captain marked Not received keeps the old message.
+select test.login('c9f10000-0000-0000-0000-000000000003');
+insert into test.ids select 'claim_nr', public.claim_payment(test.id('team_back'), 10000, 'cash', null, null);
+select test.login('c9f10000-0000-0000-0000-000000000001');
+select public.reject_payment(test.id('claim_nr'), 'not seen');
+select test.expect_error(format($q$select public.confirm_payment(%L)$q$, test.id('claim_nr')), 'Only pending payments');
+select test.expect_error(format($q$select public.reject_payment(%L, 'x')$q$, test.id('claim_nr')), 'already rejected');
+
+-- The limit: 2 take-backs per team in 7 days (Ravi has 2 now: claim_back and claim_late).
+select test.login('c9f10000-0000-0000-0000-000000000002');
+insert into test.ids select 'claim_third', public.claim_payment(test.id('team_back'), 10000, 'cash', null, null);
+select test.expect_error(format($q$select public.take_back_payment(%L)$q$, test.id('claim_third')), 'taken back 2 payments in this team this week');
+select test.eq((select status::text from public.payments where id = test.id('claim_third')), 'claimed', 'third stays In Review');
+-- Older than 7 days no longer counts.
+reset role;
+update public.payments set rejected_at = now() - interval '8 days' where id = test.id('claim_back');
+set role authenticated;
+select test.login('c9f10000-0000-0000-0000-000000000002');
+select public.take_back_payment(test.id('claim_third'));
+select test.eq((select reject_kind from public.payments where id = test.id('claim_third')), 'withdrawn', 'allowed once an old one is past 7 days');
+
+-- The count for the captain: last 30 days, per player; only the captain, treasurer or admin.
+select test.login('c9f10000-0000-0000-0000-000000000001');
+select test.eq((select taken_back from public.team_taken_back_counts(test.id('team_back')) where player_id = test.id('Back_Ravi')),
+  3, 'captain sees Ravi took back 3 in 30 days');
+select test.eq((select count(*) from public.team_taken_back_counts(test.id('team_back')) where player_id = test.id('Back_Sam')),
+  0::bigint, 'Sam took back none');
+reset role;
+update public.payments set rejected_at = now() - interval '31 days' where id = test.id('claim_back');
+set role authenticated;
+select test.login('c9f10000-0000-0000-0000-000000000001');
+select test.eq((select taken_back from public.team_taken_back_counts(test.id('team_back')) where player_id = test.id('Back_Ravi')),
+  2, 'older than 30 days drops off');
+select test.login('c9f10000-0000-0000-0000-000000000003');
+select test.expect_error(format($q$select * from public.team_taken_back_counts(%L)$q$, test.id('team_back')), 'Only the captain or treasurer');
+
 reset role;
 
 \echo 'take_back_test.sql: all checks passed'

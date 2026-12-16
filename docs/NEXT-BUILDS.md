@@ -1287,6 +1287,21 @@ someone lock an early time with a placeholder), but he can **take it back** whil
   back" for the player and in the captain's History; new Help question (`take-back`).
 - Tests: `supabase/tests/take_back_test.sql`, `e2e/tests/32-in-review-approve.spec.ts` (third test). App: APP-ROUND 4ac.
 
+## W24. "Take it back": a limit, the count for captains, "he took it back" (owner, 16 Dec 2026; GO 16 Dec; built on beta 16 Dec; SQL `20261216120000_take_back_limit.sql`)
+- **Why:** a player could send a made-up UTR, take it back before the captain marks Not received (no extra late mark),
+  and send it again, looking paid in the meantime.
+- **Limit:** at most 2 take-backs per player per team in 7 days. The third is refused: "You've taken back 2 payments in
+  this team this week. Ask your captain to help." The payment stays In Review. Still no late mark for taking back.
+- **Count for the captain:** on each In Review card, "Took back N payments in the last 30 days" (muted, under "N earlier
+  payments not received"). From `team_taken_back_counts(team)`: captain, treasurer, admin only (database-checked).
+- **Same moment:** the database already let only one through. Now, when the player took it back first, Approve says
+  "Rahul took this payment back, so there's nothing to approve" and Not received says "... nothing to mark"; on the
+  website the message shows at the top and the card goes (`gone` in `ActionResult`). Before: "Only pending payments
+  can be confirmed" / "That payment was already rejected".
+- Tests: `take_back_test.sql` (limit, 7/30-day windows, count permissions, messages); browser
+  `32-in-review-approve.spec.ts` "Take it back limit"; checked by hand with two connections at the same moment.
+- App: APP-ROUND 4ad.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

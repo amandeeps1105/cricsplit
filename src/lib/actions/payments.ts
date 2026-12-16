@@ -68,14 +68,19 @@ export async function takeBackPayment(_: ActionResult, form: FormData): Promise<
   return { ok: true };
 }
 
+/** The player took it back just before the captain tapped (16 Dec 2026): say so and refresh, so the card goes. */
+function takenBackFirst(result: ActionResult): ActionResult {
+  return result.error && /took this payment back/i.test(result.error) ? { gone: result.error } : result;
+}
+
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  return server.confirmPayment(await createClient(), str(form, "payment"), str(form, "method"));
+  return takenBackFirst(await server.confirmPayment(await createClient(), str(form, "payment"), str(form, "method")));
 }
 
 export async function rejectPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
-  return server.rejectPayment(await createClient(), {
+  return takenBackFirst(await server.rejectPayment(await createClient(), {
     paymentId: str(form, "payment"), reason: str(form, "reason"), neverArrived: str(form, "why") === "never_arrived",
-  });
+  }));
 }
 
 export async function recordPayment(_: ActionResult, form: FormData): Promise<ActionResult> {

@@ -152,3 +152,8 @@ export function paidForLabel(p: { direction: string; method: string; status: str
   if (list.length === 2) return `For ${list.map((m) => `${opp(m)} (${dayOf(m.match_date)})`).join(", ")}`;
   return `For ${list.length} matches`;
 }
+
+/** On a player's In Review card, for the captain (16 Dec 2026): how many payments he took back lately. */
+export function takenBackText(count: number): string {
+  return `Took back ${count} payment${count === 1 ? "" : "s"} in the last 30 days`;
+}

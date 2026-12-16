@@ -144,4 +144,41 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     await expect(hist).toBeVisible();
     await expect(hist.getByRole("button", { name: /Undo/ })).toHaveCount(0);
   });
+
+  test("Take it back limit: the captain sees the count, a late Approve says he took it back, a third is refused", async ({ as }) => {
+    // Owner, 16 Dec 2026: 2 take-backs per team in 7 days; the captain sees how many in the last 30 days.
+    const { team, ids } = await makeTeam("amandeep", "Limit XI " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Limit CC", p_venue: "Test Ground",
+      p_players: [me, ids["Rahul Sharma"]] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 40000, p_category: "ground", p_description: null,
+      p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+    const claim = (paise: number) => rpc<string>("rahul", "claim_payment", { p_team: team, p_amount_paise: paise, p_method: "cash", p_app: null, p_utr: null });
+
+    // One taken back already; he sends it again.
+    await rpc("rahul", "take_back_payment", { p_payment: await claim(20000) });
+    const second = await claim(20000);
+
+    // The captain sees the count on the card.
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const card = cap.locator(`#review-${second}`);
+    await expect(card.getByTestId("taken-back-count")).toHaveText("Took back 1 payment in the last 30 days");
+
+    // Rahul takes it back while the captain has the page open; the captain's Approve then says so and the card goes.
+    await rpc("rahul", "take_back_payment", { p_payment: second });
+    await card.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(cap.getByText("Rahul took this payment back, so there's nothing to approve.")).toBeVisible();
+    await expect(cap.locator(`#review-${second}`)).toHaveCount(0);
+    expect(sqlValue(`select status || '/' || reject_kind from payments where id = '${second}'`)).toBe("rejected/withdrawn");
+
+    // A third take-back in 7 days is refused; the payment stays In Review.
+    const third = await claim(20000);
+    await expect(rpc("rahul", "take_back_payment", { p_payment: third })).rejects.toThrow(/taken back 2 payments in this team this week/);
+    expect(sqlValue(`select status from payments where id = '${third}'`)).toBe("claimed");
+    await cap.goto(`/teams/${team}/payments`);
+    await expect(cap.locator(`#review-${third}`).getByTestId("taken-back-count")).toHaveText("Took back 2 payments in the last 30 days");
+  });
 });

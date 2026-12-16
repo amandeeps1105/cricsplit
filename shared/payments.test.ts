@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftToPay, paidForLabel, paidWhen, paymentStatus, payPosition, recordedAt, reversible, teamPaymentsView, undoable, whoLabel } from "./payments";
+import { leftToPay, paidForLabel, paidWhen, paymentStatus, payPosition, recordedAt, reversible, takenBackText, teamPaymentsView, undoable, whoLabel } from "./payments";
 import type { DuesRow } from "./teams";
 
 describe("payPosition", () => {
@@ -102,5 +102,12 @@ describe("paidForLabel", () => {
     expect(paidForLabel({ ...p, direction: "out" }, [])).toBeNull();
     expect(paidForLabel({ ...p, method: "write_off" }, [])).toBeNull();
     expect(paidForLabel({ ...p, status: "rejected" }, [])).toBeNull();
+  });
+});
+
+describe("takenBackText", () => {
+  it("counts in plain words", () => {
+    expect(takenBackText(1)).toBe("Took back 1 payment in the last 30 days");
+    expect(takenBackText(3)).toBe("Took back 3 payments in the last 30 days");
   });
 });

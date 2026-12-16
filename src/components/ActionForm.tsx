@@ -54,6 +54,7 @@ export function ActionForm({
   useRefreshOnOk(state);
   useEffect(() => {
     if (state.ok && success && floating) toast(success);
+    if (state.gone) toast(state.gone);
   }, [state, success, floating]);
   const [asking, setAsking] = useState<{ form: FormData; spec: ConfirmSpec; saving?: boolean } | null>(null);
   // The box stays up (Saving…) until the save answers, so a second tap can't land on the page behind it.

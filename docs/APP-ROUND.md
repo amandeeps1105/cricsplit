@@ -462,6 +462,12 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Help already has the new question "I sent a payment with a mistake. Can I change it?" (`shared/guide.ts`, id
   `take-back`); until this build the app's Help mentions a button the app doesn't have yet.
 
+## 4ad. Take it back: limit, count, "he took it back" (owner, 16 Dec 2026; SQL `20261216120000_take_back_limit.sql`; website on beta 16 Dec). For the next app build
+- The limit and the new messages are in the database, so the app already shows them as errors (no build needed for that).
+- Team Payments, In Review card: under "N earlier payments not received", a muted line `takenBackText(n)` (`shared/payments.ts`)
+  from `team_taken_back_counts(p_team)` (direct call; captain/treasurer/admin).
+- When Approve or Not received fails with "... took this payment back ...", show it and reload the list so the card goes.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.
