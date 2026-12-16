@@ -443,7 +443,9 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Home dark card: the button asks for `owe − myInReview` ("Pay ₹200 now"); when that's ₹0 (everything owed is In
   Review), show a resting, non-tappable "🕒 In Review" pill instead (website: `data-testid="home-in-review"`).
 - Match screen (player): when `my_in_review` (from `team_match_progress`) is true, the pinned Pay button becomes a
-  resting gold "🕒 In Review" (not tappable); otherwise "Pay ₹X" as now.
+  resting (not tappable) card-width pill: amber (`bail`) 1.5px edge on `gold-soft`, a filled amber circle with a white
+  clock, then "In Review" (bold) over "₹X sent. Waiting for <collector's first name> to approve" (owner, 16 Dec: the
+  plain gold one looked bland in light mode); otherwise "Pay ₹X" as now.
 - The pinned bottom button is as wide as the screen's cards (website `BottomAction`: max 30rem, 29rem from 640px).
 
 ## 4ac. "Take it back" (owner, 16 Dec 2026; SQL `20261216100000_take_back_payment.sql`; website done on `beta`). For the next app build

@@ -100,7 +100,8 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     // He sends all ₹200 for review (cash): both buttons rest as "In Review".
     await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 20000, p_method: "cash", p_app: null, p_utr: null });
     await rahul.goto(`/matches/${m}`);
-    await expect(rahul.getByTestId("match-in-review")).toHaveText("In Review");
+    await expect(rahul.getByTestId("match-in-review-label")).toHaveText("In Review");
+    await expect(rahul.getByTestId("match-in-review")).toContainText("₹200 sent. Waiting for");
     await expect(rahul.getByRole("link", { name: /Pay ₹200/ })).toHaveCount(0);
     await rahul.goto("/dashboard");
     // Home sums every team Rahul is in; the button asks only for what isn't In Review yet.

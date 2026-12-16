@@ -512,9 +512,16 @@ export default async function MatchPage({
         <BottomAction>
           {/* Owner, 16 Dec 2026: once what's left is all In Review, the button rests as "In Review". */}
           {progress.get(id)?.my_in_review ? (
+            // Owner, 16 Dec 2026: clearer in light mode: amber edge, a filled clock and what it's waiting for.
             <span aria-disabled="true" data-testid="match-in-review"
-              className={`${ui.button} pointer-events-none !bg-gold-soft !text-gold-ink !shadow-none`}>
-              <ClockIcon size={18} /> In Review
+              className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-bail bg-gold-soft px-5 py-2 text-gold-ink shadow-[0_14px_26px_-18px_rgb(226_174_52/0.9)]">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bail text-white" aria-hidden>
+                <ClockIcon size={17} strokeWidth={2.4} />
+              </span>
+              <span className="text-left leading-tight">
+                <b className="block text-base font-semibold" data-testid="match-in-review-label">In Review</b>
+                <span className="block text-xs font-medium opacity-80">{formatRupees(myLeft)} sent. Waiting for {treasurer?.full_name.split(" ")[0] ?? "your captain"} to approve</span>
+              </span>
             </span>
           ) : (
             <Link href={`/teams/${team.id}/pay`} className={ui.button}>
