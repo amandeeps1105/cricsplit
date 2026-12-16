@@ -247,6 +247,8 @@ export interface Payment {
   claimed_by_player: boolean;
   /** The captain/treasurer marked the player's own claim "Not received" (a late mark). */
   not_received: boolean;
+  /** How a rejected payment was meant; "withdrawn" = the player took it back while In Review (16 Dec 2026). */
+  reject_kind?: string | null;
   created_at: string;
   /** Section T: when the screenshot was first added, how often it was changed, when it was deleted. */
   proof_added_at?: string | null;
@@ -258,7 +260,7 @@ export interface Payment {
 export async function getTeamPayments(supabase: SupabaseClient, teamId: string, limit = 50): Promise<Payment[]> {
   const { data } = await supabase
     .from("payments")
-    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, created_at, proof_added_at, proof_changes, proof_deleted_at")
+    .select("id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, reject_kind, created_at, proof_added_at, proof_changes, proof_deleted_at")
     .eq("team_id", teamId)
     .order("paid_at", { ascending: false })
     .limit(limit);

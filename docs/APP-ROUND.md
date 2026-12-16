@@ -446,6 +446,18 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   resting gold "🕒 In Review" (not tappable); otherwise "Pay ₹X" as now.
 - The pinned bottom button is as wide as the screen's cards (website `BottomAction`: max 30rem, 29rem from 640px).
 
+## 4ac. "Take it back" (owner, 16 Dec 2026; SQL `20261216100000_take_back_payment.sql`; website done on `beta`). For the next app build
+- Your payments (Pay screen and Payments tab): under the player's own payment while In Review (`claimed_by_player`,
+  direction in), a red text button **Take it back** that asks first ("Take back this ₹300 payment? It leaves In Review
+  and your captain is told. If you've paid, send it again with the right details.") and calls the database directly:
+  `take_back_payment(p_payment)`. Refresh the screen after.
+- Status chip: `paymentStatus` in `shared/payments.ts` now returns **Taken back** (neutral) for `reject_kind =
+  'withdrawn'`; select `reject_kind` (now readable) with the payments. Team Payments → History: "Taken back", no Undo
+  (`undoable` already says no).
+- Bell: new kind `payment_taken_back` (to the collector): refresh icon, plain tone.
+- Help already has the new question "I sent a payment with a mistake. Can I change it?" (`shared/guide.ts`, id
+  `take-back`); until this build the app's Help mentions a button the app doesn't have yet.
+
 ## 5. Small checks
 - Login code expiry wording: now 5 minutes in the app, on the website and in the Feature Guide (owner, 3 Dec). Owner: check
   Supabase (Authentication → phone OTP expiry) is 300 seconds or less on `cricsplit-beta` and `cricsplit`.

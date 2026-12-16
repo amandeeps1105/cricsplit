@@ -133,6 +133,11 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "On the Pay screen, choose Cash and submit. The captain or treasurer approves it once they have the money.",
   },
   {
+    q: "I sent a payment with a mistake. Can I change it?",
+    id: "take-back",
+    a: "A payment you've sent can't be edited, but while it's In Review you can take it back: under Your payments, tap Take it back. It leaves In Review with no late mark, and your captain is told. If you've paid, send it again with the right amount and details; the new one counts from when you send it. Once it's approved, ask your captain instead.",
+  },
+  {
     q: "What is Form?",
     a: "A rating from A+ to E for how quickly you clear your dues. Paying within 3 days of a match being finalized counts as on time. Recent matches count most, so you can always improve. A payment marked \"not received\" counts as late.",
   },

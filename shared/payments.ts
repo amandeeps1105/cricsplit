@@ -23,6 +23,8 @@ export interface PaymentRow {
   rejected_at?: string | null;
   claimed_by_player?: boolean;
   not_received?: boolean;
+  /** "withdrawn": the player took it back while In Review (16 Dec 2026). */
+  reject_kind?: string | null;
   /** Payment screenshot (section T): when added, how often changed, when deleted (30 days after it's settled). */
   proof_added_at?: string | null;
   proof_changes?: number;
@@ -30,9 +32,10 @@ export interface PaymentRow {
 }
 
 /** A payment's chip on the Pay screen and in "Your payments". */
-export function paymentStatus(p: Pick<PaymentRow, "status" | "not_received">) {
+export function paymentStatus(p: Pick<PaymentRow, "status" | "not_received" | "reject_kind">) {
   if (p.status === "claimed") return { label: "In Review", tone: "gold" } as const;
   if (p.status === "confirmed") return { label: "Paid", tone: "green" } as const;
+  if (p.reject_kind === "withdrawn") return { label: "Taken back", tone: "neutral" } as const;
   return { label: p.not_received ? "Not received" : "Reversed", tone: "red" } as const;
 }
 
@@ -86,8 +89,9 @@ export function whoLabel(d: { full_name: string; member_status: "active" | "remo
 }
 
 /** "Not received" and reversals can be undone for 7 days. */
-export function undoable(p: { status: string; rejected_at?: string | null }, now: number) {
-  return p.status === "rejected" && !!p.rejected_at && now - new Date(p.rejected_at).getTime() < 7 * 24 * 3600 * 1000;
+export function undoable(p: { status: string; rejected_at?: string | null; reject_kind?: string | null }, now: number) {
+  // A payment the player took back can't be undone (he sends it again).
+  return p.status === "rejected" && p.reject_kind !== "withdrawn" && !!p.rejected_at && now - new Date(p.rejected_at).getTime() < 7 * 24 * 3600 * 1000;
 }
 
 /**

@@ -112,4 +112,35 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
       expect(toPaise(before) - toPaise((await payNow.textContent()) ?? "")).toBe(20000);
     }
   });
+
+  test("Take it back: the player withdraws his In Review payment; no late mark, the captain is told, no Undo", async ({ as }) => {
+    const { team, ids } = await makeTeam("amandeep", "Back XI " + uid(), [{ name: "Rahul Sharma", phone: PEOPLE.rahul.phone }]);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: day, p_opponent: "Back CC", p_venue: "Test Ground",
+      p_players: [me, ids["Rahul Sharma"]] });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 40000, p_category: "ground", p_description: null,
+      p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: m });
+    const pay = await rpc<string>("rahul", "claim_payment", { p_team: team, p_amount_paise: 20000, p_method: "cash", p_app: null, p_utr: null });
+
+    const rahul = await as("rahul");
+    await rahul.goto(`/teams/${team}/pay`);
+    const row = rahul.locator("li").filter({ has: rahul.getByRole("button", { name: "Take it back" }) }).first();
+    await row.getByRole("button", { name: "Take it back" }).click();
+    await row.getByRole("button", { name: "Take it back" }).last().click();   // confirm
+    await expect.poll(() => sqlValue(`select status || '/' || coalesce(reject_kind, '-') || '/' || not_received from payments where id = '${pay}'`))
+      .toBe("rejected/withdrawn/false");
+    await rahul.goto(`/teams/${team}/pay`);
+    await expect(rahul.getByRole("button", { name: "Take it back" })).toHaveCount(0);
+    await expect(rahul.getByText("Taken back", { exact: true }).first()).toBeVisible();
+
+    // The captain: a bell item, "Taken back" in History, and no Undo for it.
+    expect(sqlValue(`select count(*) from notifications where kind = 'payment_taken_back' and payment_id = '${pay}'`)).toBe("1");
+    const cap = await as("amandeep");
+    await cap.goto(`/teams/${team}/payments`);
+    const hist = cap.locator("li").filter({ hasText: "Taken back" }).filter({ hasText: "Rahul" }).first();
+    await expect(hist).toBeVisible();
+    await expect(hist.getByRole("button", { name: /Undo/ })).toHaveCount(0);
+  });
 });

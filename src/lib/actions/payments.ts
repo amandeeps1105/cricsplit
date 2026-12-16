@@ -59,6 +59,15 @@ export async function replacePaymentProof(_: ActionResult, form: FormData): Prom
   return { ok: true };
 }
 
+/** "Take it back" (16 Dec 2026): the player withdraws his own payment while it's In Review. */
+export async function takeBackPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const { error } = await (await createClient()).rpc("take_back_payment", { p_payment: str(form, "payment") });
+  if (error) return { error: friendly(error) };
+  refresh(str(form, "team"));
+  revalidatePath("/payments");
+  return { ok: true };
+}
+
 export async function confirmPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   return server.confirmPayment(await createClient(), str(form, "payment"), str(form, "method"));
 }

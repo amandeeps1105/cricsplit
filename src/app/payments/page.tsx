@@ -11,16 +11,12 @@ import { proofStatus } from "@shared/proof";
 import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
-import { leftToPay, paidForLabel, paidWhen } from "@shared/payments";
+import { leftToPay, paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
+import { TakeBack } from "@/components/TakeBack";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
 
-const STATUS = {
-  claimed: { label: "In Review", tone: "gold" },
-  confirmed: { label: "Paid", tone: "green" },
-  rejected: { label: "Not received", tone: "red" },
-} as const;
 
 interface Waiver {
   match_id: string; team_id: string; team_name: string; match_date: string; title: string; at: string;
@@ -57,7 +53,7 @@ export default async function PaymentsTab() {
     supabase.rpc("player_dues"),
     supabase
       .from("payments")
-      .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason, claimed_by_player, proof_added_at, proof_changes, proof_deleted_at")
+      .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason, claimed_by_player, not_received, reject_kind, proof_added_at, proof_changes, proof_deleted_at")
       .order("paid_at", { ascending: false })
       .limit(60),
     getMyPaymentMatches(supabase),
@@ -144,13 +140,16 @@ export default async function PaymentsTab() {
                     <MyProof paymentId={p.id} teamId={p.team_id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed" && !!p.claimed_by_player}
                       hasProof={!!p.proof_added_at} changes={p.proof_changes ?? 0} deleted={proofStatus(p) === "deleted"} />
                   )}
+                  {p.status === "claimed" && p.claimed_by_player && p.direction === "in" && (
+                    <TakeBack paymentId={p.id} teamId={p.team_id} amountPaise={p.amount_paise} />
+                  )}
                   {p.direction === "in" && p.method !== "write_off" && (
                     <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
                   )}
                 </div>
                 <div className="text-right">
                   <p className="numerals font-semibold">{formatRupees(p.amount_paise)}</p>
-                  <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
+                  <Chip tone={paymentStatus(p).tone}>{paymentStatus(p).label}</Chip>
                 </div>
               </li>
             ))}

@@ -1275,6 +1275,18 @@ advance payments off) only after the whole form was filled in; "Not received" wo
 - **`BottomAction`:** as wide as the page's cards and the tab bar (max 30rem, 29rem from 640px), not 32rem.
 - Tests: `e2e/tests/32-in-review-approve.spec.ts` (second test). App: APP-ROUND 4ab.
 
+## W23. "Take it back" (owner, 16 Dec 2026; SQL `20261216100000_take_back_payment.sql`)
+
+Owner asked whether a player should be able to change a payment after sending it. Decided: no editing (it would let
+someone lock an early time with a placeholder), but he can **take it back** while it's In Review.
+- **As built:** `take_back_payment(p_payment)`: only the player himself, only his own "I've paid", only In Review. The
+  row stays (status `rejected`, `reject_kind = 'withdrawn'`, `not_received = false`, reason "Taken back by the player"):
+  no late mark, Form unaffected, UTR free to reuse, screenshot deleted on the usual schedule. `restore_payment` refuses
+  it (no Undo). Bell `payment_taken_back` to the collector, nothing to the player. Home → Activity leaves it out.
+- Website: **Take it back** (asks first) under the payment in Your payments (Pay screen and Payments tab); chip "Taken
+  back" for the player and in the captain's History; new Help question (`take-back`).
+- Tests: `supabase/tests/take_back_test.sql`, `e2e/tests/32-in-review-approve.spec.ts` (third test). App: APP-ROUND 4ac.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

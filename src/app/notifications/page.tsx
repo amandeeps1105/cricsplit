@@ -22,6 +22,7 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
   switch (kind) {
     case "payment_not_received": return { icon: <AlertIcon size={19} />, tone: red };
     case "payment_reversed": return { icon: <RefreshIcon size={19} />, tone: red };
+    case "payment_taken_back": return { icon: <RefreshIcon size={19} />, tone: plain };
     case "dues_reminder": return { icon: <ClockIcon size={19} />, tone: red };
     case "payment_approved": case "payment_restored": return { icon: <CheckIcon size={19} />, tone: green };
     case "payment_recorded": case "owed_back": return { icon: <CashIcon size={19} />, tone: green };

@@ -92,7 +92,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     ? await proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id))
     : new Map<string, string>();
   const now = Date.now();
-  const undoable = (p: { status: string; rejected_at: string | null }) => canUndo(p, now);
+  const undoable = (p: { status: string; rejected_at: string | null; reject_kind?: string | null }) => canUndo(p, now);
 
   return (
     <>
@@ -390,7 +390,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {formatRupees(p.amount_paise)}
                     </p>
                     {p.status === "rejected"
-                      ? <Chip tone={p.method === "write_off" ? "green" : "red"}>{p.method === "write_off" ? "Paid later" : p.not_received ? "Not received" : "Reversed"}</Chip>
+                      ? <Chip tone={p.method === "write_off" ? "green" : p.reject_kind === "withdrawn" ? "neutral" : "red"}>{p.method === "write_off" ? "Paid later" : p.reject_kind === "withdrawn" ? "Taken back" : p.not_received ? "Not received" : "Reversed"}</Chip>
                       : p.method === "write_off"
                         ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
                         : <Chip tone="green">Paid</Chip>}

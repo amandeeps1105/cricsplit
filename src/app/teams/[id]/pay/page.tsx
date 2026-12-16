@@ -7,6 +7,7 @@ import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { MyProof } from "@/components/MyProof";
+import { TakeBack } from "@/components/TakeBack";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { proofStatus } from "@shared/proof";
 import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
@@ -217,6 +218,9 @@ export default async function PayPage({
                     {p.method === "upi" && (p.claimed_by_player ? p.direction === "in" : proofStatus(p) !== "none") && (
                       <MyProof paymentId={p.id} teamId={id} url={myProofs.get(p.id) ?? null} inReview={p.status === "claimed" && !!p.claimed_by_player}
                         hasProof={!!p.proof_added_at} changes={p.proof_changes ?? 0} deleted={proofStatus(p) === "deleted"} />
+                    )}
+                    {p.status === "claimed" && p.claimed_by_player && p.direction === "in" && (
+                      <TakeBack paymentId={p.id} teamId={id} amountPaise={p.amount_paise} />
                     )}
                     {p.direction === "in" && p.method !== "write_off" && (
                       <Link href={`/report?payment=${p.id}`} prefetch={false} className="text-xs font-semibold text-muted underline underline-offset-2">Report a problem</Link>
