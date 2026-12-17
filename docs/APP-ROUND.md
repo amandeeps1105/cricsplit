@@ -599,4 +599,13 @@ item 15 (captain's setup checklist) left out by the owner.
   scrolling over it still works); toggle light/dark several times; the pinned bar on Help while jumping to FAQs;
   a new test player sees the slides once.
 
+## 13. Next: app 0.5.6 (planned, owner 17 Dec 2026)
+
+- **First item: package updates.** `expo doctor` (0.5.5 build) lists 12 packages behind Expo SDK 58: minor
+  expo-router 58.0.34 → ~58.1.1, react-native-screens 4.30.1 → ~4.31.0; patches expo, react-native 0.88.2, expo-blur,
+  expo-dev-client, expo-file-system, expo-media-library, expo-secure-store, expo-status-bar, @expo/metro-runtime,
+  jest-expo. Do it with `npx expo install --check` on `beta`, run all app checks, tell the owner to run `npm ci` before
+  building, and phone-check navigation, the bottom bar's glass and pop-ups.
+- Then whatever the owner finds in his 0.5.5 phone test.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
