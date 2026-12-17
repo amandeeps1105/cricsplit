@@ -626,4 +626,8 @@ item 15 (captain's setup checklist) left out by the owner.
   - "Reduce effects" on and off.
   - After the package updates: back gestures, the bottom bar's glass, pop-ups, QR save, photo picker.
 
+- **Waiting for the owner's 0.5.6 phone test (17 Dec):** redo Dependabot PR #7 (vite 7.3.7 → 8.4.4, a security
+  update; used only by the website's test runner and an unused Sentry part) on `beta`: newest fixed version, make the
+  unit tests pass, all checks, then close #7. Don't merge #7 on GitHub.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
