@@ -62,6 +62,9 @@ export default async function PlayersPage({
     }));
   }
   const held = new Map(dues.map((d) => [d.player_id, d.held_paise]));
+  // "N payments not received" shows only while the player still owes the team something (owner, 17 Dec 2026, option B):
+  // once he's paid up, an old payment that didn't arrive is history, not a problem.
+  const owes = new Set(dues.filter((d) => d.net_paise > 0).map((d) => d.player_id));
   // Team money someone holds beyond what the team owes them: theirs to pass on.
   const toPassOn = new Map(dues.map((d) => [d.player_id, Math.min(d.held_paise, Math.max(0, d.net_paise))]));
   const treasurerName = roster.find((r) => r.player_id === team.treasurer_id)?.full_name ?? null;
@@ -129,7 +132,7 @@ export default async function PlayersPage({
           {active.map((r) => (
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
-              treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={notReceived.get(r.player_id) ?? 0}
+              treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={owes.has(r.player_id) ? notReceived.get(r.player_id) ?? 0 : 0}
               leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []}
               lastSeen={r.player_id === me ? null : lastSeen.get(r.player_id) ?? null}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}

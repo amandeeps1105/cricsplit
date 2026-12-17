@@ -76,7 +76,8 @@ it("the pill sits behind the selected tab", async () => {
   await screen.findByTestId("tab-new");
   await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 200, y: 0, width: 70, height: 52 } } });
   const lens = screen.getByTestId("tab-lens", HIDDEN);
-  expect(lens).toHaveStyle({ left: 200, width: 70 });
+  // Inset 4 from the tab's edges (a clear gap to the "+"), and placed by sliding (owner, 17 Dec).
+  expect(lens).toHaveStyle({ left: 0, width: 62, transform: [{ translateX: 204 }] });
 });
 
 it("there's no pill on screens that aren't a tab", async () => {

@@ -202,3 +202,15 @@ describe("Team profile (player)", () => {
     expect(screen.queryByText("WhatsApp reminders")).not.toBeOnTheScreen();
   });
 });
+
+// Owner, 17 Dec 2026 (option B): an old payment that didn't arrive is shown only while the player still owes.
+describe("Payments not received (captain)", () => {
+  it("shows for a player who still owes, not for one who's paid up since", async () => {
+    mockSquad.mockResolvedValue({ ...squad("captain"),
+      notReceived: new Map([["p1", 1], ["p2", 2]]),
+      dues: [{ player_id: "p1", net_paise: 0, held_paise: 0 }, { player_id: "p2", net_paise: 5000, held_paise: 0 }] });
+    await renderScreen(<Squad />);
+    expect(await screen.findByText("2 payments not received")).toBeOnTheScreen();
+    expect(screen.queryByText("1 payment not received")).toBeNull();
+  });
+});

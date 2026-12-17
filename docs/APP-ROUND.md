@@ -599,13 +599,31 @@ item 15 (captain's setup checklist) left out by the owner.
   scrolling over it still works); toggle light/dark several times; the pinned bar on Help while jumping to FAQs;
   a new test player sees the slides once.
 
-## 13. Next: app 0.5.6 (planned, owner 17 Dec 2026)
+## 13. App 0.5.6: package updates, owner's fixes, smoothness (owner, 17 Dec 2026)
 
-- **First item: package updates.** `expo doctor` (0.5.5 build) lists 12 packages behind Expo SDK 58: minor
-  expo-router 58.0.34 → ~58.1.1, react-native-screens 4.30.1 → ~4.31.0; patches expo, react-native 0.88.2, expo-blur,
-  expo-dev-client, expo-file-system, expo-media-library, expo-secure-store, expo-status-bar, @expo/metro-runtime,
-  jest-expo. Do it with `npx expo install --check` on `beta`, run all app checks, tell the owner to run `npm ci` before
-  building, and phone-check navigation, the bottom bar's glass and pop-ups.
-- Then whatever the owner finds in his 0.5.5 phone test.
+- **Package updates** (from `expo doctor` on the 0.5.5 build): expo 58.1.4, expo-router 58.1.1, react-native 0.88.2,
+  react-native-screens 4.31.0, expo-blur 58.0.7 and 7 patch updates. **Run `npm ci` in `mobile/` before building.**
+- **Squad card (team page):** "12 players" and "View & manage ›" on one line, faces on their own line below (as many
+  as fit, then "+N"); nothing overlaps; the whole card opens the squad.
+- **"N payments not received" (squad, website and app):** shown only while the player still owes the team (option B).
+- **Bottom bar:** a clear gap between the selected pill and the "+"; a stronger pale tint in light mode, so it can't look
+  grey/dark (owner's Home screenshot).
+- **Smoothness round:**
+  - The selected pill slides on the phone's graphics side.
+  - Counting-up amounts redraw only themselves, not the whole screen while it slides in.
+  - The pinned top bar uses a plain frosted tint on Android, so there's one blur, not two.
+  - Scroll updates are halved.
+  - New **Profile → Appearance → Reduce effects** switch: no blur at all, for phones that still feel slow.
+  - Not done (no need yet): drawing long lists only as needed. The long ones are paged or capped (History 10 at a
+    time, Activity paged).
+- **Check on the phone (0.5.6):**
+  - The squad card with 12 players.
+  - Ammy no longer shows "1 payment not received".
+  - The bar on Home in light mode.
+  - The gap either side of "+".
+  - Scrolling Home, a team, a match and Payments; opening a team and a match (does the number count up smoothly?);
+    switching tabs.
+  - "Reduce effects" on and off.
+  - After the package updates: back gestures, the bottom bar's glass, pop-ups, QR save, photo picker.
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

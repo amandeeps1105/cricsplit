@@ -6,7 +6,7 @@ import { paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronIcon } from "@/components/icons";
 import {
-  Body, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, SectionTitle, T, TeamBadge, useCountUp,
+  Body, Chip, EmptyState, CountUpAmount, HeroHeader, LabelMono, ListCard, Loading, ObsCard, PavilionScreen, SectionTitle, T, TeamBadge,
 } from "@/components/pavilion";
 import { loadPaymentsTab, type WaiverRow } from "@/lib/data";
 import { shortDate } from "@shared/format";
@@ -23,7 +23,6 @@ export default function PaymentsTab() {
   const c = useColors();
   const q = useQuery({ queryKey: keys.paymentsTab, queryFn: loadPaymentsTab });
   useScreenTiming("/app/payments", !!q.data);
-  const shown = useCountUp(q.data?.owe ?? 0);
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Payments" eyebrow="Pay and get paid" />;
   const { owing, owe, managed, toConfirm, mine, teams, paidFor, waivers } = q.data;
   // Payments and waived/reduced fees together, newest first (website src/app/payments/page.tsx).
@@ -36,7 +35,7 @@ export default function PaymentsTab() {
       <Body>
         <ObsCard>
           <LabelMono color={obs.muted}>{owe > 0 ? "Left to pay" : "Nothing left to pay"}</LabelMono>
-          <View style={{ marginTop: 12 }}><HeroAmount paise={shown} size={48} color={owe > 0 ? obs.ink : obs.pitch} testID="left-to-pay" /></View>
+          <View style={{ marginTop: 12 }}><CountUpAmount paise={owe} size={48} color={owe > 0 ? obs.ink : obs.pitch} testID="left-to-pay" /></View>
           {owing.length > 0 ? (
             <View style={{ marginTop: 12, gap: 8 }}>
               {owing.map((r) => (

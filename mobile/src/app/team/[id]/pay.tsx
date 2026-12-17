@@ -15,8 +15,8 @@ import { PayByQr } from "@/components/PayByQr";
 import { ReportLink } from "@/components/ReportLink";
 import { AlertIcon, CheckIcon, ClockIcon, LockIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, Body, Button, Card, Chip, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen,
-  SectionTitle, SlideSubmit, T, useCountUp, type InputRef,
+  Avatar, Body, Button, Card, Chip, EmptyState, ErrorText, CountUpAmount, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen,
+  SectionTitle, SlideSubmit, T, type InputRef,
 } from "@/components/pavilion";
 import { claimPayment } from "@/lib/actions";
 import { MyProof, ProofPicker } from "@/components/Proof";
@@ -51,7 +51,6 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
   const c = useColors();
   const { team, iCollect, pos, payee } = d;
   const first = payee.name.split(" ")[0];
-  const shown = useCountUp(iCollect ? pos.holding : pos.toPay);
   const lastClaim = sent ? d.mine.find((p) => p.status === "claimed" && p.direction === "in") : undefined;
 
   return (
@@ -61,7 +60,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
         <ObsCard testID="pay-card">
           <LabelMono color={obs.muted}>{iCollect ? "Team money you're holding" : pos.toPay > 0 ? "Left to pay" : "Nothing left to pay"}</LabelMono>
           <View style={{ marginTop: 10 }}>
-            <HeroAmount paise={shown} size={48} color={!iCollect && pos.toPay === 0 ? obs.pitch : obs.ink} testID="pay-amount" />
+            <CountUpAmount paise={iCollect ? pos.holding : pos.toPay} size={48} color={!iCollect && pos.toPay === 0 ? obs.pitch : obs.ink} testID="pay-amount" />
           </View>
           {!iCollect && (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" }}>

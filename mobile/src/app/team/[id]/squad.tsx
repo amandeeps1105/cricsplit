@@ -94,7 +94,7 @@ export default function Squad() {
         {active.map((r, i) => (
           <PlayerRow key={r.player_id} r={r} first={i === 0} teamId={id} me={d.myId} captain={captain} noTreasurer={!team.treasurer_id}
             held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0} treasurerHolds={treasurerHolds}
-            treasurerName={treasurerName} notReceived={d.notReceived.get(r.player_id) ?? 0} leaving={d.leaving.get(r.player_id) ?? null}
+            treasurerName={treasurerName} notReceived={stillOwes(d.dues, r.player_id) ? d.notReceived.get(r.player_id) ?? 0 : 0} leaving={d.leaving.get(r.player_id) ?? null}
             cover={d.coverOptions.get(r.player_id) ?? []}
             lastSeen={r.player_id === d.myId ? null : d.lastSeen.get(r.player_id) ?? null}
             invite={captain && !r.verified && r.phone
@@ -496,4 +496,9 @@ function Lifecycle({ teamId, teamName, life, act }: {
       </Card>
     </>
   );
+}
+
+/** "N payments not received" shows only while the player still owes the team (owner, 17 Dec 2026, option B; website too). */
+function stillOwes(dues: { player_id: string; net_paise: number }[] | null | undefined, id: string) {
+  return (dues ?? []).some((x) => x.player_id === id && x.net_paise > 0);
 }

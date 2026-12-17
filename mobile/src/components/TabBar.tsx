@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { useGlassTarget, type GlassRef } from "@/lib/glass";
+import { useReducedEffects } from "@/lib/effects";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -95,6 +96,8 @@ function useA11yFlag(read: () => Promise<boolean>, event: "reduceMotionChanged" 
 // --- The bar --------------------------------------------------------------------------------------------------------
 
 const FULL = 68;
+/** How far the selected-tab lens sits in from its tab's edges. */
+const LENS_INSET = 4;
 const SLIM = 52;
 const TABS: { name: TabName; label: string; Icon: typeof HomeIcon }[] = [
   { name: "home", label: "Home", Icon: HomeIcon }, { name: "teams", label: "Teams", Icon: PeopleIcon },
@@ -119,7 +122,9 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
   const insets = useSafeAreaInsets();
   const slim = useCompact();
   const reduceMotion = useA11yFlag(AccessibilityInfo.isReduceMotionEnabled, "reduceMotionChanged");
-  const solid = useA11yFlag(AccessibilityInfo.isReduceTransparencyEnabled, "reduceTransparencyChanged");
+  const solidA11y = useA11yFlag(AccessibilityInfo.isReduceTransparencyEnabled, "reduceTransparencyChanged");
+  const reduced = useReducedEffects();
+  const solid = solidA11y;
 
   // Another screen: full size.
   useEffect(() => { resetBar(); }, [current]);
@@ -131,25 +136,24 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
     else Animated.timing(size, { toValue: slim ? 1 : 0, duration: 200, useNativeDriver: false }).start();
   }, [slim, reduceMotion, size]);
 
-  // The lens: where each tab sits, and a slide to the selected one.
+  // The lens: where each tab sits, and a slide to the selected one. The tabs are all the same width, so the lens keeps
+  // one width and only slides, on the phone's graphics side (smooth even while the app is busy; owner, 17 Dec). It
+  // sits LENS_INSET in from its tab's edges, leaving a clear gap to the "+".
   const [spots, setSpots] = useState<Record<string, { x: number; w: number }>>({});
   const [lensX] = useState(() => new Animated.Value(0));
-  const [lensW] = useState(() => new Animated.Value(0));
   const placed = useRef(false);
   const spot = current ? spots[current] : undefined;
+  const lensWidth = spot ? Math.max(0, spot.w - 2 * LENS_INSET) : 0;
   useEffect(() => {
     if (!spot) return;
+    const to = spot.x + LENS_INSET;
     if (!placed.current || reduceMotion) {
-      lensX.setValue(spot.x);
-      lensW.setValue(spot.w);
+      lensX.setValue(to);
       placed.current = true;
       return;
     }
-    Animated.parallel([
-      Animated.timing(lensX, { toValue: spot.x, duration: 260, useNativeDriver: false }),
-      Animated.timing(lensW, { toValue: spot.w, duration: 260, useNativeDriver: false }),
-    ]).start();
-  }, [spot, reduceMotion, lensX, lensW]);
+    Animated.timing(lensX, { toValue: to, duration: 260, useNativeDriver: true }).start();
+  }, [spot, reduceMotion, lensX]);
   const onTabLayout = (name: string) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     setSpots((s) => (s[name]?.x === x && s[name]?.w === width ? s : { ...s, [name]: { x, w: width } }));
@@ -161,9 +165,10 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
   const plusScale = size.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] });
 
   // Real blur where the phone can do it; otherwise a stronger tint so words behind don't clash with the tabs.
-  const blur = !solid && (Platform.OS === "ios" || (Platform.OS === "android" && !!target));
+  const blur = !solid && !reduced && (Platform.OS === "ios" || (Platform.OS === "android" && !!target));
   const tint = solid ? (c.dark ? "#10151c" : "#ffffff")
-    : blur ? (c.dark ? "rgba(20,26,36,0.42)" : "rgba(232,238,245,0.34)")
+    // Light mode: a stronger pale tint over the blur, so the bar can never look grey or dark (owner, 17 Dec: dark on Home).
+    : blur ? (c.dark ? "rgba(20,26,36,0.42)" : "rgba(244,247,250,0.72)")
     : (c.dark ? "rgba(20,26,36,0.88)" : "rgba(244,247,250,0.9)");
   const edge = c.dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.95)";
   const lensFill = c.dark ? "rgba(255,255,255,0.17)" : "rgba(255,255,255,0.96)";
@@ -204,13 +209,13 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
         </View>
         {spot && (
           <Animated.View pointerEvents="none" testID="tab-lens"
-            style={[styles.lens, { left: lensX, width: lensW, backgroundColor: lensFill, borderColor: edge }]} />
+            style={[styles.lens, { left: 0, width: lensWidth, transform: [{ translateX: lensX }], backgroundColor: lensFill, borderColor: edge }]} />
         )}
         <View style={styles.row}>
           {tab(TABS[0])}
           {tab(TABS[1])}
           {manages ? (
-            <Animated.View style={{ transform: [{ scale: plusScale }] }}>
+            <Animated.View style={{ marginHorizontal: 8, transform: [{ scale: plusScale }] }}>
               <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
                 style={({ pressed }) => [styles.plus, { backgroundColor: c.cta, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
                 <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />

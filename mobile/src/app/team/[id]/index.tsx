@@ -15,8 +15,8 @@ import { collectSummary, duesRowLabel, myTeamPosition, type DuesRow } from "@sha
 import { HeaderBell } from "@/components/HeaderBell";
 import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Amount, Avatar, Badge, Body, Card, Chip, EmptyState, HeroAmount, HeroHeader, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen, Row,
-  SectionTitle, Segments, Shortcut, SkyPill, SmallButton, T, TeamBadge, useCountUp,
+  Amount, Avatar, Badge, Body, Card, Chip, EmptyState, CountUpAmount, HeroHeader, LabelMono, ListCard, Loading, Note, ObsCard, PavilionScreen, Row,
+  SectionTitle, Segments, Shortcut, SkyPill, SmallButton, T, TeamBadge,
 } from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { loadTeam, type RosterRow } from "@/lib/data";
@@ -42,7 +42,6 @@ export default function TeamScreen() {
   const manager = !!d?.manager;
   const sum = d ? collectSummary(d.dues, d.collector) : null;
   const me = d ? myTeamPosition(d.myRow, d.myId === d.collector) : null;
-  const shown = useCountUp(d && sum && me ? (manager ? sum.toCollect : me.holding || Math.abs(me.balance)) : 0);
 
   if (d === null) {
     return (
@@ -125,7 +124,7 @@ export default function TeamScreen() {
                 {manager ? "Still to collect" : me.holding > 0 ? "Team money you're holding" : me.balance > 0 ? "You owe this team" : me.balance < 0 ? "Team owes you" : "You owe nothing"}
               </LabelMono>
               <View style={{ marginTop: 8 }}>
-                <HeroAmount paise={shown} size={manager ? 37 : 45} decimals={!manager} testID="team-amount"
+                <CountUpAmount paise={manager ? sum.toCollect : me.holding || Math.abs(me.balance)} size={manager ? 37 : 45} decimals={!manager} testID="team-amount"
                   color={(manager ? sum.toCollect : me.balance) > 0 ? obs.ink : obs.pitch} />
               </View>
               <T style={{ color: obs.muted, fontSize: 13, marginTop: 6 }}>
@@ -272,30 +271,21 @@ export default function TeamScreen() {
         {(tab === "squad" || tabs.length === 1) && (
           <>
             <SectionTitle>Squad</SectionTitle>
+            {/* "12 players" and "View & manage" on one line, the faces on their own full-width line below, as many as
+                fit, then "+N" (owner, 17 Dec: the button covered the faces). The whole card opens the squad. */}
             <Card>
               <Pressable onPress={() => router.push(`/team/${id}/squad`)} accessibilityRole="button" testID="squad-card"
                 accessibilityLabel={role === "captain" ? "View and manage squad" : "View squad"}
-                style={{ flexDirection: "row", alignItems: "center", gap: 16, padding: 16 }}>
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontFamily: font.semibold, fontSize: 18 }}>{active.length} player{active.length === 1 ? "" : "s"}</T>
-                  <View style={{ flexDirection: "row", marginTop: 8 }}>
-                    {active.slice(0, 5).map((r, i) => (
-                      <View key={r.player_id} style={{ marginLeft: i ? -6 : 0, borderRadius: 19, borderWidth: 2, borderColor: c.card }}>
-                        <Avatar name={r.full_name} src={r.avatar_url} size={34} />
-                      </View>
-                    ))}
-                    {active.length > 5 && (
-                      <View style={{ marginLeft: -6, height: 38, minWidth: 38, paddingHorizontal: 6, borderRadius: 19, borderWidth: 2, borderColor: c.card, backgroundColor: c.wash, alignItems: "center", justifyContent: "center" }}>
-                        <Text style={{ color: c.muted, fontFamily: font.bold, fontSize: 12 }}>+{active.length - 5}</Text>
-                      </View>
-                    )}
+                style={({ pressed }) => ({ padding: 16, gap: 12, opacity: pressed ? 0.85 : 1 })}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+                  <T style={{ flex: 1, fontFamily: font.semibold, fontSize: 18 }}>{active.length} player{active.length === 1 ? "" : "s"}</T>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+                    <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{role === "captain" ? "View & manage" : "View squad"}</Text>
+                    <ChevronIcon size={16} color={c.muted} />
                   </View>
-                  {unverified > 0 && <T style={{ color: c.muted, fontSize: 12, marginTop: 8 }}>{active.length - unverified} verified, {unverified} not yet</T>}
                 </View>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, paddingVertical: 10 }}>
-                  <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{role === "captain" ? "View & Manage" : "View Squad"}</Text>
-                  <ChevronIcon size={16} color={c.muted} />
-                </View>
+                <Faces people={active} ring={c.card} wash={c.wash} muted={c.muted} />
+                {unverified > 0 && <T style={{ color: c.muted, fontSize: 12 }}>{active.length - unverified} verified, {unverified} not yet</T>}
               </Pressable>
             </Card>
           </>
@@ -460,5 +450,29 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first, collectorHoldi
         </View>
       } />
     </SwipeRow>
+  );
+}
+
+/** A row of overlapping faces across the card's width: as many as fit, then "+N" for the rest. */
+function Faces({ people, ring, wash, muted }: { people: RosterRow[]; ring: string; wash: string; muted: string }) {
+  const [w, setW] = useState(0);
+  const SIZE = 38; const STEP = SIZE - 6;
+  const fit = w ? Math.max(1, Math.floor((w - SIZE) / STEP) + 1) : 0;
+  const shown = people.length > fit ? Math.max(0, fit - 1) : people.length;
+  const rest = people.length - shown;
+  return (
+    <View style={{ flexDirection: "row", height: SIZE }} onLayout={(e) => setW(e.nativeEvent.layout.width)} testID="squad-faces">
+      {w ? people.slice(0, shown).map((r, i) => (
+        <View key={r.player_id} style={{ marginLeft: i ? -6 : 0, borderRadius: SIZE / 2, borderWidth: 2, borderColor: ring }}>
+          <Avatar name={r.full_name} src={r.avatar_url} size={SIZE - 4} />
+        </View>
+      )) : null}
+      {w && rest > 0 ? (
+        <View style={{ marginLeft: shown ? -6 : 0, height: SIZE, minWidth: SIZE, paddingHorizontal: 6, borderRadius: SIZE / 2, borderWidth: 2, borderColor: ring,
+          backgroundColor: wash, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: muted, fontFamily: font.bold, fontSize: 12 }}>+{rest}</Text>
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -15,8 +15,8 @@ import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, ClockIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, ModalBackdrop, Note,
-  ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge, useCountUp,
+  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, CountUpAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, ModalBackdrop, Note,
+  ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
@@ -63,7 +63,6 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   const photos = new Map(d.roster.map((r) => [r.player_id, r.avatar_url]));
   const v = matchView({ expenses: d.expenses, shares: d.shares, participants, me: myId });
   const showMine = !manager && v.myShare !== undefined;
-  const shown = useCountUp(showMine ? v.myShare ?? 0 : v.total);
   const collector = d.roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
   const after = () => refreshMatch(id, team.id);
 
@@ -173,7 +172,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
             <View>
               <LabelMono color={obs.muted}>{showMine ? "Your share" : "Match cost"}</LabelMono>
-              <View style={{ marginTop: 8 }}><HeroAmount paise={shown} size={42} color={obs.ink} testID="match-amount" /></View>
+              <View style={{ marginTop: 8 }}><CountUpAmount paise={showMine ? v.myShare ?? 0 : v.total} size={42} color={obs.ink} testID="match-amount" /></View>
             </View>
             <View style={{ alignItems: "flex-end", paddingBottom: 4 }}>
               <LabelMono color={obs.muted}>Played</LabelMono>

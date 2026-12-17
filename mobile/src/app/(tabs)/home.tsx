@@ -16,8 +16,8 @@ import {
   MegaphoneIcon, PeopleIcon, PlusIcon, WalletIcon,
 } from "@/components/icons";
 import {
-  Amount, Avatar, Body, Card, Chip, EmptyState, GradeBadge, HeroAmount, IconWell, LabelMono, ListCard, Loading, ObsCard, ObsRule, PavilionScreen,
-  Ring, Row, SectionTitle, Shortcut, SmallButton, T, TeamBadge, useCountUp,
+  Amount, Avatar, Body, Card, Chip, EmptyState, GradeBadge, CountUpAmount, IconWell, LabelMono, ListCard, Loading, ObsCard, ObsRule, PavilionScreen,
+  Ring, Row, SectionTitle, Shortcut, SmallButton, T, TeamBadge,
 } from "@/components/pavilion";
 import { loadHome } from "@/lib/data";
 import { ActivityList } from "@/components/ActivityList";
@@ -50,7 +50,6 @@ export default function Home() {
     AsyncStorage.getItem(HIDE_KEY).then((v) => setHidden(v === "1")).catch(() => {});
   }, []);
   const owe = q.data ? homeSummary(q.data.dues, q.data.teams, q.data.myId).owe : 0;
-  const shownOwe = useCountUp(owe);
 
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
@@ -118,7 +117,7 @@ export default function Home() {
             </Pressable>
           </View>
           <View style={{ marginTop: 10 }}>
-            <HeroAmount paise={shownOwe} size={50} color={s.owe > 0 ? obs.ink : obs.pitch} hidden={hidden} testID="home-owe" />
+            <CountUpAmount paise={owe} size={50} color={s.owe > 0 ? obs.ink : obs.pitch} hidden={hidden} testID="home-owe" />
           </View>
           {s.owing.length > 1 && (
             <>

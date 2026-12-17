@@ -1,5 +1,6 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
 import { clearGlassTarget, setGlassTarget } from "@/lib/glass";
+import { useReducedEffects } from "@/lib/effects";
 import { BlurTargetView, BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
@@ -89,6 +90,15 @@ export function HeroAmount({ paise, size = 44, decimals = true, color, hidden, t
 }
 
 /** An amount in a list (`numerals`): ₹ from its own font, tabular digits. */
+/**
+ * The big amount, counting up the first time it's shown. Only this number redraws while it counts, not the whole
+ * screen: the screen used to redraw ~30 times while sliding in (smoothness round, owner 17 Dec 2026).
+ */
+export function CountUpAmount(props: React.ComponentProps<typeof HeroAmount>) {
+  const shown = useCountUp(props.paise);
+  return <HeroAmount {...props} paise={shown} />;
+}
+
 export function Amount({ text, color, size = 17, weight = font.semibold }: { text: string; color?: string; size?: number; weight?: string }) {
   const c = useColors();
   return <T style={{ color: color ?? c.ink, fontFamily: weight, fontSize: size, letterSpacing: -size * 0.02, fontVariant: ["tabular-nums"] }}>{text}</T>;
@@ -289,6 +299,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const [refreshing, setRefreshing] = useState(false);
   const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
   const [barH, setBarH] = useState(BAR_H);
+  const reduced = useReducedEffects();
   // What the tab bar blurs on Android: this screen's content, while it's the one in view.
   const glass = useRef<ComponentRef<typeof View>>(null);
   useFocusEffect(useCallback(() => {
@@ -300,7 +311,8 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
       <GlassTarget ref={glass} style={{ flex: 1, backgroundColor: c.chalk }}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
-        scrollEventThrottle={16} onScroll={tabBar ? (e) => {
+        // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
+        scrollEventThrottle={32} onScroll={tabBar ? (e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
           reportScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
         } : undefined}
@@ -316,9 +328,11 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
       {bar ? (
         <View testID="top-bar" style={{ position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" }}
           onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h !== barH) setBarH(h); }}>
-          <BlurView intensity={Platform.OS === "ios" ? 30 : 40} tint={c.dark ? "dark" : "light"} style={StyleSheet.absoluteFill}
-            {...(Platform.OS === "android" ? { blurTarget: glass, blurMethod: "dimezisBlurViewSdk31Plus" as const } : {})} />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sky1, opacity: 0.7 }]} />
+          {/* iPhone blurs cheaply; on Android one blur (the bottom bar) is enough, so this bar is a plain frosted tint
+              (smoothness round, owner 17 Dec). "Reduce effects" turns the blur off everywhere. */}
+          {Platform.OS === "ios" && !reduced
+            ? <BlurView intensity={30} tint={c.dark ? "dark" : "light"} style={StyleSheet.absoluteFill} /> : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sky1, opacity: Platform.OS === "ios" && !reduced ? 0.7 : 0.94 }]} />
           {bar}
         </View>
       ) : null}
