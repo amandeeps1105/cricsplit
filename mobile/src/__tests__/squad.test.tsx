@@ -50,6 +50,12 @@ describe("Player card (4p)", () => {
     expect(within(card).getByText("Based on 2 matches so far")).toBeOnTheScreen();
     expect(within(card).getByText("2 on time in a row")).toBeOnTheScreen();
     expect(within(card).queryByText(/okaxis|98765/)).toBeNull();
+    // The screen behind is dimmed by its own layer (owner, 17 Dec); a tap on the card keeps it open, outside closes it.
+    expect(screen.getByTestId("modal-dim", { includeHiddenElements: true })).toBeOnTheScreen();
+    await user.press(within(card).getByText("Based on 2 matches so far"));
+    expect(screen.getByTestId("player-card")).toBeOnTheScreen();
+    await user.press(screen.getByLabelText("Close"));
+    expect(screen.queryByTestId("player-card")).toBeNull();
   });
 });
 

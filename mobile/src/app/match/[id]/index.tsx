@@ -15,7 +15,7 @@ import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ArrowIcon, CATEGORY_META, ChevronIcon, ClockIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note,
+  Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, ModalBackdrop, Note,
   ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge, useCountUp,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -393,7 +393,7 @@ function Finalize({ matchId, teamId, hasCosts }: { matchId: string; teamId: stri
     <>
       <Button title={hasCosts ? "Finalize and share dues" : "Add costs to finalize"} testID="finalize" onPress={() => { setError(null); setAsking(true); }} />
       <Modal visible={asking} transparent animationType="fade" statusBarTranslucent onRequestClose={() => { if (!busy) setAsking(false); }}>
-        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 20 }}>
+        <ModalBackdrop padding={20}>
           <View accessibilityViewIsModal style={{ borderRadius: 24, backgroundColor: c.card, borderWidth: 1, borderColor: c.line, padding: 20 }} testID="finalize-sheet">
             <T accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: 18 }}>Finalize this match?</T>
             <T style={{ marginTop: 8, color: c.muted, fontSize: 14, lineHeight: 20 }}>
@@ -405,7 +405,7 @@ function Finalize({ matchId, teamId, hasCosts }: { matchId: string; teamId: stri
               <View style={{ flex: 1 }}><Button title="Finalize" busyTitle="Finalizing…" busy={busy} onPress={() => void run()} testID="finalize-yes" /></View>
             </View>
           </View>
-        </View>
+        </ModalBackdrop>
       </Modal>
     </>
   );

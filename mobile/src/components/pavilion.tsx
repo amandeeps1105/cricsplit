@@ -340,6 +340,23 @@ export function OfflineBanner({ bottom = 10 }: { bottom?: number }) {
   );
 }
 
+/**
+ * The dimmed screen behind a pop-up (player card, "Check before you record", "Finalize this match?"). The dim is its
+ * own layer, apart from the tap-outside-to-close catcher: on the owner's Android phone a dim painted on the catcher
+ * didn't show (17 Dec). Taps on the pop-up never reach the catcher (it sits underneath).
+ */
+export function ModalBackdrop({ children, onClose, closeLabel = "Close", padding = 16 }: {
+  children: React.ReactNode; onClose?: () => void; closeLabel?: string; padding?: number;
+}) {
+  return (
+    <View style={{ flex: 1 }}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(11,15,20,0.55)" }]} testID="modal-dim" />
+      {onClose ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={closeLabel} /> : null}
+      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding }}>{children}</View>
+    </View>
+  );
+}
+
 /** Android blurs only what's inside a blur target; elsewhere a plain view does. */
 const GlassTarget = Platform.OS === "android" ? BlurTargetView : View;
 

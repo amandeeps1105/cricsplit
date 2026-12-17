@@ -562,8 +562,14 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   and grows; Android sometimes kept the gradient (a "100%" SVG) at the first, smaller size, and the card had no colour of
   its own. **Fix (`ObsCard`, every dark card):** a solid dark colour under the gradient, and the gradient drawn at the
   card's measured size, redrawn when it changes. Test `obscard.test.tsx`.
+- **Screen behind a pop-up not dimmed (owner, 17 Dec):** the player card, "Check before you record" and "Finalize
+  this match?" are meant to darken the screen behind them; on the owner's Android phone they didn't. The dim was painted
+  on the same layer that catches the tap outside. **Fix (`ModalBackdrop`, pavilion.tsx):** the dim is its own layer
+  under the pop-up, the tap catcher sits separately. The ⓘ tips and the ⋮ menu stay undimmed on purpose. Test in
+  `squad.test.tsx` (dim shown; tapping the card keeps it, outside closes it).
 - **Check on the phone (0.5.4):** tap names in the squad, a match, History and In Review several times: the card is
-  dark top to bottom every time. Scroll Home, a team, a match and Payments: words and cards behind the bar look frosted,
+  dark top to bottom every time, and the screen behind it is clearly darker; same behind "Check before you record" and
+  "Finalize this match?". Tapping outside the card closes it; tapping the card doesn't. Scroll Home, a team, a match and Payments: words and cards behind the bar look frosted,
   no white box; light and dark mode; switching tabs; scrolling stays smooth (tell me if it stutters: the blur can be
   made lighter).
 

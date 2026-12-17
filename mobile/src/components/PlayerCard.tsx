@@ -6,7 +6,7 @@ import { loadPlayerCard, type PlayerCardData } from "@/lib/data";
 import { obs } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { FlameIcon } from "./icons";
-import { Avatar, LabelMono, ObsCard, ObsChip, T } from "./pavilion";
+import { Avatar, LabelMono, ModalBackdrop, ObsCard, ObsChip, T } from "./pavilion";
 
 /** "Same day", "2.5 days" (average time to pay). */
 export function payTime(days: number | null | undefined) {
@@ -91,8 +91,8 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
     <>
       <T numberOfLines={1} style={style} accessibilityRole="button" accessibilityHint="Shows their Form card" onPress={() => void show()} testID={testID}>{name}</T>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)} statusBarTranslucent>
-        <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", justifyContent: "center", padding: 16 }} onPress={() => setOpen(false)} accessibilityLabel="Close">
-          <Pressable onPress={() => {}} accessibilityLabel={`${name}'s card`} testID="player-card">
+        <ModalBackdrop onClose={() => setOpen(false)}>
+          <View accessibilityViewIsModal accessibilityLabel={`${name}'s card`} testID="player-card">
             <ObsCard overlap={false}>
               {card ? <FormCardBody p={card} you={false} photo={<Avatar name={card.full_name} src={card.avatar_url} size={56} />} />
                 : <T style={{ color: obs.muted, textAlign: "center", paddingVertical: 24 }} accessibilityRole={error ? "alert" : "text"}>{error ?? "Loading…"}</T>}
@@ -101,8 +101,8 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
                 <T style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 14 }}>Close</T>
               </Pressable>
             </ObsCard>
-          </Pressable>
-        </Pressable>
+          </View>
+        </ModalBackdrop>
       </Modal>
     </>
   );
