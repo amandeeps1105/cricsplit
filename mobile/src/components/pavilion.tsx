@@ -164,10 +164,19 @@ export function ObsCard({ children, overlap = true, style, padded = true, testID
   children: React.ReactNode; overlap?: boolean; style?: StyleProp<ViewStyle>; padded?: boolean; testID?: string;
 }) {
   const c = useColors();
+  // The gradient is drawn at the card's measured size, and redrawn when it changes: on Android a "100%" SVG could
+  // keep its first size when the card grew (the player card opening on "Loading…", owner 17 Dec), leaving the rest of
+  // the card see-through. The solid colour underneath keeps it dark whatever the gradient does.
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   return (
     <View testID={testID} style={[styles.obsShadow, overlap && { marginTop: -80 }, style]}>
-      <View style={[styles.obs]}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+      <View style={[styles.obs, { backgroundColor: c.obs1 }]} testID={testID ? `${testID}-body` : undefined}
+        onLayout={(e) => {
+          const { width: w, height: h } = e.nativeEvent.layout;
+          setSize((old) => (old && Math.round(old.w) === Math.round(w) && Math.round(old.h) === Math.round(h) ? old : { w, h }));
+        }}>
+        <Svg key={size ? `${Math.round(size.w)}x${Math.round(size.h)}` : "auto"} style={StyleSheet.absoluteFill}
+          width={size ? size.w : "100%"} height={size ? size.h : "100%"} testID={testID ? `${testID}-gradient` : undefined}>
           <Defs>
             <RadialGradient id="obs" cx="0" cy="0" rx="1.3" ry="1" fx="0" fy="0" gradientUnits="objectBoundingBox">
               <Stop offset="0" stopColor={c.obs2} />

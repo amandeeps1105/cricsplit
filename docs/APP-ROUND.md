@@ -557,7 +557,13 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   older phones get a stronger tint, no blur), then the website's tint (light `rgb(232 238 245 / 0.34)`, dark
   `rgb(20 26 36 / 0.42)`), the top highlight and the bright edge, clipped to the round ends; the pill near-white as on the
   website. No Android shadow (iPhone keeps its soft one). While a screen is still loading, the bar shows the tint alone.
-- **Check on the phone (0.5.4):** scroll Home, a team, a match and Payments: words and cards behind the bar look frosted,
+- **Player card half see-through (owner's screenshot, 17 Dec):** sometimes the dark card that opens on tapping a name
+  was dark only at the top; its grade, numbers and Close showed straight over the squad. The card opens on "Loading…"
+  and grows; Android sometimes kept the gradient (a "100%" SVG) at the first, smaller size, and the card had no colour of
+  its own. **Fix (`ObsCard`, every dark card):** a solid dark colour under the gradient, and the gradient drawn at the
+  card's measured size, redrawn when it changes. Test `obscard.test.tsx`.
+- **Check on the phone (0.5.4):** tap names in the squad, a match, History and In Review several times: the card is
+  dark top to bottom every time. Scroll Home, a team, a match and Payments: words and cards behind the bar look frosted,
   no white box; light and dark mode; switching tabs; scrolling stays smooth (tell me if it stutters: the blur can be
   made lighter).
 
