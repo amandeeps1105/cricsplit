@@ -4,7 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 17 Dec 2026 (0.5.3 complete on `beta` with 4aa–4ad added (owner, 17 Dec); waiting for the owner's build, section 10).
+Last updated: 17 Dec 2026, evening (0.5.3 built and on the owner's phone; **0.5.4** on `beta`: real glass on the Android tab bar, section 11).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -547,5 +547,18 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   Take it back from Your payments (asks first; "Taken back" chip; captain's bell and History say so). Approve a card the
   player has just taken back on another phone: the message, and the card goes.
 - Still open: largest font size, Urdu or Arabic.
+
+## 11. Found in the 0.5.3 phone test (owner, 17 Dec 2026) → app 0.5.4
+- **Android tab bar wasn't glass:** just see-through, with a white box showing behind it while scrolling. The website's is
+  right. Why: Android can only blur a view marked as a blur target, so 0.5.3 used a plain see-through fill there; and its
+  shadow (elevation) showed through the see-through bar as the box.
+- **Fix (`TabBar.tsx`, `lib/glass.ts`, `PavilionScreen`):** each screen's content is a `BlurTargetView` (expo-blur) and
+  tells the bar when it comes into view; the bar's `BlurView` blurs it (`dimezisBlurViewSdk31Plus`: Android 12 and newer;
+  older phones get a stronger tint, no blur), then the website's tint (light `rgb(232 238 245 / 0.34)`, dark
+  `rgb(20 26 36 / 0.42)`), the top highlight and the bright edge, clipped to the round ends; the pill near-white as on the
+  website. No Android shadow (iPhone keeps its soft one). While a screen is still loading, the bar shows the tint alone.
+- **Check on the phone (0.5.4):** scroll Home, a team, a match and Payments: words and cards behind the bar look frosted,
+  no white box; light and dark mode; switching tabs; scrolling stays smooth (tell me if it stutters: the blur can be
+  made lighter).
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

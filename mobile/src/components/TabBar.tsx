@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
+import { useGlassTarget, type GlassRef } from "@/lib/glass";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,8 +16,10 @@ import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
 /**
  * The floating tab bar (website src/components/TabBar.tsx): Home, Teams, the round "+" for a new match (captains and
  * treasurers), Payments, Profile.
- * - Glass (4z, W19): see-through with a bright top edge and inner glow; real blur on iPhone, the same look without
- *   blur on Android (as the website fakes refraction). "Reduce transparency" gives a solid bar.
+ * - Glass (4z, W19, as the website's .glass-bar): a light blur of what's behind, a pale tint with a highlight at the
+ *   top, a bright edge. Real blur on iPhone, and on Android 12+ by blurring the screen's own content (each screen is a
+ *   blur target, `lib/glass.ts`; older Android gets the tint alone). No Android shadow: on a see-through view it showed
+ *   as a white box (owner, 17 Dec). "Reduce transparency" gives a solid bar.
  * - A bright pill (the lens) behind the selected tab slides there in 260 ms; none on screens that aren't a tab; no
  *   slide with "Reduce motion".
  * - Slims while scrolling down (W20): 68 → 52, labels fade (screen readers still read them), "+" to 0.8. Full again
@@ -31,8 +35,8 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 export type TabName = "home" | "teams" | "payments" | "profile";
 
 /** The same bar on screens outside the tabs (a team, a match...), as on the website. */
-export function StackTabBar({ current }: { current?: TabName }) {
-  return <FloatingBar current={current} go={(name) => router.navigate(`/${name as TabName}`)} />;
+export function StackTabBar({ current, glass }: { current?: TabName; glass?: GlassRef }) {
+  return <FloatingBar current={current} glass={glass} go={(name) => router.navigate(`/${name as TabName}`)} />;
 }
 
 // --- Slim while scrolling down (W20) -------------------------------------------------------------------------------
@@ -97,8 +101,11 @@ const TABS: { name: TabName; label: string; Icon: typeof HomeIcon }[] = [
   { name: "payments", label: "Payments", Icon: WalletIcon }, { name: "profile", label: "Profile", Icon: UserIcon },
 ];
 
-function FloatingBar({ current, go }: { current?: string; go: (name: string) => void }) {
+function FloatingBar({ current, go, glass }: { current?: string; go: (name: string) => void; glass?: GlassRef }) {
   const c = useColors();
+  // The screen content to blur on Android: this screen's own (stack screens), or the tab in view.
+  const focused = useGlassTarget();
+  const target = glass ?? focused;
   // The round "+" only for captains and treasurers (as on the website).
   const { data: manages } = useQuery({ queryKey: keys.managesTeam, queryFn: loadManagesTeam, staleTime: 60_000 });
   const insets = useSafeAreaInsets();
@@ -145,9 +152,13 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
   const labelHeight = size.interpolate({ inputRange: [0, 1], outputRange: [15, 0] });
   const plusScale = size.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] });
 
-  const glassFill = solid ? (c.dark ? "#10151c" : "#ffffff") : c.dark ? "rgba(22,28,37,0.62)" : "rgba(255,255,255,0.55)";
-  const edge = c.dark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.95)";
-  const lensFill = c.dark ? "rgba(255,255,255,0.16)" : "#ffffff";
+  // Real blur where the phone can do it; otherwise a stronger tint so words behind don't clash with the tabs.
+  const blur = !solid && (Platform.OS === "ios" || (Platform.OS === "android" && !!target));
+  const tint = solid ? (c.dark ? "#10151c" : "#ffffff")
+    : blur ? (c.dark ? "rgba(20,26,36,0.42)" : "rgba(232,238,245,0.34)")
+    : (c.dark ? "rgba(20,26,36,0.88)" : "rgba(244,247,250,0.9)");
+  const edge = c.dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.95)";
+  const lensFill = c.dark ? "rgba(255,255,255,0.17)" : "rgba(255,255,255,0.96)";
   const inactive = c.dark ? "rgba(242,244,247,0.65)" : "rgba(11,15,20,0.65)";
 
   const tab = ({ name, label, Icon }: (typeof TABS)[number]) => {
@@ -167,13 +178,22 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 10 }}>
       <Animated.View testID="tab-bar" accessibilityHint={slim ? "Compact" : undefined}
-        style={[styles.bar, { height, borderColor: edge, backgroundColor: Platform.OS === "ios" && !solid ? "transparent" : glassFill }]}
+        style={[styles.bar, Platform.OS === "ios" ? styles.shadow : null, { height, borderColor: c.dark ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.6)" }]}
         onTouchStart={() => resetBar()}>
-        {Platform.OS === "ios" && !solid && (
-          <BlurView intensity={40} tint={c.dark ? "systemChromeMaterialDark" : "systemChromeMaterialLight"} style={[StyleSheet.absoluteFill, { borderRadius: 30, overflow: "hidden" }]} />
-        )}
-        {/* The shine: a bright top edge and a soft inner glow (the website's .glass-bar). */}
-        {!solid && <View pointerEvents="none" style={[styles.shine, { borderTopColor: edge, backgroundColor: c.dark ? "rgba(255,255,255,0.03)" : "rgba(255,255,255,0.25)" }]} />}
+        {/* Blur, tint and highlight, clipped to the bar's round ends. */}
+        <View pointerEvents="none" style={styles.clip}>
+          {blur && (
+            <BlurView intensity={Platform.OS === "ios" ? 30 : 40} tint={c.dark ? "dark" : "light"}
+              blurMethod="dimezisBlurViewSdk31Plus" blurTarget={target ?? undefined} style={StyleSheet.absoluteFill} testID="tab-blur" />
+          )}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
+          {!solid && (
+            <LinearGradient colors={[c.dark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.28)", "rgba(255,255,255,0)"]}
+              locations={[0, 0.5]} style={StyleSheet.absoluteFill} />
+          )}
+          {/* The bright top edge. */}
+          {!solid && <View style={[styles.shine, { borderTopColor: edge }]} />}
+        </View>
         {spot && (
           <Animated.View pointerEvents="none" testID="tab-lens"
             style={[styles.lens, { left: lensX, width: lensW, backgroundColor: lensFill, borderColor: edge }]} />
@@ -198,8 +218,10 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
 }
 
 const styles = StyleSheet.create({
-  bar: { borderRadius: 30, borderWidth: 1, overflow: "visible", justifyContent: "center",
-    shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 12 }, elevation: 12 },
+  bar: { borderRadius: 30, borderWidth: 1, overflow: "visible", justifyContent: "center", backgroundColor: "transparent" },
+  // iPhone only: Android draws an elevation shadow through a see-through view as a box.
+  shadow: { shadowColor: "#0b0f14", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 12 } },
+  clip: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 29, overflow: "hidden" },
   shine: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 30, borderTopWidth: 1 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 6 },
   lens: { position: "absolute", top: 6, bottom: 6, borderRadius: 24, borderWidth: 1,

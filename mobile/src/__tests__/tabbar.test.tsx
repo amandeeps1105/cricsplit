@@ -1,5 +1,7 @@
 /** The bottom bar (4z): glass, a pill behind the selected tab, and it slims while scrolling down (W19, W20). */
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { Platform, StyleSheet } from "react-native";
+import { setGlassTarget } from "@/lib/glass";
 import { reportScroll, resetBar, StackTabBar } from "@/components/TabBar";
 import { renderScreen } from "../../test/render";
 
@@ -38,14 +40,42 @@ it("a tap on the bar brings it back full; tab names stay for screen readers", as
   expect(screen.getByRole("tab", { name: "Payments", selected: false })).toBeOnTheScreen();
 });
 
-it("the pill sits behind the selected tab, and there's none on screens that aren't a tab", async () => {
-  const view = await renderScreen(<StackTabBar current="payments" />);
+it("the pill sits behind the selected tab", async () => {
+  await renderScreen(<StackTabBar current="payments" />);
   await screen.findByTestId("tab-new");
   await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 200, y: 0, width: 70, height: 52 } } });
   const lens = screen.getByTestId("tab-lens", HIDDEN);
   expect(lens).toHaveStyle({ left: 200, width: 70 });
-  view.unmount();
+});
+
+it("there's no pill on screens that aren't a tab", async () => {
   await renderScreen(<StackTabBar />);
   await screen.findByTestId("tab-new");
   expect(screen.queryByTestId("tab-lens", HIDDEN)).toBeNull();
+});
+
+describe("Android glass (owner, 17 Dec)", () => {
+  // Switched back only after the group: switching it between a test and its clean-up broke the next render.
+  let os: { restore: () => void };
+  beforeAll(() => { os = jest.replaceProperty(Platform, "OS", "android"); });
+  afterAll(() => os.restore());
+  beforeEach(async () => { await act(async () => setGlassTarget(null)); });
+
+  it("the tab bar blurs whichever tab is in view; with none yet, no blur (a stronger tint instead)", async () => {
+    await renderScreen(<StackTabBar current="teams" />);
+    await screen.findByTestId("tab-bar");
+    expect(screen.queryByTestId("tab-blur", HIDDEN)).toBeNull();
+    const teams = { current: null };
+    await act(async () => setGlassTarget(teams));
+    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurTarget).toBe(teams);
+  });
+
+  it("blurs the screen's own content, with no Android shadow (it showed as a white box)", async () => {
+    const glass = { current: null };
+    await renderScreen(<StackTabBar current="home" glass={glass} />);
+    await screen.findByTestId("tab-bar");
+    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurTarget).toBe(glass);
+    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurMethod).toBe("dimezisBlurViewSdk31Plus");
+    expect(StyleSheet.flatten(screen.getByTestId("tab-bar").props.style).elevation).toBeUndefined();
+  });
 });

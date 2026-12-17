@@ -4,7 +4,7 @@ jest.mock("@react-native-async-storage/async-storage", () =>
 jest.mock("@react-native-community/netinfo", () => require("@react-native-community/netinfo/jest/netinfo-mock.js"));
 jest.mock("expo-blur", () => {
   const { View } = jest.requireActual("react-native");
-  return { BlurView: View };
+  return { BlurView: View, BlurTargetView: View };
 });
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(() => Promise.resolve()) }));
 jest.mock("@/lib/sentry", () => ({ SENTRY_ON: false, initSentry: () => {}, Sentry: { wrap: (c: unknown) => c } }));
@@ -13,7 +13,9 @@ jest.mock("expo-router", () => {
   const { Text } = require("react-native");
   // <Redirect> shows where it would go, so a test can check it.
   const Redirect = ({ href }: { href: string }) => <Text testID="redirect">{href}</Text>;
-  return { router, Redirect, useRouter: () => router, useLocalSearchParams: jest.fn(() => ({})), useSegments: () => [] };
+  // A screen counts as in view once it's shown (the tab bar's Android blur target, PavilionScreen).
+  const useFocusEffect = (cb: () => void | (() => void)) => require("react").useEffect(cb, [cb]);
+  return { router, Redirect, useRouter: () => router, useLocalSearchParams: jest.fn(() => ({})), useSegments: () => [], useFocusEffect };
 });
 jest.mock("expo-image-picker", () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock("expo-file-system", () => ({ File: jest.fn() }));

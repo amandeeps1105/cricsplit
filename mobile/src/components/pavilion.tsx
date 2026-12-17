@@ -1,11 +1,13 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
+import { clearGlassTarget, setGlassTarget } from "@/lib/glass";
+import { BlurTargetView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
-  Animated, PanResponder,
+  Animated, PanResponder, Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -274,8 +276,15 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
+  // What the tab bar blurs on Android: this screen's content, while it's the one in view.
+  const glass = useRef<ComponentRef<typeof View>>(null);
+  useFocusEffect(useCallback(() => {
+    setGlassTarget(glass);
+    return () => clearGlassTarget(glass);
+  }, []));
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
+      <GlassTarget ref={glass} style={{ flex: 1, backgroundColor: c.chalk }}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         scrollEventThrottle={16} onScroll={tabBar ? (e) => {
@@ -289,6 +298,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         <Sky height={skyHeight} />
         {children}
       </ScrollView>
+      </GlassTarget>
       <OfflineBanner bottom={(tabBar ? 86 : 0) + insets.bottom + (footer ? 84 : 0) + 10} />
       {footer ? (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom }}>
@@ -297,7 +307,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
           </LinearGradient>
         </View>
       ) : null}
-      {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} />}
+      {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} glass={glass} />}
     </View>
   );
 }
@@ -320,6 +330,9 @@ export function OfflineBanner({ bottom = 10 }: { bottom?: number }) {
     </View>
   );
 }
+
+/** Android blurs only what's inside a blur target; elsewhere a plain view does. */
+const GlassTarget = Platform.OS === "android" ? BlurTargetView : View;
 
 /** The page body under the header: 16 px sides, as `ui.page` / `ui.pageHero`. */
 export const Body = ({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) =>
