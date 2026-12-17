@@ -1,6 +1,7 @@
-import { fireEvent, screen, userEvent, within } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent, waitFor, within } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Alert } from "react-native";
+import { refreshTeam } from "@/lib/query";
 import PaymentsTab from "@/app/(tabs)/payments";
 import PayScreen from "@/app/team/[id]/pay";
 import TeamPayments from "@/app/team/[id]/payments";
@@ -9,7 +10,7 @@ import { renderScreen } from "../../test/render";
 
 const mockActions = {
   claimPayment: jest.fn(), confirmPayment: jest.fn(), rejectPayment: jest.fn(), recordPayment: jest.fn(), restorePayment: jest.fn(),
-  recordHandover: jest.fn(), settleWriteOff: jest.fn(),
+  recordHandover: jest.fn(), settleWriteOff: jest.fn(), takeBackPayment: jest.fn(),
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/query", () => ({
@@ -229,7 +230,33 @@ const teamPay = (o: Record<string, unknown> = {}) => ({
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
   cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
   notReceived: new Map([["p1", 1]]), payBackUpi: {}, disputes: [], proofThumbs: new Map<string, string>(), openDues: [] as Record<string, unknown>[],
-  owedBack: [] as Record<string, unknown>[], paidFor: new Map<string, { opponent: string | null; match_date: string }[]>(), reverseOpen: true, advanceOpen: false, ...o,
+  takenBack: new Map<string, number>(), owedBack: [] as Record<string, unknown>[], paidFor: new Map<string, { opponent: string | null; match_date: string }[]>(), reverseOpen: true, advanceOpen: false, ...o,
+});
+
+describe("Take it back (4ac)", () => {
+  it("on the Pay screen: asks first, takes it back, and the screen refreshes", async () => {
+    const user = userEvent.setup();
+    mockLoad.pay.mockResolvedValue({ ...payData(), mine: [payment({ id: "c9", amount_paise: 30000 })] });
+    await renderScreen(<PayScreen />);
+    await user.press(await screen.findByTestId("take-back-c9"));
+    expect(Alert.alert).toHaveBeenCalledWith("Take it back",
+      "Take back this ₹300 payment? It leaves In Review and your captain is told. If you've paid, send it again with the right details.", expect.anything());
+    expect(mockActions.takeBackPayment).toHaveBeenCalledWith("c9");
+    await waitFor(() => expect(refreshTeam).toHaveBeenCalledWith("t1", ["pay", "t1"]));
+  });
+
+  it("only on his own UPI or cash payment while In Review; a taken-back one says Taken back on the Payments tab", async () => {
+    mockLoad.tab.mockResolvedValue({
+      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(), waivers: [],
+      mine: [payment({ id: "a1" }), payment({ id: "a2", claimed_by_player: false }), payment({ id: "a3", status: "confirmed" }),
+        payment({ id: "a4", status: "rejected", reject_kind: "withdrawn" })],
+    });
+    await renderScreen(<PaymentsTab />);
+    expect(await screen.findByTestId("take-back-a1")).toBeOnTheScreen();
+    expect(screen.queryByTestId("take-back-a2")).toBeNull();
+    expect(screen.queryByTestId("take-back-a3")).toBeNull();
+    expect(screen.getByText("Taken back")).toBeOnTheScreen();
+  });
 });
 
 describe("A team's Payments", () => {
@@ -260,7 +287,7 @@ describe("A team's Payments", () => {
     const card = await screen.findByTestId("review-c1");
     expect(within(card).getByText("1 earlier payment not received")).toBeOnTheScreen();
     await user.press(within(card).getByTestId("approve"));
-    expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1");
+    expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1", undefined);
     // Shown at once, before the team's numbers finish refreshing.
     expect(await within(screen.getByTestId("review-c1")).findByText(/^Approved\./)).toBeOnTheScreen();
   });
@@ -322,7 +349,7 @@ describe("A team's Payments", () => {
     const user = userEvent.setup();
     mockLoad.team.mockResolvedValue(teamPay({ cashFrom: [
       { player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" },
-      { player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" },
+      { player_id: "p1", full_name: "Rahul Sharma", net_paise: 90000, held_paise: 0, member_status: "active" },
     ] }));
     await renderScreen(<TeamPayments />);
     await user.press(await screen.findByTestId("record-how-upi"));
@@ -463,6 +490,67 @@ describe("A team's Payments", () => {
     await user.press(screen.getByTestId("history-more"));
     expect(screen.getByTestId("history-name-h11")).toBeOnTheScreen();
     expect(screen.queryByTestId("history-more")).toBeNull();
+  });
+
+  it("approve as cash when he said UPI; the taken-back count (4aa, 4ad)", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay({ takenBack: new Map([["p1", 2]]) }));
+    await renderScreen(<TeamPayments />);
+    const card = await screen.findByTestId("review-c1");
+    expect(within(card).getByTestId("taken-back-count")).toHaveTextContent("Took back 2 payments in the last 30 days");
+    await user.press(within(card).getByText("Paid in cash instead?"));
+    expect(within(card).getByText(/^Rahul said Google Pay\. If you got the money in cash, approve it that way/)).toBeOnTheScreen();
+    await user.press(within(card).getByTestId("approve-as"));
+    expect(mockActions.confirmPayment).toHaveBeenCalledWith("c1", "cash");
+  });
+
+  it("a card he took back just before the tap: the message, and the list reloads so it goes (4ad)", async () => {
+    const user = userEvent.setup();
+    mockLoad.team.mockResolvedValue(teamPay());
+    await renderScreen(<TeamPayments />);
+    await screen.findByTestId("review-c1");
+    mockActions.confirmPayment.mockResolvedValueOnce({ error: "Rahul took this payment back, so there's nothing to approve." });
+    await user.press(within(screen.getByTestId("review-c1")).getByTestId("approve"));
+    expect(Alert.alert).toHaveBeenCalledWith("Couldn't do that", "Rahul took this payment back, so there's nothing to approve.");
+    // The list reloads, so the card goes.
+    await waitFor(() => expect(refreshTeam).toHaveBeenCalledWith("t1", ["tp", "t1"]));
+  });
+
+  it("Record a payment: money In Review counts as paid; Approve it instead; part In Review says what's left (4aa)", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({
+      owing: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" },
+        { player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
+      cashFrom: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" },
+        { player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }],
+      payments: [payment({ id: "c1" }), payment({ id: "c2", player_id: "p2", amount_paise: 10000 })],
+    }));
+    const user = userEvent.setup();
+    await renderScreen(<TeamPayments />);
+    const list = await screen.findByTestId("record-in-review");
+    expect(within(list).getByText("₹500 In Review. Paid you another way? You can approve it as that.")).toBeOnTheScreen();
+    expect(within(list).queryByText("Dev Patel")).toBeNull();
+    await user.press(within(list).getByTestId("approve-instead-p1"));
+    await user.press(screen.getByTestId("cash-player"));
+    expect(screen.getByText("Dev Patel, owes ₹300 more (₹100 In Review)")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Rahul Sharma, owes/)).toBeNull();
+  });
+
+  it("everyone owing has it all In Review: only that list, no Nobody-owes note (4aa)", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({
+      owing: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" }],
+      cashFrom: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" }],
+    }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("record-in-review")).toBeOnTheScreen();
+    expect(screen.queryByTestId("record-none")).toBeNull();
+    expect(screen.queryByTestId("cash-player")).toBeNull();
+  });
+
+  it("History: a payment he took back says Taken back, with no Undo (4ac)", async () => {
+    mockLoad.team.mockResolvedValue(teamPay({ payments: [payment({ id: "w1", status: "rejected", reject_kind: "withdrawn", rejected_at: new Date().toISOString() })] }));
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByText("Taken back")).toBeOnTheScreen();
+    expect(screen.queryByText(/^Undo/)).toBeNull();
   });
 
   it("the admin can always Reverse", async () => {

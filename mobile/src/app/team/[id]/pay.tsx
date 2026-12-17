@@ -6,6 +6,7 @@ import Svg, { Defs, Stop, Circle as SvgCircle, LinearGradient as SvgGradient } f
 import { shortDateTime } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
+import { TakeBack } from "@/components/TakeBack";
 import { waLink } from "@shared/share";
 import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -139,6 +140,9 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
                         <T testID="paid-for" style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{paidForLabel(p, d.paidFor.get(p.id))}</T>
                       ) : null}
                       <MyProof p={p} teamId={team.id} onChanged={() => void refreshTeam(team.id, keys.pay(team.id))} />
+                      {p.status === "claimed" && p.claimed_by_player && p.direction === "in" && (
+                        <TakeBack paymentId={p.id} amountPaise={p.amount_paise} onDone={() => refreshTeam(team.id, keys.pay(team.id))} />
+                      )}
                       {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                     </View>
                     <View style={{ alignItems: "flex-end", gap: 4 }}>

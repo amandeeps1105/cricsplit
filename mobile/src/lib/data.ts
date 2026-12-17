@@ -545,6 +545,8 @@ async function loadMatchRaw(matchId: string) {
       shares: a.shares?.map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })) ?? null, questions: a.questions ?? [],
     })),
     myLeft: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_left_paise ?? null,
+    // What's left is all In Review (4ab): the pinned button rests as "In Review".
+    myInReview: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId)?.my_in_review === true,
     // Team-wide progress, for the Archived / Match Locked label.
     progress: (toProgressMap(progress) as Map<string, MatchProgress>).get(matchId),
     // Who paid, when (and how / In Review since, for the captain, treasurer and admin).
@@ -560,7 +562,7 @@ export type MatchData = NonNullable<Awaited<ReturnType<typeof loadMatch>>>;
 
 // Pay and Payments (slice 4)
 
-const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, proof_added_at, proof_changes, proof_deleted_at";
+const PAY_COLS = "id, team_id, player_id, amount_paise, direction, method, write_off_kind, pay_app, utr, pay_ref, note, status, paid_at, rejected_reason, rejected_at, claimed_by_player, not_received, reject_kind, proof_added_at, proof_changes, proof_deleted_at";
 const toPayments = (rows: unknown) => ((rows ?? []) as PaymentRow[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
 
 /** A real UPI ID, only when the database agrees it's needed to pay (collector, or paying a player back). */
@@ -670,7 +672,7 @@ async function loadTeamPaymentsRaw(teamId: string) {
     const owed = teamPaymentsView(dues, col).owed;
     return Object.fromEntries(await Promise.all(owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)));
   });
-  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw, owedBack, paidForRaw, access] = await Promise.all([
+  const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw, owedBack, paidForRaw, access, { data: tb }] = await Promise.all([
     teamP, meP, supabase.rpc("is_admin"),
     roster(teamId),
     supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80),
@@ -689,7 +691,10 @@ async function loadTeamPaymentsRaw(teamId: string) {
     supabase.rpc("team_payment_matches", { p_team: teamId }).then(({ data }) => data),
     // "Captains can reverse payments" (4y): off by default; the admin always can. The database enforces it.
     loadAccess(),
+    // How many payments each player took back in 30 days (4ad; captain/treasurer/admin, database-checked).
+    supabase.rpc("team_taken_back_counts", { p_team: teamId }),
   ]);
+  const takenBack = new Map(((tb ?? []) as { player_id: string; taken_back: number }[]).map((r) => [r.player_id, Number(r.taken_back)]));
   if (!team) return null;
   const paidFor = new Map(((paidForRaw ?? []) as { payment_id: string; matches: { opponent: string | null; match_date: string }[] }[])
     .map((r) => [r.payment_id, r.matches]));
@@ -708,7 +713,7 @@ async function loadTeamPaymentsRaw(teamId: string) {
   const proofThumbs = manager
     ? await proofLinks(payments.filter((p) => p.status === "claimed" && proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>())
     : new Map<string, string>();
-  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, payBackUpi,
+  return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, takenBack, payBackUpi,
     disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs,
     openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })),
     owedBack, paidFor, reverseOpen: access.reverseOpen, advanceOpen: access.advanceOpen };

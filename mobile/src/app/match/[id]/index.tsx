@@ -13,7 +13,7 @@ import { formatRupees } from "@shared/money/split";
 import { matchReminderText, matchShareText, waLink } from "@shared/share";
 import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { HeaderBell } from "@/components/HeaderBell";
-import { ArrowIcon, CATEGORY_META, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, CATEGORY_META, ChevronIcon, ClockIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import {
   Avatar, BackButton, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note,
   ObsCard, PavilionScreen, SectionTitle, SkyPill, SmallButton, T, TeamBadge, useCountUp,
@@ -97,7 +97,24 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
     : null;
 
   let footer: React.ReactNode = null;
-  if (!manager && d.myLeft !== null && d.myLeft > 0 && !draft) {
+  if (!manager && d.myLeft !== null && d.myLeft > 0 && !draft && d.myInReview) {
+    // Sent and waiting (4ab): a resting pill, not a button; amber edge and a filled clock so it reads in light mode.
+    footer = (
+      <View accessibilityRole="text" accessibilityState={{ disabled: true }} testID="match-in-review"
+        style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, borderRadius: 999,
+          borderWidth: 1.5, borderColor: c.bail, backgroundColor: c.goldSoft, paddingHorizontal: 20, paddingVertical: 8 }}>
+        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.bail, alignItems: "center", justifyContent: "center" }}>
+          <ClockIcon size={17} color="#ffffff" strokeWidth={2.4} />
+        </View>
+        <View style={{ flexShrink: 1 }}>
+          <T style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 16 }}>In Review</T>
+          <T style={{ color: c.goldInk, opacity: 0.8, fontFamily: font.medium, fontSize: 12 }}>
+            {`${formatRupees(d.myLeft)} sent. Waiting for ${collector?.full_name.split(" ")[0] ?? "your captain"} to approve`}
+          </T>
+        </View>
+      </View>
+    );
+  } else if (!manager && d.myLeft !== null && d.myLeft > 0 && !draft) {
     footer = <Button title={`Pay ${formatRupees(d.myLeft)}`} iconAfter={<ArrowIcon size={18} strokeWidth={2.2} color={c.ctaInk} />} onPress={() => router.push(`/team/${team.id}/pay`)} testID="match-pay" />;
   } else if (manager && draft) {
     footer = <Finalize matchId={id} teamId={team.id} hasCosts={d.expenses.length > 0} />;

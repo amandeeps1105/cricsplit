@@ -25,6 +25,7 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
   switch (kind) {
     case "payment_not_received": return { icon: AlertIcon, ...red };
     case "payment_reversed": return { icon: RefreshIcon, ...red };
+    case "payment_taken_back": return { icon: RefreshIcon, ...plain };
     case "dues_reminder": return { icon: ClockIcon, ...red };
     case "payment_approved": case "payment_restored": return { icon: CheckIcon, ...green };
     case "payment_recorded": case "owed_back": return { icon: CashIcon, ...green };

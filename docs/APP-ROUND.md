@@ -4,9 +4,7 @@ Every app change in one place, done together in one `02 · Mobile app` chat, the
 The website and database already do all of this (on cricsplit.com); the app only needs its screens and calls.
 Start the chat with: `Read CricSplit-START-HERE and docs/APP-ROUND.md. Build the app round on beta; explain first, don't start until I say GO.`
 
-Last updated: 16 Dec 2026 (0.5.3 complete on `beta`: all four batches; waiting for the owner's build, section 10.
-New since: 4aa, 4ab, 4ac (website Live 16 Dec, `7896f86`) and 4ad (website Live 16 Dec, `05fdc52`); add them to 0.5.3 before the build, or
-do them in 0.5.4, owner's choice).
+Last updated: 17 Dec 2026 (0.5.3 complete on `beta` with 4aa–4ad added (owner, 17 Dec); waiting for the owner's build, section 10).
 
 ## Progress (app round, started 3 Dec 2026)
 Built in six batches on `beta`, each checked and pushed; **one Android build at the end** (owner). A new chat continues
@@ -111,6 +109,15 @@ from the first batch not marked done.
   (`reportScroll` from PavilionScreen; labels fade but stay for screen readers; "+" to 0.8), full again on scrolling up,
   at the top, on a tap or another screen. New packages (SDK 58 versions, both over two weeks old): **expo-blur ~58.0.6**,
   **@react-native-community/netinfo 12.0.1** (native: need this build).
+- **4aa–4ad added to 0.5.3 (owner, 17 Dec): done on `beta`.** In Review card: "Paid in cash instead?" / "Paid by UPI
+  instead?" with **Approve as cash / UPI** (`confirmPayment(id, method)`); "Took back N payments in the last 30 days"
+  (`team_taken_back_counts`, `takenBackText`); Approve or Not received failing with "… took this payment back …" shows it
+  and reloads. Record a payment: money In Review counts as paid; **Already In Review** list with **Approve it instead**
+  (scrolls up to In Review and swipes to his card); "owes ₹X more (₹Y In Review)". Home: "Pay ₹(owe − In Review) now", or
+  a resting "In Review" pill; match screen: resting amber **In Review** card ("₹X sent. Waiting for <collector> to
+  approve") from `my_in_review`; the pinned button already matches the cards' width. **Take it back** (`TakeBack.tsx`,
+  `take_back_payment`) under his own In Review payment on the Pay screen and Payments tab; "Taken back" chip there and in
+  History (neutral, no Undo; `reject_kind` now selected); bell `payment_taken_back` (refresh icon, plain).
 - **App version 0.5.3.** Next (owner): build and test (section 10).
 
 ## 1. Your payments: which match each payment paid for (W1 item 4)
@@ -426,7 +433,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Bottom bar: glass look (expo-blur) with a bright pill behind the selected tab that slides on tap, like the website (W19);
   slims to icons only while scrolling down, back on scrolling up (W20).
 
-## 4aa. Approve another way; "Approve it instead" (owner, 15 Dec 2026; SQL `20261215120000_approve_with_method.sql`; website Live 16 Dec). For the next app build (after 0.5.3)
+## 4aa. Approve another way; "Approve it instead" (owner, 15 Dec 2026; SQL `20261215120000_approve_with_method.sql`; website Live 16 Dec). For the next app build (after 0.5.3) **Done on `beta` 17 Dec 2026, in 0.5.3.**
 - In Review card (team Payments): under Approve / Not received, a "Paid in cash instead?" (UPI claim) or "Paid by UPI
   instead?" (cash claim) section: "<First name> said <method>. If you got the money <other way>, approve it that way so
   the history is right. The amount and payment time stay the same." and an **Approve as cash** / **Approve as UPI**
@@ -441,7 +448,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Until then the app approves as the player picked, and recording money that's already In Review is refused by the
   database with "… Approve that payment instead", as now.
 
-## 4ab. Pay buttons rest as "In Review"; bottom button width (owner, 16 Dec 2026; no SQL; website Live 16 Dec). For the next app build
+## 4ab. Pay buttons rest as "In Review"; bottom button width (owner, 16 Dec 2026; no SQL; website Live 16 Dec). For the next app build **Done on `beta` 17 Dec 2026, in 0.5.3.**
 - Home dark card: the button asks for `owe − myInReview` ("Pay ₹200 now"); when that's ₹0 (everything owed is In
   Review), show a resting, non-tappable "🕒 In Review" pill instead (website: `data-testid="home-in-review"`).
 - Match screen (player): when `my_in_review` (from `team_match_progress`) is true, the pinned Pay button becomes a
@@ -450,7 +457,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   plain gold one looked bland in light mode); otherwise "Pay ₹X" as now.
 - The pinned bottom button is as wide as the screen's cards (website `BottomAction`: max 30rem, 29rem from 640px).
 
-## 4ac. "Take it back" (owner, 16 Dec 2026; SQL `20261216100000_take_back_payment.sql`; website Live 16 Dec). For the next app build
+## 4ac. "Take it back" (owner, 16 Dec 2026; SQL `20261216100000_take_back_payment.sql`; website Live 16 Dec). For the next app build **Done on `beta` 17 Dec 2026, in 0.5.3.**
 - Your payments (Pay screen and Payments tab): under the player's own payment while In Review (`claimed_by_player`,
   direction in), a red text button **Take it back** that asks first ("Take back this ₹300 payment? It leaves In Review
   and your captain is told. If you've paid, send it again with the right details.") and calls the database directly:
@@ -462,7 +469,7 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
 - Help already has the new question "I sent a payment with a mistake. Can I change it?" (`shared/guide.ts`, id
   `take-back`); until this build the app's Help mentions a button the app doesn't have yet.
 
-## 4ad. Take it back: limit, count, "he took it back" (owner, 16 Dec 2026; SQL `20261216120000_take_back_limit.sql`; website Live 16 Dec). For the next app build
+## 4ad. Take it back: limit, count, "he took it back" (owner, 16 Dec 2026; SQL `20261216120000_take_back_limit.sql`; website Live 16 Dec). For the next app build **Done on `beta` 17 Dec 2026, in 0.5.3.**
 - The limit and the new messages are in the database, so the app already shows them as errors (no build needed for that).
 - Team Payments, In Review card: under "N earlier payments not received", a muted line `takenBackText(n)` (`shared/payments.ts`)
   from `team_taken_back_counts(p_team)` (direct call; captain/treasurer/admin).
@@ -534,6 +541,11 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   a screen never opened says "You're offline… Try again"; turn the internet back on: it refreshes by itself; a save says
   "You're offline, so this wasn't saved".
 - Bottom bar: glass look, the pill slides between tabs, the bar slims scrolling down and comes back scrolling up.
+- **4aa–4ad:** pay ₹1 by UPI, then as captain: "Paid in cash instead?" → Approve as cash (History shows Cash). Send
+  another, and in Record a payment see him under "Already In Review" → Approve it instead jumps to his card. While a
+  payment is In Review: Home shows "In Review" instead of Pay, and the match screen shows the amber In Review card.
+  Take it back from Your payments (asks first; "Taken back" chip; captain's bell and History say so). Approve a card the
+  player has just taken back on another phone: the message, and the card goes.
 - Still open: largest font size, Urdu or Arabic.
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

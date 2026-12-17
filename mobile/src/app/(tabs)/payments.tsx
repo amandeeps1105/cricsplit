@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { formatRupees } from "@shared/money/split";
-import { paidForLabel, paidWhen } from "@shared/payments";
+import { paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
 import { HeaderBell } from "@/components/HeaderBell";
 import { ChevronIcon } from "@/components/icons";
 import {
@@ -16,12 +16,7 @@ import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { MyProof } from "@/components/Proof";
 import { ReportLink } from "@/components/ReportLink";
-
-const STATUS = {
-  claimed: { label: "In Review", tone: "gold" },
-  confirmed: { label: "Paid", tone: "green" },
-  rejected: { label: "Not received", tone: "red" },
-} as const;
+import { TakeBack } from "@/components/TakeBack";
 
 /** The Payments tab (src/app/payments/page.tsx): what's left to pay, teams you collect for, your payments. */
 export default function PaymentsTab() {
@@ -94,11 +89,15 @@ export default function PaymentsTab() {
                     <T numberOfLines={1} testID="paid-for" style={{ color: c.muted, fontSize: 12 }}>{paidForLabel(p, paidFor.get(p.id))}</T>
                   ) : null}
                   {p.team_id ? <MyProof p={p} teamId={p.team_id} onChanged={() => void refreshTeam(p.team_id!, keys.paymentsTab)} /> : null}
+                  {p.team_id && p.status === "claimed" && p.claimed_by_player && p.direction === "in" && (
+                    <TakeBack paymentId={p.id} amountPaise={p.amount_paise} onDone={() => refreshTeam(p.team_id!, keys.paymentsTab)} />
+                  )}
                   {p.direction === "in" && p.method !== "write_off" && <ReportLink payment={p.id} />}
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
                   <T style={{ fontFamily: font.semibold }}>{formatRupees(p.amount_paise)}</T>
-                  <Chip tone={STATUS[p.status].tone}>{STATUS[p.status].label}</Chip>
+                  {/* "Taken back" for a payment he withdrew (4ac), from the shared paymentStatus. */}
+                  <Chip tone={paymentStatus(p).tone}>{paymentStatus(p).label}</Chip>
                 </View>
               </View>
             ))}

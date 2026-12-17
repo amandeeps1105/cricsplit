@@ -41,7 +41,7 @@ function matchData(o: { me: string; manager: boolean; status: "draft" | "finaliz
     myId: o.me, manager: o.manager, captain: o.manager, roster, participants: parts,
     expenses: [{ id: "e1", amount_paise: 300000, category: "ground", description: "Ground fee", paid_by: "cap", split_type: "all", adjustment_id: null }],
     shares: finalized || o.manager ? roster.map((r) => ({ expense_id: "e1", player_id: r.player_id, amount_paise: 100000, adjustment: "none", fixed_paise: null })) : [],
-    adjustments: [], myLeft: finalized && !o.manager ? 100000 : null,
+    adjustments: [], myLeft: finalized && !o.manager ? 100000 : null, myInReview: false,
     payDetails: finalized ? [
       { player_id: "p1", status: "unpaid", amt: 50000, paid: 0, paid_dates: null, methods: null, review_since: null },
       { player_id: "cap", status: "collector", amt: 50000, paid: 50000, paid_dates: null, methods: null, review_since: null },
@@ -189,6 +189,13 @@ describe("Match", () => {
     expect(mockCard).toHaveBeenCalledWith("t1", "p2");
     expect(within(await screen.findByTestId("player-card")).getByText("Rated after their first match")).toBeOnTheScreen();
     expect(screen.queryByText("Match log")).toBeNull();
+  });
+
+  it("a player whose share is all In Review sees a resting In Review card, not Pay (4ab)", async () => {
+    mockLoadMatch.mockResolvedValue({ ...matchData({ me: "p1", manager: false, status: "finalized" }), myInReview: true });
+    await renderScreen(<MatchScreen />);
+    expect(await screen.findByTestId("match-in-review")).toHaveTextContent("In Review₹1,000 sent. Waiting for Amandeep to approve");
+    expect(screen.queryByTestId("match-pay")).toBeNull();
   });
 
   it("no Waive match fee until there's an Everyone cost (4r)", async () => {

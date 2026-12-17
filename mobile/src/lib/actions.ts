@@ -235,8 +235,9 @@ export async function claimPayment(x: { teamId: string; amount: string; how: str
   });
 }
 
-export async function confirmPayment(paymentId: string): Promise<Result> {
-  const r = await api("/api/v1/payments/confirm", { body: { paymentId } });
+/** Approve; `method` approves it as cash or UPI when he paid another way than he said (4aa). */
+export async function confirmPayment(paymentId: string, method?: "cash" | "upi"): Promise<Result> {
+  const r = await api("/api/v1/payments/confirm", { body: method ? { paymentId, method } : { paymentId } });
   return r.error ? { error: r.error } : { ok: true };
 }
 
@@ -486,6 +487,9 @@ export async function raiseReport(x: { target: "payment" | "match" | "player"; i
 }
 
 export const withdrawReport = (id: string) => rpc("withdraw_report", { p_id: id });
+
+/** "Take it back" (4ac): the player withdraws his own payment while it's In Review (the database checks the rest). */
+export const takeBackPayment = (paymentId: string) => rpc("take_back_payment", { p_payment: paymentId });
 
 /**
  * Admin: warn, hold for 14 days, ban, or lift (security round 3a; adminSetStanding on the website). The database checks it's

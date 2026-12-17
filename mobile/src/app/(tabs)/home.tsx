@@ -163,12 +163,21 @@ export default function Home() {
           {s.owe > 0 ? (
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <T numberOfLines={1} style={{ flex: 1, color: obs.muted, fontSize: 13 }}>{s.owing.length === 1 ? `To ${s.owing[0].team_name}` : "All teams in one go"}</T>
+              {/* What's In Review is already sent (4ab): ask only for the rest; with everything In Review, rest as "In Review". */}
+              {s.owe - s.myInReview <= 0 ? (
+                <View testID="home-in-review" accessibilityState={{ disabled: true }}
+                  style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.1)", borderRadius: 999, paddingHorizontal: 20, minHeight: 46 }}>
+                  <ClockIcon size={16} color={obs.muted} />
+                  <T style={{ color: obs.muted, fontFamily: font.semibold, fontSize: 15 }}>In Review</T>
+                </View>
+              ) : (
               <Pressable onPress={() => router.push(payPath as never)} accessibilityRole="button" testID="home-pay"
                 style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#ffffff", borderRadius: 999, paddingHorizontal: 20, minHeight: 46,
                   transform: [{ scale: pressed ? 0.97 : 1 }], shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 6 })}>
-                <T style={{ color: "#0b0f14", fontFamily: font.semibold, fontSize: 15 }}>{hidden ? "Pay now" : `Pay ${formatRupees(s.owe)} now`}</T>
+                <T style={{ color: "#0b0f14", fontFamily: font.semibold, fontSize: 15 }}>{hidden ? "Pay now" : `Pay ${formatRupees(s.owe - s.myInReview)} now`}</T>
                 <ArrowIcon size={16} color="#0b0f14" strokeWidth={2.2} />
               </Pressable>
+              )}
             </View>
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

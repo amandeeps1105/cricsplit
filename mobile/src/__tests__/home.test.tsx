@@ -81,6 +81,22 @@ describe("Home", () => {
     expect(router.push).toHaveBeenCalledWith("/activity");
   });
 
+  it("the Pay button asks only for what isn't In Review, and rests as In Review when it all is (4ab)", async () => {
+    const one = (pending: number) => ({ ...base, dues: [{ team_id: "t1", team_name: "Sky Hawks", member_status: "active", owed_paise: 45000,
+      paid_in_paise: 0, net_paise: 45000, pending_claims_paise: pending }] });
+    mockHome.mockResolvedValue(one(20000));
+    await renderScreen(<Home />);
+    expect(await screen.findByText("Pay ₹250 now")).toBeOnTheScreen();
+  });
+
+  it("with everything In Review there's no Pay button (4ab)", async () => {
+    mockHome.mockResolvedValue({ ...base, dues: [{ team_id: "t1", team_name: "Sky Hawks", member_status: "active", owed_paise: 45000,
+      paid_in_paise: 0, net_paise: 45000, pending_claims_paise: 45000 }] });
+    await renderScreen(<Home />);
+    expect(await screen.findByTestId("home-in-review")).toBeOnTheScreen();
+    expect(screen.queryByTestId("home-pay")).toBeNull();
+  });
+
   it("Pay and a team both open in the app", async () => {
     const user = userEvent.setup();
     await renderScreen(<Home />);
