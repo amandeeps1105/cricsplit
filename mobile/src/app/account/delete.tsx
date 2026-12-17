@@ -68,8 +68,7 @@ export default function DeleteAccount() {
   );
 
   return (
-    <PavilionScreen tabBar="profile" testID="delete-screen" skyHeight={200}>
-      <CompactHeader title="Delete account" right={<HeaderBell />} />
+    <PavilionScreen tabBar="profile" testID="delete-screen" skyHeight={200} bar={<CompactHeader title="Delete account" right={<HeaderBell />} />}>
       <Body style={{ gap: 16 }}>
         <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9, marginTop: 8 }}>Delete your account</Text>
         <Card style={{ padding: 16, gap: 12 }}>

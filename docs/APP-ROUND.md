@@ -573,4 +573,30 @@ Google Pay and CRED). The app must never open a UPI app with a pre-filled paymen
   no white box; light and dark mode; switching tabs; scrolling stays smooth (tell me if it stutters: the blur can be
   made lighter).
 
+## 12. Look-and-feel round (owner, 17 Dec 2026) → app 0.5.5
+
+The owner's phone check of 0.5.3 (with screenshots) plus a screen-by-screen comparison with the website. Built on `beta`;
+item 15 (captain's setup checklist) left out by the owner.
+
+- **Team Payments:** "Nobody owes the team…" box gets its padding; "Show 10 more" is a full-width soft grey button with
+  a gap under History (website `ShowMore`).
+- **Light/Dark/Auto:** the pill moves the moment it's tapped (press feedback too); the colours follow a frame later.
+- **Match header:** the status sits exactly under "vs" for every status (the chip no longer sits left; the ⓘ goes to its
+  side); team columns share the space like the website, so long statuses fit.
+- **Match page:** one 16 gap between the cards under "Who owes what" (lock card, Match PDF, match log).
+- **New match:** "+" works out the team first; with one team it opens that team's New match directly, form preloaded,
+  one slide (before: two slide-ups and two loading screens).
+- **Dark card shadow:** it was set but never drawn on Android (a shadow needs the view's own background).
+- **Headers:** Log in and Report a problem: the card lifts over the sky with a soft shadow. Your logins / Your reports:
+  big header ("Your account"). Activity: the small bar. The small bar (Help, Delete account, Privacy/Terms,
+  Notifications, Activity) stays pinned and frosted while the page scrolls under it.
+- **Bell** on New match (which team?), Start a team, Report a problem and Activity.
+- **Team page:** "Matches you play in will show up here." (website words); Dues rows: Collect / Pay back beside the
+  amount; swipe a player left for a green Remind (WhatsApp), with the website's tip line.
+- **Welcome slides:** the website's three for a player who joined in the last 14 days, once on this phone (Skip / Next /
+  Got it; pictures from cricsplit.com/guide).
+- **Check on the phone (0.5.5):** each item above; the "+" with one team and with two; swipe on Dues (and normal
+  scrolling over it still works); toggle light/dark several times; the pinned bar on Help while jumping to FAQs;
+  a new test player sees the slides once.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

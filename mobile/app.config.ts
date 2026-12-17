@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: env.name,
     slug: "cricsplit",
     owner: "cricsplits-team",
-    version: "0.5.4",
+    version: "0.5.5",
     orientation: "portrait",
     icon: "./assets/icon.png",
     // Deep links are reserved, not wired yet. Separate schemes so Beta and Live can sit side by side.

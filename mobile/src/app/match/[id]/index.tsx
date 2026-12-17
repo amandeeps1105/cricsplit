@@ -146,20 +146,22 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         <LabelMono color={c.dark ? "rgba(242,244,247,0.7)" : "rgba(11,15,20,0.7)"} style={{ textAlign: "center", marginTop: 8 }}>
           {longDate(match.match_date)}{match.venue ? ` · ${match.venue}` : ""}
         </LabelMono>
-        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginTop: 16 }}>
-          <View style={{ width: 112, alignItems: "center", gap: 8 }}>
+        {/* Side columns share the space equally (76–112 wide), the middle grows to half the width (website); the
+            status sits exactly under "vs", its ⓘ off to the side (owner, 17 Dec). */}
+        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginTop: 16 }}>
+          <View style={{ flex: 1, flexBasis: 0, minWidth: 76, maxWidth: 112, alignItems: "center", gap: 8 }}>
             <TeamBadge name={team.name} logoUrl={team.logo_url} size={64} />
             <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 14 }}>{team.name}</T>
           </View>
-          <View style={{ alignItems: "center", gap: 8, paddingTop: 12, flex: 1 }}>
+          <View style={{ alignItems: "center", gap: 8, paddingTop: 12, maxWidth: "50%", flexShrink: 1 }} testID="match-status">
             <Text accessibilityRole="header" accessibilityLabel={`${team.name} vs ${match.opponent ?? "Opponent"}`}
               style={{ color: c.ink, opacity: 0.8, fontFamily: font.light, fontSize: 24 }}>vs</Text>
-            {draft ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip tone="gold">Draft, not shared yet</Chip><InfoTip id="draft" label="a draft" /></View>
-              : lock === "archived" ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip>Archived</Chip><InfoTip id="archived" label="archived" /></View>
-              : lock === "locked" ? <View style={{ flexDirection: "row", alignItems: "center" }}><Chip tone="gold">Match Locked · Collecting</Chip><InfoTip id="locked" label="a locked match" /></View>
-              : <Chip tone="green">Finalized</Chip>}
+            {draft ? <StatusChip tone="gold" tip={<InfoTip id="draft" label="a draft" />}>Draft, not shared yet</StatusChip>
+              : lock === "archived" ? <StatusChip tip={<InfoTip id="archived" label="archived" />}>Archived</StatusChip>
+              : lock === "locked" ? <StatusChip tone="gold" tip={<InfoTip id="locked" label="a locked match" />}>Match Locked · Collecting</StatusChip>
+              : <StatusChip tone="green">Finalized</StatusChip>}
           </View>
-          <View style={{ width: 112, alignItems: "center", gap: 8 }}>
+          <View style={{ flex: 1, flexBasis: 0, minWidth: 76, maxWidth: 112, alignItems: "center", gap: 8 }}>
             <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={64} />
             <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 14 }}>{match.opponent ?? "Opponent"}</T>
           </View>
@@ -317,7 +319,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         {(archived || d.adjustments.length > 0) && <Adjustments d={d} total={v.total} after={after} />}
 
         {manager && !draft && !archived && (
-          <Card style={{ marginTop: 32, padding: 16, gap: 12 }}>
+          <Card style={{ marginTop: 16, padding: 16, gap: 12 }}>
             <T style={{ color: c.muted, fontSize: 14, lineHeight: 20 }}>
               This match is finalized and locked, so the dues players see can't change. Spotted a mistake? Reopen it, fix it, and finalize again.
               It archives by itself 14 days after finalizing; after that, fixes are added as adjustments.
@@ -478,6 +480,17 @@ function Adjustments({ d, total, after }: { d: MatchData; total: number; after: 
         </Card>
       ) : <AdjustmentList items={d.adjustments} captain={d.captain} admin={d.admin} after={after} />}
     </>
+  );
+}
+
+/** The match's status under "vs": the chip itself is centred; an ⓘ sits to its right with a same-width gap on the left. */
+function StatusChip({ children, tone, tip }: { children: string; tone?: "gold" | "green"; tip?: React.ReactNode }) {
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
+      {tip ? <View style={{ width: 28 }} /> : null}
+      <View style={{ flexShrink: 1, alignItems: "center" }}><Chip tone={tone}>{children}</Chip></View>
+      {tip}
+    </View>
   );
 }
 

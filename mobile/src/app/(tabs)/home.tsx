@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { WelcomeTour } from "@/components/WelcomeTour";
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -79,6 +80,8 @@ export default function Home() {
 
   return (
     <PavilionScreen testID="home-screen" onRefresh={() => q.refetch()} skyHeight={340}>
+      {/* A new player's three quick slides, once on this phone (website WelcomeTour; joined in the last 14 days). */}
+      <WelcomeTour joinedAt={d.profile?.history_consent_at ?? null} />
       <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 96 }}>
         <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

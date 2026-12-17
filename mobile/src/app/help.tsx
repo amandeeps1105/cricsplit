@@ -5,7 +5,7 @@ import { APP_INFO } from "@shared/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
 import { ChevronDownIcon } from "@/components/icons";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Card, CompactHeader, Hint, PavilionScreen, SmallButton, T } from "@/components/pavilion";
+import { BAR_H, Body, Card, CompactHeader, Hint, PavilionScreen, SmallButton, T } from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { emailSupport, openSite } from "@/lib/links";
 import { useColors } from "@/theme/colors";
@@ -19,11 +19,10 @@ export default function Help() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [at, setAt] = useState<Record<Section, number>>({ players: 0, captains: 0, faqs: 0 });
   const mark = (k: Section) => (e: LayoutChangeEvent) => { const y = e.nativeEvent.layout.y; setAt((v) => (v[k] === y ? v : { ...v, [k]: y })); };
-  const jump = (k: Section) => scroll.current?.scrollTo({ y: Math.max(0, at[k] - 12), animated: true });
+  const jump = (k: Section) => scroll.current?.scrollTo({ y: Math.max(0, at[k] - BAR_H - 12), animated: true });
   const h2 = (t: string) => <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6, marginTop: 28, marginBottom: 12 }}>{t}</Text>;
   return (
-    <PavilionScreen tabBar="profile" testID="help-screen" skyHeight={200} scrollRef={scroll}>
-      <CompactHeader title="Help" right={<HeaderBell />} />
+    <PavilionScreen tabBar="profile" testID="help-screen" skyHeight={200} scrollRef={scroll} bar={<CompactHeader title="Help" right={<HeaderBell />} />}>
       <Body>
         <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9, marginTop: 8 }}>How CricSplit works</Text>
         <View accessibilityLabel="Help sections" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 16 }}>

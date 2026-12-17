@@ -5,7 +5,7 @@ import { APP_INFO } from "@shared/app";
 import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 import { isJunkMobile, toE164 } from "@shared/phone";
 import { useBotCheck } from "@/components/BotCheck";
-import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, T, type InputRef } from "@/components/pavilion";
+import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, LIFT, T, type InputRef } from "@/components/pavilion";
 import { useFocusAfterSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -95,9 +95,10 @@ export default function Login() {
 
   return (
     <FormScreen testID="login-screen">
-      <HeroHeader eyebrow="No password needed" title="Log in" tall={false} />
+      <HeroHeader eyebrow="No password needed" title="Log in" />
       <View style={{ paddingHorizontal: 16, gap: 20 }}>
-      <Card style={{ padding: 20, gap: 16 }}>
+      {/* Lifts over the sky with a soft shadow (website login; owner, 17 Dec). */}
+      <Card style={[{ padding: 20, gap: 16, marginTop: -80 }, LIFT]}>
         {step === "phone" ? (
           <>
             <Field inputRef={phoneRef} label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}

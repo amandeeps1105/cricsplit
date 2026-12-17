@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { SwipeRow } from "@/components/SwipeRow";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
@@ -209,7 +210,7 @@ export default function TeamScreen() {
             </SectionTitle>
             {d.matches.length === 0 ? (
               <EmptyState title="No matches yet">
-                {manager ? "After your next game, add it here with who played and what it cost." : "Matches your team plays will show up here."}
+                {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
               </EmptyState>
             ) : (
               <View style={{ gap: 10 }}>
@@ -253,10 +254,15 @@ export default function TeamScreen() {
                     owedTotal={new Map(d.dues.filter((x) => x.net_paise < 0).map((x) => [x.player_id, -x.net_paise]))}
                     collectorHolding={collectorHolding} progress={d.progress.get(duesMatch)} />
                 ) : (
+                  <>
                   <ListCard label="Dues">
                     {duesShown.map((x, i) => <DuesItem key={x.player_id} d={x} r={byId.get(x.player_id)} collector={d.collector} teamName={team.name}
                       teamId={id} me={d.myId} first={i === 0} collectorHolding={collectorHolding} />)}
                   </ListCard>
+                  {duesShown.some((x) => duesRowLabel(x, d.collector).owes && !!byId.get(x.player_id)?.phone) && (
+                    <T style={{ marginTop: 8, textAlign: "center", color: c.muted, fontSize: 12 }}>Tip: swipe a player left to remind them on WhatsApp</T>
+                  )}
+                  </>
                 )}
               </>
             )}
@@ -424,34 +430,35 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first, collectorHoldi
     ? waLink(reminderText(CONFIG.site, { name: d.full_name, teamName, amountPaise: d.net_paise }), r.phone.replace(/\D/g, ""))
     : null;
   const color = l.owes ? c.owe : (l.isCollector || l.holder) && d.net_paise > 0 ? c.ink : c.pitch;
+  const open = remind ? () => void Linking.openURL(remind) : null;
   return (
+    <SwipeRow testID={`dues-swipe-${d.player_id}`} action={open ? { label: "Remind", icon: <WhatsAppIcon size={18} color="#fff" />, onPress: open } : undefined}>
     <Row first={first} chevron={false} left={<Avatar name={d.full_name} src={r?.avatar_url} size={42} />}
       title={d.full_name}
       subtitle={l.kind === "in_review" ? `${formatRupees(d.pending_claims_paise)} In Review` : l.text}
       right={
+        // Collect / Pay back sit beside the amount, as on the website (owner, 17 Dec).
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Amount text={formatRupees(Math.abs(d.net_paise))} color={color} size={17} />
-          {remind && (
-            <Pressable onPress={() => Linking.openURL(remind)} accessibilityRole="button" accessibilityLabel={`Remind ${d.full_name} on WhatsApp`} hitSlop={6}
+          {!l.isCollector && l.holder && d.net_paise > 0 && d.player_id !== me && (
+            <SmallButton title="Collect" onPress={() => router.push(`/team/${teamId}/payments`)} />
+          )}
+          {!l.isCollector && d.net_paise < 0 && (
+            // Live once the collector holds enough team money to cover this player (11 Dec 2026); until then greyed
+            // (team Payments says how much is in hand, and offers "Pay from my own pocket").
+            payBackReady(collectorHolding, -d.net_paise).ready
+              ? <SmallButton primary title="Pay back" onPress={() => router.push(`/team/${teamId}/payments`)} />
+              : <View style={{ opacity: 0.5 }}><SmallButton title="Pay back" testID="payback-later"
+                  accessibilityLabel={`Pay back ${d.full_name} later: not enough team money in hand yet`} onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
+          )}
+          {open && (
+            <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Remind ${d.full_name} on WhatsApp`} hitSlop={6}
               style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.turf, alignItems: "center", justifyContent: "center" }}>
               <WhatsAppIcon size={20} color={c.pitch} />
             </Pressable>
           )}
         </View>
-      }>
-      {!l.isCollector && l.holder && d.net_paise > 0 && d.player_id !== me && (
-        <View style={{ paddingLeft: 54 }}><SmallButton title="Collect" onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
-      )}
-      {!l.isCollector && d.net_paise < 0 && (
-        // Live once the collector holds enough team money to cover this player (11 Dec 2026); until then greyed
-        // (team Payments says how much is in hand, and offers "Pay from my own pocket").
-        <View style={{ paddingLeft: 54 }}>
-          {payBackReady(collectorHolding, -d.net_paise).ready
-            ? <SmallButton primary title="Pay back" onPress={() => router.push(`/team/${teamId}/payments`)} />
-            : <View style={{ opacity: 0.5 }}><SmallButton title="Pay back" testID="payback-later"
-                accessibilityLabel={`Pay back ${d.full_name} later: not enough team money in hand yet`} onPress={() => router.push(`/team/${teamId}/payments`)} /></View>}
-        </View>
-      )}
-    </Row>
+      } />
+    </SwipeRow>
   );
 }

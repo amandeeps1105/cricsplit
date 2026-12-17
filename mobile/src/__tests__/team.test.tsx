@@ -1,4 +1,4 @@
-import { screen, userEvent } from "@testing-library/react-native";
+import { screen, within, userEvent } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
 import TeamScreen from "@/app/team/[id]";
@@ -89,6 +89,25 @@ describe("Money on the team screen (batch 1)", () => {
     await user.press(screen.getByTestId("dues-chip-m1"));
     expect(screen.getByTestId("match-dues-summary")).toHaveTextContent("₹300 of ₹400 collected · 1 still to pay");
     expect(screen.getByTestId("payback-later")).toBeOnTheScreen();
+  });
+});
+
+describe("Dues rows (0.5.5, owner 17 Dec)", () => {
+  it("who owes can be swiped left to remind, with the tip; Pay back sits beside the amount", async () => {
+    const user = userEvent.setup();
+    mockTeam.mockResolvedValue({ ...team("c1", "captain", null),
+      dues: [due("c1", "Amandeep Singh", 0), due("t2", "Rahul Sharma", 30000), due("p3", "Dev Patel", -10000)],
+      roster: [...team("c1", "captain", null).roster, player("p3", "Dev Patel")],
+      openDues: [{ player_id: "t2", match_id: "m1", opponent: "Opp m1", match_date: "2026-11-04", ord: 1, amt: 30000, left_paise: 30000, review_paise: 0 }],
+      owedBack: [{ player_id: "p3", match_id: "m1", opponent: "Opp m1", match_date: "2026-11-04", owed_paise: 10000 }],
+      progress: new Map() });
+    await renderScreen(<TeamScreen />);
+    await user.press(await screen.findByText("Dues"));
+    expect(screen.getByLabelText("Remind Rahul Sharma on WhatsApp")).toBeOnTheScreen();
+    expect(screen.getByTestId("dues-swipe-t2-action", { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText("Tip: swipe a player left to remind them on WhatsApp")).toBeOnTheScreen();
+    expect(screen.queryByTestId("dues-swipe-p3-action", { includeHiddenElements: true })).toBeNull(); // owed money, nothing to remind
+    expect(within(screen.getByTestId("dues-swipe-p3")).getByTestId("payback-later")).toBeOnTheScreen();
   });
 });
 

@@ -166,7 +166,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
             )}
             {!d.advanceOpen && recordFrom.length === 0 ? (
               waitingReview.length > 0 ? null : (
-                <Card testID="record-none">
+                <Card style={{ padding: 16 }} testID="record-none">
                   <T style={{ fontFamily: font.semibold }}>Nobody owes the team anything right now.</T>
                   <T style={{ color: c.muted, fontSize: 14, marginTop: 4 }}>You can record a payment once a match is finalized and someone owes.</T>
                 </Card>
@@ -189,7 +189,12 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
                 admin={d.admin} canReverse={d.admin || d.reverseOpen} until={d.reverseUntil.get(p.id)} forText={forMatchesText(d.paidFor.get(p.id) ?? [])} />)}
             </ListCard>
             {history.length > shown && (
-              <SmallButton title={`Show ${Math.min(HISTORY_STEP, history.length - shown)} more`} onPress={() => setShown((n) => n + HISTORY_STEP)} testID="history-more" />
+              // Full width, soft grey, a small gap under the list (website ShowMore; owner, 17 Dec).
+              <Pressable onPress={() => setShown((n) => n + HISTORY_STEP)} accessibilityRole="button" testID="history-more"
+                style={({ pressed }) => ({ marginTop: 8, minHeight: 48, borderRadius: 16, backgroundColor: c.wash, alignItems: "center", justifyContent: "center",
+                  transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+                <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{`Show ${Math.min(HISTORY_STEP, history.length - shown)} more`}</Text>
+              </Pressable>
             )}
           </>
         )}

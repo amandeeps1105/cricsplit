@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import type { ComponentType } from "react";
 import { shortDateTime } from "@shared/format";
 import {
   AlertIcon, BellIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon, RefreshIcon, ShieldIcon, UserIcon,
   WalletIcon,
 } from "@/components/icons";
-import { BackButton, Body, EmptyState, LabelMono, ListCard, Loading, PavilionScreen, SectionTitle, SkyPill, T } from "@/components/pavilion";
+import { Body, CompactHeader, EmptyState, LabelMono, ListCard, Loading, PavilionScreen, SectionTitle, SkyPill, T } from "@/components/pavilion";
 import { markAllRead, markAnnouncementsSeenEverywhere, openNotification } from "@/lib/actions";
 import { bellTarget } from "@/lib/bell-link";
 import { loadNotifications, type NewsItem, type NotificationItem } from "@/lib/data";
@@ -47,7 +47,6 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
  * then New (bold, tinted, red dot) and Earlier (faded), where seen announcements join by date. Kept 90 days.
  */
 export default function Notifications() {
-  const c = useColors();
   const q = useQuery({ queryKey: keys.notifications, queryFn: loadNotifications });
   useScreenTiming("/app/notifications", !!q.data);
   const [marking, setMarking] = useState(false);
@@ -77,11 +76,8 @@ export default function Notifications() {
   };
 
   return (
-    <PavilionScreen testID="notifications-screen" onRefresh={refresh} skyHeight={260} tabBar="none">
-      <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 8, minHeight: 64, flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <BackButton />
-        <Text accessibilityRole="header" style={{ flex: 1, color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4 }}>Notifications</Text>
-        {fresh.length > 0 && (
+    <PavilionScreen testID="notifications-screen" onRefresh={refresh} skyHeight={260} tabBar="none" bar={
+      <CompactHeader title="Notifications" right={fresh.length > 0 ? (
           <SkyPill title={marking ? "Marking…" : "Mark all read"} testID="mark-all-read" onPress={async () => {
             if (marking) return;
             setMarking(true);
@@ -89,8 +85,7 @@ export default function Notifications() {
             await refresh();
             setMarking(false);
           }} />
-        )}
-      </View>
+        ) : undefined} />}>
       <Body>
       {items.length === 0 && announcements.length === 0 ? (
         <EmptyState title="Nothing yet">Payments, match costs and team news show up here. Kept for 90 days.</EmptyState>

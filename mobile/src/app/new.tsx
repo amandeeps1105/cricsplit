@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { HeaderBell } from "@/components/HeaderBell";
 import { Redirect, router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { ChevronIcon } from "@/components/icons";
@@ -18,7 +19,7 @@ export default function NewMatchChooser() {
   if (access.canCreateMatch && managed.length === 1) return <Redirect href={`/team/${managed[0].id}/match/new`} />;
   return (
     <PavilionScreen tabBar="none" testID="new-chooser">
-      <HeroHeader back eyebrow="New match" title={access.canCreateMatch ? "Which team played?" : "New match"} tall={false} />
+      <HeroHeader bell={<HeaderBell />} back eyebrow="New match" title={access.canCreateMatch ? "Which team played?" : "New match"} tall={false} />
       <Body>
         {!access.canCreateMatch ? <MatchesPaused onBack={() => router.back()} />
           : managed.length === 0 ? (

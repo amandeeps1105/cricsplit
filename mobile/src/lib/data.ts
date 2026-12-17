@@ -130,7 +130,7 @@ async function loadHomeRaw() {
   const myId = await me();
   const [profile, teams, { data: dues }, { data: upcoming }, { data: recent }, { data: claimed }, { data: questioned },
     { data: notice }, { data: activity }, access] = await Promise.all([
-    myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade").eq("id", myId).single().then((r) => r.data) : null,
+    myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade, history_consent_at").eq("id", myId).single().then((r) => r.data) : null,
     myTeams(myId),
     supabase.rpc("player_dues"),
     supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date").order("created_at", { ascending: false }).limit(10),
@@ -168,7 +168,7 @@ async function loadHomeRaw() {
   return {
     myId,
     payBack,
-    profile: profile as { id: string; full_name: string; avatar_url: string | null; pay_grade: string | null } | null,
+    profile: profile as { id: string; full_name: string; avatar_url: string | null; pay_grade: string | null; history_consent_at: string | null } | null,
     teams,
     managed,
     dues: myDues,

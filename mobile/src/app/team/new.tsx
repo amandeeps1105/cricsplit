@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { HeaderBell } from "@/components/HeaderBell";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -35,7 +36,7 @@ export default function NewTeam() {
 
   return (
     <PavilionScreen tabBar={false} testID="new-team-screen">
-      <HeroHeader back eyebrow="New team" title="Start a team" tall={false} />
+      <HeroHeader bell={<HeaderBell />} back eyebrow="New team" title="Start a team" tall={false} />
       <Body style={{ gap: 14 }}>
         {!access.data.canCreateTeam ? (
           <Card style={{ padding: 18, gap: 14 }}>

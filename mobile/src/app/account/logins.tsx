@@ -3,7 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 import { otherLoginsLabel, type LoginRow } from "@shared/login";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Button, Card, CompactHeader, ErrorText, Hint, ListCard, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
+import { Body, Button, Card, HeroHeader, ErrorText, Hint, ListCard, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
 import { logOutOthers } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -46,9 +46,10 @@ export default function Logins() {
   }
 
   return (
-    <PavilionScreen tabBar="profile" testID="logins-screen" skyHeight={170} onRefresh={() => q.refetch()}>
-      <CompactHeader title="Your logins" right={<HeaderBell />} />
-      <Body style={{ gap: 16, paddingTop: 12 }}>
+    <PavilionScreen tabBar="profile" testID="logins-screen" onRefresh={() => q.refetch()}>
+      <HeroHeader back bell={<HeaderBell />} eyebrow="Your account" title="Your logins" />
+      {/* The list lifts over the sky, as on the website (owner, 17 Dec). */}
+      <Body style={{ gap: 16, marginTop: -80 }}>
         <ListCard label="Your logins">
           {logins.map((l, i) => (
             <View key={i} style={{ paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID="login-row">

@@ -1,4 +1,4 @@
-import { screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent } from "@testing-library/react-native";
 import Profile from "@/app/(tabs)/profile";
 import { renderScreen } from "../../test/render";
 
@@ -27,6 +27,15 @@ describe("Profile", () => {
     expect(await screen.findByText("100% paid on time across 7 matches")).toBeOnTheScreen();
     expect(screen.getByText("4 on time in a row")).toBeOnTheScreen();
     expect(screen.getByText("Same day")).toBeOnTheScreen();
+  });
+
+  it("Light/Dark: the pill moves the moment it's tapped, before the new colours redraw (owner, 17 Dec)", async () => {
+    mockProfile.mockResolvedValue(profile(null));
+    await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("theme-dark"));
+    expect(screen.getByTestId("theme-dark").props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+    expect(screen.getByTestId("theme-auto").props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
+    expect(screen.getByText("Saved on this device.")).toBeOnTheScreen();
   });
 
   it("a first UPI ID saves straight away, through our server", async () => {

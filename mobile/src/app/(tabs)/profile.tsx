@@ -220,6 +220,15 @@ function LinkRow({ icon, title, subtitle, onPress, first }: { icon: React.ReactN
 function Appearance() {
   const c = useColors();
   const { mode, setMode } = useTheme();
+  // The pill moves the moment it's tapped; the new colours (a redraw of every screen) follow on the next frame, so
+  // the tap never looks ignored (owner, 17 Dec).
+  const [picked, setPicked] = useState<ThemeMode | null>(null);
+  const shown = picked ?? mode;
+  const pick = (m: ThemeMode) => {
+    if (m === shown) return;
+    setPicked(m);
+    requestAnimationFrame(() => setTimeout(() => setMode(m), 0));
+  };
   const items: { id: ThemeMode; label: string; icon: (color: string) => React.ReactNode }[] = [
     { id: "auto", label: "Auto", icon: (k) => <PhoneIcon size={17} color={k} /> },
     { id: "light", label: "Light", icon: (k) => <SunIcon size={17} color={k} /> },
@@ -229,10 +238,11 @@ function Appearance() {
     <Card style={{ padding: 14, gap: 10 }} testID="appearance">
       <View accessibilityRole="radiogroup" style={{ flexDirection: "row", backgroundColor: c.wash, borderRadius: 18, padding: 4, gap: 4 }}>
         {items.map((it) => {
-          const on = mode === it.id;
+          const on = shown === it.id;
           return (
-            <Pressable key={it.id} onPress={() => setMode(it.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`theme-${it.id}`}
-              style={[{ flex: 1, minHeight: 46, borderRadius: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center" },
+            <Pressable key={it.id} onPress={() => pick(it.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`theme-${it.id}`}
+              style={({ pressed }) => [{ flex: 1, minHeight: 46, borderRadius: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center",
+                opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
                 on && { backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 }]}>
               {it.icon(on ? c.ink : c.muted)}
               <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 15 }}>{it.label}</Text>
@@ -240,7 +250,7 @@ function Appearance() {
           );
         })}
       </View>
-      <T style={{ color: c.muted, fontSize: 12.5 }}>{mode === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
+      <T style={{ color: c.muted, fontSize: 12.5 }}>{shown === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
     </Card>
   );
 }

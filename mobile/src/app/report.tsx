@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { HeaderBell } from "@/components/HeaderBell";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -6,7 +7,7 @@ import { REPORT_INTRO, REPORT_LIMITS, REPORT_REASONS, type ReportTarget } from "
 import { HINTS } from "@shared/text-rules";
 import { PROOF_TEXT } from "@shared/proof";
 import { CheckIcon } from "@/components/icons";
-import { Body, Button, Card, ErrorText, HeroHeader, Hint, PavilionScreen, T } from "@/components/pavilion";
+import { Body, Button, Card, ErrorText, HeroHeader, Hint, LIFT, PavilionScreen, T } from "@/components/pavilion";
 import { raiseReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -58,9 +59,9 @@ export default function Report() {
 
   return (
     <PavilionScreen tabBar={false} testID="report-screen">
-      <HeroHeader back eyebrow={q.data?.team_name ?? "CricSplit"} title="Report a problem" tall={false} />
+      <HeroHeader bell={<HeaderBell />} back eyebrow={q.data?.team_name ?? "CricSplit"} title="Report a problem" />
       <Body>
-        <Card style={{ padding: 16, gap: 16 }}>
+        <Card style={[{ padding: 16, gap: 16, marginTop: -80 }, LIFT]}>
           {!valid || q.data === null ? (
             <ErrorText>You can't report this.</ErrorText>
           ) : !q.data ? (

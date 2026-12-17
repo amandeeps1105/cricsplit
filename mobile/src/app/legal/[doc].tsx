@@ -50,8 +50,8 @@ export default function Legal() {
   const body = { color: c.ink, fontFamily: font.regular, fontSize: 15, lineHeight: 24 } as const;
 
   return (
-    <PavilionScreen tabBar={signedIn ? "profile" : false} skyHeight={200} testID={`legal-${key}`}>
-      <CompactHeader title={doc.title} right={signedIn ? <HeaderBell /> : undefined} />
+    <PavilionScreen tabBar={signedIn ? "profile" : false} skyHeight={200} testID={`legal-${key}`}
+      bar={<CompactHeader title={doc.title} right={signedIn ? <HeaderBell /> : undefined} />}>
       <Body>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 4 }} accessible accessibilityLabel="CricSplit">
           <Svg width={26} height={26} viewBox="0 0 512 512">{HALVES.map((d) => <Path key={d} d={d} fill={c.ink} />)}</Svg>

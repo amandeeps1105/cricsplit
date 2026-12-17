@@ -7,8 +7,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { loadManagesTeam } from "@/lib/data";
-import { keys } from "@/lib/query";
+import { loadManagesTeam, loadNewMatch, loadNewMatchChooser } from "@/lib/data";
+import { keys, queryClient } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
@@ -108,6 +108,14 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
   const target = glass ?? focused;
   // The round "+" only for captains and treasurers (as on the website).
   const { data: manages } = useQuery({ queryKey: keys.managesTeam, queryFn: loadManagesTeam, staleTime: 60_000 });
+  // "+" works out the team before it moves (owner, 17 Dec: New match loaded twice). With one team it opens that team's
+  // New match straight away, its form already loaded; otherwise "Which team played?".
+  const { data: chooser } = useQuery({ queryKey: keys.chooser, queryFn: loadNewMatchChooser, staleTime: 60_000, enabled: !!manages });
+  const only = chooser && chooser.access.canCreateMatch && chooser.managed.length === 1 ? chooser.managed[0].id : null;
+  useEffect(() => {
+    if (only) void queryClient.prefetchQuery({ queryKey: keys.newMatch(only), queryFn: () => loadNewMatch(only), staleTime: 60_000 });
+  }, [only]);
+  const openNew = () => router.push(only ? `/team/${only}/match/new` : "/new");
   const insets = useSafeAreaInsets();
   const slim = useCompact();
   const reduceMotion = useA11yFlag(AccessibilityInfo.isReduceMotionEnabled, "reduceMotionChanged");
@@ -203,7 +211,7 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
           {tab(TABS[1])}
           {manages ? (
             <Animated.View style={{ transform: [{ scale: plusScale }] }}>
-              <Pressable onPress={() => router.push("/new")} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
+              <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
                 style={({ pressed }) => [styles.plus, { backgroundColor: c.cta, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
                 <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />
               </Pressable>

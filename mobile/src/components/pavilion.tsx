@@ -1,6 +1,6 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
 import { clearGlassTarget, setGlassTarget } from "@/lib/glass";
-import { BlurTargetView } from "expo-blur";
+import { BlurTargetView, BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
@@ -169,7 +169,8 @@ export function ObsCard({ children, overlap = true, style, padded = true, testID
   // the card see-through. The solid colour underneath keeps it dark whatever the gradient does.
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   return (
-    <View testID={testID} style={[styles.obsShadow, overlap && { marginTop: -80 }, style]}>
+    // Android draws a shadow only under a view with its own background, so the outer view carries the card colour too.
+    <View testID={testID} style={[styles.obsShadow, { backgroundColor: c.obs1 }, overlap && { marginTop: -80 }, style]}>
       <View style={[styles.obs, { backgroundColor: c.obs1 }]} testID={testID ? `${testID}-body` : undefined}
         onLayout={(e) => {
           const { width: w, height: h } = e.nativeEvent.layout;
@@ -274,17 +275,20 @@ export function useCountUp(target: number, ms = 500) {
  * `tabBar`: true on the tab screens (the tabs layout draws the bar); a tab name ("teams") or
  * "none" on other screens draws the same bar here, as the website does; false for none (forms).
  */
-export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef }: {
+export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef, bar }: {
   children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean | TabName | "none"; testID?: string;
   /** To jump to a section (Help's "For players", "FAQs"). */
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
   /** A button pinned above the tab bar (`BottomAction`): Finalize, Pay, Create match. */
   footer?: React.ReactNode;
+  /** The small top bar (`CompactHeader`), pinned and frosted while the page scrolls under it (website `TopBar`). */
+  bar?: React.ReactNode;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
+  const [barH, setBarH] = useState(BAR_H);
   // What the tab bar blurs on Android: this screen's content, while it's the one in view.
   const glass = useRef<ComponentRef<typeof View>>(null);
   useFocusEffect(useCallback(() => {
@@ -305,9 +309,19 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
           try { await onRefresh(); } finally { setRefreshing(false); }
         }} /> : undefined}>
         <Sky height={skyHeight} />
+        {bar ? <View style={{ height: barH }} /> : null}
         {children}
       </ScrollView>
       </GlassTarget>
+      {bar ? (
+        <View testID="top-bar" style={{ position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" }}
+          onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h !== barH) setBarH(h); }}>
+          <BlurView intensity={Platform.OS === "ios" ? 30 : 40} tint={c.dark ? "dark" : "light"} style={StyleSheet.absoluteFill}
+            {...(Platform.OS === "android" ? { blurTarget: glass, blurMethod: "dimezisBlurViewSdk31Plus" as const } : {})} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sky1, opacity: 0.7 }]} />
+          {bar}
+        </View>
+      ) : null}
       <OfflineBanner bottom={(tabBar ? 86 : 0) + insets.bottom + (footer ? 84 : 0) + 10} />
       {footer ? (
         <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom }}>
@@ -926,6 +940,12 @@ export function Select<V extends string>({ label, placeholder, value, options, o
 }
 
 /** The website's TopBar: back button, a small title and the bell on one line (Help, Delete account). */
+/** A card lifted over the sky (Log in, Report a problem): the website's deeper shadow. */
+export const LIFT = { shadowColor: "#101828", shadowOpacity: 0.2, shadowRadius: 24, shadowOffset: { width: 0, height: 16 }, elevation: 8 } as const;
+
+/** Height of the small top bar before it's measured. */
+export const BAR_H = 74;
+
 export function CompactHeader({ title, right }: { title: string; right?: React.ReactNode }) {
   const c = useColors();
   return (

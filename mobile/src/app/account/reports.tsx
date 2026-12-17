@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { shortDateTime } from "@shared/format";
 import { REPORT_SENT, REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Chip, CompactHeader, ConfirmButton, EmptyState, Hint, ListCard, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
+import { Body, Card, Chip, HeroHeader, ConfirmButton, EmptyState, Hint, ListCard, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
 import { withdrawReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -32,13 +32,13 @@ export default function MyReports() {
   const reports = q.data;
 
   return (
-    <PavilionScreen tabBar="profile" testID="reports-screen" skyHeight={170} onRefresh={() => q.refetch()}>
-      <CompactHeader title="Your reports" right={<HeaderBell />} />
-      <Body style={{ gap: 12, paddingTop: 12 }}>
+    <PavilionScreen tabBar="profile" testID="reports-screen" onRefresh={() => q.refetch()}>
+      <HeroHeader back bell={<HeaderBell />} eyebrow="Your account" title="Your reports" />
+      <Body style={{ gap: 12, marginTop: -80 }}>
         {sent && !takenBack && <Note tone="green" role="status">{REPORT_SENT}</Note>}
         {takenBack && <Note tone="green" role="status">Taken back.</Note>}
         {reports.length === 0 ? (
-          <EmptyState title="Nothing reported">To report a problem, open the payment, match or player and tap Report a problem.</EmptyState>
+          <Card><EmptyState title="Nothing reported">To report a problem, open the payment, match or player and tap Report a problem.</EmptyState></Card>
         ) : (
           <ListCard label="Your reports">
             {reports.map((r, i) => {

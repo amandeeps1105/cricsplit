@@ -5,12 +5,43 @@ import { setGlassTarget } from "@/lib/glass";
 import { reportScroll, resetBar, StackTabBar } from "@/components/TabBar";
 import { renderScreen } from "../../test/render";
 
-jest.mock("@/lib/data", () => ({ loadManagesTeam: () => Promise.resolve(true) }));
-jest.mock("@/lib/query", () => ({ keys: { managesTeam: ["m"] } }));
+import { router } from "expo-router";
+
+let mockManaged = [{ id: "t1" }];
+const mockPrefetch = jest.fn();
+jest.mock("@/lib/data", () => ({
+  loadManagesTeam: () => Promise.resolve(true),
+  loadNewMatchChooser: () => Promise.resolve({ managed: mockManaged, access: { canCreateMatch: true } }),
+  loadNewMatch: () => Promise.resolve(null),
+}));
+jest.mock("@/lib/query", () => ({
+  keys: { managesTeam: ["m"], chooser: ["c"], newMatch: (id: string) => ["nm", id] },
+  queryClient: { prefetchQuery: (...a: unknown[]) => mockPrefetch(...a) },
+}));
 const HIDDEN = { includeHiddenElements: true };
 const slim = () => screen.getByTestId("tab-bar").props.accessibilityHint === "Compact";
 
 beforeEach(async () => { await act(async () => resetBar()); });
+
+// Owner, 17 Dec: "+" loaded two screens. With one team it now opens that team's New match straight away, form preloaded.
+it("+ opens the one team's New match directly, its form already loading", async () => {
+  mockManaged = [{ id: "t1" }];
+  await renderScreen(<StackTabBar current="home" />);
+  await screen.findByTestId("tab-new");
+  await act(async () => { await Promise.resolve(); });
+  expect(mockPrefetch).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ["nm", "t1"] }));
+  await fireEvent.press(screen.getByTestId("tab-new"));
+  expect(router.push).toHaveBeenLastCalledWith("/team/t1/match/new");
+});
+
+it("+ with two teams asks which team played", async () => {
+  mockManaged = [{ id: "t1" }, { id: "t2" }];
+  await renderScreen(<StackTabBar current="home" />);
+  await screen.findByTestId("tab-new");
+  await act(async () => { await Promise.resolve(); });
+  await fireEvent.press(screen.getByTestId("tab-new"));
+  expect(router.push).toHaveBeenLastCalledWith("/new");
+});
 
 it("slims after 10px down, comes back after 10px up or at the top; short pages never slim", async () => {
   await renderScreen(<StackTabBar current="home" />);
