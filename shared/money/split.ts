@@ -3,8 +3,10 @@
  *
  * All money is handled as integer paise (₹1 = 100 paise) so there is never
  * any floating-point drift. Each normal share is rounded down to a whole
- * rupee, and the rupee or two left over goes to one "absorber" (the captain,
- * else the person who paid) so the shares always add up exactly to the bill.
+ * rupee. The whole rupees left over (always fewer than the players sharing)
+ * go out ₹1 each: first to one "absorber" (the captain, else the person who
+ * paid), then to the others in list order. Any paise go to the absorber too,
+ * so the shares always add up exactly to the bill.
  */
 
 export type SplitType = "all" | "selected" | "single";
@@ -32,8 +34,8 @@ export interface SplitInput {
   /** Reduced or waived fees, by player id. Players must be among the sharers. */
   adjustments?: Record<string, Adjustment>;
   /**
-   * Who absorbs the rounding difference, in order of preference (normally:
-   * captain, then the person who paid). Only players paying a normal share
+   * Who gets the first leftover rupee and any paise, in order of preference
+   * (normally: captain, then the person who paid). Only players paying a normal share
    * can absorb. Falls back to the normal sharer with the smallest id.
    */
   absorberPreference?: (string | null | undefined)[];
@@ -99,6 +101,8 @@ export function splitExpense(input: SplitInput): Share[] {
 /**
  * The core split, shared logic with the database function compute_split.
  * Keep the two identical: supabase/tests/split_parity.mjs checks they agree.
+ * `sharers` must be in the match's player-list order (shared/player-order.ts):
+ * leftover rupees go out in that order.
  */
 export function allocate(
   amountPaise: number,
@@ -130,9 +134,11 @@ export function allocate(
   if (normal.length === 0) return shares;
 
   const n = normal.length;
-  // Everyone on a normal share is rounded DOWN to the rupee; the rupee or two
-  // left over goes to the absorber (normally the captain), so the absorber
-  // never pays less than anyone else on a normal share (owner, 10 Dec 2026).
+  // Everyone on a normal share is rounded DOWN to the rupee. What's left is
+  // less than ₹1 per head: the whole rupees go out one each, absorber (normally
+  // the captain) first, then the others in list order; the paise go to the
+  // absorber (owner, 18 Dec 2026). So the absorber never pays less than anyone
+  // else on a normal share, and shares differ by at most ₹1 (₹1.99 with paise).
   const perHead = idiv(remainder, n * RUPEE) * RUPEE;
   for (const share of shares) if (normal.includes(share.playerId)) share.amountPaise = perHead;
 
@@ -141,7 +147,12 @@ export function allocate(
     const absorberId =
       absorberPreference.find((id): id is string => !!id && normal.includes(id)) ??
       [...normal].sort()[0];
-    shares.find((s) => s.playerId === absorberId)!.amountPaise += difference;
+    const queue = [absorberId, ...normal.filter((id) => id !== absorberId)];
+    const extra = new Set(queue.slice(0, idiv(difference, RUPEE)));
+    for (const share of shares) {
+      if (extra.has(share.playerId)) share.amountPaise += RUPEE;
+      if (share.playerId === absorberId) share.amountPaise += difference % RUPEE;
+    }
   }
   return shares;
 }

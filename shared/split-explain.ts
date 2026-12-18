@@ -1,8 +1,8 @@
 /**
  * "How the split works" (owner, 10 Dec 2026): for everyone who played, each cost of a finalized match explained in
  * plain words, by name: who paid it, who shared it, who was waived or reduced and why, and the sum behind each
- * amount. Written from the amounts actually saved, so older matches (rounded to the nearest rupee) read correctly
- * too. Same text on the website and in the app. Pure: no React, no database.
+ * amount. Written from the amounts actually saved, so older matches (rounded to the nearest rupee, or with all the
+ * leftover rupees on the captain) read correctly too. Same text on the website and in the app. Pure: no React, no database.
  */
 import { formatRupees } from "./money/split";
 import { CAT_LABEL, type MatchExpense, type MatchParticipant, type MatchShare } from "./match-view";
@@ -85,7 +85,13 @@ export function explainCosts(opts: {
           const more = odd.every((p) => p.amount > base);
           const diff = odd.reduce((t, p) => t + Math.abs(p.amount - base), 0);
           const oddNames = list(odd.map((p) => p.name));
-          sentences.push(more
+          // Leftover rupees shared out ₹1 each (owner, 18 Dec 2026): everyone is within ₹1 of the rounded-down share,
+          // the captain also takes the paise. One player with all of the extra reads as before.
+          const sharedOut = !(more && odd.length === 1) && payers.every((p) => p.amount >= down && p.amount < down + 200);
+          sentences.push(sharedOut
+            ? `${start}: about ${formatRupees(exact)} each. ${list([...counts.entries()].sort((a, b) => b[0] - a[0]).map(([amount, who]) =>
+                `${who.length <= 2 ? list(who.map((p) => p.name)) : players(who.length)} ${who.length === 1 ? "pays" : "pay"} ${formatRupees(amount)}`))}, so it adds up.`
+            : more
             ? `${start}: ${formatRupees(exact)} each, rounded down to ${formatRupees(base)}. ${oddNames} ${odd.length === 1 ? "pays" : "pay"} the extra ${formatRupees(diff)} so it adds up.`
             : `${start}: ${formatRupees(exact)} each, rounded up to ${formatRupees(base)}. ${oddNames} ${odd.length === 1 ? "pays" : "pay"} ${formatRupees(diff)} less so it adds up.`);
         }

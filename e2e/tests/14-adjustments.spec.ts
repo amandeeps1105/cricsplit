@@ -74,7 +74,10 @@ test.describe("Archived matches and adjustments", () => {
     const player = await as("rahul");
     await player.goto(`/matches/${match}`);
     const plist = player.getByRole("list", { name: "Adjustments" });
-    // ₹5,000 among 3: ₹1,666 each, the captain takes the ₹2 left (rounding goes to the captain, 10 Dec 2026).
+    // ₹5,000 among 3: ₹1,666 each and ₹2 left: ₹1 to the captain (Kabir), ₹1 to the next in the list, Neha (18 Dec 2026).
+    expect(sqlValue(`select string_agg(split_part(p.full_name, ' ', 1) || ' ' || (x ->> 'amount_paise'), ', ' order by p.full_name)
+      from match_adjustments a, jsonb_array_elements(a.shares) x join profiles p on p.id = (x ->> 'player_id')::uuid where a.match_id = '${match}'`))
+      .toBe("Kabir 166700, Neha 166700, Rahul 166600");
     await expect(plist).toContainText("Your part: +₹1,666");
     await expect(plist.getByText("Who shares it")).toHaveCount(0);
     await plist.getByRole("button", { name: "Question this" }).click();

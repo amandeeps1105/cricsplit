@@ -201,7 +201,7 @@ test.describe("Matches and costs", () => {
     // The ⓘ explains the tabs and where the extra rupee goes.
     await page.getByRole("button", { name: "What is splitting?" }).click();
     const tip = page.getByRole("note").filter({ hasText: "Some players:" });
-    await expect(tip).toContainText("the extra rupee or two goes to the captain");
+    await expect(tip).toContainText("the extra rupees go out ₹1 each, to the captain first");
     await page.keyboard.press("Escape");
     await expect(tip).toHaveCount(0);
 
@@ -219,6 +219,17 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Some players", exact: true }).click();
     await expect(page.getByText("Reduced and waived fees only work on Everyone, so they were removed.")).toBeVisible();
     await expect(summary).toHaveText("Balls · ₹11 split between 3 players");
+
+    // Leftover rupees go out ₹1 each, captain first, then A to Z (owner, 18 Dec 2026). ₹20.50 among 3: ₹6 each, ₹2.50 left.
+    // The preview shows exactly what is saved.
+    await page.getByRole("button", { name: "Everyone", exact: true }).click();
+    await page.getByLabel("Amount").fill("20.50");
+    for (const [who, pays] of [["Amandeep Singh", "₹7.50"], ["Pawan Rao", "₹7"], ["Rahul Sharma", "₹6"]]) {
+      await expect(page.locator("li").filter({ hasText: who }).getByText(pays, { exact: true })).toBeVisible();
+    }
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${m}$`), { timeout: 15_000 });
+    expect(shares(m)).toEqual({ "Amandeep Singh": 7.5, "Pawan Rao": 7, "Rahul Sharma": 6 });
   });
 
   test("owed money: the player is told who pays him back (team page, Home, match page, bell)", async ({ as }) => {

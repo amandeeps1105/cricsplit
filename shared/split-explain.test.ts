@@ -28,6 +28,20 @@ describe("how the split works", () => {
     expect(x.sentences[1]).toBe("₹56 less ₹10 in reduced fees leaves ₹46 for 4 players: ₹11.50 each, rounded down to ₹11. Amandeep Singh pays the extra ₹2 so it adds up.");
   });
 
+  it("leftover rupees shared out: who pays what, not 'less'", () => {
+    const ids = ["cap", "a", "b", "c", "d"];
+    const out = (amounts: number[]) => {
+      const total = amounts.reduce((t, v) => t + v, 0);
+      return explainCosts({ costs: [cost("g", total, "all")], participants: played, name, me: null,
+        shares: ids.map((p, i) => share("g", p, amounts[i])) })[0].sentences[1];
+    };
+    expect(out([10.99, 10, 10, 10, 9])).toBe(`₹49.99 for 5 players: about ₹10 each. ${name("cap")} pays ₹10.99, 3 players pay ₹10 and ${name("d")} pays ₹9, so it adds up.`);
+    expect(out([100, 100, 100, 100, 99])).toBe(`₹499 for 5 players: about ₹99.80 each. 4 players pay ₹100 and ${name("d")} pays ₹99, so it adds up.`);
+    expect(out([12, 12, 11, 11, 11])).toContain("pay ₹12 and 3 players pay ₹11, so it adds up.");
+    // Before 18 Dec 2026 the captain took it all: those matches still read as they were charged.
+    expect(out([14, 11, 11, 11, 11])).toBe(`₹58 for 5 players: ₹11.60 each, rounded down to ₹11. ${name("cap")} pays the extra ₹3 so it adds up.`);
+  });
+
   it("an older match rounded to the nearest rupee reads as what was charged", () => {
     const [x] = explainCosts({ costs: [cost("g", 56, "all")], participants: played, name, me: null,
       shares: [share("g", "cap", 10), share("g", "a", 10, "fixed"), ...["b", "c", "d"].map((p) => share("g", p, 12))] });

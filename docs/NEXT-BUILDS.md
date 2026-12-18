@@ -1083,7 +1083,7 @@ Found by the owner testing Add cost on Beta.
   extra to one person, at most ₹1 less than the number of players). Before: nearest rupee, so the captain could pay
   less than the others (₹56 among 5, one reduced to ₹10: others ₹12, captain ₹10; now ₹11 and ₹13). Same in
   `shared/money/split.ts` and `compute_split()` (parity test); adjustments use it too. The SQL re-splits draft matches;
-  finalized ones keep their amounts.
+  finalized ones keep their amounts. **Changed 18 Dec 2026:** the leftover rupees are shared out, see W25.
 - **Reduce fee / Waive only on Everyone.** Some players / One player have no dropdown: ticking a player means he pays,
   including a player waived for the whole match (saved as "charged"). Older costs that already have a reduction or
   waiver on Some/One player keep it (and its dropdown). Leaving Everyone drops its reductions, with a one-line notice.
@@ -1301,6 +1301,23 @@ someone lock an early time with a placeholder), but he can **take it back** whil
 - Tests: `take_back_test.sql` (limit, 7/30-day windows, count permissions, messages); browser
   `32-in-review-approve.spec.ts` "Take it back limit"; checked by hand with two connections at the same moment.
 - App: APP-ROUND 4ad.
+
+## W25. Leftover rupees shared out (owner, 18 Dec 2026; GO 18 Dec; code review finding 5; SQL `20261218100000_share_leftover_rupees.sql`)
+
+W6 gave the captain everything left over: up to ₹1 less than the number of players, not "a rupee or two".
+- Normal shares are still rounded **down** to the rupee. The whole rupees left over go out ₹1 each: the captain first
+  (else the person who paid, else the smallest id), then the other players on a normal share in the match's player-list
+  order. Any paise go to that first person. Waived and reduced players take none. The captain never pays less than
+  anyone on a normal share; shares differ by at most ₹1 (₹1.99 when the bill has paise; the owner's example).
+- **List order:** A to Z by name, A-Z capitals ignored, then player id: `byPlayerOrder` (`shared/player-order.ts`) for
+  both cost editors, `name_key()` in the database. `split_parity.mjs` checks the split and the order agree.
+- `compute_split()` gives rupees out in the order it's handed the players; `resplit_expense()` and `add_adjustment()` (extra costs
+  and refunds on archived matches) pass them in list order.
+- **How the split works:** "₹109.99 for 11 players: about ₹10 each. Amandeep Singh pays ₹10.99, 9 players pay ₹10 and
+  Vikram Rao pays ₹9, so it adds up." Older matches keep their sentence. Help and the Add cost ⓘ reworded.
+- Finalized matches keep their amounts. The SQL doesn't re-split drafts (none had costs on 18 Dec); a draft follows the new
+  rule when its costs, players or waivers next change.
+- App: `docs/APP-ROUND.md` section 14.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the

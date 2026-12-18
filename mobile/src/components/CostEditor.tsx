@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
 import { padPress, perHead } from "@shared/match-view";
+import { byPlayerOrder } from "@shared/player-order";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
 import { saveExpense, type ExpenseInput } from "@/lib/actions";
 import { obs, useColors } from "@/theme/colors";
@@ -364,7 +365,7 @@ export function editorFor(d: {
   const byId = new Map(d.roster.map((r) => [r.player_id, r]));
   const players: EditorPlayer[] = d.participants
     .map((p) => ({ id: p.player_id, name: byId.get(p.player_id)?.full_name ?? "Former player", avatar: byId.get(p.player_id)?.avatar_url, waivedForMatch: p.waived }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(byPlayerOrder); // the order leftover rupees go out in, same as the database
   let initial: EditorInitial = {
     expenseId: null, amount: "", category: d.expenses.length === 0 ? "ground" : "food", description: "",
     paidBy: d.myId ?? d.team.captain_id, splitType: d.expenses.length === 0 ? "all" : "selected",

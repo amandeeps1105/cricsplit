@@ -630,4 +630,13 @@ item 15 (captain's setup checklist) left out by the owner.
   update; used only by the website's test runner and an unused Sentry part) on `beta`: newest fixed version, make the
   unit tests pass, all checks, then close #7. Don't merge #7 on GitHub.
 
+## 14. Leftover rupees shared out (owner, 18 Dec 2026) → next app build
+
+- Already in the code (shared with the website, `docs/NEXT-BUILDS.md` W25): the new split in the Add cost preview, the
+  player order (`byPlayerOrder` in `CostEditor.tsx`), "How the split works", Help and the ⓘ words.
+- Until a build has it, the app's Add cost preview can show the old rounding (all extra on the captain); the saved amounts
+  are right, because the database works them out.
+- **Check on the phone:** ₹1,000 among 7 shows six players ₹143 (captain included) and the last one ₹142, before and
+  after saving.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

@@ -1,9 +1,10 @@
 // Generates random split cases, works them out with the app's split logic
-// (src/lib/money/split.ts), and writes SQL that checks the database's
+// (shared/money/split.ts), and writes SQL that checks the database's
 // compute_split() gives exactly the same shares, or fails in the same cases.
 // Usage: node supabase/tests/split_parity.mjs > parity.sql
 import { randomUUID } from "node:crypto";
 import { allocate } from "../../shared/money/split.ts";
+import { byPlayerOrder } from "../../shared/player-order.ts";
 
 const CASES = Number(process.env.PARITY_CASES ?? 3000);
 
@@ -56,5 +57,15 @@ for (let i = 0; i < CASES; i++) {
     `select test.eq((select jsonb_object_agg(player_id, amount_paise) from ${call}), ${q(exp)}::jsonb, 'parity case ${i}');`,
   );
 }
+
+// The player-list order: the database's name_key() order against byPlayerOrder, on awkward names.
+const NAMES = ["Arjun Das", "arjun das", "ARJUN DAS", "Arjun", "Arjun  Das", "Arjun-Das", "Arjun.D", "Ali Khan", "Alia", "Élan", "elan", "Zaheer",
+  "Öz", "İnci", "अर्जुन", "ਅਮਨ", "O'Brien", "Obrien", "_x", "[x]", "Player 2", "Player 10", "🏏 Sam", "\uff21min", "Straße", "STRASSE", "Same Name", "Same Name", "Same Name"];
+const people = NAMES.map((name) => ({ id: randomUUID(), name }));
+const rows = people.map((p) => `(${q(p.id)}::uuid, ${q(p.name)})`).join(",");
+lines.push(
+  `select test.eq((select jsonb_agg(v.id order by public.name_key(v.name) collate "C", v.id) from (values ${rows}) v(id, name)), ` +
+    `${q(JSON.stringify([...people].sort(byPlayerOrder).map((p) => p.id)))}::jsonb, 'player-list order');`,
+);
 
 process.stdout.write(lines.join("\n") + "\n\\echo 'split parity: " + CASES + " cases match'\n");

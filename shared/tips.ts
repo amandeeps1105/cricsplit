@@ -49,7 +49,7 @@ export const TIPS = {
       { term: "Some players", text: "only the ticked players share it. Used for food, drinks." },
       { term: "One player", text: "one person pays the full amount." },
     ],
-    note: "If it doesn't split evenly, the extra rupee or two goes to the captain (or the person who paid, if the captain isn't in it).",
+    note: "If it doesn't split evenly, the extra rupees go out ₹1 each, to the captain first (or the person who paid, if the captain isn't in it), then down the player list.",
   },
   draft: "A draft is a match still being set up. Nobody owes anything until the captain or treasurer finalizes it.",
 } satisfies Record<string, TipContent>;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRupees, parseRupees, splitExpense, SplitError } from "./split";
+import { allocate, formatRupees, parseRupees, splitExpense, SplitError, type Adjustment } from "./split";
 
 const players = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
 const sum = (shares: { amountPaise: number }[]) => shares.reduce((s, x) => s + x.amountPaise, 0);
@@ -34,7 +34,7 @@ describe("splitExpense", () => {
     expect(shares).toEqual([{ playerId: "p7", amountPaise: rupees(60) }]);
   });
 
-  it("gives the rounding difference to the treasurer and always adds up to the bill", () => {
+  it("shares the leftover rupees out, the absorber first, and always adds up to the bill", () => {
     const shares = splitExpense({
       amountPaise: rupees(1000),
       participantIds: players(7),
@@ -42,9 +42,8 @@ describe("splitExpense", () => {
       absorberPreference: ["p3"],
     });
     expect(sum(shares)).toBe(rupees(1000));
-    // 1000 / 7 = 142.86 -> ₹142 each (rounded down); the captain (p3) takes the ₹6 left: ₹148.
-    expect(shares.find((s) => s.playerId === "p3")!.amountPaise).toBe(rupees(148));
-    expect(shares.filter((s) => s.playerId !== "p3").every((s) => s.amountPaise === rupees(142))).toBe(true);
+    // 1000 / 7 = 142.86 -> ₹142 each (rounded down), ₹6 left: the captain (p3), then p1, p2, p4, p5, p6.
+    expect(shares.map((s) => s.amountPaise)).toEqual([143, 143, 143, 143, 143, 143, 142].map(rupees));
   });
 
   it("falls back to the next absorber when the treasurer did not share the expense", () => {
@@ -121,7 +120,7 @@ describe("rupee helpers", () => {
   });
 });
 
-describe("rounding goes to the captain (owner, 10 Dec 2026)", () => {
+describe("leftover rupees are shared out, captain first (owner, 18 Dec 2026)", () => {
   const five = ["cap", "eight", "new", "one", "two"];
 
   it("₹56 among 5: everyone ₹11, the captain ₹12", () => {
@@ -129,12 +128,12 @@ describe("rounding goes to the captain (owner, 10 Dec 2026)", () => {
     expect(shares.map((s) => s.amountPaise)).toEqual([rupees(12), rupees(11), rupees(11), rupees(11), rupees(11)]);
   });
 
-  it("₹56 with one player reduced to ₹10: the others ₹11, the captain ₹13 (not ₹10)", () => {
+  it("₹56 with one player reduced to ₹10: ₹2 left, the captain and the next player ₹12", () => {
     const shares = splitExpense({
       amountPaise: rupees(56), participantIds: five, splitType: "all",
       adjustments: { eight: { type: "fixed", amountPaise: rupees(10) } }, absorberPreference: ["cap", "cap"],
     });
-    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(13), rupees(10), rupees(11), rupees(11), rupees(11)]);
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(12), rupees(10), rupees(12), rupees(11), rupees(11)]);
   });
 
   it("goes to the person who paid when the captain isn't on a normal share", () => {
@@ -142,7 +141,7 @@ describe("rounding goes to the captain (owner, 10 Dec 2026)", () => {
       amountPaise: rupees(56), participantIds: five, splitType: "selected", selectedIds: ["new", "one", "two"],
       absorberPreference: ["cap", "two"],
     });
-    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(18), rupees(18), rupees(20)]);
+    expect(shares.map((s) => s.amountPaise)).toEqual([rupees(19), rupees(18), rupees(19)]);
   });
 
   it("the absorber never pays less than anyone on a normal share", () => {
@@ -152,7 +151,54 @@ describe("rounding goes to the captain (owner, 10 Dec 2026)", () => {
       const shares = splitExpense({ amountPaise: amount, participantIds: players(n), splitType: "all", absorberPreference: ["p1"] });
       const cap = shares.find((s) => s.playerId === "p1")!.amountPaise;
       expect(shares.every((s) => s.amountPaise <= cap)).toBe(true);
-      expect(cap - Math.min(...shares.map((s) => s.amountPaise))).toBeLessThan(n * 100);
+      expect(cap - Math.min(...shares.map((s) => s.amountPaise))).toBeLessThan(200);
+    }
+  });
+
+  it("₹109.99 among 11: captain ₹10.99, nine players ₹10, the last one ₹9", () => {
+    const shares = splitExpense({ amountPaise: 10999, participantIds: players(11), splitType: "all", absorberPreference: ["p4"] });
+    expect(shares.map((s) => s.amountPaise)).toEqual([1000, 1000, 1000, 1099, 1000, 1000, 1000, 1000, 1000, 1000, 900]);
+  });
+
+  it("₹2,199 among 22: everyone ₹100, the last one ₹99", () => {
+    const shares = splitExpense({ amountPaise: rupees(2199), participantIds: players(22), splitType: "all", absorberPreference: ["p1"] });
+    expect(shares.map((s) => s.amountPaise)).toEqual([...Array(21).fill(rupees(100)), rupees(99)]);
+  });
+
+  it("only paise left over: they go to the captain alone", () => {
+    const shares = splitExpense({ amountPaise: 3050, participantIds: ["a", "cap", "b"], splitType: "all", absorberPreference: ["cap"] });
+    expect(shares.map((s) => s.amountPaise)).toEqual([1000, 1050, 1000]);
+  });
+
+  it("nobody to prefer: the smallest id first, then list order", () => {
+    const shares = splitExpense({ amountPaise: 1250, participantIds: ["z", "y", "a", "x", "w"], splitType: "all" });
+    // ₹2 each, ₹2.50 left: "a" takes ₹1 and the 50 paise, "z" (top of the list) the other ₹1.
+    expect(shares.map((s) => s.amountPaise)).toEqual([300, 200, 350, 200, 200]);
+  });
+
+  it("every rule holds on thousands of random bills with waivers and reductions", () => {
+    let seed = 7;
+    const rand = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+    for (let i = 0; i < 5000; i++) {
+      const ids = players(1 + rand(25));
+      const amount = 1 + rand(i % 3 === 0 ? 3000 : 2_000_000);
+      const sharers: { playerId: string; adjustment?: Adjustment }[] = ids.map((playerId, k) => {
+        const r = k === 0 ? 9 : rand(10); // the first one always pays a normal share
+        return r === 0 ? { playerId, adjustment: { type: "waived" } }
+          : r === 1 ? { playerId, adjustment: { type: "fixed", amountPaise: rand(Math.floor(amount / 30) + 1) } } : { playerId };
+      });
+      const normal = sharers.filter((s) => !s.adjustment).map((s) => s.playerId);
+      const cap = normal[rand(normal.length)];
+      const out = new Map(allocate(amount, sharers, [cap]).map((s) => [s.playerId, s.amountPaise]));
+      const paid = normal.map((id) => out.get(id)!);
+      const left = amount - sharers.reduce((t, s) => t + (s.adjustment?.type === "fixed" ? s.adjustment.amountPaise : 0), 0);
+      expect([...out.values()].reduce((a, b) => a + b, 0)).toBe(amount);
+      for (const s of sharers) if (s.adjustment) expect(out.get(s.playerId)).toBe(s.adjustment.type === "fixed" ? s.adjustment.amountPaise : 0);
+      expect(Math.max(...paid)).toBe(out.get(cap));
+      expect(out.get(cap)! - Math.min(...paid)).toBeLessThanOrEqual(100 + (left % 100)); // ₹1, plus the paise
+      const others = normal.filter((id) => id !== cap).map((id) => out.get(id)!);
+      expect(others.every((v) => v % 100 === 0)).toBe(true);
+      expect(others).toEqual([...others].sort((a, b) => b - a)); // the extra ₹1 goes down the list
     }
   });
 });
@@ -179,9 +225,9 @@ describe("reduced and waived fees", () => {
     expect(sum(shares)).toBe(rupees(6600));
     expect(shares.find((s) => s.playerId === "p10")!.amountPaise).toBe(0);
     expect(shares.find((s) => s.playerId === "p11")!.amountPaise).toBe(0);
-    // 6600 / 9 = 733.33 -> ₹733 each, treasurer (p2) takes the extra ₹3.
-    expect(shares.find((s) => s.playerId === "p2")!.amountPaise).toBe(rupees(736));
-    expect(shares.filter((s) => !["p2", "p10", "p11"].includes(s.playerId)).every((s) => s.amountPaise === rupees(733))).toBe(true);
+    // 6600 / 9 = 733.33 -> ₹733 each, ₹3 left: ₹1 each to p2 (treasurer), p1 and p3.
+    expect(shares.find((s) => s.playerId === "p2")!.amountPaise).toBe(rupees(734));
+    expect(shares.slice(0, 9).map((s) => s.amountPaise)).toEqual([734, 734, 734, 733, 733, 733, 733, 733, 733].map(rupees));
   });
 
   it("reduces one player's fee and spreads the rest over the others", () => {

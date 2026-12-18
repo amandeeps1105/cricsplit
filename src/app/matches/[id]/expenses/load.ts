@@ -2,6 +2,7 @@ import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data";
+import { byPlayerOrder } from "@shared/player-order";
 import type { EditorInitial, EditorPlayer } from "./ExpenseEditor";
 
 export async function loadEditor(matchId: string, expenseId: string | null) {
@@ -16,7 +17,7 @@ export async function loadEditor(matchId: string, expenseId: string | null) {
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const players: EditorPlayer[] = detail.participants
     .map((p) => ({ id: p.player_id, name: names.get(p.player_id) ?? "Former player", waivedForMatch: p.waived }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort(byPlayerOrder); // the order leftover rupees go out in, same as the database
 
   let initial: EditorInitial = {
     expenseId: null,

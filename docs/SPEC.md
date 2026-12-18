@@ -105,7 +105,7 @@ Each expense has an amount, a category (ground, balls, umpire, food, drinks, tra
 | **Selected** | Ticked players only, e.g. those who ate |
 | **One player** | A single player, e.g. their extra drink |
 
-**Rounding:** each share is rounded to the nearest ₹1. The rupee or two left over goes to the **Captain's** share (changed from the Treasurer on 9 Nov 2026), or to whoever paid upfront if the Captain isn't paying a normal share of that expense, or else to one of the other players paying a normal share. A waived player or one with a reduced fee never takes the rounding. Shares always add up exactly to the bill. For tiny bills (e.g. ₹10 split 12 ways), shares are rounded down so nobody's share goes negative.
+**Rounding** (owner, 18 Dec 2026): each normal share is rounded **down** to the rupee. The whole rupees left over (always fewer than the players sharing) go out ₹1 each: the **Captain** first, or whoever paid upfront if the Captain isn't paying a normal share of that expense (else the player with the smallest id), then the other players on a normal share in the match's player-list order (A to Z by name, capitals ignored). Any paise go to the same first person. So the Captain never pays less than anyone on a normal share, and shares differ by at most ₹1 (up to ₹1.99 on a bill with paise). A waived player or one with a reduced fee never takes any of it. Shares always add up exactly to the bill. *Examples:* ₹109.99 among 11: captain ₹10.99, nine players ₹10, one ₹9. ₹2,199 among 22: everyone ₹100, one player ₹99. Finalized matches keep the amounts they were finalized with.
 
 **Example:** 12 players. Ground and balls ₹7,200 split among everyone, food ₹1,800 among 9 who ate, and a ₹60 drink for p1. That makes p1 owe ₹860, the other 8 who ate ₹800, and the 3 who didn't eat ₹600.
 
@@ -125,7 +125,7 @@ The captain or treasurer can mark a player **Waived** for a match, with an optio
 - To charge a waived player for one particular expense, set him to "charged" on that expense.
 - Fees can also be waived for just one expense instead of the whole match.
 
-*Example:* ₹6,600, 11 players, 2 waived. The other 9 pay ₹733 each, and the captain pays ₹736 to absorb the rounding.
+*Example:* ₹6,600, 11 players, 2 waived. The other 9 share it: ₹733 each with ₹3 left over, so the captain and the next two players in the list pay ₹734.
 
 **Form:** a match where a player owes ₹0 (fully waived) doesn't count towards his score at all: it can't raise or lower it, and it doesn't count towards his first 5 rated matches. With a reduced fee, he's scored on paying the reduced amount.
 
