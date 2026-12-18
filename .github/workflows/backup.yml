@@ -1,11 +1,16 @@
-# Nightly backup of the live database, kept for 30 days.
+# Nightly backup of the live database, kept for 30 days in a private Cloudflare R2 bucket.
 #
-# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
-#   SUPABASE_DB_URL     Supabase -> Connect -> Session pooler connection string (with the DB password)
-#   BACKUP_PASSPHRASE   a long random passphrase (40+ characters) kept in your password manager
+# Needs these repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_DB_URL       Supabase -> Connect -> Session pooler connection string (with the DB password)
+#   BACKUP_PASSPHRASE     a random passphrase of 40+ characters, kept in your password manager
+#   R2_ACCOUNT_ID         Cloudflare account ID (R2 overview page)
+#   R2_BUCKET             the private bucket's name, e.g. cricsplit-backups
+#   R2_ACCESS_KEY_ID      R2 API token with "Object Read & Write" on that bucket only
+#   R2_SECRET_ACCESS_KEY  its secret
 #
-# The backup is encrypted (AES-256) before it leaves the runner, so even someone who could
-# see this repository's Actions couldn't read it without the passphrase. How to restore: docs/BACKUP.md
+# The backup is encrypted (AES-256) before it leaves the runner. It is NOT uploaded as a GitHub
+# artifact: the repository is public, and artifacts of a public repository can be downloaded by
+# any GitHub user. How to set up and restore: docs/BACKUP.md
 name: Nightly backup
 
 on:
@@ -29,13 +34,21 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::error::Add SUPABASE_DB_URL and BACKUP_PASSPHRASE as repository secrets (see the top of this file)."
+          missing=""
+          for v in SUPABASE_DB_URL BACKUP_PASSPHRASE R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (see docs/BACKUP.md)."
             exit 1
           fi
-          if [ "${#BACKUP_PASSPHRASE}" -lt 32 ]; then
-            echo "::error::BACKUP_PASSPHRASE must be at least 32 characters."
+          if [ "${#BACKUP_PASSPHRASE}" -lt 40 ]; then
+            echo "::error::BACKUP_PASSPHRASE must be at least 40 characters."
             exit 1
           fi
 
@@ -70,9 +83,50 @@ jobs:
           shred -u "$name.tar" backup/public.dump backup/auth.dump
           echo "NAME=$name" >> "$GITHUB_ENV"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.NAME }}
-          path: ${{ runner.temp }}/${{ env.NAME }}.tar.gpg
-          retention-days: 30
-          if-no-files-found: error
+      # Cloudflare R2 speaks the S3 protocol; the AWS command line tool comes with GitHub's Ubuntu machines.
+      - name: Upload to the private R2 bucket
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          file="$RUNNER_TEMP/$NAME.tar.gpg"
+          key="nightly/$NAME.tar.gpg"
+          aws s3 cp "$file" "s3://$R2_BUCKET/$key" --endpoint-url "$endpoint" --only-show-errors </dev/null
+          # Check it really arrived, whole.
+          remote_size="$(aws s3api head-object --bucket "$R2_BUCKET" --key "$key" --endpoint-url "$endpoint" --query ContentLength --output text)"
+          test "$remote_size" = "$(stat -c %s "$file")"
+          echo "Uploaded $key ($remote_size bytes)."
+
+      - name: Delete backups older than 30 days
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: |
+          set -euo pipefail
+          endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          cutoff="$(date -u -d '30 days ago' +%Y-%m-%d)"
+          # Names are cricsplit-YYYY-MM-DD.tar.gpg, so the date is read from the name, not the upload time.
+          aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix nightly/ --endpoint-url "$endpoint" \
+            --query 'Contents[].Key' --output text | tr '\t' '\n' | while read -r key; do
+              day="$(basename "$key" .tar.gpg | sed -n 's/^cricsplit-\([0-9-]\{10\}\)$/\1/p')"
+              if [ -n "$day" ] && [[ "$day" < "$cutoff" ]]; then
+                aws s3 rm "s3://$R2_BUCKET/$key" --endpoint-url "$endpoint" --only-show-errors </dev/null
+                echo "Deleted $key"
+              fi
+            done
+
+      - name: Delete the local copy
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/cricsplit-*.tar.gpg

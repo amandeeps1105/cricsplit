@@ -1,5 +1,5 @@
 # Backup restore test (security round, group 4): proves the nightly backups can actually be
-# restored. Takes the newest successful "Nightly backup", decrypts it here (with the same
+# restored. Takes the newest backup from the private R2 bucket (see backup.yml), decrypts it here (with the same
 # BACKUP_PASSPHRASE secret), restores it into a throwaway Postgres 17 that only exists for this
 # run, and checks everything came back (supabase/restore-test/restore_check.sh). The live
 # project is never touched, and nothing decrypted leaves this machine: the report holds only
@@ -19,7 +19,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: restore-test
@@ -42,24 +41,47 @@ jobs:
         with:
           sparse-checkout: supabase
 
-      - name: Check the secret is set
+      - name: Check the secrets are set
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: |
-          if [ -z "$BACKUP_PASSPHRASE" ]; then echo "::error::BACKUP_PASSPHRASE isn't set (see docs/BACKUP.md)."; exit 1; fi
+          missing=""
+          for v in BACKUP_PASSPHRASE R2_ACCOUNT_ID R2_BUCKET R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing (see docs/BACKUP.md)."; exit 1; fi
 
       - name: Download the newest backup
         env:
-          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           set -euo pipefail
-          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow backup.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')"
-          if [ -z "$run_id" ]; then echo "::error::No successful Nightly backup found."; exit 1; fi
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/dl"
-          file="$(find "$RUNNER_TEMP/dl" -name 'cricsplit-*.tar.gpg' | head -1)"
-          test -n "$file"
-          echo "BACKUP_FILE=$file" >> "$GITHUB_ENV"
-          echo "BACKUP_NAME=$(basename "$file" .tar.gpg)" >> "$GITHUB_ENV"
+          endpoint="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          # Names are cricsplit-YYYY-MM-DD.tar.gpg, so the last one in name order is the newest.
+          key="$(aws s3api list-objects-v2 --bucket "$R2_BUCKET" --prefix nightly/cricsplit- --endpoint-url "$endpoint" \
+            --query 'Contents[].Key' --output text | tr '\t' '\n' | grep '\.tar\.gpg$' | sort | tail -1 || true)"
+          if [ -z "$key" ]; then echo "::error::No backup found in the R2 bucket."; exit 1; fi
+          name="$(basename "$key" .tar.gpg)"
+          # A missing night means the nightly backup stopped working: fail loudly.
+          day="${name#cricsplit-}"
+          if [[ "$day" < "$(date -u -d '2 days ago' +%Y-%m-%d)" ]]; then
+            echo "::error::The newest backup is from $day. The nightly backup hasn't worked for 2+ days."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/dl"
+          aws s3 cp "s3://$R2_BUCKET/$key" "$RUNNER_TEMP/dl/$name.tar.gpg" --endpoint-url "$endpoint" --only-show-errors
+          echo "BACKUP_FILE=$RUNNER_TEMP/dl/$name.tar.gpg" >> "$GITHUB_ENV"
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
 
       - name: Decrypt (stays on this machine)
         env:
