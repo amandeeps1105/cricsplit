@@ -9,7 +9,8 @@ const rupees = (paise: number) =>
 
 /**
  * GET /api/qr/<token>.png: the QR code picture in the "match finalized" WhatsApp message.
- * Meta downloads it when sending. Only signed, unexpired tokens make a picture. Wide (1200 x 628),
+ * Meta downloads it when sending. Only our own unexpired tokens make a picture (encrypted since
+ * 18 Dec 2026; old signed ones until they expire). Wide (1200 x 628),
  * because WhatsApp shows a message's picture as a wide strip: a square QR would be cut off
  * in the chat (owner, 28 Nov 2026). Scanners find the code inside the picture.
  */

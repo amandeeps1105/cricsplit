@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
 
@@ -134,6 +134,17 @@ test.describe("WhatsApp messages", () => {
     expect(res.headers()["content-type"]).toBe("image/png");
     const png = await res.body();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 628]);
+    // New links (code review finding 6, 18 Dec 2026) are encrypted: "q2.<iv + details + seal>", no UPI ID readable.
+    const sealKey = createHmac("sha256", secret).update("cricsplit:pay-qr:v2-seal").digest();
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", sealKey, iv);
+    const plain = Buffer.from(JSON.stringify({ u: "amandeep@okhdfc", n: "Amandeep Singh", a: 27300, t: "CS-ABC123 QR XI", e: Date.now() + 60_000 }));
+    const sealed = Buffer.concat([iv, cipher.update(plain), cipher.final(), cipher.getAuthTag()]);
+    const sealedRes = await request.get(`/api/qr/q2.${sealed.toString("base64url")}.png`);
+    expect(sealedRes.status()).toBe(200);
+    expect(sealedRes.headers()["content-type"]).toBe("image/png");
+    sealed[20] ^= 1; // changed: refused
+    expect((await request.get(`/api/qr/q2.${sealed.toString("base64url")}.png`)).status()).toBe(404);
   });
 
   test("the captain switches automatic reminders off and on", async ({ as }) => {
