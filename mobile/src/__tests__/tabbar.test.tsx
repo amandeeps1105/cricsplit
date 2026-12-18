@@ -1,7 +1,5 @@
-/** The bottom bar (4z): glass, a pill behind the selected tab, and it slims while scrolling down (W19, W20). */
+/** The bottom bar (owner, 18 Dec 2026): split dock, a pill behind the selected tab, hides while scrolling down. */
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Platform, StyleSheet } from "react-native";
-import { setGlassTarget } from "@/lib/glass";
 import { reportScroll, resetBar, StackTabBar } from "@/components/TabBar";
 import { renderScreen } from "../../test/render";
 
@@ -19,7 +17,7 @@ jest.mock("@/lib/query", () => ({
   queryClient: { prefetchQuery: (...a: unknown[]) => mockPrefetch(...a) },
 }));
 const HIDDEN = { includeHiddenElements: true };
-const slim = () => screen.getByTestId("tab-bar").props.accessibilityHint === "Compact";
+const slim = () => screen.getByTestId("tab-dock").props.accessibilityHint === "Hidden";
 
 beforeEach(async () => { await act(async () => resetBar()); });
 
@@ -43,7 +41,7 @@ it("+ with two teams asks which team played", async () => {
   expect(router.push).toHaveBeenLastCalledWith("/new");
 });
 
-it("slims after 10px down, comes back after 10px up or at the top; short pages never slim", async () => {
+it("hides after 10px down, back after 10px up, at the top or the very bottom; short pages never hide", async () => {
   await renderScreen(<StackTabBar current="home" />);
   await screen.findByTestId("tab-new");
   await act(async () => { reportScroll(0, 1000); reportScroll(30, 1000); });
@@ -58,9 +56,13 @@ it("slims after 10px down, comes back after 10px up or at the top; short pages n
   expect(slim()).toBe(false);
   await act(async () => { reportScroll(0, 60); reportScroll(50, 60); });
   expect(slim()).toBe(false);
+  await act(async () => { reportScroll(0, 1000); reportScroll(500, 1000); });
+  expect(slim()).toBe(true);
+  await act(async () => reportScroll(1000, 1000)); // reached the end of the page
+  expect(slim()).toBe(false);
 });
 
-it("a tap on the bar brings it back full; tab names stay for screen readers", async () => {
+it("a tap on the bar keeps it shown; tab names stay for screen readers", async () => {
   await renderScreen(<StackTabBar current="teams" />);
   await screen.findByTestId("tab-new");
   await act(async () => { reportScroll(0, 1000); reportScroll(100, 1000); });
@@ -71,13 +73,15 @@ it("a tap on the bar brings it back full; tab names stay for screen readers", as
   expect(screen.getByRole("tab", { name: "Payments", selected: false })).toBeOnTheScreen();
 });
 
-it("the pill sits behind the selected tab", async () => {
+it("the pill fits the longest label (Payments) and sits centred on the selected tab", async () => {
   await renderScreen(<StackTabBar current="payments" />);
   await screen.findByTestId("tab-new");
   await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 200, y: 0, width: 70, height: 52 } } });
+  await fireEvent(screen.getByText("Payments", HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 54, height: 15 } } });
+  await fireEvent(screen.getByText("Home", HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 32, height: 15 } } });
   const lens = screen.getByTestId("tab-lens", HIDDEN);
-  // Inset 4 from the tab's edges (a clear gap to the "+"), and placed by sliding (owner, 17 Dec).
-  expect(lens).toHaveStyle({ left: 0, width: 62, transform: [{ translateX: 204 }] });
+  // 54 + 26 = 80 wide, centred on the tab (200 + 35 − 40 = 195).
+  expect(lens).toHaveStyle({ width: 80, transform: [{ translateX: 195 }] });
 });
 
 it("there's no pill on screens that aren't a tab", async () => {
@@ -86,28 +90,9 @@ it("there's no pill on screens that aren't a tab", async () => {
   expect(screen.queryByTestId("tab-lens", HIDDEN)).toBeNull();
 });
 
-describe("Android glass (owner, 17 Dec)", () => {
-  // Switched back only after the group: switching it between a test and its clean-up broke the next render.
-  let os: { restore: () => void };
-  beforeAll(() => { os = jest.replaceProperty(Platform, "OS", "android"); });
-  afterAll(() => os.restore());
-  beforeEach(async () => { await act(async () => setGlassTarget(null)); });
-
-  it("the tab bar blurs whichever tab is in view; with none yet, no blur (a stronger tint instead)", async () => {
-    await renderScreen(<StackTabBar current="teams" />);
-    await screen.findByTestId("tab-bar");
-    expect(screen.queryByTestId("tab-blur", HIDDEN)).toBeNull();
-    const teams = { current: null };
-    await act(async () => setGlassTarget(teams));
-    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurTarget).toBe(teams);
-  });
-
-  it("blurs the screen's own content, with no Android shadow (it showed as a white box)", async () => {
-    const glass = { current: null };
-    await renderScreen(<StackTabBar current="home" glass={glass} />);
-    await screen.findByTestId("tab-bar");
-    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurTarget).toBe(glass);
-    expect(screen.getByTestId("tab-blur", HIDDEN).props.blurMethod).toBe("dimezisBlurViewSdk31Plus");
-    expect(StyleSheet.flatten(screen.getByTestId("tab-bar").props.style).elevation).toBeUndefined();
-  });
+it("the + is its own round button beside the bar (split dock), not inside it", async () => {
+  await renderScreen(<StackTabBar current="home" />);
+  const plus = await screen.findByTestId("tab-new");
+  expect(screen.getByTestId("tab-bar")).not.toContainElement(plus);
+  expect(screen.getByTestId("tab-dock")).toContainElement(plus);
 });

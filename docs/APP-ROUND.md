@@ -639,4 +639,22 @@ item 15 (captain's setup checklist) left out by the owner.
 - **Check on the phone:** ₹1,000 among 7 shows six players ₹143 (captain included) and the last one ₹142, before and
   after saving.
 
+## 14. App 0.5.7: the split dock (owner, 18 Dec 2026)
+
+The owner wasn't happy with the light-mode glass bar ("not WOW"; "Payments" touched the pill). Chosen from mock-ups:
+**split dock**, **hide while scrolling**, **app only** (the website keeps its bar).
+
+- **Look:** a dark "ink" four-tab bar (Home, Teams, Payments, Profile), a lifted dark grey in dark mode, with the round
+  green "+" (New match) as its own button beside it; players without "+" get the full-width bar. Solid, so Android draws
+  a real shadow and **no blur at all**: the blur plumbing on every screen (`lib/glass.ts`) is gone, and so is 0.5.6's
+  "Reduce effects" switch (`lib/effects.ts`), which had nothing left to turn off.
+- **Pill:** white, one width that fits the longest label ("Payments") plus room, centred on the selected tab; springs
+  there on the graphics side; the selected icon pops; a light tick on every tab and "+" tap.
+- **Hide on scroll** (replaces slimming): down 10 px → the bar and "+" slide away; up 10 px, the top, the very bottom of
+  the page, a tap on the bar or another screen → back. The pinned green buttons (Share dues, Pay, Finalize, Create
+  match) slide down with it. "Reduce motion" on the phone: the bar always stays.
+- **Check on the phone (0.5.7):** light and dark mode; captain (with "+") and a player (without); tap through all four
+  tabs (pill spring, icon pop, tick); scroll down and up on Home, a team, a match, Payments; reach the bottom of a long
+  page; a match's "Share dues" button following the bar; "+" still opens New match in one step.
+
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.

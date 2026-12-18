@@ -1,10 +1,8 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
-import { clearGlassTarget, setGlassTarget } from "@/lib/glass";
-import { useReducedEffects } from "@/lib/effects";
-import { BlurTargetView, BlurView } from "expo-blur";
+import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { router } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -16,7 +14,7 @@ import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors"
 import { withTap } from "@/lib/haptics";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
-import { reportScroll, StackTabBar, type TabName } from "./TabBar";
+import { BAR_TRAVEL, reportScroll, StackTabBar, useBarHidden, type TabName } from "./TabBar";
 import { ArrowIcon, BackIcon } from "./icons";
 
 /**
@@ -299,16 +297,14 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const [refreshing, setRefreshing] = useState(false);
   const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
   const [barH, setBarH] = useState(BAR_H);
-  const reduced = useReducedEffects();
-  // What the tab bar blurs on Android: this screen's content, while it's the one in view.
-  const glass = useRef<ComponentRef<typeof View>>(null);
-  useFocusEffect(useCallback(() => {
-    setGlassTarget(glass);
-    return () => clearGlassTarget(glass);
-  }, []));
+  // The pinned green buttons slide down to the bottom edge when the tab bar hides (owner, 18 Dec).
+  const barHidden = useBarHidden();
+  const [footerDrop] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(footerDrop, { toValue: barHidden && tabBar ? BAR_TRAVEL - 16 : 0, duration: barHidden ? 220 : 260, useNativeDriver: true }).start();
+  }, [barHidden, tabBar, footerDrop]);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <GlassTarget ref={glass} style={{ flex: 1, backgroundColor: c.chalk }}>
       <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
@@ -324,27 +320,25 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         {bar ? <View style={{ height: barH }} /> : null}
         {children}
       </ScrollView>
-      </GlassTarget>
       {bar ? (
         <View testID="top-bar" style={{ position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" }}
           onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h !== barH) setBarH(h); }}>
-          {/* iPhone blurs cheaply; on Android one blur (the bottom bar) is enough, so this bar is a plain frosted tint
-              (smoothness round, owner 17 Dec). "Reduce effects" turns the blur off everywhere. */}
-          {Platform.OS === "ios" && !reduced
-            ? <BlurView intensity={30} tint={c.dark ? "dark" : "light"} style={StyleSheet.absoluteFill} /> : null}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sky1, opacity: Platform.OS === "ios" && !reduced ? 0.7 : 0.94 }]} />
+          {/* iPhone blurs cheaply; on Android a plain frosted tint (smoothness round, owner 17 Dec). */}
+          {Platform.OS === "ios" ? <BlurView intensity={30} tint={c.dark ? "dark" : "light"} style={StyleSheet.absoluteFill} /> : null}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: c.sky1, opacity: Platform.OS === "ios" ? 0.7 : 0.94 }]} />
           {bar}
         </View>
       ) : null}
       <OfflineBanner bottom={(tabBar ? 86 : 0) + insets.bottom + (footer ? 84 : 0) + 10} />
       {footer ? (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom }}>
+        <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom,
+          transform: [{ translateY: footerDrop }] }}>
           <LinearGradient colors={[c.chalk + "00", c.chalk + "e6", c.chalk]} locations={[0, 0.35, 1]} style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBar ? 8 : 16 }}>
             {footer}
           </LinearGradient>
-        </View>
+        </Animated.View>
       ) : null}
-      {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} glass={glass} />}
+      {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} />}
     </View>
   );
 }
@@ -384,9 +378,6 @@ export function ModalBackdrop({ children, onClose, closeLabel = "Close", padding
     </View>
   );
 }
-
-/** Android blurs only what's inside a blur target; elsewhere a plain view does. */
-const GlassTarget = Platform.OS === "android" ? BlurTargetView : View;
 
 /** The page body under the header: 16 px sides, as `ui.page` / `ui.pageHero`. */
 export const Body = ({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) =>

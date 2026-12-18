@@ -1,11 +1,8 @@
 import { router } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
-import { BlurView } from "expo-blur";
-import { LinearGradient } from "expo-linear-gradient";
-import { useGlassTarget, type GlassRef } from "@/lib/glass";
-import { useReducedEffects } from "@/lib/effects";
+import { tap } from "@/lib/haptics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { loadManagesTeam, loadNewMatch, loadNewMatchChooser } from "@/lib/data";
@@ -15,16 +12,14 @@ import { font } from "@/theme/fonts";
 import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
 
 /**
- * The floating tab bar (website src/components/TabBar.tsx): Home, Teams, the round "+" for a new match (captains and
- * treasurers), Payments, Profile.
- * - Glass (4z, W19, as the website's .glass-bar): a light blur of what's behind, a pale tint with a highlight at the
- *   top, a bright edge. Real blur on iPhone, and on Android 12+ by blurring the screen's own content (each screen is a
- *   blur target, `lib/glass.ts`; older Android gets the tint alone). No Android shadow: on a see-through view it showed
- *   as a white box (owner, 17 Dec). "Reduce transparency" gives a solid bar.
- * - A bright pill (the lens) behind the selected tab slides there in 260 ms; none on screens that aren't a tab; no
- *   slide with "Reduce motion".
- * - Slims while scrolling down (W20): 68 → 52, labels fade (screen readers still read them), "+" to 0.8. Full again
- *   when scrolling up, at the top, on a tap of the bar, or on another screen (`reportScroll` from PavilionScreen).
+ * The floating tab bar (owner, 18 Dec 2026: "split dock", ink): a dark four-tab bar (Home, Teams, Payments, Profile)
+ * with the round green "+" for a new match beside it (captains and treasurers; players get the full-width bar).
+ * - Ink in both modes (a lifted dark grey in dark mode), solid, so no blur is needed and Android draws a real shadow.
+ * - A white pill behind the selected tab, one width that fits the longest label ("Payments"), springs there on the
+ *   phone's graphics side; the selected icon pops; a light tick on each tap. No spring with "Reduce motion".
+ * - Hides while scrolling down, back on the slightest scroll up, at the top, at the very bottom, on another screen
+ *   (`reportScroll` from PavilionScreen). The pinned green buttons slide down with it. "Reduce motion": always shown.
+ * - The website keeps its own bar (owner's choice).
  */
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   return (
@@ -36,11 +31,11 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 export type TabName = "home" | "teams" | "payments" | "profile";
 
 /** The same bar on screens outside the tabs (a team, a match...), as on the website. */
-export function StackTabBar({ current, glass }: { current?: TabName; glass?: GlassRef }) {
-  return <FloatingBar current={current} glass={glass} go={(name) => router.navigate(`/${name as TabName}`)} />;
+export function StackTabBar({ current }: { current?: TabName }) {
+  return <FloatingBar current={current} go={(name) => router.navigate(`/${name as TabName}`)} />;
 }
 
-// --- Slim while scrolling down (W20) -------------------------------------------------------------------------------
+// --- Hide while scrolling down (owner, 18 Dec 2026; before: slim, W20) ----------------------------------------------
 
 const STEP = 10;
 const TOP = 8;
@@ -60,7 +55,7 @@ export function reportScroll(y: number, max: number) {
     anchor = Math.max(0, y);
     return setCompact(false);
   }
-  if (y > max) return; // the bounce past the end
+  if (y >= max - 2) return setCompact(false); // the very bottom: back, so the tabs are there when the page ends
   if (y - anchor > STEP) {
     anchor = y;
     setCompact(true);
@@ -72,13 +67,14 @@ export function reportScroll(y: number, max: number) {
   }
 }
 
-/** Full size again (another screen, a tap on the bar). */
+/** Shown again (another screen, a tap on the bar). */
 export function resetBar() {
   anchor = 0;
   setCompact(false);
 }
 
-function useCompact() {
+/** Whether the bar is hidden right now (the pinned green buttons slide down with it). */
+export function useBarHidden() {
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => compact);
 }
 
@@ -95,20 +91,16 @@ function useA11yFlag(read: () => Promise<boolean>, event: "reduceMotionChanged" 
 
 // --- The bar --------------------------------------------------------------------------------------------------------
 
-const FULL = 68;
-/** How far the selected-tab lens sits in from its tab's edges. */
-const LENS_INSET = 4;
-const SLIM = 52;
+const H = 64;
 const TABS: { name: TabName; label: string; Icon: typeof HomeIcon }[] = [
   { name: "home", label: "Home", Icon: HomeIcon }, { name: "teams", label: "Teams", Icon: PeopleIcon },
   { name: "payments", label: "Payments", Icon: WalletIcon }, { name: "profile", label: "Profile", Icon: UserIcon },
 ];
+/** How far the bar travels to hide (plus the phone's bottom inset). */
+export const BAR_TRAVEL = H + 26;
 
-function FloatingBar({ current, go, glass }: { current?: string; go: (name: string) => void; glass?: GlassRef }) {
+function FloatingBar({ current, go }: { current?: string; go: (name: string) => void }) {
   const c = useColors();
-  // The screen content to blur on Android: this screen's own (stack screens), or the tab in view.
-  const focused = useGlassTarget();
-  const target = glass ?? focused;
   // The round "+" only for captains and treasurers (as on the website).
   const { data: manages } = useQuery({ queryKey: keys.managesTeam, queryFn: loadManagesTeam, staleTime: 60_000 });
   // "+" works out the team before it moves (owner, 17 Dec: New match loaded twice). With one team it opens that team's
@@ -118,129 +110,112 @@ function FloatingBar({ current, go, glass }: { current?: string; go: (name: stri
   useEffect(() => {
     if (only) void queryClient.prefetchQuery({ queryKey: keys.newMatch(only), queryFn: () => loadNewMatch(only), staleTime: 60_000 });
   }, [only]);
-  const openNew = () => router.push(only ? `/team/${only}/match/new` : "/new");
+  const openNew = () => { tap(); router.push(only ? `/team/${only}/match/new` : "/new"); };
   const insets = useSafeAreaInsets();
-  const slim = useCompact();
   const reduceMotion = useA11yFlag(AccessibilityInfo.isReduceMotionEnabled, "reduceMotionChanged");
-  const solidA11y = useA11yFlag(AccessibilityInfo.isReduceTransparencyEnabled, "reduceTransparencyChanged");
-  const reduced = useReducedEffects();
-  const solid = solidA11y;
+  const hidden = useBarHidden() && !reduceMotion;
 
-  // Another screen: full size.
+  // Another screen: shown.
   useEffect(() => { resetBar(); }, [current]);
 
-  // 0 = full, 1 = slim.
-  const [size] = useState(() => new Animated.Value(0));
+  // Slide away and back, on the graphics side.
+  const [drop] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduceMotion) size.setValue(slim ? 1 : 0);
-    else Animated.timing(size, { toValue: slim ? 1 : 0, duration: 200, useNativeDriver: false }).start();
-  }, [slim, reduceMotion, size]);
+    Animated.timing(drop, { toValue: hidden ? BAR_TRAVEL + insets.bottom : 0, duration: hidden ? 220 : 260, useNativeDriver: true }).start();
+  }, [hidden, drop, insets.bottom]);
 
-  // The lens: where each tab sits, and a slide to the selected one. The tabs are all the same width, so the lens keeps
-  // one width and only slides, on the phone's graphics side (smooth even while the app is busy; owner, 17 Dec). It
-  // sits LENS_INSET in from its tab's edges, leaving a clear gap to the "+".
+  // The pill: one width for every tab (fits the longest label), springs to the selected one.
   const [spots, setSpots] = useState<Record<string, { x: number; w: number }>>({});
-  const [lensX] = useState(() => new Animated.Value(0));
+  const [labels, setLabels] = useState<Record<string, number>>({});
+  const [pillX] = useState(() => new Animated.Value(0));
   const placed = useRef(false);
   const spot = current ? spots[current] : undefined;
-  const lensWidth = spot ? Math.max(0, spot.w - 2 * LENS_INSET) : 0;
+  const widest = Math.max(0, ...Object.values(labels));
+  const pillW = Math.max(56, Math.round(widest) + 26);
   useEffect(() => {
-    if (!spot) return;
-    const to = spot.x + LENS_INSET;
+    if (!spot || !widest) return; // placed only once the labels are measured, so it never jumps on first show
+    const to = spot.x + spot.w / 2 - pillW / 2;
     if (!placed.current || reduceMotion) {
-      lensX.setValue(to);
+      pillX.setValue(to);
       placed.current = true;
       return;
     }
-    Animated.timing(lensX, { toValue: to, duration: 260, useNativeDriver: true }).start();
-  }, [spot, reduceMotion, lensX]);
+    Animated.spring(pillX, { toValue: to, useNativeDriver: true, speed: 16, bounciness: 7 }).start();
+  }, [spot, pillW, widest, reduceMotion, pillX]);
   const onTabLayout = (name: string) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     setSpots((s) => (s[name]?.x === x && s[name]?.w === width ? s : { ...s, [name]: { x, w: width } }));
   };
-
-  const height = size.interpolate({ inputRange: [0, 1], outputRange: [FULL, SLIM] });
-  const labelOpacity = size.interpolate({ inputRange: [0, 0.6], outputRange: [1, 0], extrapolate: "clamp" });
-  const labelHeight = size.interpolate({ inputRange: [0, 1], outputRange: [15, 0] });
-  const plusScale = size.interpolate({ inputRange: [0, 1], outputRange: [1, 0.8] });
-
-  // Real blur where the phone can do it; otherwise a stronger tint so words behind don't clash with the tabs.
-  const blur = !solid && !reduced && (Platform.OS === "ios" || (Platform.OS === "android" && !!target));
-  const tint = solid ? (c.dark ? "#10151c" : "#ffffff")
-    // Light mode: a stronger pale tint over the blur, so the bar can never look grey or dark (owner, 17 Dec: dark on Home).
-    : blur ? (c.dark ? "rgba(20,26,36,0.42)" : "rgba(244,247,250,0.72)")
-    : (c.dark ? "rgba(20,26,36,0.88)" : "rgba(244,247,250,0.9)");
-  const edge = c.dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.95)";
-  const lensFill = c.dark ? "rgba(255,255,255,0.17)" : "rgba(255,255,255,0.96)";
-  const inactive = c.dark ? "rgba(242,244,247,0.65)" : "rgba(11,15,20,0.65)";
-
-  const tab = ({ name, label, Icon }: (typeof TABS)[number]) => {
-    const on = current === name;
-    return (
-      <Pressable key={name} onPress={() => { resetBar(); go(name); }} onLayout={onTabLayout(name)} accessibilityRole="tab"
-        accessibilityState={{ selected: on }} accessibilityLabel={label} testID={`tab-${name}`} style={styles.item}>
-        <Icon size={23} color={on ? c.ink : inactive} strokeWidth={on ? 2 : 1.8} />
-        <Animated.Text maxFontSizeMultiplier={1.3} numberOfLines={1} importantForAccessibility="no"
-          style={{ color: on ? c.ink : inactive, fontFamily: on ? font.semibold : font.medium, fontSize: 11.5, opacity: labelOpacity, height: labelHeight }}>
-          {label}
-        </Animated.Text>
-      </Pressable>
-    );
+  const onLabelLayout = (name: string) => (e: LayoutChangeEvent) => {
+    const w = e.nativeEvent.layout.width;
+    setLabels((s) => (s[name] === w ? s : { ...s, [name]: w }));
   };
 
+  const barBg = c.dark ? "#1c2430" : "#141a23";
+  const inactive = "#9aa4b2";
+  const selected = "#0b0f14";
+  const pillBg = c.dark ? "#f2f4f7" : "#ffffff";
+  const plusBg = c.pitch;
+  const plusInk = c.dark ? "#0b0f14" : "#ffffff";
+
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 10 }}>
-      <Animated.View testID="tab-bar" accessibilityHint={slim ? "Compact" : undefined}
-        style={[styles.bar, Platform.OS === "ios" ? styles.shadow : null, { height, borderColor: c.dark ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.6)" }]}
-        onTouchStart={() => resetBar()}>
-        {/* Blur, tint and highlight, clipped to the bar's round ends. */}
-        <View pointerEvents="none" style={styles.clip}>
-          {blur && (
-            <BlurView intensity={Platform.OS === "ios" ? 30 : 40} tint={c.dark ? "dark" : "light"}
-              blurMethod="dimezisBlurViewSdk31Plus" blurTarget={target ?? undefined} style={StyleSheet.absoluteFill} testID="tab-blur" />
-          )}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
-          {!solid && (
-            <LinearGradient colors={[c.dark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.28)", "rgba(255,255,255,0)"]}
-              locations={[0, 0.5]} style={StyleSheet.absoluteFill} />
-          )}
-          {/* The bright top edge. */}
-          {!solid && <View style={[styles.shine, { borderTopColor: edge }]} />}
-        </View>
-        {spot && (
+    <Animated.View pointerEvents="box-none" testID="tab-dock" accessibilityHint={hidden ? "Hidden" : undefined}
+      style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 10, flexDirection: "row", alignItems: "center", gap: 10,
+        transform: [{ translateY: drop }] }}>
+      <View testID="tab-bar" onTouchStart={() => resetBar()}
+        style={[styles.bar, { backgroundColor: barBg, borderColor: c.dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.04)" }]}>
+        {spot && widest > 0 && (
           <Animated.View pointerEvents="none" testID="tab-lens"
-            style={[styles.lens, { left: 0, width: lensWidth, transform: [{ translateX: lensX }], backgroundColor: lensFill, borderColor: edge }]} />
+            style={[styles.pill, { width: pillW, backgroundColor: pillBg, transform: [{ translateX: pillX }] }]} />
         )}
         <View style={styles.row}>
-          {tab(TABS[0])}
-          {tab(TABS[1])}
-          {manages ? (
-            <Animated.View style={{ marginHorizontal: 8, transform: [{ scale: plusScale }] }}>
-              <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
-                style={({ pressed }) => [styles.plus, { backgroundColor: c.cta, transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
-                <PlusIcon size={26} color={c.ctaInk} strokeWidth={2.2} />
-              </Pressable>
-            </Animated.View>
-          ) : null}
-          {tab(TABS[2])}
-          {tab(TABS[3])}
+          {TABS.map((t) => (
+            <Tab key={t.name} t={t} on={current === t.name} color={current === t.name ? selected : inactive} reduceMotion={reduceMotion}
+              onPress={() => { tap(); resetBar(); go(t.name); }} onLayout={onTabLayout(t.name)} onLabelLayout={onLabelLayout(t.name)} />
+          ))}
         </View>
+      </View>
+      {manages ? (
+        <Pressable onPress={openNew} accessibilityRole="button" accessibilityLabel="New match" testID="tab-new"
+          style={({ pressed }) => [styles.plus, { backgroundColor: plusBg, transform: [{ scale: pressed ? 0.92 : 1 }] }]}>
+          <PlusIcon size={28} color={plusInk} strokeWidth={2.2} />
+        </Pressable>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** One tab; its icon pops when it becomes the selected one. */
+function Tab({ t, on, color, reduceMotion, onPress, onLayout, onLabelLayout }: {
+  t: (typeof TABS)[number]; on: boolean; color: string; reduceMotion: boolean;
+  onPress: () => void; onLayout: (e: LayoutChangeEvent) => void; onLabelLayout: (e: LayoutChangeEvent) => void;
+}) {
+  const [pop] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!on || reduceMotion) return;
+    pop.setValue(0.82);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 12 }).start();
+  }, [on, reduceMotion, pop]);
+  return (
+    <Pressable onPress={onPress} onLayout={onLayout} accessibilityRole="tab" accessibilityState={{ selected: on }}
+      accessibilityLabel={t.label} testID={`tab-${t.name}`} style={styles.item}>
+      <Animated.View style={{ transform: [{ scale: pop }] }}>
+        <t.Icon size={22} color={color} strokeWidth={on ? 2.1 : 1.8} />
       </Animated.View>
-    </View>
+      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} importantForAccessibility="no" onLayout={onLabelLayout}
+        style={{ color, fontFamily: font.semibold, fontSize: 11.5 }}>
+        {t.label}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { borderRadius: 30, borderWidth: 1, overflow: "visible", justifyContent: "center", backgroundColor: "transparent" },
-  // iPhone only: Android draws an elevation shadow through a see-through view as a box.
-  shadow: { shadowColor: "#0b0f14", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 12 } },
-  clip: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 29, overflow: "hidden" },
-  shine: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, borderRadius: 30, borderTopWidth: 1 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 6 },
-  lens: { position: "absolute", top: 6, bottom: 6, borderRadius: 24, borderWidth: 1,
-    // No elevation: on Android it would draw the pill over the icons.
-    shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 2 } },
-  item: { flex: 1, alignItems: "center", gap: 2, minHeight: 44, justifyContent: "center" },
-  plus: { width: 60, height: 60, borderRadius: 30, alignItems: "center", justifyContent: "center",
-    shadowColor: "#0b0f14", shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 8 }, elevation: 8 },
+  bar: { flex: 1, height: H, borderRadius: H / 2, borderWidth: 1, justifyContent: "center",
+    shadowColor: "#0b0f14", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+  row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4 },
+  pill: { position: "absolute", top: 6, bottom: 6, left: 0, borderRadius: (H - 12) / 2 },
+  item: { flex: 1, alignItems: "center", gap: 2, minHeight: 48, justifyContent: "center" },
+  plus: { width: H, height: H, borderRadius: H / 2, alignItems: "center", justifyContent: "center",
+    shadowColor: "#0b0f14", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
 });

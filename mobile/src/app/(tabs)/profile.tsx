@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { setReduced, useReducedEffects } from "@/lib/effects";
 import { emailSupport } from "@/lib/links";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -17,7 +16,6 @@ import {
 import {
   Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, ListCard, Loading, Note, ObsCard,
   PavilionScreen, Row, SectionTitle, SmallButton, T,
-  SwitchRow,
 } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
@@ -222,7 +220,6 @@ function LinkRow({ icon, title, subtitle, onPress, first }: { icon: React.ReactN
 function Appearance() {
   const c = useColors();
   const { mode, setMode } = useTheme();
-  const reduced = useReducedEffects();
   // The pill moves the moment it's tapped; the new colours (a redraw of every screen) follow on the next frame, so
   // the tap never looks ignored (owner, 17 Dec).
   const [picked, setPicked] = useState<ThemeMode | null>(null);
@@ -254,8 +251,6 @@ function Appearance() {
         })}
       </View>
       <T style={{ color: c.muted, fontSize: 12.5 }}>{shown === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
-      <SwitchRow title="Reduce effects" hint="No frosted glass behind the bars. Try it if scrolling feels slow." value={reduced}
-        onChange={async (v: boolean) => setReduced(v)} testID="reduce-effects" />
     </Card>
   );
 }
