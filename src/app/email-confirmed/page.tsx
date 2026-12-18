@@ -21,6 +21,11 @@ const TEXT: Record<string, { title: string; body: string; ok: boolean }> = {
     title: "Thank you for confirming",
     body: "One more step: tap the link we sent to your other email. Your email will change as soon as both links are confirmed.",
   },
+  done: {
+    ok: true,
+    title: "Thank you",
+    body: "If you just confirmed your email, you're done. Open CricSplit and check your Profile: the new email shows there once the change is complete.",
+  },
   expired: {
     ok: false,
     title: "This link has expired",

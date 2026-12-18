@@ -113,11 +113,14 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(admin.getByText("Admin undid a number change").first()).toBeVisible();
   });
 
-  test("Supabase's default link opened in a mail app (only a code, not logged in) lands on the thank-you page", async ({ as }) => {
+  test("a code link this browser can't use (or a made-up one) gets a neutral page, never \"changed\"", async ({ as }) => {
+    // Code review finding 3: anyone could type ?code=anything and see "Your email has been changed"
+    // (and make the server send waiting account notices with its key; now only after a real link).
     const mailApp = await as(null);
     await mailApp.goto("/auth/confirm?code=not-for-this-browser&next=%2Fprofile");
-    await expect(mailApp).toHaveURL(/\/email-confirmed\?status=confirmed/);
-    await expect(mailApp.getByText("Thank you for confirming")).toBeVisible();
+    await expect(mailApp).toHaveURL(/\/email-confirmed\?status=done/);
+    await expect(mailApp.getByText(/If you just confirmed your email, you're done/)).toBeVisible();
+    await expect(mailApp.getByText(/Your email has been changed/)).toHaveCount(0);
   });
 
   test("a tab whose login was ended elsewhere goes to the login page with an explanation, not stuck", async ({ as }) => {

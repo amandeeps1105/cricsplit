@@ -193,6 +193,18 @@ test.describe("Payment screenshot (section T)", () => {
     expect(sqlValue(`select count(*) from storage.objects where bucket_id = 'payment-proofs' and name like '${team}/%'`)).toBe("0");
   });
 
+  test("the website's upload refuses a request with no Origin or another site's (code review finding 4)", async ({ as }) => {
+    const { team, player } = await teamWithPlayer();
+    const page = await as(player);
+    await page.goto("/dashboard");
+    const shot = await screenshot();
+    const multipart = { file: { name: "s.png", mimeType: "image/png", buffer: shot.buffer }, team, hash: "a".repeat(64) };
+    // Logged in (the page's cookies go with it), but sent by a script, not a CricSplit page: no Origin.
+    expect((await page.request.post("/api/payments/screenshot", { multipart })).status()).toBe(403);
+    expect((await page.request.post("/api/payments/screenshot", { multipart, headers: { origin: "https://evil.example" } })).status()).toBe(403);
+    expect(sqlValue(`select count(*) from storage.objects where bucket_id = 'payment-proofs' and name like '${team}/%'`)).toBe("0");
+  });
+
   test("the nightly run deletes screenshots 30 days after approval", async ({ as }) => {
     const { team, player } = await teamWithPlayer();
     const page = await as(player);

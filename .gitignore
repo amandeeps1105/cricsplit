@@ -46,3 +46,6 @@ next-env.d.ts
 
 # Code map (Graphify), rebuilt locally with `graphify update .`
 graphify-out/
+
+# Scratch files from doc edits (code review finding 8)
+.tmpdocs/

@@ -21,7 +21,9 @@ export async function GET(request: Request) {
   // new login behind there: confirming an email is not a way to log in.
   const { data: before } = await supabase.auth.getUser();
 
-  let result: "confirmed" | "half" | "expired" | "failed" = "failed";
+  // "done": a code link whose code this browser couldn't use. Supabase may well have confirmed the
+  // email, but a made-up link looks the same, so the page doesn't say "changed" (code review finding 3).
+  let result: "confirmed" | "half" | "expired" | "failed" | "done" = "failed";
   // Supabase's own link style reports back in the address itself.
   const message = url.searchParams.get("message") ?? "";
   const errorCode = url.searchParams.get("error_code");
@@ -37,14 +39,17 @@ export async function GET(request: Request) {
   } else if (errorCode) {
     result = errorCode === "otp_expired" ? "expired" : "failed";
   } else if (code) {
-    // Supabase's default email link. Supabase only sends a code back after it has confirmed the
-    // email, so it counts as confirmed even when this browser can't use the code to log in
-    // (the code only logs in the browser that asked for it; links are usually tapped elsewhere).
-    await supabase.auth.exchangeCodeForSession(code).catch(() => null);
-    result = "confirmed";
+    // Supabase's default email link (our "Change email address" template uses token_hash instead).
+    // The code only logs in the browser that asked for it, and links are usually tapped elsewhere,
+    // so a failed exchange is common for a real link. But anyone can type ?code=anything, so only a
+    // code that really worked counts as confirmed; otherwise a neutral "you're done" page, and the
+    // waiting notices go out with the daily run instead (code review finding 3, 18 Dec 2026).
+    const exchanged = await supabase.auth.exchangeCodeForSession(code).catch(() => null);
+    result = exchanged && !exchanged.error && exchanged.data.session ? "confirmed" : "done";
   }
   // An email added or changed: tell the number and the old and new email now (G4). The
-  // tapper is often not logged in here, so the server's key sends what's waiting.
+  // tapper is often not logged in here, so the server's key sends what's waiting. Only after
+  // Supabase accepted the link (verifyOtp or a working code), so a fake link can't trigger it.
   if ((type === "email_change" || code) && result === "confirmed" && process.env.CRON_SECRET) {
     await notifyAccountChanges(supabase, process.env.CRON_SECRET);
   }
