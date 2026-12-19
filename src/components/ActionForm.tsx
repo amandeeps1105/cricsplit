@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useCallback, useEffect, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { FormError } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
@@ -30,6 +30,7 @@ export function ActionForm({
   success,
   floating = false,
   confirm,
+  keep = false,
 }: {
   action: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -39,6 +40,11 @@ export function ActionForm({
   floating?: boolean;
   /** Ask first: returns what to show (or null to save straight away). Gets the form's values. */
   confirm?: (form: FormData) => ConfirmSpec | null;
+  /**
+   * Keep what was typed or picked when the save is refused. React empties a form after every save, refused ones
+   * too. For forms that leave the page once saved.
+   */
+  keep?: boolean;
 }) {
   // No signal: say so, instead of the save silently going nowhere (security round, group 4).
   const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
@@ -51,6 +57,15 @@ export function ActionForm({
     }
   }, [action]);
   const [state, formAction] = useActionState(safeAction, {});
+  const formRef = useRef<HTMLFormElement>(null);
+  // A plain browser listener: React doesn't pass on its own reset to onReset.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!keep || !form) return;
+    const stop = (e: Event) => e.preventDefault();
+    form.addEventListener("reset", stop);
+    return () => form.removeEventListener("reset", stop);
+  }, [keep]);
   useRefreshOnOk(state);
   useEffect(() => {
     if (state.ok && success && floating) toast(success);
@@ -70,7 +85,7 @@ export function ActionForm({
       }
     : undefined;
   return (
-    <form action={formAction} onSubmit={onSubmit} className={className}>
+    <form action={formAction} onSubmit={onSubmit} ref={formRef} className={className}>
       {children}
       {asking && (
         <ConfirmDialog spec={asking.spec} saving={!!asking.saving} onNo={() => { if (!asking.saving) setAsking(null); }}

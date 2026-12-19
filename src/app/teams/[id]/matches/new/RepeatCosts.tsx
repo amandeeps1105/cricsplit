@@ -1,0 +1,62 @@
+"use client";
+
+import { useState } from "react";
+import { CATEGORY_META, CheckIcon, type Category } from "@/components/icons";
+import { ui } from "@/components/ui";
+import { formatRupees, parseRupees } from "@/lib/money/split";
+
+/** "Repeat last match": the costs Everyone shared last time, to keep, change or untick before the match is created. */
+export function RepeatCosts({ costs, players, paidBy }: {
+  costs: { id: string; category: Category; description: string | null; amount_paise: number }[];
+  players: { id: string; name: string }[];
+  paidBy: string;
+}) {
+  const [rows, setRows] = useState(costs.map((c) => ({ ...c, on: true, amount: String(c.amount_paise / 100) })));
+  const change = (id: string, to: { on?: boolean; amount?: string }) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...to } : r)));
+  const kept = rows.filter((r) => r.on);
+  const total = kept.reduce((sum, r) => sum + (parseRupees(r.amount) ?? 0), 0);
+
+  return (
+    <section className={`${ui.card} space-y-4 p-4`} aria-label="Costs from last match">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-semibold">Costs from last match</p>
+        <p className="numerals text-sm font-semibold text-pitch" data-testid="repeat-total" aria-live="polite">{formatRupees(total)}</p>
+      </div>
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line">
+        {rows.map((r, i) => {
+          const label = r.description || CATEGORY_META[r.category].label;
+          return (
+            <li key={r.id} className={`flex items-center gap-3 px-4 py-3 ${r.on ? "bg-turf" : ""}`}>
+              <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 select-none">
+                <input type="checkbox" name="cost" value={i} checked={r.on} onChange={() => change(r.id, { on: !r.on })}
+                  className="peer sr-only" aria-label={`Include ${label}`} />
+                <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-outfield ${
+                  r.on ? "bg-cta text-cta-ink" : "border-2 border-line"}`}>
+                  {r.on && <CheckIcon size={14} strokeWidth={3} />}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
+              </label>
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="text-muted">₹</span>
+                <input name={`cost-amount-${i}`} value={r.amount} onChange={(e) => change(r.id, { amount: e.target.value })} disabled={!r.on}
+                  inputMode="decimal" autoComplete="off" aria-label={`Amount for ${label}`} className={`${ui.input} numerals !w-28 text-right disabled:opacity-50`} />
+              </span>
+              <input type="hidden" name={`cost-category-${i}`} value={r.category} />
+              <input type="hidden" name={`cost-description-${i}`} value={r.description ?? ""} />
+            </li>
+          );
+        })}
+      </ul>
+      {kept.length > 0 && (
+        <div>
+          <label htmlFor="paidBy" className={ui.label}>Who paid for these?</label>
+          <select id="paidBy" name="paidBy" defaultValue={paidBy} className={ui.input}>
+            {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <p className={`${ui.hint} mt-1.5`}>If different people paid, change it on each cost after you create the match.</p>
+        </div>
+      )}
+      <p className={ui.hint}>Split between everyone who played. Waivers and reduced fees aren't copied.</p>
+    </section>
+  );
+}

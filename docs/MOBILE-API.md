@@ -115,6 +115,7 @@ login), `SpeedCheck` timings (web only).
 | Action | Database | Kind |
 |---|---|---|
 | `createMatch` | `create_match` | direct |
+| `createMatch` with costs ("Repeat last match") | `create_match_with_costs` | direct (not in the app yet) |
 | `updateMatchPlayers` | `update_match`, `set_participants` | direct |
 | `setWaiver` | `set_participant_waiver` | direct |
 | `saveExpense` | `save_expense` (amount via `parseRupees`, shared) | direct |

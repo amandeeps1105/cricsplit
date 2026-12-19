@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PlayerPicker } from "@/components/PlayerPicker";
+import { RepeatCosts } from "./RepeatCosts";
 import { HeroHeader } from "@/components/kit";
+import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getCreationAccess, getRoster, getTeam } from "@/lib/data";
+import { getCreationAccess, getMe, getRoster, getTeam } from "@/lib/data";
 import { PausedNotice } from "@/components/PausedNotice";
 import { createMatch } from "@/lib/actions/matches";
 import { todayIST } from "@/lib/format";
@@ -15,10 +18,13 @@ import { HINTS, LIMITS } from "@shared/text-rules";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
 
-export default async function NewMatchPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function NewMatchPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ repeat?: string }>;
+}) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
-  const [team, access] = await Promise.all([getTeam(supabase, id), getCreationAccess(supabase)]);
+  const [team, access, me] = await Promise.all([getTeam(supabase, id), getCreationAccess(supabase), getMe(supabase)]);
   if (!team) notFound();
   if (!access.canCreateMatch) {
     return (
@@ -32,16 +38,32 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
     .filter((r) => r.member_status === "active")
     .map((r) => ({ id: r.player_id, name: r.full_name, avatar: r.avatar_url }));
   // Who played the team's latest match, for "Same as last match".
-  const { data: last } = await supabase.from("matches").select("id, opponent, match_date, match_participants(player_id)")
+  const { data: last } = await supabase.from("matches").select("id, opponent, venue, match_date, match_participants(player_id)")
     .eq("team_id", id).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle();
   const active = new Set(players.map((p) => p.id));
   const lastPlayers = ((last?.match_participants ?? []) as { player_id: string }[]).map((p) => p.player_id).filter((p) => active.has(p));
+  // "Repeat last match" (19 Dec 2026): the ground and the costs Everyone shared, too. Never waivers, reduced fees, who
+  // paid, food for some players, or anything added after the match was archived.
+  const repeat = query.repeat === "1" && !!last;
+  const { data: lastCosts } = repeat
+    ? await supabase.from("expenses").select("id, category, description, amount_paise").eq("match_id", last.id).eq("split_type", "all")
+        .is("adjustment_id", null).is("cover_for", null).order("created_at").order("id").limit(20)
+    : { data: null };
 
   return (
     <>
-      <HeroHeader back={`/teams/${id}`} eyebrow={`New match · ${team.name}`} title="Who played, and where?" tall={false} />
+      <HeroHeader back={`/teams/${id}`} eyebrow={`New match · ${team.name}`} title={repeat ? "Repeat last match" : "Who played, and where?"} tall={false} />
       <main className={`${ui.page} pt-2`}>
-        <ActionForm action={createMatch} className="space-y-5">
+        {last && !repeat && (
+          <Link href={`/teams/${id}/matches/new?repeat=1`} className={`${ui.card} mb-5 flex items-center justify-between gap-3 px-4 py-3`}>
+            <span>
+              <span className="block font-semibold">Repeat last match</span>
+              <span className="block text-sm text-muted">Same players, ground and shared costs</span>
+            </span>
+            <ChevronIcon size={18} />
+          </Link>
+        )}
+        <ActionForm key={repeat ? "repeat" : "new"} action={createMatch} keep className="space-y-5">
           <input type="hidden" name="team" value={id} />
           <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>
             <div>
@@ -55,7 +77,7 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
             </div>
             <div className="sm:col-span-2">
               <label htmlFor="venue" className={ui.label}>Ground</label>
-              <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" maxLength={LIMITS.ground} required />
+              <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" defaultValue={repeat ? last.venue ?? "" : undefined} maxLength={LIMITS.ground} required />
               <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
             </div>
           </div>
@@ -63,8 +85,16 @@ export default async function NewMatchPage({ params }: { params: Promise<{ id: s
             <PlayerPicker players={players} initial={lastPlayers.length ? lastPlayers : players.map((p) => p.id)}
               last={lastPlayers.length ? { ids: lastPlayers, label: last?.opponent ? `vs ${last.opponent}` : "last match" } : undefined} />
           </div>
+          {repeat && !!lastCosts?.length && (
+            <RepeatCosts costs={lastCosts} players={players.map(({ id, name }) => ({ id, name }))}
+              paidBy={me && active.has(me) ? me : team.captain_id} />
+          )}
           <SubmitButton pending="Creating…">Create match</SubmitButton>
-          <p className={`${ui.hint} text-center`}>Next you'll add the ground fee, balls, food and any other costs.</p>
+          <p className={`${ui.hint} text-center`}>
+            {repeat && lastCosts?.length
+              ? "Next you can add food or other costs. Nobody owes anything until you finalize."
+              : "Next you'll add the ground fee, balls, food and any other costs."}
+          </p>
         </ActionForm>
       </main>
     </>

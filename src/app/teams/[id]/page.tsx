@@ -265,7 +265,18 @@ export default async function TeamPage({ params, searchParams }: {
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
           </EmptyState>
         ) : (
-          <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
+          <>
+            {manager && !team.closed_at && access.canCreateMatch && (
+              <Link href={`/teams/${id}/matches/new?repeat=1`} className={`${ui.card} mb-3 flex items-center justify-between gap-3 px-4 py-3`}>
+                <span>
+                  <span className="block font-semibold">Repeat last match</span>
+                  <span className="block text-sm text-muted">Same players, ground and shared costs</span>
+                </span>
+                <ChevronIcon size={18} />
+              </Link>
+            )}
+            <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
+          </>
         )}
             </>
           ) },

@@ -658,3 +658,9 @@ The owner wasn't happy with the light-mode glass bar ("not WOW"; "Payments" touc
   page; a match's "Share dues" button following the bar; "+" still opens New match in one step.
 
 When this round ships: tick it off here, update the Feature Guide and CricSplit-START-HERE.
+
+## 15. Repeat last match (owner, 19 Dec 2026) → next app build
+
+Website W26 (`docs/NEXT-BUILDS.md`). In the app: "Repeat last match" on the team screen and New match; fill in players, ground
+and the costs Everyone shared (amounts to change or untick, "Who paid for these?"); save with `create_match_with_costs`
+(direct). Then drop "On the website," from Help's "Create a match" (`shared/guide.ts`). Until then New match works as before.

@@ -1319,6 +1319,32 @@ W6 gave the captain everything left over: up to ₹1 less than the number of pla
   rule when its costs, players or waivers next change.
 - App: `docs/APP-ROUND.md` section 14.
 
+## W26. Repeat last match (owner, 19 Dec 2026; GO 19 Dec; SQL `20261219100000_repeat_last_match.sql`)
+
+First of two builds to make CricSplit quicker than other cricket apps; the second is the team join link (W27, below).
+- **Where:** "Repeat last match" above the match list on the team page, and at the top of New match (`?repeat=1`). Captain
+  and treasurer only, once the team has a match.
+- **Filled in:** last match's players (still in the team), ground, today's date, and the costs **Everyone** shared, each with
+  its amount to change or untick. Opponent empty.
+- **Never copied:** food for some players, one-player costs, waivers, reduced fees, who paid, extra costs added after
+  archiving, write-off covers.
+- **Who paid for these?** One choice for all copied costs, the person creating the match at first (as in Add cost); change
+  it per cost afterwards if different people paid.
+- The match is a draft: nobody owes anything until it's finalized.
+- Database: `create_match_with_costs` calls `create_match` and `save_expense`, all or nothing (at most 20 costs).
+- **Also fixed:** New match keeps what was typed when a save is refused (`keep` on `ActionForm`); before, React emptied it.
+- Tests: `repeat_match_test.sql`, `33-repeat-match.spec.ts`. App: APP-ROUND section 15.
+
+## W27. Team join link (owner, 19 Dec 2026; plan accepted, built after W26)
+
+- The captain taps **Share join link** and posts it in the team's WhatsApp group. A player opens it (team name and logo only,
+  never players, dues or numbers), logs in with his WhatsApp code and taps **Ask to join**. The captain gets a bell:
+  **Approve** or **Decline**.
+- Only the captain approves. A declined player is told by bell only, with no reason.
+- The link expires after 7 days; the captain can switch it off sooner. A number the captain already added goes straight in,
+  no duplicate. Team size limits, holds and bans apply; a limit on requests per person. Needs "New players can sign up" on.
+- Both W26 and W27 before launch.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

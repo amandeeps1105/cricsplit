@@ -23,14 +23,18 @@ export async function createMatch(_: ActionResult, form: FormData): Promise<Acti
   const players = form.getAll("players").map(String);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick the match date." };
   if (players.length === 0) return { error: "Tick at least one player who played." };
+  // "Repeat last match": the costs still ticked, shared by Everyone.
+  const costs: { category: string; description: string | null; amount_paise: number }[] = [];
+  for (const i of form.getAll("cost").map(String)) {
+    const amount = parseRupees(str(form, `cost-amount-${i}`));
+    if (!amount || amount <= 0) return { error: "Enter an amount for each ticked cost, or untick it." };
+    costs.push({ category: str(form, `cost-category-${i}`), description: str(form, `cost-description-${i}`) || null, amount_paise: amount });
+  }
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_match", {
-    p_team: team,
-    p_match_date: date,
-    p_opponent: str(form, "opponent"),
-    p_venue: str(form, "venue"),
-    p_players: players,
-  });
+  const match = { p_team: team, p_match_date: date, p_opponent: str(form, "opponent"), p_venue: str(form, "venue"), p_players: players };
+  const { data, error } = costs.length
+    ? await supabase.rpc("create_match_with_costs", { ...match, p_paid_by: str(form, "paidBy"), p_costs: costs })
+    : await supabase.rpc("create_match", match);
   if (error) return { error: friendly(error) };
   revalidatePath(`/teams/${team}`, "layout");
   redirect(`/matches/${data}`);

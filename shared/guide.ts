@@ -55,7 +55,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     steps: [
       "Tap + in the bottom bar, or New Match on your team.",
       "Enter the opponent and date. Last match's players are already ticked.",
-      "Untick anyone who didn't play, then Create match.",
+      "Untick anyone who didn't play, then Create match. On the website, Repeat last match also fills in the ground and the costs everyone shared.",
     ],
   },
   {
