@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar } from "./kit";
 import { CheckIcon } from "./icons";
 
@@ -9,13 +9,17 @@ export function PlayerPicker({
   players,
   initial,
   last,
+  onPicked,
 }: {
   players: { id: string; name: string; avatar?: string | null }[];
   initial: string[];
   /** The team's latest match, to tick the same players in one tap. */
   last?: { ids: string[]; label: string };
+  /** Told who is ticked, at first and after every change. */
+  onPicked?: (ids: Set<string>) => void;
 }) {
   const [picked, setPicked] = useState<Set<string>>(new Set(initial));
+  useEffect(() => { onPicked?.(picked); }, [picked, onPicked]);
   const toggle = (id: string) =>
     setPicked((prev) => {
       const next = new Set(prev);

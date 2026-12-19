@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PlayerPicker } from "@/components/PlayerPicker";
-import { RepeatCosts } from "./RepeatCosts";
+import { RepeatMatch } from "./RepeatCosts";
 import { HeroHeader } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -49,6 +49,10 @@ export default async function NewMatchPage({ params, searchParams }: {
     ? await supabase.from("expenses").select("id, category, description, amount_paise").eq("match_id", last.id).eq("split_type", "all")
         .is("adjustment_id", null).is("cover_for", null).order("created_at").order("id").limit(20)
     : { data: null };
+  const picker = {
+    players, initial: lastPlayers.length ? lastPlayers : players.map((p) => p.id),
+    last: lastPlayers.length ? { ids: lastPlayers, label: last?.opponent ? `vs ${last.opponent}` : "last match" } : undefined,
+  };
 
   return (
     <>
@@ -81,14 +85,9 @@ export default async function NewMatchPage({ params, searchParams }: {
               <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
             </div>
           </div>
-          <div className={`${ui.card} p-4`}>
-            <PlayerPicker players={players} initial={lastPlayers.length ? lastPlayers : players.map((p) => p.id)}
-              last={lastPlayers.length ? { ids: lastPlayers, label: last?.opponent ? `vs ${last.opponent}` : "last match" } : undefined} />
-          </div>
-          {repeat && !!lastCosts?.length && (
-            <RepeatCosts costs={lastCosts} players={players.map(({ id, name }) => ({ id, name }))}
-              paidBy={me && active.has(me) ? me : team.captain_id} />
-          )}
+          {repeat && lastCosts?.length
+            ? <RepeatMatch {...picker} costs={lastCosts} paidBy={me ?? team.captain_id} />
+            : <div className={`${ui.card} p-4`}><PlayerPicker {...picker} /></div>}
           <SubmitButton pending="Creating…">Create match</SubmitButton>
           <p className={`${ui.hint} text-center`}>
             {repeat && lastCosts?.length

@@ -30,6 +30,7 @@ export async function createMatch(_: ActionResult, form: FormData): Promise<Acti
     if (!amount || amount <= 0) return { error: "Enter an amount for each ticked cost, or untick it." };
     costs.push({ category: str(form, `cost-category-${i}`), description: str(form, `cost-description-${i}`) || null, amount_paise: amount });
   }
+  if (costs.length && !players.includes(str(form, "paidBy"))) return { error: "Choose who paid, from the players who played." };
   const supabase = await createClient();
   const match = { p_team: team, p_match_date: date, p_opponent: str(form, "opponent"), p_venue: str(form, "venue"), p_players: players };
   const { data, error } = costs.length

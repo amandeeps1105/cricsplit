@@ -39,7 +39,18 @@ test("Repeat last match: players, ground and Everyone costs; not food for some, 
   await page.getByLabel("Amount for Ground Fee").fill("1500");
   await expect(page.getByTestId("repeat-total")).toHaveText("₹1,900");
   await page.getByLabel("Opponent").fill("New Rivals");
-  await page.getByLabel("Who paid for these?").selectOption({ label: "Bench Warmer" });
+  // Only those ticked as playing can have paid; the list follows the ticks.
+  const payer = page.getByLabel("Who paid for these?");
+  const row = (name: string) => page.locator("label").filter({ has: page.locator('input[name="players"]') }).filter({ hasText: name });
+  await expect(payer.locator("option")).toHaveText(["Amandeep Singh", "Rahul Sharma"]);
+  await row("Bench Warmer").click();
+  await payer.selectOption({ label: "Bench Warmer" });
+  await row("Bench Warmer").click(); // unticked again: ask, don't credit someone else
+  await expect(payer).toHaveValue("");
+  await press(page, "Create match");
+  expect(sqlValue(`select count(*) from matches where team_id = '${team}'`)).toBe("1");
+  await row("Bench Warmer").click();
+  await payer.selectOption({ label: "Bench Warmer" });
 
   // A ticked cost with no amount is refused, and nothing typed is lost.
   await page.getByLabel("Amount for Balls").fill("");

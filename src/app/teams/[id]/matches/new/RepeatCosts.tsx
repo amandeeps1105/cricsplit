@@ -2,15 +2,28 @@
 
 import { useState } from "react";
 import { CATEGORY_META, CheckIcon, type Category } from "@/components/icons";
+import { PlayerPicker } from "@/components/PlayerPicker";
 import { ui } from "@/components/ui";
 import { formatRupees, parseRupees } from "@/lib/money/split";
 
-/** "Repeat last match": the costs Everyone shared last time, to keep, change or untick before the match is created. */
-export function RepeatCosts({ costs, players, paidBy }: {
-  costs: { id: string; category: Category; description: string | null; amount_paise: number }[];
-  players: { id: string; name: string }[];
-  paidBy: string;
-}) {
+type Cost = { id: string; category: Category; description: string | null; amount_paise: number };
+
+/** "Repeat last match": who played, and last match's costs. Only those ticked as playing can be picked as who paid. */
+export function RepeatMatch({ costs, paidBy, ...picker }: Omit<Parameters<typeof PlayerPicker>[0], "onPicked"> & { costs: Cost[]; paidBy: string }) {
+  const [playing, setPlaying] = useState<Set<string>>(new Set(picker.initial));
+  return (
+    <>
+      <div className={`${ui.card} p-4`}><PlayerPicker {...picker} onPicked={setPlaying} /></div>
+      <RepeatCosts costs={costs} players={picker.players.filter((p) => playing.has(p.id))} paidBy={paidBy} />
+    </>
+  );
+}
+
+/** The costs Everyone shared last time, to keep, change or untick before the match is created. */
+function RepeatCosts({ costs, players, paidBy }: { costs: Cost[]; players: { id: string; name: string }[]; paidBy: string }) {
+  const [payer, setPayer] = useState(paidBy);
+  // The chosen payer was unticked: ask again, never quietly credit someone else.
+  const chosen = players.some((p) => p.id === payer) ? payer : "";
   const [rows, setRows] = useState(costs.map((c) => ({ ...c, on: true, amount: String(c.amount_paise / 100) })));
   const change = (id: string, to: { on?: boolean; amount?: string }) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...to } : r)));
   const kept = rows.filter((r) => r.on);
@@ -50,7 +63,8 @@ export function RepeatCosts({ costs, players, paidBy }: {
       {kept.length > 0 && (
         <div>
           <label htmlFor="paidBy" className={ui.label}>Who paid for these?</label>
-          <select id="paidBy" name="paidBy" defaultValue={paidBy} className={ui.input}>
+          <select id="paidBy" name="paidBy" value={chosen} onChange={(e) => setPayer(e.target.value)} required className={ui.input}>
+            {!chosen && <option value="" disabled>Choose who paid</option>}
             {players.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
           <p className={`${ui.hint} mt-1.5`}>If different people paid, change it on each cost after you create the match.</p>

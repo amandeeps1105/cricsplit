@@ -1328,8 +1328,9 @@ First of two builds to make CricSplit quicker than other cricket apps; the secon
   its amount to change or untick. Opponent empty.
 - **Never copied:** food for some players, one-player costs, waivers, reduced fees, who paid, extra costs added after
   archiving, write-off covers.
-- **Who paid for these?** One choice for all copied costs, the person creating the match at first (as in Add cost); change
-  it per cost afterwards if different people paid.
+- **Who paid for these?** One choice for all copied costs, only from the players ticked as playing (as in Add cost; owner,
+  19 Dec). The person creating the match at first, if he played. Unticking the payer asks again. Change it per cost
+  afterwards if different people paid.
 - The match is a draft: nobody owes anything until it's finalized.
 - Database: `create_match_with_costs` calls `create_match` and `save_expense`, all or nothing (at most 20 costs).
 - **Also fixed:** New match keeps what was typed when a save is refused (`keep` on `ActionForm`); before, React emptied it.
