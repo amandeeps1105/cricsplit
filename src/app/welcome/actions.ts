@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
 
@@ -22,5 +23,5 @@ export async function completeProfile(_prev: WelcomeState, form: FormData): Prom
   const { error: e2 } = await supabase.rpc("accept_history_visibility");
   if (e2) return { error: WELCOME_SAVE_FAILED };
 
-  redirect("/dashboard");
+  redirect(safeNext(String(form.get("next") ?? "")));
 }

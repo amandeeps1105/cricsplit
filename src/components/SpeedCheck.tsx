@@ -9,7 +9,7 @@ const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 /** "/teams/<id>/players" → "/teams/[id]/players": the kind of screen, never which one. */
 export function screenOf(path: string) {
-  return path.replace(ID, "[id]").replace(/\/$/, "") || "/";
+  return path.replace(ID, "[id]").replace(/^\/join\/.+/, "/join/[code]").replace(/\/$/, "") || "/";
 }
 
 /**

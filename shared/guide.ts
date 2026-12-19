@@ -89,7 +89,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     id: "captain-team",
     title: "Run your squad",
     steps: [
-      "Team profile: add players by mobile number; new players get a WhatsApp invite. A green tick shows they're Verified (logged in).",
+      "Team profile: add players by mobile number; new players get a WhatsApp invite. A green tick shows they're Verified (logged in). Quicker for a whole squad: on the website, post the Team join link in your WhatsApp group, then approve who asks to join.",
       "Pick a treasurer if someone else collects the money. He needs a UPI ID in his Profile first, because players pay him by it.",
       "Switch automatic WhatsApp reminders on or off for your team.",
     ],
@@ -111,6 +111,11 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     id: "paid-back",
     q: "The team owes me money. When do I get it?",
     a: "If you paid a cost upfront (say the ground fee or the food) that's more than your share, the team owes you the difference. Your team's collector pays you back: the treasurer, or the captain if there's no treasurer. They collect from the others first, then pay you by UPI or cash and record it, and you'll see it under Payments. Your team page and the match page show how much you're owed and who pays you back.",
+  },
+  {
+    id: "join-link",
+    q: "How do I join my team?",
+    a: "Your captain adds your mobile number, or shares a join link in your team's WhatsApp group. Open the link, log in with your number and tap Ask to join. You're in once the captain approves, and the bell tells you. If it isn't accepted, you can ask that team again after 7 days. A join link works for 7 days; if yours has stopped working, ask your captain for a new one.",
   },
   {
     q: "When do I owe money?",

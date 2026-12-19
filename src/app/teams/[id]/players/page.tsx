@@ -6,15 +6,16 @@ import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { canManage, getAddAllowance, getMe, getNotReceivedCounts, getRoster, getTeamLastSeen, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
+import { canManage, getAddAllowance, getCreationAccess, getJoinLink, getMe, getNotReceivedCounts, getRoster, getTeamLastSeen, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { closeBlockers } from "@shared/teams";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
-import { inviteText, upiReminderText, waLink } from "@/lib/share";
+import { inviteText, joinLinkText, joinLinkUrl, upiReminderText, waLink } from "@/lib/share";
 import { WhatsAppIcon } from "@/components/icons";
+import { JoinLinkCard, JoinRequests } from "./JoinLink";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
@@ -43,7 +44,7 @@ export default async function PlayersPage({
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team) notFound();
   const captain = roleOf(team, me) === "captain";
-  const [roster, notReceived, dues, life, leaving, formerRes, allowance, lastSeen] = await Promise.all([
+  const [roster, notReceived, dues, life, leaving, formerRes, allowance, lastSeen, join, access] = await Promise.all([
     getRoster(supabase, id),
     canManage(team, me) ? getNotReceivedCounts(supabase, id) : Promise.resolve(new Map<string, number>()),
     canManage(team, me) ? getTeamDues(supabase, id) : Promise.resolve([]),
@@ -52,6 +53,8 @@ export default async function PlayersPage({
     supabase.rpc("team_former_players", { p_team: id }),
     captain && !team.closed_at ? getAddAllowance(supabase, id) : Promise.resolve(null),
     canManage(team, me) ? getTeamLastSeen(supabase, id) : Promise.resolve(new Map<string, string>()),
+    captain && !team.closed_at ? getJoinLink(supabase, id) : Promise.resolve(null),
+    captain && !team.closed_at ? getCreationAccess(supabase) : Promise.resolve(null),
   ]);
   // Who can cover each write-off: players who played the match(es) still unpaid.
   const coverOptions = new Map<string, { player_id: string; full_name: string }[]>();
@@ -92,6 +95,8 @@ export default async function PlayersPage({
           </p>
         )}
 
+        {join && <JoinRequests requests={join.requests} />}
+
         {captain && team.treasurer_id && (
           <div className={`${ui.card} mt-5 flex flex-col items-start gap-3 p-4`}>
             <p className="text-sm text-muted">
@@ -125,6 +130,12 @@ export default async function PlayersPage({
             {allowance && <AddLimits a={allowance} />}
             <SubmitButton pending="Adding…">Add to team</SubmitButton>
           </ActionForm>
+        )}
+        {join && (
+          <JoinLinkCard teamId={id} signupsOpen={access?.signupsOpen !== false}
+            url={join.link ? joinLinkUrl(join.link.token) : null}
+            share={join.link ? waLink(joinLinkText({ teamName: team.name, code: join.link.token })) : null}
+            until={join.link ? pauseTime(join.link.expires_at) : null} />
         )}
 
         <SectionTitle>Players</SectionTitle>

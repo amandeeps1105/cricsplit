@@ -11,6 +11,9 @@ import { scrubText } from "@shared/scrub";
 
 export { scrubText };
 
+/** A team's join link is the key to asking to join it: error reports never carry one. */
+const hideJoinCode = (url: string) => url.replace(/\/join\/[^/?#]+/, "/join/[code]");
+
 /** Remove anything personal: cookies, headers, the address's search part, the user, and numbers or IDs in messages. */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   delete event.user;
@@ -19,15 +22,15 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     delete event.request.headers;
     delete event.request.data;
     delete event.request.query_string;
-    if (event.request.url) event.request.url = event.request.url.split("?")[0];
+    if (event.request.url) event.request.url = hideJoinCode(event.request.url.split("?")[0]);
   }
   if (event.message) event.message = scrubText(event.message);
   for (const ex of event.exception?.values ?? []) if (ex.value) ex.value = scrubText(ex.value);
   for (const b of event.breadcrumbs ?? []) {
     if (b.message) b.message = scrubText(b.message);
-    if (b.data?.url) b.data.url = String(b.data.url).split("?")[0];
-    if (b.data?.to) b.data.to = String(b.data.to).split("?")[0];
-    if (b.data?.from) b.data.from = String(b.data.from).split("?")[0];
+    if (b.data?.url) b.data.url = hideJoinCode(String(b.data.url).split("?")[0]);
+    if (b.data?.to) b.data.to = hideJoinCode(String(b.data.to).split("?")[0]);
+    if (b.data?.from) b.data.from = hideJoinCode(String(b.data.from).split("?")[0]);
   }
   return event;
 }

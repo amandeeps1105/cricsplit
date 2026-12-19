@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { HeroHeader } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/auth/redirect";
 import { getMyProfile } from "@/lib/profile";
 import { WelcomeForm } from "./WelcomeForm";
 
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Welcome" };
 
-export default async function WelcomePage() {
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next } = await searchParams;
   const supabase = await createClient();
   const profile = await getMyProfile(supabase);
   if (!profile) redirect("/login");
@@ -26,7 +28,7 @@ export default async function WelcomePage() {
       <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit" />
       <main className={ui.pageHero}>
         <div className="relative z-10 -mt-20 [&>form]:rounded-[1.75rem] [&>form]:border-0 [&>form]:shadow-[0_18px_40px_-22px_rgb(16_24_40/0.55)]">
-          <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} />
+          <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} next={safeNext(next)} />
         </div>
       </main>
     </>

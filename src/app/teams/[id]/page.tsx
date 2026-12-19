@@ -48,7 +48,7 @@ export default async function TeamPage({ params, searchParams }: {
   const played = manager || !me ? null : await getMyMatchIds(supabase, me, id);
   const matches = played ? allMatches.filter((m) => played.has(m.id)) : allMatches;
   const ids = matches.map((m) => m.id);
-  const [dues, totals, mine, progress, access, openDues, owedBack] = await Promise.all([
+  const [dues, totals, mine, progress, access, openDues, owedBack, joinRequests] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
@@ -58,6 +58,9 @@ export default async function TeamPage({ params, searchParams }: {
     manager ? supabase.rpc("team_open_dues", { p_team: id }).then((r) => ((r.data ?? []) as OpenDue[]).map((d) => ({
       ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) }))) : Promise.resolve([] as OpenDue[]),
     manager ? getOwedBackByMatch(supabase, id) : Promise.resolve([] as OwedBack[]),
+    // Waiting to be let in through the join link (W27).
+    roleOf(team, me) === "captain" && !team.closed_at
+      ? supabase.rpc("team_join_requests_list", { p_team: id }).then((r) => ((r.data ?? []) as unknown[]).length) : Promise.resolve(0),
   ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
@@ -86,7 +89,7 @@ export default async function TeamPage({ params, searchParams }: {
   const shortcuts = [
     manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
     manager && { href: `/teams/${id}/payments`, label: "Approve", icon: <CheckIcon size={22} />, badge: pendingClaims },
-    myRole === "captain" && !team.closed_at && { href: `/teams/${id}/players`, label: "Add player", icon: <AddPersonIcon size={22} /> },
+    myRole === "captain" && !team.closed_at && { href: `/teams/${id}/players`, label: "Add player", icon: <AddPersonIcon size={22} />, badge: joinRequests },
     manager && !team.closed_at && access.canCreateMatch && { href: `/teams/${id}/matches/new`, label: "New match", icon: <PlusIcon size={22} /> },
   ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; badge?: number }[];
 

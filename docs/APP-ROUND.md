@@ -664,3 +664,15 @@ When this round ships: tick it off here, update the Feature Guide and CricSplit-
 Website W26 (`docs/NEXT-BUILDS.md`). In the app: "Repeat last match" on the team screen and New match; fill in players, ground
 and the costs Everyone shared (amounts to change or untick, "Who paid for these?"); save with `create_match_with_costs`
 (direct). Then drop "On the website," from Help's "Create a match" (`shared/guide.ts`). Until then New match works as before.
+
+## 16. Team join link (owner, 19 Dec 2026) → next app build
+
+Website W27 (`docs/NEXT-BUILDS.md`). `/join/<code>` links open in the browser (not in the app's link list), so players can use them
+now. In the app, all direct database calls:
+- **Squad (captain):** the "Wants to join" list (`team_join_requests_list`, `answer_join_request`; false = already answered) and
+  the Team join link card (`team_join_link`, `share_join_link`, `stop_join_link`; text `joinLinkText` in `shared/share.ts`).
+- **Home:** "Waiting for the captain to let you in" (`my_join_requests`). **Team:** the count on Add player.
+- **Notifications:** an icon for `join_request` (opens Squad). Until then that bell opens Squad with nothing to approve: the
+  captain approves on the website.
+- Later: open `/join/<code>` inside the app (a screen, plus `APP_LINK_PATHS`). Then drop "on the website," from Help
+  (`shared/guide.ts`).

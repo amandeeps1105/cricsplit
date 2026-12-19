@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/copy";
 import { useEffect, useState } from "react";
 import { ui } from "@/components/ui";
 import { detectPlatform, upiLink, type Platform, type UpiPayment } from "@/lib/upi";
@@ -14,23 +15,6 @@ import { formatRupees } from "@/lib/money/split";
  * gallery in his UPI app; on a laptop he scans it with his phone.
  */
 
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const box = document.createElement("textarea");
-    box.value = text;
-    box.setAttribute("readonly", "");
-    box.style.position = "fixed";
-    box.style.opacity = "0";
-    document.body.appendChild(box);
-    box.select();
-    const ok = document.execCommand("copy");
-    box.remove();
-    return ok;
-  }
-}
 
 /**
  * The QR code with a caption under it ("₹273 to Amandeep", the reference), so it's easy to

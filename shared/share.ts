@@ -75,6 +75,17 @@ export function upiReminderText(site: string, opts: { name: string; teamName: st
   ].join("\n");
 }
 
+/** What the captain posts in the team's WhatsApp group with the join link (W27). */
+export function joinLinkText(site: string, opts: { teamName: string; code: string }) {
+  return [
+    `🏏 Join ${opts.teamName} on CricSplit, where we split our match costs.`,
+    "Open the link, log in with your mobile number and tap Ask to join:",
+    joinLinkUrl(site, opts.code),
+  ].join("\n");
+}
+
+export const joinLinkUrl = (site: string, code: string) => `${site}/join/${code}`;
+
 export function inviteText(site: string, opts: { name: string; teamName: string; captainName?: string | null }) {
   const who = opts.captainName ? opts.captainName.split(" ")[0] : "Your captain";
   return [

@@ -7,4 +7,6 @@ export const matchReminderText = (opts: Parameters<typeof S.matchReminderText>[1
 export const reminderText = (opts: Parameters<typeof S.reminderText>[1]) => S.reminderText(APP.url, opts);
 export const upiReminderText = (opts: Parameters<typeof S.upiReminderText>[1]) => S.upiReminderText(APP.url, opts);
 export const inviteText = (opts: Parameters<typeof S.inviteText>[1]) => S.inviteText(APP.url, opts);
+export const joinLinkText = (opts: Parameters<typeof S.joinLinkText>[1]) => S.joinLinkText(APP.url, opts);
+export const joinLinkUrl = (code: string) => S.joinLinkUrl(APP.url, code);
 export const waLink = S.waLink;

@@ -6,11 +6,16 @@ import { ui } from "@/components/ui";
 import { completeProfile, type WelcomeState } from "./actions";
 import { HINTS, LIMITS } from "@shared/text-rules";
 
-export function WelcomeForm({ name, upi, addedByCaptain }: { name: string; upi: string; addedByCaptain: boolean }) {
+export function WelcomeForm({ name, upi, addedByCaptain, next }: {
+  name: string; upi: string; addedByCaptain: boolean;
+  /** Where he was going (a team's join link), already checked to be one of our pages. */
+  next: string;
+}) {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfile, {});
 
   return (
     <form action={action} className={`${ui.card} space-y-5 p-5`}>
+      <input type="hidden" name="next" value={next} />
       {addedByCaptain && (
         <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch">
           Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.

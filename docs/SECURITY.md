@@ -297,3 +297,16 @@ characters) the player gets in the bell and in Profile → Your reports. Open on
 reports about a player show as a flag on him in Admin → Players (nothing happens by itself).
 
 **Kept.** Closed reports are deleted 12 months after closing by the daily run (`cron_forget_reports`).
+
+## 12. Team join link (built on beta 19 Dec 2026)
+
+- The link only lets someone **ask**. Nobody is in a team until its captain approves; a captain on hold can't approve.
+- The code is 144 random bits, one live link per team, dead after 7 days, when switched off, or when the team closes. The tables
+  can't be read directly; only the captain can get the link back.
+- Logged-out visitors get the team's name and logo, for a live link only. A dead or wrong link shows nothing. Asking shows the
+  player nothing more until he's in.
+- The captain sees the asker's name, photo and masked number.
+- Limits: 5 requests a day per person, 50 waiting per team, 7 days before asking again after a decline. Holds and bans are checked
+  when asking and again when approving; so is the team's size (two approvals can't share the last place).
+- The page isn't indexed, sends no referrer, and its code is stripped from error reports. Requests are deleted with the account,
+  after 30 days unanswered, or 90 days after the answer.

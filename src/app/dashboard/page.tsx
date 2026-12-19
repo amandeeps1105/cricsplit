@@ -40,7 +40,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }, { data: askedRows }] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -61,9 +61,12 @@ export default async function HomePage() {
     supabase.rpc("current_announcement", { p_place: "home" }),
     // The Activity list (read-only). The bell in the header loads its own count.
     supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
+    // Teams I've asked to join (W27), still waiting for the captain.
+    supabase.rpc("my_join_requests"),
   ]);
   const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
   const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
+  const asked = (askedRows ?? []) as { team_name: string; logo_url: string | null }[];
   if (!profile) redirect("/login");
   if (Array.isArray(hold) && hold.length > 0) redirect("/on-hold");
   if (!profile.history_consent_at) redirect("/welcome");
@@ -292,11 +295,24 @@ export default async function HomePage() {
         >
           My teams
         </SectionTitle>
-        {active.length === 0 ? (
+        {asked.length > 0 && (
+          <ul className={`${ui.card} mb-3 divide-y divide-line px-4`} aria-label="Waiting to join">
+            {asked.map((a, i) => (
+              <li key={i} className="flex min-h-[4.25rem] items-center gap-3 py-3">
+                <TeamBadge name={a.team_name} size={42} logoUrl={a.logo_url} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{a.team_name}</span>
+                  <span className="block text-sm text-muted">Waiting for the captain to let you in</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {active.length === 0 && asked.length > 0 ? null : active.length === 0 ? (
           <EmptyState title="No teams yet">
             {access.canCreateTeam
-              ? "Captains: create your team and add your squad. Players: your team appears here once your captain adds your number."
-              : "Your team appears here once your captain adds your number."}
+              ? "Captains: create your team and add your squad. Players: your team appears here once your captain adds your number, or lets you in from a join link."
+              : "Your team appears here once your captain adds your number, or lets you in from a join link."}
           </EmptyState>
         ) : (
           <ul className={`${ui.card} divide-y divide-line px-4`}>

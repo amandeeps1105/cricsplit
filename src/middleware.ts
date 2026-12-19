@@ -32,8 +32,9 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   }
 
   const path = request.nextUrl.pathname;
-  // The match PDF's QR code opens /check/<code> for anyone (a summary only).
-  const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/");
+  // The match PDF's QR code opens /check/<code> for anyone (a summary only), and a team's join
+  // link opens /join/<code> (the team's name and logo only).
+  const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith("/check/") || path.startsWith("/join/");
 
   // A logged-out visitor (no login cookie, never logged in here) on a public page: nothing
   // below applies to them, so skip the login check. Most of these are bots and link

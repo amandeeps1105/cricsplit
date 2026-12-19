@@ -44,6 +44,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
     return { text: what[a.action] ?? a.action.replaceAll("_", " "), tone: "gold" };
   }
   if (a.action === "delete_team") return { text: d.name ? `Deleted the team “${String(d.name)}”` : "Deleted a team", tone: "red" };
+  if (a.action === "join_link_on") return { text: "Made a team join link", tone: "neutral" };
+  if (a.action === "join_link_off") return { text: "Switched off the team join link", tone: "neutral" };
   if (a.action === "waive") return { text: "Let a player off paying for a match", tone: "gold" };
   if (a.action === "unwaive") return { text: "Asked a player to pay for a match again", tone: "neutral" };
   if (a.action === "adjust_shares") return { text: "Changed who pays how much for a cost", tone: "neutral" };

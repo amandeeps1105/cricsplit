@@ -1336,14 +1336,25 @@ First of two builds to make CricSplit quicker than other cricket apps; the secon
 - **Also fixed:** New match keeps what was typed when a save is refused (`keep` on `ActionForm`); before, React emptied it.
 - Tests: `repeat_match_test.sql`, `33-repeat-match.spec.ts`. App: APP-ROUND section 15.
 
-## W27. Team join link (owner, 19 Dec 2026; plan accepted, built after W26)
+## W27. Team join link (owner, 19 Dec 2026; GO 19 Dec; SQL `20261219200000_team_join_link.sql`)
 
-- The captain taps **Share join link** and posts it in the team's WhatsApp group. A player opens it (team name and logo only,
-  never players, dues or numbers), logs in with his WhatsApp code and taps **Ask to join**. The captain gets a bell:
-  **Approve** or **Decline**.
-- Only the captain approves. A declined player is told by bell only, with no reason.
-- The link expires after 7 days; the captain can switch it off sooner. A number the captain already added goes straight in,
-  no duplicate. Team size limits, holds and bans apply; a limit on requests per person. Needs "New players can sign up" on.
+- The captain makes the link once (Team profile, **Team join link**), then **Share join link** posts it in the team's WhatsApp
+  group. A player opens it (team name and logo only, never players, dues or numbers), logs in with his WhatsApp code and taps
+  **Ask to join**. The captain gets a bell: **Approve** or **Decline**.
+- Only the captain approves (not the treasurer, not the admin). A declined player is told by bell only, with no reason.
+- The link expires after 7 days; the captain can switch it off sooner. Sharing again while it's live keeps the same link. A
+  number the captain already added goes straight in, no duplicate. Team size limits, holds and bans apply. New players need
+  "New players can sign up" on; while it's off the card says so, and players already on CricSplit can still use the link.
+- **Filled in while building (owner can change):** 5 requests a day per person; 50 waiting per team; 7 days before asking a team
+  again after a decline; unanswered requests go after 30 days. Approving doesn't count towards the captain's 20-an-hour add
+  limit (that's there for WhatsApp invites, and these players are already registered). The captain sees name, photo, masked
+  number and "Was in this team before".
+- **Where else:** the number waiting on the team page's "Add player" shortcut; "Waiting for the captain to let you in" on the
+  player's Home; a new player does Welcome first and comes straight back (`/welcome?next=`).
+- Database: `team_join_links`, `team_join_requests` (no direct access); `share_join_link`, `stop_join_link`, `team_join_link`,
+  `join_link_info` (the only one open to logged-out visitors), `ask_to_join`, `my_join_requests`, `team_join_requests_list`,
+  `answer_join_request`. Page `/join/<code>`; error reports never carry the code.
+- Tests: `join_link_test.sql`, `34-join-link.spec.ts`. App: APP-ROUND section 16.
 - Both W26 and W27 before launch.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)

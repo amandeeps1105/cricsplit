@@ -13,7 +13,7 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
   teamId: string; players: number; matches: number; hasCosts: boolean; finalized: boolean; draftId: string | null;
 }) {
   const steps = [
-    { done: players > 1, label: "Add your players", hint: "By mobile number. New players get a WhatsApp invite.", href: `/teams/${teamId}/players` },
+    { done: players > 1, label: "Add your players", hint: "By mobile number, or share one join link in your WhatsApp group.", href: `/teams/${teamId}/players` },
     { done: matches > 0, label: "Create a match", hint: "Who played, the opponent and the date.", href: `/teams/${teamId}/matches/new` },
     { done: hasCosts, label: "Add the costs", hint: "Ground, balls, food: who paid and who shares.", href: draftId ? `/matches/${draftId}` : null },
     { done: finalized, label: "Finalize the match", hint: "Players see what they owe and can pay.", href: draftId ? `/matches/${draftId}` : null },

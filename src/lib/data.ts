@@ -57,6 +57,28 @@ export async function getAddAllowance(supabase: SupabaseClient, teamId: string):
   return (data as AddAllowance | null) ?? null;
 }
 
+/** Someone asking to join through the team's link (captain only). The number is masked by the database. */
+export interface JoinRequest {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+  phone_masked: string | null;
+  asked_at: string;
+  played_before: boolean;
+}
+
+/** Captain only: the team's live join link (if any) and who's waiting. */
+export async function getJoinLink(supabase: SupabaseClient, teamId: string) {
+  const [{ data: link }, { data: requests }] = await Promise.all([
+    supabase.rpc("team_join_link", { p_team: teamId }),
+    supabase.rpc("team_join_requests_list", { p_team: teamId }),
+  ]);
+  return {
+    link: ((link ?? []) as { token: string; expires_at: string }[])[0] ?? null,
+    requests: (requests ?? []) as JoinRequest[],
+  };
+}
+
 export interface Match {
   id: string;
   team_id: string;
