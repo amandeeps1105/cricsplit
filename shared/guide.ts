@@ -118,6 +118,16 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "Your captain adds your mobile number, or shares a join link in your team's WhatsApp group. Open the link, log in with your number and tap Ask to join. You're in once the captain approves, and the bell tells you. If it isn't accepted, you can ask that team again after 7 days. A join link works for 7 days; if yours has stopped working, ask your captain for a new one.",
   },
   {
+    id: "whos-playing",
+    q: "My captain asked who's playing. What do I do?",
+    a: "Open the link from your team's WhatsApp group, or tap the question on your Home or team page on the website, and choose In, Maybe or Out. You can change your answer until the reply-by time; after that, tell your captain, who can still change it. Your captain can also answer for you, and it says so. Your whole team sees the answers. Saying In doesn't mean you owe anything: you pay only for a match you're added to, once it's finalized.",
+  },
+  {
+    id: "ask-whos-playing",
+    q: "I'm the captain. How do I ask who's playing?",
+    a: "On your team page on the website, tap Ask who's playing. Enter the opponent, ground, date, start time, how many players you need and when to reply by. Your team gets a notification; share the link in your WhatsApp group too. You can ask about 3 matches at a time. After the match, open the question and tap Create match: everyone who said In is already ticked, so untick anyone who didn't turn up. If you change the details, share the link again, because players aren't told. If the match isn't happening, tap Call off this match and your team is told.",
+  },
+  {
     q: "When do I owe money?",
     a: "Once the captain or treasurer finalizes the match. Until then it's a draft and nobody owes anything. Your team page shows what you owe for each match.",
   },

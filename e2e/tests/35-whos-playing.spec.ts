@@ -163,3 +163,11 @@ test("who's playing: the admin's switch hides it and brings it all back", async 
   }
   expect(sqlValue(`select answer from availability_answers where question_id = '${id}' and player_id = '${pid(PEOPLE.rahul.auth)}'`)).toBe("in");
 });
+
+test("who's playing: Help and the Privacy notice explain it", async ({ as }) => {
+  const page = await as(null);
+  await page.goto("/help#whos-playing");
+  await expect(page.getByText(/Saying In doesn't mean you owe anything/)).toBeVisible();
+  await page.goto("/privacy");
+  await expect(page.getByText("Answers about who's playing: 30 days after the match date, or until you delete your account.")).toBeVisible();
+});

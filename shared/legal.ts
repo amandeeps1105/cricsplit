@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "11 December 2026",
+  updated: "19 December 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -56,6 +56,7 @@ export const PRIVACY: LegalDoc = {
        "**Your UPI ID, if you add it**, so teammates can pay you. It's stored encrypted.",
        "**Your playing role** (batter, bowler and so on), if you choose one.",
        "**The matches you play, your share of each, and your payments** (with the UPI reference you enter), to work out who owes what.",
+       "**Your answer when your captain asks who's playing** (In, Out or Maybe, and whether you or your captain gave it), so your team can plan the match. An answer never changes what you owe.",
        "**A screenshot of a UPI payment, if you or your captain or treasurer add one**, as proof of the payment. Only you and your team's captain and treasurer can see it. It's deleted 30 days after the payment is approved or marked not received.",
        "**Your Form (A+ to E) and on-time streak**, worked out from how quickly you pay.",
        "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out.",
@@ -181,6 +182,7 @@ export const PRIVACY: LegalDoc = {
      {
       "ul": [
        "**Your teammates** see your name, photo, role and Form. They don't see your phone number, your total dues or your payment history.",
+       "**Your team's current players** see your answer when your captain asks who's playing, with your name and photo.",
        "**Everyone who played a match** sees how that match was split: each player's share, any reduced fee or waiver, and whether each player has paid his share of that match (Paid, In Review, Part paid or Not paid). This keeps every split open and fair.",
        "**Captains and treasurers** of teams you play for, now or in the past, see your payment history across your teams.",
        "**Phone numbers and UPI IDs are always shown masked** (like +91 ••••• •3210 and ra••••@okaxis), to everyone except you, including the CricSplit admin. Your number is used only inside your captain's WhatsApp reminder button, and your UPI ID only inside a payment link when someone pays you.",
@@ -235,6 +237,7 @@ export const PRIVACY: LegalDoc = {
        "Warnings, holds and bans, with their reasons: 12 months, or for as long as a ban lasts.",
        "Reports and disputes: until they're closed, then 12 months.",
        "Payment screenshots: 30 days after the payment is approved, recorded or marked not received (longer only while a dispute about it is open); a replaced one at once; all of yours within a day of deleting your account. They aren't in the backups. A pay-back screenshot sent to you on WhatsApp stays in your WhatsApp until you delete it.",
+       "Answers about who's playing: 30 days after the match date, or until you delete your account.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",
        "Backups: 30 days.",

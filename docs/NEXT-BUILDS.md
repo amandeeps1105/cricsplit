@@ -1407,8 +1407,9 @@ App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same swi
   `cancel_availability`, `answer_availability`, `my_availability`, `availability_question`, `create_match_from_question`
   (calls `create_match`). Nightly clean-up `cricsplit-availability`.
 - Tests: `availability_test.sql`, `35-whos-playing.spec.ts`, `shared/availability.test.ts`.
-- **When the owner switches it on for everyone:** add it to Help (`shared/guide.ts`) and check whether the Privacy page should
-  mention answers (who's playing, deleted after 30 days). Help doesn't mention it while it's off.
+- **Help and Privacy notice (19 Dec):** two Help questions (`#whos-playing`, `#ask-whos-playing`) and three Privacy lines (what's kept,
+  who sees it, 30 days), notice dated 19 December 2026. They show whether or not the switch is on, so ship them and switch it on
+  together. The notice promises to announce important changes first: the owner posts an announcement before switching it on.
 - For part 2: `answered_at` is when the current answer was first given (saying In again keeps it), so it gives the queue's order.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
