@@ -1357,6 +1357,43 @@ First of two builds to make CricSplit quicker than other cricket apps; the secon
 - Tests: `join_link_test.sql`, `34-join-link.spec.ts`. App: APP-ROUND section 16.
 - Both W26 and W27 before launch.
 
+## W28. Who's playing (availability) (owner, 19 Dec 2026; plan written, waiting for GO)
+
+Before a match the captain asks who's playing; the "In" list fills in the match afterwards. Before the launch rules and team
+requests (owner: "now").
+
+**Owner's decisions (19 Dec)**
+- Only the **captain** asks (not the treasurer).
+- Answers: **In**, **Out**, **Maybe**. Maybe doesn't count towards the players needed.
+- The captain can answer for a player (phone replies, players not on CricSplit yet).
+- An **admin switch** turns the whole feature on and off.
+
+**The switch:** Admin → App switches, "Captains can ask who's playing" (`availability_open`), **off by default** on both
+databases, so a ship changes nothing until the owner switches it on. While off, the database refuses asking and answering (the
+app too) and every screen hides it; nothing is deleted, and it all comes back when switched on.
+
+**Part 1**
+- **Ask who's playing** (team page): opponent, ground, date, start time, players needed (11), reply-by time. The captain can
+  change it or cancel it. Bell to the team's registered players; he shares the link in the WhatsApp group himself. No automatic
+  WhatsApp (no new template).
+- **The page** (team members only, after login; the link shows nothing to anyone else): In / Out / Maybe, changeable until the
+  reply-by time; names and counts for the whole team ("9 In, 3 Out, 4 haven't replied"). After the reply-by time only the captain
+  can change answers. An answer the captain gave says so.
+- **Home** and the team page show the open question with the player's own answer.
+- **Create match** (captain, or the treasurer, who can already make matches): New match opens with the opponent, ground, date and
+  the In players ticked; he fixes no-shows there. The match is the usual draft.
+
+**Part 2: the waiting list.** Once the needed number is In, the next In waits in order. When someone drops out, the first one
+waiting moves up and gets a bell.
+
+**Never:** an answer makes nobody owe money, isn't used for Form, and shows no numbers or dues. Answers live in their own tables,
+never in a match's player list (that list decides who shares the costs).
+
+**Suggested while planning (owner can change):** 3 open questions per team at most; only current players count; questions are
+deleted 90 days after the match date; bells: asked, cancelled, moved up (not one per answer).
+
+App part: a later round (`docs/APP-ROUND.md`), hidden by the same switch.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
