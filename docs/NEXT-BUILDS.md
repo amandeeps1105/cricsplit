@@ -1390,7 +1390,7 @@ waiting moves up and gets a bell.
 never in a match's player list (that list decides who shares the costs).
 
 **Suggested while planning (owner can change):** 3 open questions per team at most; only current players count; questions are
-deleted 90 days after the match date; bells: asked, cancelled, moved up (not one per answer).
+deleted 30 days after the match date (owner, 19 Dec); bells: asked, cancelled, moved up (not one per answer).
 
 App part: a later round (`docs/APP-ROUND.md`), hidden by the same switch.
 
