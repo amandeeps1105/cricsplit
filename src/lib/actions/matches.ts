@@ -33,7 +33,12 @@ export async function createMatch(_: ActionResult, form: FormData): Promise<Acti
   if (costs.length && !players.includes(str(form, "paidBy"))) return { error: "Choose who paid, from the players who played." };
   const supabase = await createClient();
   const match = { p_team: team, p_match_date: date, p_opponent: str(form, "opponent"), p_venue: str(form, "venue"), p_players: players };
-  const { data, error } = costs.length
+  // Made from "Who's playing" (W28): the same draft, and the question closes.
+  const question = str(form, "question");
+  const { data, error } = question
+    ? await supabase.rpc("create_match_from_question", {
+        p_question: question, p_match_date: date, p_opponent: match.p_opponent, p_venue: match.p_venue, p_players: players })
+    : costs.length
     ? await supabase.rpc("create_match_with_costs", { ...match, p_paid_by: str(form, "paidBy"), p_costs: costs })
     : await supabase.rpc("create_match", match);
   if (error) return { error: friendly(error) };

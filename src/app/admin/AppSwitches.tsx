@@ -10,6 +10,7 @@ const SWITCHES = [
   { key: "last_seen_captains", title: "Captains and treasurers can see Last seen", hint: "Off: only you see when players last opened CricSplit." },
   { key: "advance_open", title: "Players can pay in advance", hint: "Off: nobody can pay or be recorded for more than they owe right now." },
   { key: "reverse_open", title: "Captains can reverse payments", hint: "Off: only you can reverse an approved payment; captains don't see Reverse." },
+  { key: "availability_open", title: "Captains can ask who's playing", hint: "Off: nobody sees Who's playing. Nothing already asked is deleted." },
 ] as const;
 
 const ON_TEXT: Partial<Record<(typeof SWITCHES)[number]["key"], string>> = {
@@ -17,18 +18,19 @@ const ON_TEXT: Partial<Record<(typeof SWITCHES)[number]["key"], string>> = {
   last_seen_captains: "On: shown on their own squad's cards (never other teams, never to players). The Privacy page says so.",
   advance_open: "On: extra money is kept as credit for the player's next matches.",
   reverse_open: "On: captains and treasurers see Reverse in Payments → History (3-week limit).",
+  availability_open: "On: captains ask before a match; players answer In, Out or Maybe.",
 };
 
 /**
  * App-wide switches (the database enforces them): while off, only the admin can
  * create teams and matches, and only numbers already on CricSplit can log in.
  */
-export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCaptains, advanceOpen, reverseOpen }: {
-  teamsOpen: boolean; matchesOpen: boolean; signupsOpen: boolean; lastSeenCaptains: boolean; advanceOpen: boolean; reverseOpen: boolean;
+export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCaptains, advanceOpen, reverseOpen, availabilityOpen }: {
+  teamsOpen: boolean; matchesOpen: boolean; signupsOpen: boolean; lastSeenCaptains: boolean; advanceOpen: boolean; reverseOpen: boolean; availabilityOpen: boolean;
 }) {
   const value = {
     teams_open: teamsOpen, matches_open: matchesOpen, signups_open: signupsOpen, last_seen_captains: lastSeenCaptains, advance_open: advanceOpen,
-    reverse_open: reverseOpen,
+    reverse_open: reverseOpen, availability_open: availabilityOpen,
   };
   return (
     <ul className={`${ui.card} divide-y divide-line`} aria-label="App switches">

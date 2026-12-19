@@ -1,5 +1,6 @@
 import { formatRupees } from "./money/split";
-import { longDate, matchTitle } from "./format";
+import { clockTime } from "./availability";
+import { longDate, matchTitle, shortDateTime } from "./format";
 
 /**
  * WhatsApp message texts, the same on the website and in the app. `site` is the
@@ -81,6 +82,18 @@ export function joinLinkText(site: string, opts: { teamName: string; code: strin
     `🏏 Join ${opts.teamName} on CricSplit, where we split our match costs.`,
     "Open the link, log in with your mobile number and tap Ask to join:",
     joinLinkUrl(site, opts.code),
+  ].join("\n");
+}
+
+/** What the captain posts in the team's WhatsApp group to ask who's playing (W28). Only the team can open the link. */
+export function availabilityText(site: string, opts: {
+  teamName: string; opponent: string; venue: string; matchDate: string; startTime: string; replyBy: string; id: string;
+}) {
+  return [
+    `🏏 Who's playing? ${opts.teamName} vs ${opts.opponent}`,
+    `${longDate(opts.matchDate)}, ${clockTime(opts.startTime)} at ${opts.venue}`,
+    `Tap In, Out or Maybe by ${shortDateTime(opts.replyBy)}:`,
+    `${site}/playing/${opts.id}`,
   ].join("\n");
 }
 

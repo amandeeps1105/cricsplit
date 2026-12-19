@@ -28,7 +28,8 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
     case "payment_approved": case "payment_restored": return { icon: <CheckIcon size={19} />, tone: green };
     case "payment_recorded": case "owed_back": return { icon: <CashIcon size={19} />, tone: green };
     case "payment_in_review": case "payment_to_approve": return { icon: <WalletIcon size={19} />, tone: gold };
-    case "match_finalized": case "fee_waived": return { icon: <CalendarIcon size={19} />, tone: plain };
+    case "availability_asked": return { icon: <CalendarIcon size={19} />, tone: gold };
+    case "availability_cancelled": case "match_finalized": case "fee_waived": return { icon: <CalendarIcon size={19} />, tone: plain };
     case "amount_changed": case "adjustment_questioned": case "question_answered": return { icon: <ReceiptIcon size={19} />, tone: gold };
     case "write_off": return { icon: <ReceiptIcon size={19} />, tone: plain };
     case "account_changed": return { icon: <ShieldIcon size={19} />, tone: gold };

@@ -310,3 +310,15 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
   when asking and again when approving; so is the team's size (two approvals can't share the last place).
 - The page isn't indexed, sends no referrer, and its code is stripped from error reports. Requests are deleted with the account,
   after 30 days unanswered, or 90 days after the answer.
+
+## 13. Who's playing (built on beta 19 Dec 2026)
+
+- Only current players of the team can see a question and its answers, checked by the database. A stranger, a former player, a wrong
+  link and the switch being off all get the same `{"found": false}`. The tables can't be read directly.
+- It shows names, photos and answers only: no phone numbers, UPI IDs, dues or Form.
+- Only the captain asks, changes, calls off or answers for someone else (his answers are marked). Players change only their own, until
+  the reply-by time (checked by the database's clock). Holds and bans apply.
+- An answer never touches a match or money. A match is made only by the captain or treasurer, through `create_match`.
+- Limits: 3 open questions per team, 10 a day per captain, 200 answers an hour per person.
+- Admin switch `availability_open`, off by default; a missing row counts as off.
+- Deleted 30 days after the match date (nightly), and a player's answers with his account.

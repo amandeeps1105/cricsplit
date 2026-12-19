@@ -30,6 +30,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
         ? `Admin switched ${d.on ? "on" : "off"} sign-ups for new players`
         : d.key === "last_seen_captains"
         ? `Admin switched ${d.on ? "on" : "off"} "Last seen" for captains and treasurers`
+        : d.key === "advance_open" || d.key === "reverse_open" || d.key === "availability_open"
+        ? `Admin switched ${d.on ? "on" : "off"} ${d.key === "advance_open" ? "paying in advance" : d.key === "reverse_open" ? "reversing payments for captains" : "Who's playing"}`
         : `Admin switched ${d.on ? "on" : "off"} ${d.key === "teams_open" ? "starting new teams" : "adding new matches"} for everyone`,
       admin_add_player: d.name ? `Admin added ${String(d.name)} to the team` : "Admin added a player to the team",
       admin_remove_player: d.name ? `Admin removed ${String(d.name)} from the team` : "Admin removed a player from the team",
@@ -46,6 +48,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
   if (a.action === "delete_team") return { text: d.name ? `Deleted the team “${String(d.name)}”` : "Deleted a team", tone: "red" };
   if (a.action === "join_link_on") return { text: "Made a team join link", tone: "neutral" };
   if (a.action === "join_link_off") return { text: "Switched off the team join link", tone: "neutral" };
+  if (a.action === "availability_asked") return { text: "Asked who's playing", tone: "neutral" };
+  if (a.action === "availability_cancelled") return { text: "Called off a match they asked about", tone: "neutral" };
   if (a.action === "waive") return { text: "Let a player off paying for a match", tone: "gold" };
   if (a.action === "unwaive") return { text: "Asked a player to pay for a match again", tone: "neutral" };
   if (a.action === "adjust_shares") return { text: "Changed who pays how much for a cost", tone: "neutral" };

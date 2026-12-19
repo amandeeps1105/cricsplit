@@ -11,8 +11,9 @@ import { Activity, type ActivityRow } from "./Activity";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { getCreationAccess, getMyTeams, type Match } from "@/lib/data";
+import { getAvailability, getCreationAccess, getMyTeams, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
+import { AvailabilityCards } from "@/components/Availability";
 import { InstallCard } from "@/components/InstallCard";
 import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
@@ -40,7 +41,7 @@ export default async function HomePage() {
   const supabase = await createClient();
   const today = todayIST();
   // Everything in one round: each extra round is another trip to the database.
-  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }, { data: askedRows }] = await Promise.all([
+  const [profile, { data }, { teams, managed }, { data: upcoming }, { data: recent }, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }, { data: askedRows }, playing] = await Promise.all([
     getMyProfile(supabase),
     supabase.rpc("player_dues"),
     getMyTeams(supabase),
@@ -63,6 +64,8 @@ export default async function HomePage() {
     supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
     // Teams I've asked to join (W27), still waiting for the captain.
     supabase.rpc("my_join_requests"),
+    // Who's playing (W28): open questions in my teams.
+    getAvailability(supabase),
   ]);
   const announcement = ((notice ?? []) as AnnouncementData[])[0] ?? null;
   const questioned = (questionedRows ?? []) as { match_id: string; team_name: string; reason: string }[];
@@ -240,6 +243,8 @@ export default async function HomePage() {
         )}
 
         <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mt-5" />
+
+        {playing.length > 0 && <div className="mt-4"><AvailabilityCards rows={playing} showTeam /></div>}
 
         {inReviewTotal > 0 && (
           <Link href={reviewHref}

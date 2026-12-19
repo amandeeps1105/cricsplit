@@ -7,6 +7,7 @@ import type { Category } from "@/components/icons";
 import type { Grade } from "@/lib/money/payScore";
 import type { PlayerType } from "@/lib/profile";
 
+import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability";
 import { toProgressMap, type MatchProgress } from "@shared/matches";
 import { byName, canManage, collectorOf, creationAccess, roleOf, toDuesRows, type DuesRow, type Role } from "@shared/teams";
 
@@ -55,6 +56,20 @@ export interface AddAllowance {
 export async function getAddAllowance(supabase: SupabaseClient, teamId: string): Promise<AddAllowance | null> {
   const { data } = await supabase.rpc("add_player_allowance", { p_team: teamId });
   return (data as AddAllowance | null) ?? null;
+}
+
+/** Open "Who's playing" questions in one team, or in all of mine (W28). Empty while the admin's switch is off. */
+export async function getAvailability(supabase: SupabaseClient, teamId?: string): Promise<AvailabilityRow[]> {
+  const { data } = await supabase.rpc("my_availability", { p_team: teamId ?? null });
+  return (data ?? []) as AvailabilityRow[];
+}
+
+/** One question with everyone's answer. A failed request is an error page with "try again", not "nothing here". */
+export async function getAvailabilityQuestion(supabase: SupabaseClient, id: string): Promise<AvailabilityQuestion> {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return { found: false };
+  const { data, error } = await supabase.rpc("availability_question", { p_question: id });
+  if (error) throw new Error("Could not load who's playing");
+  return (data ?? { found: false }) as AvailabilityQuestion;
 }
 
 /** Someone asking to join through the team's link (captain only). The number is masked by the database. */

@@ -18,13 +18,16 @@ async function setUp() {
     p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Long Named Opposition Cricket Club", p_venue: "Ground",
     p_players: [capId, ids[player.name]],
   });
-  return { cap, player, team, match };
+  const playing = await rpc<string>(cap, "ask_availability", { p_team: team, p_opponent: "Long Named Opposition Cricket Club", p_venue: "Ground",
+    p_match_date: new Date(Date.now() + 5 * 86400_000).toISOString().slice(0, 10), p_start_time: "07:30", p_needed: 11,
+    p_reply_by: new Date(Date.now() + 86400_000).toISOString() });
+  return { cap, player, team, match, playing };
 }
 
-const PAGES = (team: string, match: string) => [
+const PAGES = (team: string, match: string, playing: string) => [
   "/dashboard", "/teams", `/teams/${team}`, `/teams/${team}/players`, `/teams/${team}/payments`, `/teams/${team}/pay`,
   `/matches/${match}`, "/payments", "/notifications", "/profile", "/profile/logins", "/profile/reports", `/report?match=${match}`,
-  "/help", "/privacy",
+  "/help", "/privacy", `/teams/${team}/playing/new`, `/playing/${playing}`, `/playing/${playing}/edit`,
 ];
 
 /** Anything wider than the screen (the page scrolls sideways, or something is cut off at the edge). */
@@ -57,20 +60,20 @@ async function walk(page: Page, paths: string[]) {
 
 test.describe("Security round, group 4: real phones", () => {
   test("large text (200%): nothing runs off the side of the screen", async ({ as }) => {
-    const { cap, team, match } = await setUp();
+    const { cap, team, match, playing } = await setUp();
     const page = await as(cap);
     // Phones with "Large text" make every rem bigger; 200% is the most Android and iPhone offer for web pages.
     await page.addInitScript(() => { document.addEventListener("DOMContentLoaded", () => { document.documentElement.style.fontSize = "200%"; }); });
-    expect(await walk(page, PAGES(team, match))).toEqual([]);
+    expect(await walk(page, PAGES(team, match, playing))).toEqual([]);
   });
 
   test("a folded phone's narrow cover screen (280px) and an unfolded one (720px)", async ({ as }) => {
-    const { cap, team, match } = await setUp();
+    const { cap, team, match, playing } = await setUp();
     const page = await as(cap);
     await page.setViewportSize({ width: 280, height: 650 });
-    const folded = await walk(page, PAGES(team, match));
+    const folded = await walk(page, PAGES(team, match, playing));
     await page.setViewportSize({ width: 720, height: 680 });
-    const unfolded = await walk(page, PAGES(team, match));
+    const unfolded = await walk(page, PAGES(team, match, playing));
     expect({ folded, unfolded }).toEqual({ folded: [], unfolded: [] });
   });
 

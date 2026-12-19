@@ -9,7 +9,7 @@ import { Tabs } from "@/components/Tabs";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
-  canManage, collectorOf, getCreationAccess, getOwedBackByMatch, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
+  canManage, collectorOf, getAvailability, getCreationAccess, getOwedBackByMatch, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { collectSummary, myTeamPosition } from "@shared/teams";
@@ -21,6 +21,8 @@ import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
 import { Tip } from "@/components/Tip";
+import { AskCard, AvailabilityCards } from "@/components/Availability";
+import { todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team" };
@@ -48,7 +50,7 @@ export default async function TeamPage({ params, searchParams }: {
   const played = manager || !me ? null : await getMyMatchIds(supabase, me, id);
   const matches = played ? allMatches.filter((m) => played.has(m.id)) : allMatches;
   const ids = matches.map((m) => m.id);
-  const [dues, totals, mine, progress, access, openDues, owedBack, joinRequests] = await Promise.all([
+  const [dues, totals, mine, progress, access, openDues, owedBack, joinRequests, playing] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
@@ -61,6 +63,7 @@ export default async function TeamPage({ params, searchParams }: {
     // Waiting to be let in through the join link (W27).
     roleOf(team, me) === "captain" && !team.closed_at
       ? supabase.rpc("team_join_requests_list", { p_team: id }).then((r) => ((r.data ?? []) as unknown[]).length) : Promise.resolve(0),
+    team.closed_at ? Promise.resolve([]) : getAvailability(supabase, id),
   ]);
   const myRow = ((myDues ?? []) as { team_id: string; net_paise: number; pending_claims_paise: number }[]).find((d) => d.team_id === id);
   const collector = collectorOf(team);
@@ -247,6 +250,13 @@ export default async function TeamPage({ params, searchParams }: {
           <SetupChecklist teamId={id} players={active.length} matches={matches.length}
             hasCosts={[...totals.values()].some((t) => t > 0)} finalized={matches.some((m) => m.status === "finalized")}
             draftId={matches.find((m) => m.status === "draft")?.id ?? null} />
+        )}
+
+        {access.availabilityOpen && !team.closed_at && (playing.length > 0 || myRole === "captain") && (
+          <div className="mt-5 space-y-3" data-testid="whos-playing">
+            <AvailabilityCards rows={playing} />
+            {myRole === "captain" && playing.filter((q) => q.match_date >= todayIST()).length < 3 && <AskCard teamId={id} />}
+          </div>
         )}
 
         <Tabs label="Team sections" items={[

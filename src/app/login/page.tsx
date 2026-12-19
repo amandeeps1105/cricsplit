@@ -14,6 +14,7 @@ function purpose(next: string | undefined) {
   if (!next) return null;
   if (/^\/teams\/[^/]+\/pay/.test(next)) return "Log in to pay your dues";
   if (next.startsWith("/matches/")) return "Log in to see this match";
+  if (next.startsWith("/playing/")) return "Log in to say if you're playing";
   if (next.startsWith("/join/")) return "Log in to join your team";
   if (next.startsWith("/teams/")) return "Log in to see your team";
   if (next.startsWith("/payments")) return "Log in to see your payments";

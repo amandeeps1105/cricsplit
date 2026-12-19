@@ -1357,7 +1357,7 @@ First of two builds to make CricSplit quicker than other cricket apps; the secon
 - Tests: `join_link_test.sql`, `34-join-link.spec.ts`. App: APP-ROUND section 16.
 - Both W26 and W27 before launch.
 
-## W28. Who's playing (availability) (owner, 19 Dec 2026; plan written, waiting for GO)
+## W28. Who's playing (availability) (owner, 19 Dec 2026; GO 19 Dec; part 1 on `beta`, SQL `20261219220000_availability.sql`; part 2 not started)
 
 Before a match the captain asks who's playing; the "In" list fills in the match afterwards. Before the launch rules and team
 requests (owner: "now").
@@ -1392,7 +1392,24 @@ never in a match's player list (that list decides who shares the costs).
 **Suggested while planning (owner can change):** 3 open questions per team at most; only current players count; questions are
 deleted 30 days after the match date (owner, 19 Dec); bells: asked, cancelled, moved up (not one per answer).
 
-App part: a later round (`docs/APP-ROUND.md`), hidden by the same switch.
+App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same switch.
+
+**Part 1 as built (19 Dec)**
+- Pages: `/teams/<id>/playing/new` (ask), `/playing/<id>` (answer, everyone's answers, share, create match, call off),
+  `/playing/<id>/edit`. A stranger, a wrong link and the switch being off all show the same "Nothing to see here".
+- "Cancel" is called **Call off this match** on screen (a "Cancel" button beside "Cancel" was confusing).
+- **Filled in while building (owner can change):** 10 questions a day per captain, 200 answers an hour per person; match within 6
+  months; 2 to 30 players needed; reply-by suggested as 8 pm the evening before; no bell when details change (the form says to
+  share the link again); a later reply-by time opens replies again; once the match is made answers close, and deleting that
+  draft opens the question again; after the match date only the captain and treasurer still see it, on the team page, to make
+  the match. The captain's own answer isn't limited by the reply-by time.
+- Database: `availability_questions`, `availability_answers` (no direct access); `ask_availability`, `change_availability`,
+  `cancel_availability`, `answer_availability`, `my_availability`, `availability_question`, `create_match_from_question`
+  (calls `create_match`). Nightly clean-up `cricsplit-availability`.
+- Tests: `availability_test.sql`, `35-whos-playing.spec.ts`, `shared/availability.test.ts`.
+- **When the owner switches it on for everyone:** add it to Help (`shared/guide.ts`) and check whether the Privacy page should
+  mention answers (who's playing, deleted after 30 days). Help doesn't mention it while it's off.
+- For part 2: `answered_at` is when the current answer was first given (saying In again keeps it), so it gives the queue's order.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the

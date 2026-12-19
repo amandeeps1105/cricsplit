@@ -208,6 +208,8 @@ export function creationAccess(settings: { key: string; on_value: boolean }[], a
     advanceOpen: on.get("advance_open") ?? false,
     /** Captains and treasurers can reverse approved payments (11 Dec 2026; off: Pro later). */
     reverseOpen: on.get("reverse_open") ?? false,
+    /** Captains can ask who's playing (19 Dec 2026, W28; off unless switched on). */
+    availabilityOpen: on.get("availability_open") ?? false,
     teamsBlocked,
     canCreateTeam: admin || (teamsOpen && !teamsBlocked),
     canCreateMatch: admin || matchesOpen,

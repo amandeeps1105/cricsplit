@@ -24,6 +24,7 @@ psql -q -t -v ON_ERROR_STOP=1 -d $DB -f take_back_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f leftover_rupees_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f repeat_match_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f join_link_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f availability_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f safe_update_check.sql
 # App split logic vs database split logic, on thousands of random cases.
 NODE_NO_WARNINGS=1 node split_parity.mjs > /tmp/cricsplit_parity.sql

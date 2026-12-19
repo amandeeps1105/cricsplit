@@ -676,3 +676,14 @@ now. In the app, all direct database calls:
   captain approves on the website.
 - Later: open `/join/<code>` inside the app (a screen, plus `APP_LINK_PATHS`). Then drop "on the website," from Help
   (`shared/guide.ts`).
+
+## 17. Who's playing (owner, 19 Dec 2026) → a later app build
+
+Website W28 part 1 (`docs/NEXT-BUILDS.md`). Hidden unless `availability_open` is on (`creationAccess().availabilityOpen`). Until this
+is built, the bell and the shared link open the website (`/playing/<id>` isn't in the app's link list). All direct calls:
+- **Home and Team:** the open questions with his own answer (`my_availability`); the captain's "Ask who's playing".
+- **The question:** `availability_question`, `answer_availability`, `change_availability`, `cancel_availability`; words and sums in
+  `shared/availability.ts`, the WhatsApp text `availabilityText` in `shared/share.ts`.
+- **New match** from a question: `create_match_from_question`, In players ticked.
+- **Notifications:** icons for `availability_asked` and `availability_cancelled`. **Admin → Overview:** the switch "Captains can ask
+  who's playing" (`mobile/src/components/admin/Overview.tsx`, `AppSwitchKey`); until then switch it on the website.

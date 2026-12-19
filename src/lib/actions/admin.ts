@@ -114,7 +114,7 @@ export async function adminTestError(): Promise<void> {
 /** Admin switch: let everyone (not just the admin) start teams or add matches, or let new numbers sign up. */
 export async function adminSetSwitch(_: ActionResult, form: FormData): Promise<ActionResult> {
   const key = str(form, "key");
-  if (key !== "teams_open" && key !== "matches_open" && key !== "signups_open" && key !== "last_seen_captains" && key !== "advance_open" && key !== "reverse_open") return { error: "Unknown switch." };
+  if (key !== "teams_open" && key !== "matches_open" && key !== "signups_open" && key !== "last_seen_captains" && key !== "advance_open" && key !== "reverse_open" && key !== "availability_open") return { error: "Unknown switch." };
   return run("admin_set_switch", { p_key: key, p_on: str(form, "on") === "1" });
 }
 
