@@ -4,7 +4,7 @@ import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { askToStartTeam } from "@/lib/actions/teams";
 import { shortDateTime } from "@/lib/format";
-import { HEARD, TEAM_REQUEST_LIMITS, type TeamStart } from "@shared/team-requests";
+import { HEARD, TEAM_REQUEST_LIMITS, playersLimitText, type TeamStart } from "@shared/team-requests";
 import { HINTS, LIMITS } from "@shared/text-rules";
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
@@ -19,7 +19,7 @@ function Notice({ title, children }: { title: string; children: React.ReactNode 
 const Back = () => <Link href="/dashboard" className={`${ui.buttonGhost} mt-4`}>Back</Link>;
 
 /** New teams start by request for now (owner, W30): where his request stands, or the form to send one. */
-export function RequestTeam({ start }: { start: TeamStart }) {
+export function RequestTeam({ start, maxPlayers }: { start: TeamStart; maxPlayers: number }) {
   if (start.state === "pending") {
     return (
       <>
@@ -69,7 +69,8 @@ export function RequestTeam({ start }: { start: TeamStart }) {
             <div>
               <label htmlFor="players" className={ui.label}>Roughly how many players?</label>
               <input id="players" name="players" className={ui.input} type="number" inputMode="numeric" placeholder="15"
-                min={TEAM_REQUEST_LIMITS.minPlayers} max={TEAM_REQUEST_LIMITS.maxPlayers} required />
+                min={TEAM_REQUEST_LIMITS.minPlayers} aria-describedby="players-hint" required />
+              <p id="players-hint" className={`${ui.hint} mt-1`}>{playersLimitText(maxPlayers)}.</p>
             </div>
             <div>
               <label htmlFor="heard" className={ui.label}>How did you hear about CricSplit?</label>

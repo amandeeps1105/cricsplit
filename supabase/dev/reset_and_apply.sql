@@ -21,7 +21,7 @@ drop policy if exists "payment proofs: being deleted" on storage.objects;
 drop policy if exists "payment proofs: delete marked" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.team_start_requests, public.availability_answers, public.availability_questions, public.team_join_requests, public.team_join_links, public.payment_proof_views, public.payment_proof_files, public.reports, public.account_actions, public.email_checks, public.session_logins, public.number_deletions, public.code_sends, public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.app_numbers, public.team_start_requests, public.availability_answers, public.availability_questions, public.team_join_requests, public.team_join_links, public.payment_proof_views, public.payment_proof_files, public.reports, public.account_actions, public.email_checks, public.session_logins, public.number_deletions, public.code_sends, public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -42,7 +42,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -17025,6 +17025,118 @@ exception when others then
   raise notice 'Team request clean-up not scheduled (pg_cron unavailable): %', sqlerrm;
 end
 $do$;
+
+-- =============================================================================
+-- Players allowed per team, set in Admin; team requests follow it (owner, GO 20 Dec 2026; docs/NEXT-BUILDS.md W30).
+--
+--  * The usual limit (30) was fixed in default_team_max(). It's now a number the admin changes under App switches. Every
+--    team without a limit of its own follows it at once; nobody is removed if it's lowered.
+--  * A request to start a team can't ask for more players than that.
+--  * 3 requests in 7 days (it was 30 days).
+-- Needs 20261220180000_team_start_requests.sql first. Run on cricsplit-beta first, then on cricsplit. Changes no existing data.
+-- =============================================================================
+
+create table public.app_numbers (
+  key        text primary key check (key in ('team_max_players')),
+  value      int not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid references public.profiles (id) on delete set null,
+  check (key <> 'team_max_players' or value between 2 and 500)
+);
+insert into public.app_numbers (key, value) values ('team_max_players', 30);
+alter table public.app_numbers enable row level security;   -- no policies: only through the functions below
+revoke all on public.app_numbers from anon, authenticated;
+
+-- The one place the usual limit is read (30 if the row is ever missing).
+create or replace function public.default_team_max() returns int
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value from public.app_numbers where key = 'team_max_players'), 30)
+$$;
+
+create function public.admin_set_default_team_max(p_max int) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_was int := public.default_team_max();
+begin
+  if not public.is_admin() then perform public.deny('Admins only'); end if;
+  if p_max is null or p_max not between 2 and 500 then raise exception 'Enter a number from 2 to 500'; end if;
+  if p_max = v_was then return; end if;
+  insert into public.app_numbers (key, value, updated_by) values ('team_max_players', p_max, public.me())
+  on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = excluded.updated_by;
+  perform public.admin_log(null, 'admin_set_default_team_max', 'app_numbers', null, jsonb_build_object('max', p_max, 'was', v_was));
+end;
+$$;
+revoke execute on function public.admin_set_default_team_max(int) from public, anon;
+grant execute on function public.admin_set_default_team_max(int) to authenticated;
+
+-- The limit can now go up to 500, so the stored number may too.
+alter table public.team_start_requests drop constraint team_start_requests_players_check;
+alter table public.team_start_requests add constraint team_start_requests_players_check check (players between 2 and 500);
+
+-- As before, with 7 days instead of 30.
+create or replace function public.team_start_problem(p_player uuid) returns text
+language plpgsql volatile security definer set search_path = public as $$
+declare p public.profiles; v_third timestamptz;
+begin
+  select * into p from public.profiles where id = p_player and deleted_at is null;
+  if not found or p.phone is null or p.history_consent_at is null then
+    return 'Finish setting up your account first, then ask to start a team';
+  end if;
+  if p.suspended_until > now() then return public.hold_message(p.suspended_until); end if;
+  if p.banned_at is not null or p.on_hold_until > now() then
+    return 'Your account is on hold, so you can''t ask to start a team right now';
+  end if;
+  if not p.can_create_teams then return 'You can''t start new teams. Ask the admin if you need one'; end if;
+  if public.app_open('one_team_only') and public.runs_open_team(p_player, null) then
+    return 'You already run a team. For now, one person can be captain or treasurer of only one open team';
+  end if;
+  select asked_at into v_third from public.team_start_requests
+   where player_id = p_player and asked_at > now() - interval '7 days' order by asked_at desc offset 2 limit 1;
+  if v_third is not null then
+    return 'You''ve sent 3 requests in 7 days, the most allowed. You can send another from '
+      || to_char((v_third + interval '7 days') at time zone 'Asia/Kolkata', 'FMDD Mon');
+  end if;
+  return null;
+end;
+$$;
+
+-- As before, with the number of players checked against the limit set in Admin.
+create or replace function public.ask_to_start_team(p_team_name text, p_city text, p_players int, p_heard text) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.require_me(); v_open text; v_problem text; v_name text; v_city text; v_who text; v_max int := public.default_team_max(); a record;
+begin
+  -- One at a time per person, so a double tap sends one.
+  perform pg_advisory_xact_lock(hashtextextended('team_start:' || v_me::text, 0));
+  select status into v_open from public.team_start_requests
+   where player_id = v_me and (status in ('pending', 'waitlisted') or (status = 'approved' and used_at is null));
+  if found then return v_open; end if;
+  if public.app_open('teams_open') or public.is_admin_account() then
+    raise exception 'You don''t need to ask: you can start your team now. Refresh the page';
+  end if;
+  v_problem := public.team_start_problem(v_me);
+  if v_problem is not null then perform public.deny(v_problem); end if;
+
+  v_name := public.clean_team_name(p_team_name);
+  v_city := public.clean_free_text(p_city, 40);
+  if v_city is null or length(v_city) < 2 or v_city !~ '[A-Za-z]' then raise exception 'Enter your city'; end if;
+  if public.has_link(v_city) then perform public.deny('Web links aren''t allowed here'); end if;
+  if p_players is null or p_players < 2 then raise exception 'Enter roughly how many players you have (at least 2)'; end if;
+  if p_players > v_max then
+    raise exception 'A team can have up to % players for now. Need more? Email hello@cricsplit.com', v_max;
+  end if;
+  if p_heard is null or p_heard not in ('friend', 'captain', 'whatsapp', 'search', 'social', 'other') then
+    raise exception 'Choose how you heard about CricSplit';
+  end if;
+  insert into public.team_start_requests (player_id, team_name, city, players, heard)
+  values (v_me, v_name, v_city, p_players, p_heard);
+
+  select coalesce(public.notif_text(full_name, 50), 'A player') into v_who from public.profiles where id = v_me;
+  for a in select id from public.profiles where is_admin and deleted_at is null loop
+    perform public.notify(a.id, 'team_request', v_who || ' wants to start ' || v_name,
+      v_city || ', about ' || p_players || ' players.', '/admin/team-requests');
+  end loop;
+  return 'pending';
+end;
+$$;
 
 
 -- ----------------------------------------------------------------------------

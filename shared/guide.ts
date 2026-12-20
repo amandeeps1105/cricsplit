@@ -120,7 +120,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     id: "start-team",
     q: "I'm a captain. How do I start my team?",
-    a: "On the website, open Teams and tap Start a team. For now we're letting teams in a few at a time, so you may see a short request first: your team's name and city, roughly how many players you have, and how you heard about CricSplit. We answer by notification, WhatsApp and email (if you've added one). Approved: open Start a team again and set it up. Not yet: you're on our list, and we'll message you when you can start. Declined: we tell you why. You can have one request open at a time and send up to 3 in 30 days.",
+    a: "On the website, open Teams and tap Start a team. For now we're letting teams in a few at a time, so you may see a short request first: your team's name and city, roughly how many players you have, and how you heard about CricSplit. We answer by notification, WhatsApp and email (if you've added one). Approved: open Start a team again and set it up. Not yet: you're on our list, and we'll message you when you can start. Declined: we tell you why. You can have one request open at a time and send up to 3 in 7 days. There's a limit on how many players a team can have: the form shows it. If you need more, email hello@cricsplit.com.",
   },
   {
     id: "whos-playing",

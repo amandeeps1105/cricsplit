@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "New team" };
 
 export default async function NewTeamPage() {
   const supabase = await createClient();
-  const [{ canCreateTeam, canAskForTeam, teamsBlocked, runsTeam }, { data }] = await Promise.all([
-    getCreationAccess(supabase), supabase.rpc("my_team_start"),
+  const [{ canCreateTeam, canAskForTeam, teamsBlocked, runsTeam }, { data }, { data: max }] = await Promise.all([
+    getCreationAccess(supabase), supabase.rpc("my_team_start"), supabase.rpc("default_team_max"),
   ]);
   const start = (data ?? null) as TeamStart | null;
   return (
@@ -37,7 +37,7 @@ export default async function NewTeamPage() {
           </div>
           <SubmitButton pending="Creating…">Create team</SubmitButton>
         </ActionForm>
-        </>) : canAskForTeam && start ? <RequestTeam start={start} />
+        </>) : canAskForTeam && start ? <RequestTeam start={start} maxPlayers={(max as number | null) ?? 30} />
           : <PausedNotice what="team" back="/dashboard" blocked={teamsBlocked} runsTeam={runsTeam} />}
       </main>
     </>

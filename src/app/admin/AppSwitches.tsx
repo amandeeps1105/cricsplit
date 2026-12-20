@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
-import { adminSetSwitch } from "@/lib/actions/admin";
+import { adminSetDefaultTeamMax, adminSetSwitch } from "@/lib/actions/admin";
 
 const SWITCHES = [
   { key: "teams_open", title: "Anyone can start a team", hint: "Off: people ask, and you approve each one under Team requests." },
@@ -59,5 +59,21 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
         );
       })}
     </ul>
+  );
+}
+
+/** Players allowed per team (owner, 20 Dec 2026): the usual limit, for every team without its own. */
+export function TeamLimit({ max }: { max: number }) {
+  return (
+    <ActionForm key={max} action={adminSetDefaultTeamMax} className={`${ui.card} mt-3 space-y-2 px-4 py-3.5`} success="Limit saved." floating>
+      <label htmlFor="team-max" className="block font-semibold">Players allowed per team</label>
+      <div className="flex gap-2">
+        <input id="team-max" name="max" inputMode="numeric" maxLength={3} defaultValue={max} className={ui.input} required />
+        <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`} pending="Saving…">Save</SubmitButton>
+      </div>
+      <p className="text-xs text-muted">
+        For every team without its own limit, and for requests to start a team. Lower it and nobody is removed: bigger teams just can&apos;t add more.
+      </p>
+    </ActionForm>
   );
 }

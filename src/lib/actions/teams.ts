@@ -1,7 +1,7 @@
 "use server";
 
 import { checkText } from "@shared/text-rules";
-import { TEAM_REQUEST_LIMITS } from "@shared/team-requests";
+import { TEAM_REQUEST_LIMITS, playersLimitText } from "@shared/team-requests";
 import { addPlayer as addPlayerFor } from "@/lib/server/teams";
 
 import { redirect } from "next/navigation";
@@ -29,9 +29,11 @@ export async function askToStartTeam(_: ActionResult, form: FormData): Promise<A
   if (bad) return { error: bad };
   if (!city) return { error: "Enter your city." };
   const n = /^[0-9]{1,3}$/.test(players) ? Number(players) : 0;
-  if (n < TEAM_REQUEST_LIMITS.minPlayers || n > TEAM_REQUEST_LIMITS.maxPlayers) return { error: "Enter roughly how many players you have, from 2 to 200." };
+  if (n < TEAM_REQUEST_LIMITS.minPlayers) return { error: "Enter roughly how many players you have (at least 2)." };
   if (!str(form, "heard")) return { error: "Choose how you heard about CricSplit." };
   const supabase = await createClient();
+  const { data: max } = await supabase.rpc("default_team_max");
+  if (typeof max === "number" && n > max) return { error: `${playersLimitText(max)}.` };
   const { error } = await supabase.rpc("ask_to_start_team", { p_team_name: name, p_city: city, p_players: n, p_heard: str(form, "heard") });
   return error ? { error: friendly(error) } : { ok: true };
 }

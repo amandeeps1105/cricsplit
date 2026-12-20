@@ -92,4 +92,45 @@ test.describe("Team requests", () => {
     await admin.goto("/admin/activity");
     await expect(admin.getByText(`Admin declined a request to start “${name}”`).first()).toBeVisible();
   });
+
+  test("the limit set in Admin shows on the form and is checked, at once", async ({ as }) => {
+    const tag = uid();
+    const cap = newPerson("Limit " + tag);
+    ready(cap.auth);
+    const name = "Limit XI " + tag;
+    const page = await as(cap);
+    await page.goto("/teams/new");
+    await expect(page.getByText("A team can have up to 30 players for now.")).toBeVisible();
+    await page.getByLabel("Team name").fill(name);
+    await page.getByLabel("City").fill("Pune");
+    await page.getByLabel("Roughly how many players?").fill("35");
+    await page.getByLabel("How did you hear about CricSplit?").selectOption("search");
+    await page.getByRole("button", { name: "Send request" }).click();
+    // The note under the box, and the refusal.
+    await expect(page.getByText(/up to 30 players/)).toHaveCount(2);
+    await expect(page.getByText("Request sent")).toHaveCount(0);
+
+    const admin = await as("admin");
+    try {
+      await admin.goto("/admin");
+      await admin.getByLabel("Players allowed per team").fill("36");
+      await admin.getByRole("button", { name: "Save", exact: true }).click();
+      await expect.poll(() => sqlValue("select value from app_numbers")).toBe("36");
+      await page.getByRole("button", { name: "Send request" }).click();
+      await expect(page.getByText("Request sent")).toBeVisible();
+
+      // Lowered while it waits: the admin sees that it's over.
+      await admin.goto("/admin");
+      await expect(admin.getByLabel("Players allowed per team")).toHaveValue("36");
+      await admin.getByLabel("Players allowed per team").fill("30");
+      await admin.getByRole("button", { name: "Save", exact: true }).click();
+      await expect.poll(() => sqlValue("select value from app_numbers")).toBe("30");
+      await admin.goto("/admin/team-requests");
+      await expect(admin.locator("[data-team-request]").filter({ hasText: name }).getByText(/Asked for 35, the limit is 30/)).toBeVisible();
+      await admin.goto("/admin/activity");
+      await expect(admin.getByText("Admin set the players allowed per team to 36 (was 30)").first()).toBeVisible();
+    } finally {
+      sql("update app_numbers set value = 30");
+    }
+  });
 });

@@ -38,6 +38,15 @@ export async function adminSetTeamMaxPlayers(_: ActionResult, form: FormData): P
   return res;
 }
 
+/** The usual limit for every team without one of its own; the request form follows it too. */
+export async function adminSetDefaultTeamMax(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const raw = str(form, "max");
+  if (!/^[0-9]{1,3}$/.test(raw)) return { error: "Enter a number from 2 to 500." };
+  const res = await run("admin_set_default_team_max", { p_max: Number(raw) });
+  if (res.ok) revalidatePath("/admin/teams");
+  return res;
+}
+
 const STANDING = {
   warn: { fn: "admin_warn", arg: "p_reason" },
   hold: { fn: "admin_hold", arg: "p_reason" },

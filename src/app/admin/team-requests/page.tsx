@@ -39,7 +39,10 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
   const { filter: f } = await searchParams;
   const filter = FILTERS.some((x) => x.value === f) ? f! : "open";
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_team_requests", { p_filter: filter });
+  const [{ data, error }, { data: limit }] = await Promise.all([
+    supabase.rpc("admin_team_requests", { p_filter: filter }), supabase.rpc("default_team_max"),
+  ]);
+  const max = (limit as number | null) ?? 30;
   const rows = (data ?? []) as Row[];
 
   return (
@@ -75,6 +78,11 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                     <Link href={`/admin/teams?team=${t.team_id}`} className="font-semibold underline underline-offset-4">Open team</Link>
                   </p>
                 ))}
+                {waiting && r.players > max && (
+                  <p className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">
+                    Asked for {r.players}, the limit is {max}. You can raise one team&apos;s limit under Teams.
+                  </p>
+                )}
                 {waiting && r.runs_team && (
                   <p className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">Already captain or treasurer of an open team.</p>
                 )}

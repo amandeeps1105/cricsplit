@@ -26,7 +26,10 @@ select test.expect_error($q$select public.create_team('Tr Early XI')$q$, 'New te
 select test.expect_error($q$select public.ask_to_start_team('Bad <b>', 'Delhi', 11, 'friend')$q$, 'English letters');
 select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', '  ', 11, 'friend')$q$, 'Enter your city');
 select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', 'www.spam.com', 11, 'friend')$q$, 'Web links');
-select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', 'Delhi', 1, 'friend')$q$, 'from 2 to 200');
+select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', 'Delhi', 1, 'friend')$q$, 'at least 2');
+select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', 'Delhi', 31, 'friend')$q$, 'up to 30 players');
+select test.expect_error($q$select public.admin_set_default_team_max(40)$q$, 'admins only');
+select test.expect_error($q$select * from public.app_numbers$q$, 'permission denied');
 select test.expect_error($q$select public.ask_to_start_team('Tr Hawks', 'Delhi', 11, 'tv')$q$, 'how you heard');
 select test.eq(public.ask_to_start_team('  Tr   Hawks ', 'New Delhi', 15, 'friend'), 'pending', 'ask: sent');
 select test.eq(public.ask_to_start_team('Tr Other', 'Delhi', 15, 'friend'), 'pending', 'ask: a second tap sends nothing new');
@@ -111,7 +114,7 @@ select test.expect_error(format($q$select public.admin_answer_team_request(%L, '
 select test.eq(public.admin_answer_team_request(test.id('tr_b1'), 'decline', 'exists', E'Ask Rohit,\nhe runs it.'), true, 'decline: saved');
 select test.login('c9e80000-0000-0000-0000-000000000002');
 select test.eq(public.my_team_start() ->> 'reason', 'Your team is already on CricSplit. Ask your captain to add you. Ask Rohit, he runs it.', 'decline: one line, with the note');
--- At most 3 in 30 days.
+-- At most 3 in 7 days.
 select public.ask_to_start_team('Tr Bala Two', 'Pune', 12, 'search');
 select test.login(test.id('tr_admin'));
 select public.admin_answer_team_request((select id from public.admin_team_requests('open') where team_name = 'Tr Bala Two'), 'decline', 'other', 'Made up name');
@@ -120,8 +123,35 @@ select public.ask_to_start_team('Tr Bala Three', 'Pune', 12, 'search');
 select test.login(test.id('tr_admin'));
 select public.admin_answer_team_request((select id from public.admin_team_requests('open') where team_name = 'Tr Bala Three'), 'decline', 'test');
 select test.login('c9e80000-0000-0000-0000-000000000002');
-select test.expect_error($q$select public.ask_to_start_team('Tr Bala Four', 'Pune', 12, 'search')$q$, '3 requests in 30 days');
+select test.expect_error($q$select public.ask_to_start_team('Tr Bala Four', 'Pune', 12, 'search')$q$, '3 requests in 7 days');
 reset role;
+
+-- A week after the first, he can ask again.
+update public.team_start_requests set asked_at = now() - interval '7 days 1 minute' where team_name = 'Tr Bala One';
+set role authenticated;
+select test.login('c9e80000-0000-0000-0000-000000000002');
+select test.eq(public.my_team_start() ->> 'problem', null, 'limit: free again after 7 days');
+reset role;
+
+-- ---- The limit set in Admin: the form, every team without its own, and nobody removed ----
+insert into test.ids select 'tr_lim', id from public.teams where id = test.id('tr_same');
+set role authenticated;
+select test.login(test.id('tr_admin'));
+select test.expect_error($q$select public.admin_set_default_team_max(1)$q$, 'from 2 to 500');
+select test.expect_error($q$select public.admin_set_default_team_max(null)$q$, 'from 2 to 500');
+select public.admin_set_default_team_max(40);
+select test.eq(public.default_team_max(), 40, 'limit: changed');
+select test.eq((public.add_player_allowance(test.id('tr_lim')) ->> 'team_max')::int, 40, 'limit: a team without its own follows');
+select public.admin_set_team_max_players(test.id('tr_lim'), 35);
+select public.admin_set_default_team_max(20);
+select test.eq((public.add_player_allowance(test.id('tr_lim')) ->> 'team_max')::int, 35, 'limit: a team''s own limit stays');
+select public.admin_set_team_max_players(test.id('tr_lim'), null);
+select test.login('c9e80000-0000-0000-0000-000000000002');
+select test.expect_error($q$select public.ask_to_start_team('Tr Bala Big', 'Pune', 21, 'search')$q$, 'up to 20 players');
+select test.login(test.id('tr_admin'));
+select public.admin_set_default_team_max(30);
+reset role;
+select test.eq((select count(*)::int from public.audit_log where action = 'admin_set_default_team_max'), 3, 'limit: logged');
 
 -- ---- Holds, the per-player block and the one-team rule still win ----
 set role authenticated;

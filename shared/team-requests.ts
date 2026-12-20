@@ -14,7 +14,10 @@ export interface TeamStart {
   asked_at?: string;
 }
 
-export const TEAM_REQUEST_LIMITS = { city: 40, minPlayers: 2, maxPlayers: 200, note: 120, per30Days: 3 } as const;
+export const TEAM_REQUEST_LIMITS = { city: 40, minPlayers: 2, note: 120 } as const;
+
+/** The limit is set in Admin (default_team_max()), so it's always passed in. */
+export const playersLimitText = (max: number) => `A team can have up to ${max} players for now. Need more? Email hello@cricsplit.com`;
 
 export const HEARD: { value: string; label: string }[] = [
   { value: "friend", label: "A friend or teammate" },

@@ -2,9 +2,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { noticeContent, sendAccountNotices, type Notice } from "./account-notice";
-import { DECLINE_REASONS, HEARD, TEAM_REQUEST_LIMITS, teamRequestDetail } from "@shared/team-requests";
+import { DECLINE_REASONS, HEARD, TEAM_REQUEST_LIMITS, playersLimitText, teamRequestDetail } from "@shared/team-requests";
 
 const sql = readFileSync("supabase/migrations/20261220180000_team_start_requests.sql", "utf8");
+const limitSql = readFileSync("supabase/migrations/20261220200000_team_limit_setting.sql", "utf8");
 const base = { id: 1, player_id: "p1", created_at: "2026-12-20T12:00:00Z", first_name: "Rahul", phones: ["919812345678"], emails: ["r@example.com"] };
 const wa = { accessToken: "t", phoneNumberId: "123", template: "x", language: "en", apiVersion: "v23.0" };
 const em = { apiKey: "re_test", from: "CricSplit <noreply@cricsplit.com>" };
@@ -29,6 +30,10 @@ describe("team requests", () => {
       expect(d.text.length + 1 + TEAM_REQUEST_LIMITS.note).toBeLessThanOrEqual(200);
     }
     expect(sql).toContain(`p_heard not in (${HEARD.map((h) => `'${h.value}'`).join(", ")})`);
+  });
+
+  it("says the limit with the same words as the database", () => {
+    expect(limitSql).toContain(`'${playersLimitText(0).replace("0", "%")}', v_max`);
   });
 
   it("splits the message's detail", () => {

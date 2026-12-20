@@ -709,6 +709,8 @@ website, where it all works (`/teams/new` isn't one of the app's links).
   the 4th is section 18's). Show the Start a team button when `canCreateTeam` or `canAskForTeam`.
 - **`team/new.tsx`:** `my_team_start()` says where he stands; the form calls `ask_to_start_team` (direct). Words and choices in
   `shared/team-requests.ts`; screens as in the website's `RequestTeam.tsx`. Approved: the normal form with `team_name` filled in.
+- **The limit:** show `playersLimitText(default_team_max())` under the number of players; never write 30 in the app. Changing it
+  (`admin_set_default_team_max`) can stay on the website.
 - **Admin:** answering needs our server (WhatsApp and email), so either a route `POST /api/v1/admin/team-requests` or keep it on the website
   and link there. Needs attention: give `KIND` in `Overview.tsx` a fallback for kinds it doesn't know (today it would crash).
 - **Bell:** icons for `team_request`, `team_request_approved`, `team_request_waitlisted`, `team_request_declined`.

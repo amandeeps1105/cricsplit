@@ -337,7 +337,7 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
   and the answers are admin only (`is_admin`, the fresh login included). Numbers are masked there; the email is never shown.
 - `guard_creation` lets an approved person past the closed `teams_open` switch once: the approval is marked used in the same transaction as
   the new team (two taps at once: the second finds it used). Holds (`require_me`), `can_create_teams` and `guard_one_team` still apply.
-- Limits: one open request (a unique index), 3 in 30 days, an advisory lock per person against double taps.
+- Limits: one open request (a unique index), 3 in 7 days, never more players than the limit set in Admin (`default_team_max()`), an advisory lock per person against double taps.
 - What's typed is cleaned like other text. City and the admin's note refuse links; the reason is one line (it goes into WhatsApp).
 - Answers go out through `account_notices`, claimed only with the server key, so the admin's browser never gets the number or email.
 - The audit log keeps the answer and the team's name, not who asked or the reason.

@@ -14,7 +14,7 @@ import { WeeklyChart, type WeekRow } from "./WeeklyChart";
 import { HeroAmount } from "@/components/kit";
 import { AlertIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
 import { TestErrorButtons } from "./TestErrorButtons";
-import { AppSwitches } from "./AppSwitches";
+import { AppSwitches, TeamLimit } from "./AppSwitches";
 import { AppVersions, type AppVersionRow } from "./AppVersions";
 import { getCreationAccess } from "@/lib/data";
 
@@ -47,8 +47,8 @@ function attentionHref(a: Attention) {
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, others, { data: asking }, access, { data: speedRows }, { data: weekRows }, { data: versionRows }] = await Promise.all([
-    getAdminOverview(supabase), getAdminAttention(supabase), supabase.rpc("admin_team_requests", { p_filter: "open" }), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
+  const [o, others, { data: asking }, { data: teamMax }, access, { data: speedRows }, { data: weekRows }, { data: versionRows }] = await Promise.all([
+    getAdminOverview(supabase), getAdminAttention(supabase), supabase.rpc("admin_team_requests", { p_filter: "open" }), supabase.rpc("default_team_max"), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
     // The chart on the dark card: money per week (empty until the database has it).
     supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
     supabase.from("app_config").select("platform, min_supported_version, latest_version, update_message, update_url"),
@@ -132,6 +132,7 @@ export default async function AdminOverviewPage() {
       <SectionTitle>App switches</SectionTitle>
       <AppSwitches oneTeamOnly={access.oneTeamOnly} giveUpOpen={access.giveUpOpen} teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} lastSeenCaptains={access.lastSeenCaptains}
         advanceOpen={access.advanceOpen} reverseOpen={access.reverseOpen} availabilityOpen={access.availabilityOpen} />
+      <TeamLimit max={(teamMax as number | null) ?? 30} />
 
       <SectionTitle>Mobile app versions</SectionTitle>
       <AppVersions rows={(versionRows ?? []) as AppVersionRow[]} />
