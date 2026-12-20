@@ -208,7 +208,7 @@ flagged (`profiles.whatsapp_unreachable_at`). Only the team's captain/treasurer 
 team invites to that number stop. A login (a WhatsApp code got through) clears it.
 
 **Adding players.** Per captain: 20 an hour and 30 a day (`rate_limits` `add_player`, `add_player_day`; re-adding a
-removed player counts). 50 current players per team (`teams.max_players`, admin can change it per team). 3 numbers
+removed player counts). 30 current players per team (`default_team_max()`, 50 until 20 Dec 2026; `teams.max_players`: the admin can change it per team). 3 numbers
 he added that WhatsApp couldn't reach within 24 hours pause his adding until the oldest of those is a day old
 (`adding_paused_until`). The admin is exempt.
 
@@ -322,3 +322,11 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
 - Limits: 3 open questions per team, 10 a day per captain, 200 answers an hour per person.
 - Admin switch `availability_open`, off by default; a missing row counts as off.
 - Deleted 30 days after the match date (nightly), and a player's answers with his account.
+
+## 14. Launch rules (built on beta 20 Dec 2026)
+
+- **One team per person** (`one_team_only`, on; a missing row counts as on): trigger `guard_one_team` refuses making someone captain or
+  treasurer of a second open team, however it's called, with a lock per person against two requests at once. Exempt: the admin's
+  account, `admin_set_captain` and `admin_merge_players`. A refusal says that the person already runs another team, never which one.
+- **Give up** (`give_up_open`, off; a missing row counts as off): `write_off_dues` refuses it while off.
+- `runs_open_team()` is internal: players can't ask it about someone else.

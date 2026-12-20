@@ -50,6 +50,8 @@ export interface RosterRow {
 
 /** What the captain may still add (security round, group 2). */
 export interface AddAllowance {
+  /** The usual limit, for teams without one of their own. */
+  team_default: number;
   team_max: number; team_count: number; hour_left: number; day_left: number; paused_until: string | null;
 }
 
@@ -443,12 +445,13 @@ export async function getTeamDeletionRequests(supabase: SupabaseClient, teamId: 
  * right screen.
  */
 export async function getCreationAccess(supabase: SupabaseClient) {
-  const [{ data: rows }, { data: admin }, { data: mayStart }] = await Promise.all([
+  const [{ data: rows }, { data: admin }, { data: mayStart }, { data: stops }] = await Promise.all([
     supabase.from("app_settings").select("key, on_value"),
     supabase.rpc("is_admin_account"),
     supabase.rpc("can_i_create_teams"),
+    supabase.rpc("one_team_stops_me"),
   ]);
-  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], Boolean(admin), (mayStart as boolean | null) ?? null);
+  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], Boolean(admin), (mayStart as boolean | null) ?? null, Boolean(stops));
 }
 
 export { isArchived } from "@shared/matches";

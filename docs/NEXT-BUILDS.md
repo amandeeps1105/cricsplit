@@ -1418,6 +1418,22 @@ App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same swi
   together. The notice promises to announce important changes first: the owner posts an announcement before switching it on.
 - For part 2: `answered_at` is when the current answer was first given (saying In again keeps it), so it gives the queue's order.
 
+## W29. Launch rules (owner, decided 14 Dec 2026; GO 20 Dec; on `beta`, SQL `20261220130000_launch_rules.sql`)
+
+1. **One team per person** (`one_team_only`, on): captain or treasurer of only one open team; playing in others is unlimited; closing
+   frees the slot. One trigger, `guard_one_team` on `teams`, covers starting, handing over, appointing a treasurer and reopening (two
+   requests at once too). Roles someone already has are never taken away. Moving between captain and treasurer of the same team is
+   fine, so a ban still hands over to the treasurer. Exempt: the admin's own account, and the admin's Make captain and Merge
+   (`cricsplit.admin_roles`, set only inside those functions).
+   Screens: no New team button, and `/teams/new` says "You already run a team" (`one_team_stops_me()`).
+2. **30 current players per team** by default (was 50), written only in `default_team_max()`. The admin's own limit per team stays.
+3. **Give up behind a switch** (`give_up_open`, off): captains see only Forgive, the database refuses Give up. Old Give ups stay and can
+   be settled. With it off, a leaver who won't pay is forgiven, or his deletion waits.
+- **Left out (owner, 20 Dec):** a treasurer can't step down himself; he asks his captain, or the admin changes it.
+- Help: new "Can I run more than one team?"; "What does writing off mean?" no longer describes Give up (the form does, when it's on).
+- Tests: `launch_rules_test.sql`, `37-launch-rules.spec.ts`. The other tests run with the one-team rule off, because they give one person
+  many teams. App: APP-ROUND section 18.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

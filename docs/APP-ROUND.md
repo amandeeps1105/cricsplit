@@ -690,3 +690,13 @@ is built, the bell and the shared link open the website (`/playing/<id>` isn't i
 - **Team page:** the website's New match shortcut opens a menu (New match, Repeat last match, Ask who's playing) instead of cards
   on the page (20 Dec); do the same here, for section 15's Repeat last match too. Home's New match and the + open it as well: choose, then pick the team
   (skipped with one team, whose name is in the menu).
+
+## 18. Launch rules (owner, 20 Dec 2026) → next app build
+
+Website W29 (`docs/NEXT-BUILDS.md`). The database already enforces all of it; until this is built the app shows the refusal as an error.
+- **New team:** `getCreationAccess` in `mobile/src/lib/data.ts` also calls `one_team_stops_me` and passes it to `creationAccess()` (4th
+  value); `team/new.tsx` shows "You already run a team" (words in the website's `PausedNotice.tsx`).
+- **Write-off form** (`squad.tsx`): while `creationAccess().giveUpOpen` is false, no Forgive / Give up choice: send `forgive`, with the
+  website's line.
+- **Admin → Overview:** the switches "One team per captain or treasurer" and "Captains can give up on dues". The squad limit already comes
+  from the database.

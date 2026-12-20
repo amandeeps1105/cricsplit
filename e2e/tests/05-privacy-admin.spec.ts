@@ -244,7 +244,7 @@ test.describe("App switches", () => {
       await kabir.goto("/teams/new");
       await expect(kabir.getByLabel("Team name")).toBeVisible();
     } finally {
-      sql("update app_settings set on_value = true");
+      sql("update app_settings set on_value = true where key <> 'one_team_only'");
     }
   });
   test("paying in advance: the admin can switch it off, and the database then refuses extra money (11 Dec 2026)", async ({ as }) => {

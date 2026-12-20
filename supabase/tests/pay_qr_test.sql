@@ -3,6 +3,8 @@
 \set QUIET on
 set client_min_messages = warning;
 update public.app_settings set on_value = true;
+-- Many tests give one person several teams: the one-team rule has its own test (launch_rules_test.sql, 37-launch-rules.spec.ts).
+update public.app_settings set on_value = false where key = 'one_team_only';
 
 insert into auth.users (id, phone, phone_confirmed_at, raw_user_meta_data) values
   ('c9a00000-0000-0000-0000-000000000001', '919300900001', now(), '{"full_name":"Qr Captain"}'),

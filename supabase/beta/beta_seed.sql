@@ -35,7 +35,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_auth, 'role', 'authenticated')::text, true);
 
   update public.profiles set is_admin = true, history_consent_at = coalesce(history_consent_at, now()) where id = v_me;
-  update public.app_settings set on_value = true;  -- Beta: anyone may create teams and matches
+  update public.app_settings set on_value = true where key <> 'give_up_open';  -- Beta: anyone may create teams and matches
 
   v_team := public.create_team('Sky Hawks (Beta)');
   for i in 1..10 loop

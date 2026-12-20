@@ -29,10 +29,10 @@ export async function adminSetCaptain(_: ActionResult, form: FormData) {
   return run("admin_set_captain", { p_team: str(form, "team"), p_player: player });
 }
 
-/** The most current players one team may have (empty: back to the usual 50). */
+/** The most current players one team may have (empty: back to the usual limit). */
 export async function adminSetTeamMaxPlayers(_: ActionResult, form: FormData): Promise<ActionResult> {
   const raw = str(form, "max");
-  if (raw && !/^[0-9]{1,3}$/.test(raw)) return { error: "Enter a number from 2 to 500, or leave it empty for the usual 50." };
+  if (raw && !/^[0-9]{1,3}$/.test(raw)) return { error: "Enter a number from 2 to 500, or leave it empty for the usual limit." };
   const res = await run("admin_set_team_max_players", { p_team: str(form, "team"), p_max: raw ? Number(raw) : null });
   if (res.ok) revalidatePath("/admin/teams");
   return res;
@@ -114,7 +114,8 @@ export async function adminTestError(): Promise<void> {
 /** Admin switch: let everyone (not just the admin) start teams or add matches, or let new numbers sign up. */
 export async function adminSetSwitch(_: ActionResult, form: FormData): Promise<ActionResult> {
   const key = str(form, "key");
-  if (key !== "teams_open" && key !== "matches_open" && key !== "signups_open" && key !== "last_seen_captains" && key !== "advance_open" && key !== "reverse_open" && key !== "availability_open") return { error: "Unknown switch." };
+  if (key !== "teams_open" && key !== "matches_open" && key !== "signups_open" && key !== "last_seen_captains" && key !== "advance_open" && key !== "reverse_open" && key !== "availability_open"
+    && key !== "one_team_only" && key !== "give_up_open") return { error: "Unknown switch." };
   return run("admin_set_switch", { p_key: key, p_on: str(form, "on") === "1" });
 }
 

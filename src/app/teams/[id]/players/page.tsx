@@ -144,7 +144,7 @@ export default async function PlayersPage({
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={owes.has(r.player_id) ? notReceived.get(r.player_id) ?? 0 : 0}
-              leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []}
+              leaving={leaving.get(r.player_id) ?? null} coverOptions={coverOptions.get(r.player_id) ?? []} giveUpOpen={access?.giveUpOpen ?? false}
               lastSeen={r.player_id === me ? null : lastSeen.get(r.player_id) ?? null}
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
               upiReminder={captain && r.verified && !r.upi_id && r.phone ? waLink(upiReminderText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
@@ -220,7 +220,7 @@ export default async function PlayersPage({
 }
 
 function PlayerRow({
-  r, teamId, me, captain, invite, upiReminder, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions, lastSeen,
+  r, teamId, me, captain, invite, upiReminder, notReceived, noTreasurer, held, passOn, treasurerHolds, treasurerName, leaving, coverOptions, giveUpOpen, lastSeen,
 }: {
   r: RosterRow; teamId: string; me: string | null; captain: boolean; invite: string | null;
   /** Captain only: WhatsApp link asking a verified player with no UPI ID to add one (he can't be treasurer without it). */
@@ -228,6 +228,8 @@ function PlayerRow({
   noTreasurer: boolean; held: number; passOn: number; treasurerHolds: number; treasurerName: string | null;
   leaving: DeletionRequest | null;
   coverOptions: { player_id: string; full_name: string }[];
+  /** The admin's switch: may the captain choose Give up, or only Forgive? */
+  giveUpOpen: boolean;
   /** Captain/treasurer only, while the admin's switch is on. */
   lastSeen: string | null;
 }) {
@@ -338,25 +340,32 @@ function PlayerRow({
           <p className="text-xs text-muted">
             Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}, and choose who covers it.
           </p>
-          <fieldset className="grid gap-2 sm:grid-cols-2">
-            <legend className="mb-1 flex items-center text-xs font-semibold normal-case sm:col-span-2">Forgive or give up?<Tip id="writeOff" label="Forgive and Give up" /></legend>
-            <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
-              <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
-              <span>
-                <span className="block text-sm font-bold">Forgive</span>
-                <span className="block text-xs normal-case text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
-              </span>
-            </label>
-            <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
-              <input type="radio" name="kind" value="give_up" required className="mt-1 accent-[var(--color-outfield)]" />
-              <span>
-                <span className="block text-sm font-bold">Give up</span>
-                <span className="block text-xs normal-case text-muted">
-                  They won&apos;t pay. Counts as unpaid on their Form, and their number can&apos;t rejoin CricSplit for 6 months unless they settle it.
+          {giveUpOpen ? (
+            <fieldset className="grid gap-2 sm:grid-cols-2">
+              <legend className="mb-1 flex items-center text-xs font-semibold normal-case sm:col-span-2">Forgive or give up?<Tip id="writeOff" label="Forgive and Give up" /></legend>
+              <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+                <input type="radio" name="kind" value="forgive" required className="mt-1 accent-[var(--color-outfield)]" />
+                <span>
+                  <span className="block text-sm font-bold">Forgive</span>
+                  <span className="block text-xs normal-case text-muted">The team lets them off. Doesn&apos;t count against their Form.</span>
                 </span>
-              </span>
-            </label>
-          </fieldset>
+              </label>
+              <label className="flex cursor-pointer gap-2.5 rounded-2xl border border-line bg-card p-3 has-[:checked]:border-outfield has-[:checked]:bg-turf">
+                <input type="radio" name="kind" value="give_up" required className="mt-1 accent-[var(--color-outfield)]" />
+                <span>
+                  <span className="block text-sm font-bold">Give up</span>
+                  <span className="block text-xs normal-case text-muted">
+                    They won&apos;t pay. Counts as unpaid on their Form, and their number can&apos;t rejoin CricSplit for 6 months unless they settle it.
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+          ) : (
+            <p className="text-xs text-muted">
+              <input type="hidden" name="kind" value="forgive" />
+              The team lets them off (Forgive). It doesn&apos;t count against their Form.
+            </p>
+          )}
           <div>
             <label htmlFor={`cover-${r.player_id}`} className="mb-1 block text-xs font-semibold normal-case">Who covers the {formatRupees(leaving.owes_paise)}?</label>
             <select id={`cover-${r.player_id}`} name="cover" required defaultValue="team" className={ui.input}>

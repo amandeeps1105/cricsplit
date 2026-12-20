@@ -32,6 +32,8 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
         ? `Admin switched ${d.on ? "on" : "off"} "Last seen" for captains and treasurers`
         : d.key === "advance_open" || d.key === "reverse_open" || d.key === "availability_open"
         ? `Admin switched ${d.on ? "on" : "off"} ${d.key === "advance_open" ? "paying in advance" : d.key === "reverse_open" ? "reversing payments for captains" : "Who's playing"}`
+        : d.key === "one_team_only" || d.key === "give_up_open"
+        ? `Admin switched ${d.on ? "on" : "off"} ${d.key === "one_team_only" ? "the one-team rule for captains and treasurers" : "giving up on dues for captains"}`
         : `Admin switched ${d.on ? "on" : "off"} ${d.key === "teams_open" ? "starting new teams" : "adding new matches"} for everyone`,
       admin_add_player: d.name ? `Admin added ${String(d.name)} to the team` : "Admin added a player to the team",
       admin_remove_player: d.name ? `Admin removed ${String(d.name)} from the team` : "Admin removed a player from the team",

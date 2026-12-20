@@ -165,8 +165,13 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "Tell your captain. In the first 14 days they can reopen the match, fix it and finalize it again; your Form keeps the original date. After that the match is locked, and the captain adds an extra cost or a refund with a reason instead. Adjustments never affect Form, and a big extra cost waits 48 hours so you can question it.",
   },
   {
+    q: "Can I run more than one team?",
+    id: "one-team",
+    a: "Not for now: one person can be captain or treasurer of only one open team. You can play in as many teams as you like. If you close your team, you can run another one.",
+  },
+  {
     q: "What does writing off mean?",
-    a: "If a player can't or won't pay, the captain can write off what they owe and choose who covers it: one player who played that match, or the whole team, shared equally. Forgive means the team lets them off, and it doesn't count against their Form. Give up means they wouldn't pay: it counts as unpaid on their Form, and their number can't rejoin CricSplit for 6 months unless they settle it.",
+    a: "If a player can't or won't pay, the captain can write off what they owe and choose who covers it: one player who played that match, or the whole team, shared equally. The team lets them off, and it doesn't count against their Form.",
   },
   {
     q: "What's the bell at the top?",

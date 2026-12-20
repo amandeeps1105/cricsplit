@@ -63,6 +63,8 @@ grant execute on function test.login(uuid) to authenticated;
 
 -- Creation starts switched off on a new install; tests switch it on (checked at the end).
 update public.app_settings set on_value = true;
+-- Many tests give one person several teams: the one-team rule has its own test (launch_rules_test.sql, 37-launch-rules.spec.ts).
+update public.app_settings set on_value = false where key = 'one_team_only';
 -- Tests do many things quickly as the same people: lift the per-person limits (one test lowers one again).
 update public.rate_limits set max_count = 100000;
 

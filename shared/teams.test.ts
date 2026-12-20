@@ -82,6 +82,10 @@ describe("creation access and closing", () => {
     expect(creationAccess(off, false, true)).toMatchObject({ canCreateTeam: false, canCreateMatch: false });
     expect(creationAccess(off, true, null)).toMatchObject({ canCreateTeam: true, canCreateMatch: true });
     expect(creationAccess([], false, false)).toMatchObject({ canCreateTeam: false, teamsBlocked: true, canCreateMatch: true });
+    // W29: someone who already runs a team can't start another; the admin can.
+    expect(creationAccess([], false, true, true)).toMatchObject({ canCreateTeam: false, runsTeam: true, canCreateMatch: true });
+    expect(creationAccess([], true, true, true)).toMatchObject({ canCreateTeam: true, runsTeam: false });
+    expect(creationAccess([], false, true)).toMatchObject({ canCreateTeam: true, oneTeamOnly: true, giveUpOpen: false });
     expect(closeBlockers({ drafts: 1, in_review: 2, unsettled: 0 })).toEqual(["1 draft match to finalize or delete", "2 payments In Review"]);
   });
 });

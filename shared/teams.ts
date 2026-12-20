@@ -191,12 +191,14 @@ export function duesRowLabel(d: DuesRow, collector: string) {
 }
 
 /** Whether this person may start a team / add a match (the database checks again). */
-export function creationAccess(settings: { key: string; on_value: boolean }[], admin: boolean, mayStart: boolean | null) {
+export function creationAccess(settings: { key: string; on_value: boolean }[], admin: boolean, mayStart: boolean | null, oneTeamStops = false) {
   const on = new Map(settings.map((r) => [r.key, r.on_value]));
   const teamsOpen = on.get("teams_open") ?? true;
   const matchesOpen = on.get("matches_open") ?? true;
   /** The admin has stopped this player starting teams. */
   const teamsBlocked = !admin && mayStart === false;
+  /** He already runs an open team (20 Dec 2026, W29: one team per person). */
+  const runsTeam = !admin && oneTeamStops;
   return {
     admin,
     teamsOpen,
@@ -210,8 +212,13 @@ export function creationAccess(settings: { key: string; on_value: boolean }[], a
     reverseOpen: on.get("reverse_open") ?? false,
     /** Captains can ask who's playing (19 Dec 2026, W28; off unless switched on). */
     availabilityOpen: on.get("availability_open") ?? false,
+    /** One person can be captain or treasurer of only one open team (W29; on unless switched off). */
+    oneTeamOnly: on.get("one_team_only") ?? true,
+    /** Captains can write dues off as "Give up" (W29; off unless switched on). */
+    giveUpOpen: on.get("give_up_open") ?? false,
     teamsBlocked,
-    canCreateTeam: admin || (teamsOpen && !teamsBlocked),
+    runsTeam,
+    canCreateTeam: admin || (teamsOpen && !teamsBlocked && !runsTeam),
     canCreateMatch: admin || matchesOpen,
   };
 }

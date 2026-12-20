@@ -95,7 +95,7 @@ test.describe("Security round, group 2: account safety", () => {
     const { team, ids } = await makeTeam(cap, "Limits XI " + uid(), [{ name: "Quiet Player", phone: "91" + quiet }]);
     const page = await as(cap);
     await page.goto(`/teams/${team}/players`);
-    await expect(page.getByText(/2 of 50 places used/)).toBeVisible();
+    await expect(page.getByText(/2 of 30 places used/)).toBeVisible();
 
     await page.getByLabel("Player name").fill("Fake Number");
     await page.getByLabel("Mobile number").fill("99999 99999");

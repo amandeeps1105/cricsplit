@@ -129,12 +129,12 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                       <input type="hidden" name="team" value={t.team_id} />
                       <label htmlFor={`max-${t.team_id}`} className={ui.label}>Most current players</label>
                       <div className="flex gap-2">
-                        <input id={`max-${t.team_id}`} name="max" inputMode="numeric" maxLength={3} placeholder="50"
-                          defaultValue={allowance && allowance.team_max !== 50 ? String(allowance.team_max) : ""} className={ui.input} />
+                        <input id={`max-${t.team_id}`} name="max" inputMode="numeric" maxLength={3} placeholder={String(allowance?.team_default ?? 30)}
+                          defaultValue={allowance && allowance.team_max !== allowance.team_default ? String(allowance.team_max) : ""} className={ui.input} />
                         <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Set limit</SubmitButton>
                       </div>
                       <p className="text-xs text-muted">
-                        {allowance ? `${allowance.team_count} now. ` : ""}Usually 50. Raise it for a big club; empty puts it back to 50.
+                        {allowance ? `${allowance.team_count} now. ` : ""}Usually {allowance?.team_default ?? 30}. Raise it for a big club; empty puts it back.
                       </p>
                     </ActionForm>
                     {!t.closed_at && (

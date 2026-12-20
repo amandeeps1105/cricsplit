@@ -122,7 +122,7 @@ export default async function AdminOverviewPage() {
       )}
 
       <SectionTitle>App switches</SectionTitle>
-      <AppSwitches teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} lastSeenCaptains={access.lastSeenCaptains}
+      <AppSwitches oneTeamOnly={access.oneTeamOnly} giveUpOpen={access.giveUpOpen} teamsOpen={access.teamsOpen} matchesOpen={access.matchesOpen} signupsOpen={access.signupsOpen} lastSeenCaptains={access.lastSeenCaptains}
         advanceOpen={access.advanceOpen} reverseOpen={access.reverseOpen} availabilityOpen={access.availabilityOpen} />
 
       <SectionTitle>Mobile app versions</SectionTitle>
