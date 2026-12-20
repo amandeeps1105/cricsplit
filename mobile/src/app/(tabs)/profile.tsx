@@ -361,7 +361,7 @@ function Details({ p }: { p: ProfileData }) {
         <Field label="UPI ID" optional value={upi} onChangeText={(t) => { setUpi(t); setSaved(false); }} placeholder="yourname@okaxis"
           autoCapitalize="none" autoCorrect={false} spellCheck={false} testID="profile-upi" />
         <Hint>
-          Stored encrypted. Others see it masked ({p.upi_masked ?? "ab••••@okaxis"}); it's only used inside a payment link when your treasurer pays you back.
+          Stored encrypted. Others see it masked ({p.upi_masked ?? "ab••••@okaxis"}); it's only used inside the QR code or the Copy button when someone pays you.
         </Hint>
       </View>
       {changing && (

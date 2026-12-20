@@ -29,8 +29,8 @@ export function UpiField({ saved, masked, codeNeeded, confirmed, phone }: {
       <input id="upi_id" name="upi_id" value={value} onChange={(e) => setValue(e.target.value)} placeholder="yourname@okaxis"
         autoCapitalize="none" autoCorrect="off" spellCheck={false} className={ui.input} />
       <p className={`${ui.hint} mt-1.5`}>
-        Stored encrypted. Others see it masked ({masked ?? "ab••••@okaxis"}); it&apos;s only used inside a payment link when your
-        treasurer pays you back.
+        Stored encrypted. Others see it masked ({masked ?? "ab••••@okaxis"}); it&apos;s only used inside the QR code or the
+        Copy button when someone pays you.
       </p>
       {changing && (
         <div className="mt-3 space-y-3">

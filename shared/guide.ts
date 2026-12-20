@@ -174,7 +174,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "Who can see my number and UPI ID?",
-    a: "Your captain and treasurer can see your number, to send you reminders. Teammates can't. UPI IDs are always shown masked, even to the captain and the admin; the full ID only goes into the payment link. Your email is visible only to you.",
+    a: "Nobody else sees your full number: it's always masked, even to your captain and the admin. It's used only inside your captain's WhatsApp buttons. UPI IDs are masked too; the full ID goes only into the QR code or the Copy button when someone pays you. Your email is visible only to you.",
   },
   {
     q: "How do I change my number?",
