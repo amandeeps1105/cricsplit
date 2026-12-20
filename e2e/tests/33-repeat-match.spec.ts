@@ -27,7 +27,7 @@ test("Repeat last match: players, ground and Everyone costs; not food for some, 
   await page.goto(`/teams/${team}`);
   // The team page shows no card for it: New match opens a menu with the ways to start one.
   await expect(page.getByRole("link", { name: /Repeat last match/ })).toHaveCount(0);
-  const shortcut = page.getByRole("button", { name: "New match" });
+  const shortcut = page.getByRole("navigation", { name: "Team shortcuts" }).getByRole("button", { name: "New match" });
   await shortcut.click();
   const menu = page.getByRole("dialog", { name: "Start a match" });
   await expect(menu.getByRole("link")).toHaveCount(3);

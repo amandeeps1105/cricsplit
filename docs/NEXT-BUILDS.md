@@ -1410,6 +1410,9 @@ App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same swi
 - **Team page tidied (owner, 20 Dec, option A):** no "Ask who's playing" or "Repeat last match" cards, and no New match button by the
   Matches heading. The round New match shortcut opens a menu from the bottom (`NewMatchMenu`): New match, Repeat last match, Ask
   who's playing. Only one way to start → a plain link. Open questions stay on the page as cards. New ways to start go in this menu.
+  Home's New match and the + in the bottom bar open the same menu (owner, 20 Dec): choose what to do, then the team. One team: its
+  name is in the menu and he goes straight there. More: `/new`, `/new?do=repeat`, `/new?do=ask` list only teams where he can do it
+  (asking: captain only, fewer than 3 open). One way to start, or matches paused: the + is a plain link to `/new`.
 - **Help and Privacy notice (19 Dec):** two Help questions (`#whos-playing`, `#ask-whos-playing`) and three Privacy lines (what's kept,
   who sees it, 30 days), notice dated 19 December 2026. They show whether or not the switch is on, so ship them and switch it on
   together. The notice promises to announce important changes first: the owner posts an announcement before switching it on.

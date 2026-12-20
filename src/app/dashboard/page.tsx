@@ -14,6 +14,7 @@ import { getMyProfile } from "@/lib/profile";
 import { getAvailability, getCreationAccess, getMyTeams, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { AvailabilityCards } from "@/components/Availability";
+import { NewMatchShortcut } from "@/components/NewMatchMenu";
 import { InstallCard } from "@/components/InstallCard";
 import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
@@ -230,15 +231,20 @@ export default async function HomePage() {
 
         {shortcuts.length > 1 && (
           <nav aria-label="Shortcuts" className="mt-5 flex justify-around gap-2 text-center">
-            {shortcuts.map((q) => (
-              <Link key={q.label} href={q.href} className="flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95">
+            {shortcuts.map((q) => {
+              const cls = "flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95";
+              const body = <>
                 <span className="relative grid h-14 w-14 place-items-center rounded-3xl border border-line bg-card text-ink shadow-[0_8px_18px_-14px_rgb(16_24_40/0.5)]">
                   {q.icon}
                   {q.badge ? <b className="numerals absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[11px] font-bold text-white ring-2 ring-chalk">{q.badge}</b> : null}
                 </span>
                 {q.label}
-              </Link>
-            ))}
+              </>;
+              // New match opens the same menu as the + in the bottom bar.
+              return q.href === "/new"
+                ? <NewMatchShortcut key={q.label} className={cls}>{body}</NewMatchShortcut>
+                : <Link key={q.label} href={q.href} className={cls}>{body}</Link>;
+            })}
           </nav>
         )}
 

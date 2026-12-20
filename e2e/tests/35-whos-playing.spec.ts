@@ -15,7 +15,7 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   const { team } = await makeTeam("amandeep", name, squad());
   const captain = await as("amandeep");
   await captain.goto(`/teams/${team}`);
-  await captain.getByRole("button", { name: "New match" }).click();
+  await captain.getByRole("navigation", { name: "Team shortcuts" }).getByRole("button", { name: "New match" }).click();
   // No match yet, so nothing to repeat.
   await expect(captain.getByRole("dialog", { name: "Start a match" }).getByRole("link")).toHaveCount(2);
   await captain.getByRole("link", { name: /Ask who's playing/ }).click();

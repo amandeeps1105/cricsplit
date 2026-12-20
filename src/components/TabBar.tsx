@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
+import { NewMatchMenu, type NewMatchWays } from "./NewMatchMenu";
 import { PageSkeleton } from "./PageSkeleton";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
@@ -13,31 +14,49 @@ const HIDDEN = [
   /^\/teams\/new$/, /^\/teams\/[^/]+\/matches\/new$/, /^\/matches\/[^/]+\/(edit|expenses)/,
 ];
 
+interface NewMatch { ways: NewMatchWays; team: { name: string; logo_url: string | null } | null }
+
 /**
- * Whether to show the "new match" button: only for captains and treasurers.
- * Checked when the app opens, and again on later screens until it's true
- * (so it appears right after someone creates their first team).
+ * The "new match" button: only for captains and treasurers, and the ways its menu offers (owner, 20 Dec 2026).
+ * Checked when the app opens, and again on later screens until he runs a team and it has a match to repeat
+ * (so both appear right after his first ones). One team: straight to it. More: /new asks which, after the choice.
  */
-function useCanCreateMatch(enabled: boolean, path: string) {
-  const [can, setCan] = useState(false);
+function useNewMatch(enabled: boolean, path: string) {
+  const [state, setState] = useState<NewMatch | null>(null);
+  const done = !!state?.ways.repeat;
   useEffect(() => {
-    if (!enabled || can) return;
+    if (!enabled || done) return;
     let live = true;
     const supabase = createClient();
     (async () => {
-      const [{ data: me }, { data: teams }] = await Promise.all([
+      const [{ data: me }, { data: teams }, { data: settings }] = await Promise.all([
         supabase.rpc("me"),
-        supabase.from("teams").select("captain_id, treasurer_id").is("closed_at", null),
+        supabase.from("teams").select("id, name, logo_url, captain_id, treasurer_id, matches(id)").is("closed_at", null)
+          .limit(1, { referencedTable: "matches" }),
+        supabase.from("app_settings").select("key, on_value").in("key", ["matches_open", "availability_open"]),
       ]);
-      const yes = !!me && ((teams ?? []) as { captain_id: string; treasurer_id: string | null }[])
-        .some((t) => t.captain_id === me || t.treasurer_id === me);
-      if (live) setCan(yes);
+      type Row = { id: string; name: string; logo_url: string | null; captain_id: string; treasurer_id: string | null; matches: { id: string }[] };
+      const managed = ((teams ?? []) as Row[]).filter((t) => !!me && (t.captain_id === me || t.treasurer_id === me));
+      if (managed.length === 0) return;
+      const on = new Map(((settings ?? []) as { key: string; on_value: boolean }[]).map((s) => [s.key, s.on_value]));
+      // While new matches are paused, only the admin may add them: /new says so to everyone else.
+      const open = (on.get("matches_open") ?? true) || (await supabase.rpc("is_admin_account")).data === true;
+      const one = managed.length === 1 ? managed[0] : null;
+      const next: NewMatch = {
+        team: one && { name: one.name, logo_url: one.logo_url },
+        ways: {
+          create: one ? `/teams/${one.id}/matches/new` : "/new",
+          repeat: open && managed.some((t) => t.matches.length > 0) ? (one ? `/teams/${one.id}/matches/new?repeat=1` : "/new?do=repeat") : null,
+          ask: open && on.get("availability_open") && managed.some((t) => t.captain_id === me) ? "/new?do=ask" : null,
+        },
+      };
+      if (live) setState(next);
     })();
     return () => {
       live = false;
     };
-  }, [enabled, can, path]);
-  return can;
+  }, [enabled, done, path]);
+  return state;
 }
 
 const TABS = [
@@ -50,6 +69,8 @@ const TABS = [
   { href: "/profile", label: "Profile", match: (p: string) => p.startsWith("/profile"),
     icon: <UserIcon size={23} />, outline: <PageSkeleton title="Profile" hero={false} rows={4} /> },
 ];
+
+const NEW_BUTTON = "tab-new relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95";
 
 /** How long a tab may take before its outline appears (most arrive well within this). */
 const OUTLINE_AFTER_MS = 350;
@@ -105,9 +126,9 @@ export function TabBar() {
   const path = usePathname() ?? "/";
   const signedIn = useSignedIn();
   const hidden = !signedIn || HIDDEN.some((r) => r.test(path));
-  const canCreateMatch = useCanCreateMatch(!hidden, path);
+  const newMatch = useNewMatch(!hidden, path);
   const { slow, tapped } = useSlowTabOutline(path);
-  const lens = useLens(path, hidden, canCreateMatch);
+  const lens = useLens(path, hidden, !!newMatch);
   const compact = useCompactOnScroll(path, hidden);
   if (hidden) return null;
   const waiting = slow ? TABS.find((t) => t.href === slow) : undefined;
@@ -141,12 +162,9 @@ export function TabBar() {
           style={{ width: lens.pos?.w ?? 0, transform: `translateX(${lens.pos?.x ?? 0}px)`, opacity: lens.pos ? 1 : 0 }} />
         {tab(TABS[0])}
         {tab(TABS[1])}
-        {canCreateMatch && (
-          <Link href="/new" aria-label="New match"
-            className="tab-new relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95">
-            <PlusIcon size={24} strokeWidth={2.4} />
-          </Link>
-        )}
+        {newMatch && (newMatch.ways.repeat || newMatch.ways.ask
+          ? <NewMatchMenu shared ways={newMatch.ways} team={newMatch.team} label="New match" className={NEW_BUTTON}><PlusIcon size={24} strokeWidth={2.4} /></NewMatchMenu>
+          : <Link href="/new" aria-label="New match" className={NEW_BUTTON}><PlusIcon size={24} strokeWidth={2.4} /></Link>)}
         {tab(TABS[2])}
         {tab(TABS[3])}
       </div>

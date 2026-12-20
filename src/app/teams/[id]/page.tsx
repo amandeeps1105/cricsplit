@@ -246,7 +246,8 @@ export default async function TeamPage({ params, searchParams }: {
                 </>
               );
               const cls = "flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95";
-              if (q.menu) return <NewMatchMenu key={q.label} teamId={id} canRepeat={canRepeat} canAsk={canAsk} className={cls}>{body}</NewMatchMenu>;
+              if (q.menu) return <NewMatchMenu key={q.label} className={cls} ways={{ create: q.href,
+                repeat: canRepeat ? `${q.href}?repeat=1` : null, ask: canAsk ? `/teams/${id}/playing/new` : null }}>{body}</NewMatchMenu>;
               // A tab on this page (#dues) is a plain link, so the tabs see the change.
               return q.href.startsWith("#")
                 ? <a key={q.label} href={q.href} className={cls}>{body}</a>
