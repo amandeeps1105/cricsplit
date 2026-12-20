@@ -187,7 +187,7 @@ export const PRIVACY: LegalDoc = {
        "**Your team's current players** see your answer when your captain asks who's playing, with your name and photo.",
        "**Everyone who played a match** sees how that match was split: each player's share, any reduced fee or waiver, and whether each player has paid his share of that match (Paid, In Review, Part paid or Not paid). This keeps every split open and fair.",
        "**Captains and treasurers** of teams you play for, now or in the past, see your payment history across your teams.",
-       "**Phone numbers and UPI IDs are always shown masked** (like +91 ••••• •3210 and ra••••@okaxis), to everyone except you, including the CricSplit admin. Your number is used only inside your captain's WhatsApp reminder button, and your UPI ID only inside a payment link when someone pays you.",
+       "**Phone numbers and UPI IDs are always shown masked** (like +91 ••••• •3210 and ra••••@okaxis), to everyone except you, including the CricSplit admin. Your number is used only inside your captain's WhatsApp reminder button, and your UPI ID only inside the QR code, or the Copy button, when someone pays you.",
        "**Other CricSplit players** can look up your public card: name, photo and Form only.",
        "**The admin** (Amandeep Singh) can see players, teams and matches, and when each player last opened CricSplit, to fix problems, always with numbers and UPI IDs masked. Every admin change is recorded.",
        "**A payment screenshot** is seen only by you and your team's captain and treasurer. The admin can open it only in a money dispute where you or your captain ticked \"Let the CricSplit admin see the payment screenshot\", only while that dispute is open, and you and the captain are told each time. When your captain or treasurer pays you back by UPI, the screenshot of that payment is also sent to you on WhatsApp.",
@@ -207,6 +207,7 @@ export const PRIVACY: LegalDoc = {
        "**Database and hosting providers**: store your data and run the app, in India.",
        "**WhatsApp (Meta)**: delivers login codes and the messages above.",
        "**Google**: only if you choose to sign in with Google.",
+       "**A login security check (Cloudflare)**: checks that a person, not a bot, is asking for a login code.",
        "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above, and hold the emails you send us.",
        "**An error-reporting service**: tells us when something breaks, with names, numbers and other personal details removed first.",
        "**A backup storage service**: keeps an encrypted nightly backup of the database for 30 days. Our code-hosting service makes and encrypts each backup, but doesn't keep it."
