@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "19 December 2026",
+  updated: "20 December 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -140,7 +140,9 @@ export const PRIVACY: LegalDoc = {
       "ul": [
        "your login code;",
        "an invite when a captain adds you to a team;",
+       "when a match is finalized: your share and the QR code to pay it, or what the team owes you;",
        "when a payment you made is approved;",
+       "when your captain or treasurer records a payment you made, or pays you back (by UPI, with the screenshot of that payment);",
        "when a payment you made is marked as not received, or the money never arrived, with the reason given;",
        "reminders when you owe for a finished match (a captain can switch these off for the team);",
        "when an extra cost or refund changes what you owe;",
@@ -207,7 +209,7 @@ export const PRIVACY: LegalDoc = {
        "**Google**: only if you choose to sign in with Google.",
        "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above, and hold the emails you send us.",
        "**An error-reporting service**: tells us when something breaks, with names, numbers and other personal details removed first.",
-       "**A code-hosting service**: keeps an encrypted nightly backup of the database for 30 days."
+       "**A backup storage service**: keeps an encrypted nightly backup of the database for 30 days. Our code-hosting service makes and encrypts each backup, but doesn't keep it."
       ]
      },
      {
