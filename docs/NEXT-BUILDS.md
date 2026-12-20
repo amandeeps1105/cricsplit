@@ -1407,6 +1407,9 @@ App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same swi
   `cancel_availability`, `answer_availability`, `my_availability`, `availability_question`, `create_match_from_question`
   (calls `create_match`). Nightly clean-up `cricsplit-availability`.
 - Tests: `availability_test.sql`, `35-whos-playing.spec.ts`, `shared/availability.test.ts`.
+- **Team page tidied (owner, 20 Dec, option A):** no "Ask who's playing" or "Repeat last match" cards, and no New match button by the
+  Matches heading. The round New match shortcut opens a menu from the bottom (`NewMatchMenu`): New match, Repeat last match, Ask
+  who's playing. Only one way to start → a plain link. Open questions stay on the page as cards. New ways to start go in this menu.
 - **Help and Privacy notice (19 Dec):** two Help questions (`#whos-playing`, `#ask-whos-playing`) and three Privacy lines (what's kept,
   who sees it, 30 days), notice dated 19 December 2026. They show whether or not the switch is on, so ship them and switch it on
   together. The notice promises to announce important changes first: the owner posts an announcement before switching it on.

@@ -125,7 +125,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     id: "ask-whos-playing",
     q: "I'm the captain. How do I ask who's playing?",
-    a: "On your team page on the website, tap Ask who's playing. Enter the opponent, ground, date, start time, how many players you need and when to reply by. Your team gets a notification; share the link in your WhatsApp group too. You can ask about 3 matches at a time. After the match, open the question and tap Create match: everyone who said In is already ticked, so untick anyone who didn't turn up. If you change the details, share the link again, because players aren't told. If the match isn't happening, tap Call off this match and your team is told.",
+    a: "On your team page on the website, tap New match, then Ask who's playing. Enter the opponent, ground, date, start time, how many players you need and when to reply by. Your team gets a notification; share the link in your WhatsApp group too. You can ask about 3 matches at a time. After the match, open the question and tap Create match: everyone who said In is already ticked, so untick anyone who didn't turn up. If you change the details, share the link again, because players aren't told. If the match isn't happening, tap Call off this match and your team is told.",
   },
   {
     q: "When do I owe money?",

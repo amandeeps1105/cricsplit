@@ -25,7 +25,27 @@ test("Repeat last match: players, ground and Everyone costs; not food for some, 
   await rpc("amandeep", "set_participant_waiver", { p_match: m, p_player: rahul, p_waived: true, p_reason: "Player of the match" });
 
   await page.goto(`/teams/${team}`);
-  await page.getByRole("link", { name: /Repeat last match/ }).click();
+  // The team page shows no card for it: New match opens a menu with the ways to start one.
+  await expect(page.getByRole("link", { name: /Repeat last match/ })).toHaveCount(0);
+  const shortcut = page.getByRole("button", { name: "New match" });
+  await shortcut.click();
+  const menu = page.getByRole("dialog", { name: "Start a match" });
+  await expect(menu.getByRole("link")).toHaveCount(3);
+  // Once it has slid up, it sits at the bottom of the screen.
+  await expect.poll(() => menu.evaluate((d) => Math.round(d.getBoundingClientRect().bottom - window.innerHeight))).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  // Close, Esc and a tap outside all leave it.
+  await menu.getByRole("button", { name: "Close" }).click();
+  await expect(menu).toBeHidden();
+  await shortcut.click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await shortcut.click();
+  await page.mouse.click(40, 40);
+  await expect(menu).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.style.overflow), "the page scrolls again").toBe("");
+  await shortcut.click();
+  await menu.getByRole("link", { name: /Repeat last match/ }).click();
   await expect(page).toHaveURL(/repeat=1/);
   await expect(page.getByLabel("Ground", { exact: true })).toHaveValue("Sector 21 ground");
   await expect(page.getByLabel("Opponent")).toHaveValue("");
@@ -76,5 +96,7 @@ test("Repeat last match isn't shown to players", async ({ as }) => {
   await rpc("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Old Rivals", p_venue: "Test Ground", p_players: [pid(PEOPLE.rahul.auth)] });
   const page = await as("rahul");
   await page.goto(`/teams/${team}`);
+  await expect(page.getByRole("heading", { name: "Matches" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Repeat last match/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New match" })).toHaveCount(0);
 });

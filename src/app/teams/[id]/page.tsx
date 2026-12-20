@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
 import { SwipeRow } from "@/components/SwipeRow";
-import { AddPersonIcon, CheckIcon, ChevronIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { AddPersonIcon, CheckIcon, ChevronIcon, PeopleIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { Tabs } from "@/components/Tabs";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -21,7 +21,8 @@ import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
 import { Tip } from "@/components/Tip";
-import { AskCard, AvailabilityCards } from "@/components/Availability";
+import { AvailabilityCards } from "@/components/Availability";
+import { NewMatchMenu } from "@/components/NewMatchMenu";
 import { todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -88,13 +89,21 @@ export default async function TeamPage({ params, searchParams }: {
     ? waLink(upiReminderText({ name: collectorRow.full_name, teamName: team.name, captainName: byId.get(team.captain_id)?.full_name }),
         collectorRow.phone.replace(/\D/g, ""))
     : null;
+  const canCreate = manager && !team.closed_at && access.canCreateMatch;
+  const canRepeat = canCreate && matches.length > 0;
+  // Ask who's playing (W28): the captain, up to 3 matches at a time.
+  const canAsk = access.availabilityOpen && !team.closed_at && myRole === "captain"
+    && playing.filter((q) => q.match_date >= todayIST()).length < 3;
   // Round shortcuts under the dark card, for the jobs done most on this team.
   const shortcuts = [
     manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
     manager && { href: `/teams/${id}/payments`, label: "Approve", icon: <CheckIcon size={22} />, badge: pendingClaims },
     myRole === "captain" && !team.closed_at && { href: `/teams/${id}/players`, label: "Add player", icon: <AddPersonIcon size={22} />, badge: joinRequests },
-    manager && !team.closed_at && access.canCreateMatch && { href: `/teams/${id}/matches/new`, label: "New match", icon: <PlusIcon size={22} /> },
-  ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; badge?: number }[];
+    // The ways to start a match sit behind one button (owner, 20 Dec 2026); with only one way, it's a plain link.
+    canCreate
+      ? { href: `/teams/${id}/matches/new`, label: "New match", icon: <PlusIcon size={22} />, menu: canRepeat || canAsk }
+      : canAsk && { href: `/teams/${id}/playing/new`, label: "Who's playing", icon: <PeopleIcon size={22} /> },
+  ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; badge?: number; menu?: boolean }[];
 
   return (
     <>
@@ -237,6 +246,7 @@ export default async function TeamPage({ params, searchParams }: {
                 </>
               );
               const cls = "flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95";
+              if (q.menu) return <NewMatchMenu key={q.label} teamId={id} canRepeat={canRepeat} canAsk={canAsk} className={cls}>{body}</NewMatchMenu>;
               // A tab on this page (#dues) is a plain link, so the tabs see the change.
               return q.href.startsWith("#")
                 ? <a key={q.label} href={q.href} className={cls}>{body}</a>
@@ -252,25 +262,14 @@ export default async function TeamPage({ params, searchParams }: {
             draftId={matches.find((m) => m.status === "draft")?.id ?? null} />
         )}
 
-        {access.availabilityOpen && !team.closed_at && (playing.length > 0 || myRole === "captain") && (
-          <div className="mt-5 space-y-3" data-testid="whos-playing">
-            <AvailabilityCards rows={playing} />
-            {myRole === "captain" && playing.filter((q) => q.match_date >= todayIST()).length < 3 && <AskCard teamId={id} />}
-          </div>
+        {playing.length > 0 && (
+          <div className="mt-5" data-testid="whos-playing"><AvailabilityCards rows={playing} /></div>
         )}
 
         <Tabs label="Team sections" items={[
           { id: "matches", label: "Matches", count: matches.length, content: (
             <>
-        <SectionTitle
-          action={
-            manager && !team.closed_at && access.canCreateMatch && (
-              <Link href={`/teams/${id}/matches/new`} className={ui.buttonSmall}>
-                <PlusIcon size={16} /> New match
-              </Link>
-            )
-          }
-        >
+        <SectionTitle>
           <span className="inline-flex items-center">Matches<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></span>
         </SectionTitle>
         {matches.length === 0 ? (
@@ -278,18 +277,7 @@ export default async function TeamPage({ params, searchParams }: {
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
           </EmptyState>
         ) : (
-          <>
-            {manager && !team.closed_at && access.canCreateMatch && (
-              <Link href={`/teams/${id}/matches/new?repeat=1`} className={`${ui.card} mb-3 flex items-center justify-between gap-3 px-4 py-3`}>
-                <span>
-                  <span className="block font-semibold">Repeat last match</span>
-                  <span className="block text-sm text-muted">Same players, ground and shared costs</span>
-                </span>
-                <ChevronIcon size={18} />
-              </Link>
-            )}
-            <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
-          </>
+          <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
         )}
             </>
           ) },

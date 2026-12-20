@@ -2,7 +2,7 @@ import Link from "next/link";
 import { clockTime, ANSWER_LABEL, countsText, type Answer, type AvailabilityRow } from "@shared/availability";
 import { longDate, shortDateTime } from "@/lib/format";
 import { Chip } from "./kit";
-import { ChevronIcon, PeopleIcon } from "./icons";
+import { ChevronIcon } from "./icons";
 import { ui } from "./ui";
 
 export const ANSWER_TONE: Record<Answer, "green" | "gold" | "neutral"> = { in: "green", maybe: "gold", out: "neutral" };
@@ -38,19 +38,5 @@ export function AvailabilityCards({ rows, showTeam = false }: { rows: Availabili
         );
       })}
     </ul>
-  );
-}
-
-/** Captain only, on the team page. */
-export function AskCard({ teamId }: { teamId: string }) {
-  return (
-    <Link href={`/teams/${teamId}/playing/new`} className={`${ui.card} flex items-center gap-3 px-4 py-3 transition active:scale-[0.99]`}>
-      <PeopleIcon size={22} className="shrink-0 text-muted" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold">Ask who&apos;s playing</span>
-        <span className="block text-sm text-muted">Players reply In, Out or Maybe before the match</span>
-      </span>
-      <ChevronIcon size={18} className="shrink-0 text-muted" />
-    </Link>
   );
 }

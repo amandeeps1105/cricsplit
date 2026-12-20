@@ -687,3 +687,5 @@ is built, the bell and the shared link open the website (`/playing/<id>` isn't i
 - **New match** from a question: `create_match_from_question`, In players ticked.
 - **Notifications:** icons for `availability_asked` and `availability_cancelled`. **Admin → Overview:** the switch "Captains can ask
   who's playing" (`mobile/src/components/admin/Overview.tsx`, `AppSwitchKey`); until then switch it on the website.
+- **Team page:** the website's New match shortcut opens a menu (New match, Repeat last match, Ask who's playing) instead of cards
+  on the page (20 Dec); do the same here, for section 15's Repeat last match too.

@@ -15,6 +15,9 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   const { team } = await makeTeam("amandeep", name, squad());
   const captain = await as("amandeep");
   await captain.goto(`/teams/${team}`);
+  await captain.getByRole("button", { name: "New match" }).click();
+  // No match yet, so nothing to repeat.
+  await expect(captain.getByRole("dialog", { name: "Start a match" }).getByRole("link")).toHaveCount(2);
   await captain.getByRole("link", { name: /Ask who's playing/ }).click();
   await captain.getByLabel("Opponent").fill("Royal Rivals");
   await captain.getByLabel("Ground", { exact: true }).fill("Sector 21 ground");
@@ -120,7 +123,8 @@ test("who's playing: nothing for other people; called off", async ({ as }) => {
   const rahul = await as("rahul");
   await rahul.goto(`/teams/${team}/playing/new`);
   await expect(rahul).toHaveURL(new RegExp(`/teams/${team}$`));
-  await expect(rahul.getByRole("link", { name: /Ask who's playing/ })).toHaveCount(0);
+  await expect(rahul.getByRole("button", { name: "New match" })).toHaveCount(0);
+  await expect(rahul.getByRole("link", { name: /Who's playing/ })).toHaveCount(1); // the open question, not a way to ask
 
   const captain = await as("amandeep");
   await captain.goto(`/playing/${id}`);
@@ -147,6 +151,8 @@ test("who's playing: the admin's switch hides it and brings it all back", async 
     await captain.goto(`/teams/${team}`);
     await expect(captain.getByRole("heading", { name: "Matches" })).toBeVisible();
     await expect(captain.getByTestId("whos-playing")).toHaveCount(0);
+    // Nothing to ask and nothing to repeat: New match goes straight there, with no menu.
+    await expect(captain.getByRole("navigation", { name: "Team shortcuts" }).getByRole("link", { name: "New match" })).toBeVisible();
     await captain.goto("/dashboard");
     await expect(captain.getByRole("list", { name: "Who's playing" })).toHaveCount(0);
     await captain.goto(`/playing/${id}`);

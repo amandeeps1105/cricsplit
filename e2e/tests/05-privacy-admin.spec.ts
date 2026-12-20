@@ -228,6 +228,7 @@ test.describe("App switches", () => {
       await expect(kabir.getByText("New teams are paused for now")).toBeVisible();
       await kabir.goto(`/teams/${team}`);
       await expect(kabir.locator("main").getByRole("link", { name: /New match/ })).toHaveCount(0);
+      await expect(kabir.locator("main").getByRole("button", { name: /New match/ })).toHaveCount(0);
       await kabir.goto(`/teams/${team}/matches/new`);
       await expect(kabir.getByText("New matches are paused for now")).toBeVisible();
       await expect(rpc("kabir", "create_team", { p_name: "Sneaky" })).rejects.toThrow(/paused/);
