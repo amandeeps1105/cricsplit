@@ -120,6 +120,11 @@ export const TEMPLATES = {
   money_sent_screenshot: "cricsplit_money_sent_screenshot",
   /** At finalizing, a player the team owes for this match (11 Dec 2026; with match_due, WHATSAPP_MATCH_DUE=on). */
   match_owed: "cricsplit_match_owed",
+  /** Asking to start a team (W30; approved by Meta 15 Dec 2026; {{1}} first name, {{2}} team). Link buttons are fixed in Meta. */
+  team_request_approved: "cricsplit_team_request_approved",
+  team_request_waitlisted: "cricsplit_team_request_waitlisted",
+  /** {{3}} = the reason, on one line. The name doesn't follow the other two on purpose (the owner's). */
+  team_request_declined: "cricsplit_team_join_request_declined",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

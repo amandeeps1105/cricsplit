@@ -18,6 +18,7 @@ const points = [
   { title: "Split in seconds", body: "Tick who played and add the costs. Everyone's share is worked out, even with waivers and reduced fees." },
   { title: "Pay with one tap", body: "Players get a UPI link with the amount filled in. The treasurer approves with a tap." },
   { title: "Your Form, A+ to E", body: "Every player has a Form rating for how quickly they settle up. Stay in form, nobody likes being an E." },
+  { title: "Want it for your team?", body: "Log in and tap Start a team. We're letting teams in a few at a time: send a short request and we'll message you." },
 ];
 
 export default async function Landing() {

@@ -19,7 +19,7 @@ import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
 
 type Result = "sent" | "failed" | "skipped";
 type LogArgs = {
-  p_template: Exclude<TemplateKind, "account_changed">; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
+  p_template: Exclude<TemplateKind, "account_changed" | `team_request_${string}`>; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
   p_amount_paise?: number | null; p_key?: string | null;
 };
 
@@ -246,6 +246,7 @@ export async function notifyAccountChanges(supabase: SupabaseClient, key?: strin
   try {
     return await sendAccountNotices(supabase, {
       whatsapp: process.env.WHATSAPP_ACCOUNT_NOTICE === "on" ? messagingConfigFromEnv() : null,
+      teamRequestWhatsapp: messagingConfigFromEnv(),
       email: emailConfigFromEnv(),
       skipNumber: isBetaTestNumber,
     }, key);

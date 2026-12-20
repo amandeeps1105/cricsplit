@@ -118,6 +118,11 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "Your captain adds your mobile number, or shares a join link in your team's WhatsApp group. Open the link, log in with your number and tap Ask to join. You're in once the captain approves, and the bell tells you. If it isn't accepted, you can ask that team again after 7 days. A join link works for 7 days; if yours has stopped working, ask your captain for a new one.",
   },
   {
+    id: "start-team",
+    q: "I'm a captain. How do I start my team?",
+    a: "On the website, open Teams and tap Start a team. For now we're letting teams in a few at a time, so you may see a short request first: your team's name and city, roughly how many players you have, and how you heard about CricSplit. We answer by notification, WhatsApp and email (if you've added one). Approved: open Start a team again and set it up. Not yet: you're on our list, and we'll message you when you can start. Declined: we tell you why. You can have one request open at a time and send up to 3 in 30 days.",
+  },
+  {
     id: "whos-playing",
     q: "My captain asked who's playing. What do I do?",
     a: "Open the link from your team's WhatsApp group, or tap the question on your Home or team page on the website, and choose In, Maybe or Out. You can change your answer until the reply-by time; after that, tell your captain, who can still change it. Your captain can also answer for you, and it says so. Your whole team sees the answers. Saying In doesn't mean you owe anything: you pay only for a match you're added to, once it's finalized.",
@@ -175,7 +180,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "What's the bell at the top?",
-    a: "Your notifications: match costs, payments approved or not received, reminders, changes to what you owe, team news and changes to your account. The number shows how many you haven't opened. Tap one to go straight to it, or Mark all read. They're kept for 90 days. WhatsApp messages are only for the important ones: payment approved or not received, reminders, amount changes and account changes.",
+    a: "Your notifications: match costs, payments approved or not received, reminders, changes to what you owe, team news and changes to your account. The number shows how many you haven't opened. Tap one to go straight to it, or Mark all read. They're kept for 90 days. WhatsApp messages are only for the important ones: payment approved or not received, reminders, amount changes, account changes and the answer to a request to start a team.",
   },
   {
     q: "Who can see my number and UPI ID?",

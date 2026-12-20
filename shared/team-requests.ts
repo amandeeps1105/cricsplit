@@ -1,0 +1,40 @@
+/**
+ * Asking to start a team (20 Dec 2026, W30). The database decides (20261220180000_team_start_requests.sql);
+ * these are the words and choices.
+ */
+
+export type TeamStartState = "none" | "pending" | "waitlisted" | "approved" | "declined";
+
+/** my_team_start(): where my latest request stands, and why I can't send one now (null: I can). */
+export interface TeamStart {
+  state: TeamStartState;
+  problem: string | null;
+  team_name?: string;
+  reason?: string | null;
+  asked_at?: string;
+}
+
+export const TEAM_REQUEST_LIMITS = { city: 40, minPlayers: 2, maxPlayers: 200, note: 120, per30Days: 3 } as const;
+
+export const HEARD: { value: string; label: string }[] = [
+  { value: "friend", label: "A friend or teammate" },
+  { value: "captain", label: "Another team's captain" },
+  { value: "whatsapp", label: "A WhatsApp group" },
+  { value: "search", label: "Google or another search" },
+  { value: "social", label: "Instagram, YouTube or other social media" },
+  { value: "other", label: "Somewhere else" },
+];
+export const heardLabel = (v: string) => HEARD.find((h) => h.value === v)?.label ?? v;
+
+/** The ready-made reasons for a decline: exactly what the player reads (same words as team_decline_text()). */
+export const DECLINE_REASONS: { value: string; text: string }[] = [
+  { value: "exists", text: "Your team is already on CricSplit. Ask your captain to add you." },
+  { value: "details", text: "We couldn't confirm your team's details." },
+  { value: "test", text: "This looks like a duplicate or test request." },
+];
+
+/** A message's detail: the team's name, then (declined only) the reason on a second line. */
+export function teamRequestDetail(detail: string | null | undefined) {
+  const [team = "", ...rest] = (detail ?? "").split("\n");
+  return { team: team.trim() || "your team", reason: rest.join(" ").trim() || "Not given" };
+}

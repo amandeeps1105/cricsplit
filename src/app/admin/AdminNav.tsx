@@ -7,6 +7,7 @@ const SECTIONS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/players", label: "Players" },
   { href: "/admin/reports", label: "Reports" },
+  { href: "/admin/team-requests", label: "Team requests" },
   { href: "/admin/teams", label: "Teams" },
   { href: "/admin/matches", label: "Matches" },
   { href: "/admin/activity", label: "Activity" },

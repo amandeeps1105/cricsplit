@@ -57,6 +57,7 @@ export const PRIVACY: LegalDoc = {
        "**Your playing role** (batter, bowler and so on), if you choose one.",
        "**The matches you play, your share of each, and your payments** (with the UPI reference you enter), to work out who owes what.",
        "**Your answer when your captain asks who's playing** (In, Out or Maybe, and whether you or your captain gave it), so your team can plan the match. An answer never changes what you owe.",
+       "**Your request to start a team, if you send one**: the team's name and city, roughly how many players you have, how you heard about CricSplit, and our answer with the reason. It's only so we can decide; only the admin sees it.",
        "**A screenshot of a UPI payment, if you or your captain or treasurer add one**, as proof of the payment. Only you and your team's captain and treasurer can see it. It's deleted 30 days after the payment is approved or marked not received.",
        "**Your Form (A+ to E) and on-time streak**, worked out from how quickly you pay.",
        "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out.",
@@ -146,6 +147,7 @@ export const PRIVACY: LegalDoc = {
        "when a payment you made is marked as not received, or the money never arrived, with the reason given;",
        "reminders when you owe for a finished match (a captain can switch these off for the team);",
        "when an extra cost or refund changes what you owe;",
+       "the answer when you ask to start a team;",
        "when your login number, email or UPI ID is changed, so you can stop it if it wasn't you (to the old and the new number)."
       ]
      },
@@ -208,7 +210,7 @@ export const PRIVACY: LegalDoc = {
        "**WhatsApp (Meta)**: delivers login codes and the messages above.",
        "**Google**: only if you choose to sign in with Google.",
        "**A login security check (Cloudflare)**: checks that a person, not a bot, is asking for a login code.",
-       "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above, and hold the emails you send us.",
+       "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above and the answer to a request to start a team, and hold the emails you send us.",
        "**An error-reporting service**: tells us when something breaks, with names, numbers and other personal details removed first.",
        "**A backup storage service**: keeps an encrypted nightly backup of the database for 30 days. Our code-hosting service makes and encrypts each backup, but doesn't keep it."
       ]
@@ -241,6 +243,7 @@ export const PRIVACY: LegalDoc = {
        "Reports and disputes: until they're closed, then 12 months.",
        "Payment screenshots: 30 days after the payment is approved, recorded or marked not received (longer only while a dispute about it is open); a replaced one at once; all of yours within a day of deleting your account. They aren't in the backups. A pay-back screenshot sent to you on WhatsApp stays in your WhatsApp until you delete it.",
        "Answers about who's playing: 30 days after the match date, or until you delete your account.",
+       "A request to start a team: until we answer it and, if you're approved, you start the team; then 90 days. Or until you delete your account.",
        "Notifications in the app: 90 days.",
        "WhatsApp and email message records: 12 months.",
        "Backups: 30 days.",

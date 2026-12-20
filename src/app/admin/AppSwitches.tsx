@@ -4,7 +4,7 @@ import { ui } from "@/components/ui";
 import { adminSetSwitch } from "@/lib/actions/admin";
 
 const SWITCHES = [
-  { key: "teams_open", title: "Anyone can start a team", hint: "Off: only you can create teams." },
+  { key: "teams_open", title: "Anyone can start a team", hint: "Off: people ask, and you approve each one under Team requests." },
   { key: "matches_open", title: "Captains can add matches", hint: "Off: only you can add matches, in your own teams." },
   { key: "signups_open", title: "New players can sign up", hint: "Off: only numbers already on CricSplit can log in." },
   { key: "last_seen_captains", title: "Captains and treasurers can see Last seen", hint: "Off: only you see when players last opened CricSplit." },

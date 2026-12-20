@@ -42,6 +42,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_post_announcement: `Admin posted an announcement: “${String(d.title ?? "")}”`,
       admin_end_announcement: "Admin took an announcement down",
       admin_set_team_block: d.on ? "Admin let a player start teams again" : "Admin stopped a player starting teams",
+      admin_answer_team_request: `Admin ${d.answer === "approved" ? "approved" : d.answer === "waitlisted" ? "said not yet to" : "declined"} a request to start “${String(d.team ?? "")}”`,
       admin_set_app_version: `Admin set the ${d.platform === "ios" ? "iPhone" : "Android"} app versions (oldest allowed ${String(d.min ?? "")}, latest ${String(d.latest ?? "")})`,
       admin_undo_contact_change: d.kind === "email" ? "Admin undid an email change" : "Admin undid a number change",
     };

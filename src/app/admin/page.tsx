@@ -21,16 +21,19 @@ import { getCreationAccess } from "@/lib/data";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
 
-const KIND: Record<AdminAttention["kind"], { chip: string; tone: "gold" | "red" | "neutral"; action: string }> = {
+type Attention = Omit<AdminAttention, "kind"> & { kind: AdminAttention["kind"] | "team_request" };
+
+const KIND: Record<Attention["kind"], { chip: string; tone: "gold" | "red" | "neutral"; action: string }> = {
   review: { chip: "In Review", tone: "gold", action: "Open payments" },
   captain: { chip: "Captain", tone: "red", action: "Fix team" },
   draft: { chip: "Old draft", tone: "neutral", action: "Open match" },
   deletion: { chip: "Deletion", tone: "neutral", action: "Open player" },
   question: { chip: "Questioned", tone: "red", action: "Open match" },
   report: { chip: "Report", tone: "red", action: "Open reports" },
+  team_request: { chip: "Team request", tone: "gold", action: "Answer" },
 };
 
-function attentionHref(a: AdminAttention) {
+function attentionHref(a: Attention) {
   switch (a.kind) {
     case "review": return `/teams/${a.team_id}/payments`;
     case "captain": return `/admin/teams?team=${a.ref_id}`;
@@ -38,17 +41,22 @@ function attentionHref(a: AdminAttention) {
     case "deletion": return `/admin/players?filter=deletion_pending&q=${a.ref_id}`;
     case "question": return `/matches/${a.ref_id}`;
     case "report": return "/admin/reports";
+    case "team_request": return "/admin/team-requests";
   }
 }
 
 export default async function AdminOverviewPage() {
   const supabase = await createClient();
-  const [o, attention, access, { data: speedRows }, { data: weekRows }, { data: versionRows }] = await Promise.all([
-    getAdminOverview(supabase), getAdminAttention(supabase), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
+  const [o, others, { data: asking }, access, { data: speedRows }, { data: weekRows }, { data: versionRows }] = await Promise.all([
+    getAdminOverview(supabase), getAdminAttention(supabase), supabase.rpc("admin_team_requests", { p_filter: "open" }), getCreationAccess(supabase), supabase.rpc("admin_nav_timings"),
     // The chart on the dark card: money per week (empty until the database has it).
     supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
     supabase.from("app_config").select("platform, min_supported_version, latest_version, update_message, update_url"),
   ]);
+  // Requests to start a team come on their own, not from admin_attention(): phones with an older app don't know this kind.
+  const requests = ((asking ?? []) as { id: string; team_name: string; full_name: string; city: string; asked_at: string }[]).map((r) => (
+    { kind: "team_request" as const, title: `Wants to start ${r.team_name}`, detail: `${r.full_name}, ${r.city}`, team_id: null, ref_id: r.id, since: r.asked_at }));
+  const attention: Attention[] = [...requests, ...others];
   const weeks = ((weekRows ?? []) as WeekRow[]).map((w) => ({ ...w, collected_paise: Number(w.collected_paise), dues_paise: Number(w.dues_paise) }));
   const speed = (speedRows ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[];
   if (!o) return <EmptyState title="Couldn't load the numbers">Refresh the page to try again.</EmptyState>;
@@ -92,7 +100,7 @@ export default async function AdminOverviewPage() {
 
       <SectionTitle action={attention.length > 0 ? <Chip tone="gold">{attention.length}</Chip> : undefined}>Needs attention</SectionTitle>
       {attention.length === 0 ? (
-        <EmptyState title="All clear">Old payments In Review, old drafts, captains who can&apos;t log in and pending deletions show up here.</EmptyState>
+        <EmptyState title="All clear">Requests to start a team, old payments In Review, old drafts, captains who can&apos;t log in and pending deletions show up here.</EmptyState>
       ) : (
         <ul className={`${ui.card} divide-y divide-line`}>
           {attention.map((a) => {
@@ -102,7 +110,7 @@ export default async function AdminOverviewPage() {
                 <Link href={attentionHref(a)} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-wash">
                   <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${
                     k.tone === "red" ? "bg-ball-soft text-owe" : k.tone === "gold" ? "bg-gold-soft text-gold-ink" : "bg-wash text-ink"}`}>
-                    {a.kind === "review" ? <ClockIcon size={19} /> : a.kind === "captain" ? <PeopleIcon size={19} />
+                    {a.kind === "review" ? <ClockIcon size={19} /> : a.kind === "captain" || a.kind === "team_request" ? <PeopleIcon size={19} />
                       : a.kind === "draft" ? <DocIcon size={19} /> : a.kind === "deletion" ? <TrashIcon size={19} /> : <AlertIcon size={19} />}
                   </span>
                   <div className="min-w-0 flex-1">

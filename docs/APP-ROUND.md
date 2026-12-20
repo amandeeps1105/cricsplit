@@ -700,3 +700,15 @@ Website W29 (`docs/NEXT-BUILDS.md`). The database already enforces all of it; un
   website's line.
 - **Admin → Overview:** the switches "One team per captain or treasurer" and "Captains can give up on dues". The squad limit already comes
   from the database.
+
+## 19. Team requests (owner, 20 Dec 2026) → next app build
+
+Website W30 (`docs/NEXT-BUILDS.md`). Until this is built the app says "New teams are paused"; the answer's WhatsApp button and bell open the
+website, where it all works (`/teams/new` isn't one of the app's links).
+- **Start a team:** `loadAccess` in `mobile/src/lib/data.ts` also calls `team_start_approved` and passes it to `creationAccess()` (5th value;
+  the 4th is section 18's). Show the Start a team button when `canCreateTeam` or `canAskForTeam`.
+- **`team/new.tsx`:** `my_team_start()` says where he stands; the form calls `ask_to_start_team` (direct). Words and choices in
+  `shared/team-requests.ts`; screens as in the website's `RequestTeam.tsx`. Approved: the normal form with `team_name` filled in.
+- **Admin:** answering needs our server (WhatsApp and email), so either a route `POST /api/v1/admin/team-requests` or keep it on the website
+  and link there. Needs attention: give `KIND` in `Overview.tsx` a fallback for kinds it doesn't know (today it would crash).
+- **Bell:** icons for `team_request`, `team_request_approved`, `team_request_waitlisted`, `team_request_declined`.

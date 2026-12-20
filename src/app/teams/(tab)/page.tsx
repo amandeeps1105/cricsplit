@@ -43,16 +43,16 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
         title="Teams"
         eyebrow="Your squads"
         tall={false}
-        action={access.canCreateTeam && (
+        action={(access.canCreateTeam || access.canAskForTeam) && (
           <Link href="/teams/new" className={skyPill}>
-            <PlusIcon size={16} /> New team
+            <PlusIcon size={16} /> {access.canAskForTeam ? "Start a team" : "New team"}
           </Link>
         )}
       />
       <main className={`${ui.pageHero} pt-5`}>
         {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
         {teams.length === 0 ? (
-          <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : "Your team shows up here once your captain adds your number."}</EmptyState>
+          <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : access.canAskForTeam ? "Your team shows up here once your captain adds your number. Captains: tap Start a team to ask for yours." : "Your team shows up here once your captain adds your number."}</EmptyState>
         ) : (
           <>
             {showFeatured && (

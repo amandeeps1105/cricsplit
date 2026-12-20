@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { APP } from "../config/app";
 import { EmailSendError, sendEmail, type EmailConfig } from "./email";
 import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp";
+import { teamRequestDetail } from "@shared/team-requests";
 
 /**
  * "Your CricSplit UPI ID / login number / email was changed" notices, by WhatsApp
@@ -11,10 +12,13 @@ import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp
  */
 
 export type StandingKind = "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted";
-export type NoticeKind = "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login" | StandingKind;
+/** The admin's answer to "can I start a team?" (W30): its own WhatsApp template each, plus email. */
+export type TeamRequestKind = "team_request_approved" | "team_request_waitlisted" | "team_request_declined";
+export type NoticeKind = TeamRequestKind | "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login" | StandingKind;
 
 /** Notices that go by email only (plus the bell): login alerts and the admin's standing decisions (3a). */
 const EMAIL_ONLY = new Set<NoticeKind>(["new_login", "warning", "hold", "ban", "hold_lifted", "ban_lifted"]);
+const isTeamRequest = (k: NoticeKind): k is TeamRequestKind => k.startsWith("team_request_");
 const isStanding = (k: NoticeKind): k is StandingKind => ["warning", "hold", "ban", "hold_lifted", "ban_lifted"].includes(k);
 /** How long a hold lasts (the database decides; this only words the email). */
 export const HOLD_DAYS = 14;
@@ -23,11 +27,11 @@ export const HOLD_DAYS = 14;
 export interface Notice {
   id: number; player_id: string; kind: NoticeKind; created_at: string;
   first_name: string | null; phones: string[] | null; emails: string[] | null;
-  /** new_login: the device, e.g. "Chrome on Android". Warnings, holds, bans, lifts: the admin's reason. */
+  /** new_login: the device, e.g. "Chrome on Android". Warnings, holds, bans, lifts: the admin's reason. Team requests: the team, then the reason on a new line. */
   detail?: string | null;
 }
 
-const WHAT: Record<Exclude<NoticeKind, "new_login" | StandingKind>, { thing: string; done: string }> = {
+const WHAT: Record<Exclude<NoticeKind, "new_login" | StandingKind | TeamRequestKind>, { thing: string; done: string }> = {
   upi_changed: { thing: "UPI ID", done: "changed" },
   upi_removed: { thing: "UPI ID", done: "removed" },
   phone_changed: { thing: "login number", done: "changed" },
@@ -91,11 +95,49 @@ function standingContent(kind: StandingKind, name: string, created: string, reas
   return { whatsapp: [] as string[], subject: w.subject, text: [`Hi ${name},`, "", ...w.lines.flatMap((l) => [l, ""]), "CricSplit"].join("\n") };
 }
 
+/** The answer to a team request. The WhatsApp values match the templates Meta approved on 15 Dec 2026. */
+function teamRequestContent(kind: TeamRequestKind, name: string, detail: string | null | undefined) {
+  const { team, reason } = teamRequestDetail(detail);
+  const link = "https://cricsplit.com/teams/new";
+  const words: Record<TeamRequestKind, { subject: string; lines: string[] }> = {
+    team_request_approved: {
+      subject: `You can start ${team} on CricSplit`,
+      lines: [
+        "Your request to start a team on CricSplit has been approved.",
+        `Open CricSplit and tap Start a team to set up ${team}: ${link}`,
+        "You can then add your players and create your first match.",
+      ],
+    },
+    team_request_waitlisted: {
+      subject: `${team} is on our list`,
+      lines: [
+        `Thanks for your request to start ${team} on CricSplit.`,
+        "We're letting teams in a few at a time, and your request is on our list. We'll message you as soon as you can start your team.",
+      ],
+    },
+    team_request_declined: {
+      subject: `Your request to start ${team} on CricSplit`,
+      lines: [
+        `Your request to start ${team} on CricSplit wasn't approved.`,
+        `The reason: ${reason}`,
+        `You can send a new request from CricSplit (${link}), or email ${APP.supportEmail} if you have a question.`,
+      ],
+    },
+  };
+  const w = words[kind];
+  return {
+    whatsapp: kind === "team_request_declined" ? [name, team, reason] : [name, team],
+    subject: w.subject,
+    text: [`Hi ${name},`, "", ...w.lines.flatMap((l) => [l, ""]), "CricSplit"].join("\n"),
+  };
+}
+
 /** The words of a notice. WhatsApp values match the template: name, what changed, when. */
 export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_name"> & { detail?: string | null }) {
   const name = n.first_name?.trim() || "there";
   const when = noticeTime(n.created_at);
   if (isStanding(n.kind)) return standingContent(n.kind, name, n.created_at, n.detail?.trim() || "Not given");
+  if (isTeamRequest(n.kind)) return teamRequestContent(n.kind, name, n.detail);
   if (n.kind === "new_login") {
     // Login alerts go by email only (owner, 26 Nov 2026), plus the bell.
     const device = n.detail?.trim() || "a new device";
@@ -136,6 +178,8 @@ type Status = "sent" | "failed" | "skipped";
 export interface NoticeSenders {
   /** null: WhatsApp isn't set up, or the template isn't approved yet. */
   whatsapp: WhatsAppConfig | null;
+  /** For the answers to team requests, whose templates are approved. Left out: same as `whatsapp`. */
+  teamRequestWhatsapp?: WhatsAppConfig | null;
   /** null: no Resend key yet. */
   email: EmailConfig | null;
   /** Beta's made-up players never get real messages. */
@@ -166,13 +210,16 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
     const phones = emailOnly ? [] : [...new Set((n.phones ?? []).filter(Boolean))];
     const emails = [...new Set((n.emails ?? []).filter(Boolean))];
 
+    const team = isTeamRequest(n.kind);
+    const whatsapp = team && senders.teamRequestWhatsapp !== undefined ? senders.teamRequestWhatsapp : senders.whatsapp;
+
     if (phones.length === 0 && !emailOnly) await log(n, "whatsapp", "skipped", "No number");
     for (const phone of phones) {
-      if (!senders.whatsapp) await log(n, "whatsapp", "skipped", "WhatsApp notice template isn't on yet");
+      if (!whatsapp) await log(n, "whatsapp", "skipped", team ? "WhatsApp isn't set up here" : "WhatsApp notice template isn't on yet");
       else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");
       else {
         try {
-          const metaId = await sendTemplate(phone, "account_changed", words.whatsapp, senders.whatsapp, undefined, senders.fetchImpl);
+          const metaId = await sendTemplate(phone, isTeamRequest(n.kind) ? n.kind : "account_changed", words.whatsapp, whatsapp, undefined, senders.fetchImpl);
           await log(n, "whatsapp", "sent", null, metaId);
         } catch (e) {
           await log(n, "whatsapp", "failed", e instanceof WhatsAppSendError ? e.message : "Could not reach WhatsApp");

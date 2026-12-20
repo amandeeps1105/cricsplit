@@ -330,3 +330,14 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
   account, `admin_set_captain` and `admin_merge_players`. A refusal says that the person already runs another team, never which one.
 - **Give up** (`give_up_open`, off; a missing row counts as off): `write_off_dues` refuses it while off.
 - `runs_open_team()` is internal: players can't ask it about someone else.
+
+## 15. Team requests (built on beta 20 Dec 2026, W30)
+
+- `team_start_requests` has RLS and no policies: only functions touch it. The person sees his own latest request (`my_team_start`); the list
+  and the answers are admin only (`is_admin`, the fresh login included). Numbers are masked there; the email is never shown.
+- `guard_creation` lets an approved person past the closed `teams_open` switch once: the approval is marked used in the same transaction as
+  the new team (two taps at once: the second finds it used). Holds (`require_me`), `can_create_teams` and `guard_one_team` still apply.
+- Limits: one open request (a unique index), 3 in 30 days, an advisory lock per person against double taps.
+- What's typed is cleaned like other text. City and the admin's note refuse links; the reason is one line (it goes into WhatsApp).
+- Answers go out through `account_notices`, claimed only with the server key, so the admin's browser never gets the number or email.
+- The audit log keeps the answer and the team's name, not who asked or the reason.

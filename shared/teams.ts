@@ -191,7 +191,7 @@ export function duesRowLabel(d: DuesRow, collector: string) {
 }
 
 /** Whether this person may start a team / add a match (the database checks again). */
-export function creationAccess(settings: { key: string; on_value: boolean }[], admin: boolean, mayStart: boolean | null, oneTeamStops = false) {
+export function creationAccess(settings: { key: string; on_value: boolean }[], admin: boolean, mayStart: boolean | null, oneTeamStops = false, approved = false) {
   const on = new Map(settings.map((r) => [r.key, r.on_value]));
   const teamsOpen = on.get("teams_open") ?? true;
   const matchesOpen = on.get("matches_open") ?? true;
@@ -218,7 +218,10 @@ export function creationAccess(settings: { key: string; on_value: boolean }[], a
     giveUpOpen: on.get("give_up_open") ?? false,
     teamsBlocked,
     runsTeam,
-    canCreateTeam: admin || (teamsOpen && !teamsBlocked && !runsTeam),
+    /** New teams start by request (teams_open off), and the admin approved his (20 Dec 2026, W30): one team. */
+    canCreateTeam: admin || ((teamsOpen || approved) && !teamsBlocked && !runsTeam),
+    /** He can ask to start one instead: the Start a team buttons open the request form. */
+    canAskForTeam: !admin && !teamsOpen && !approved && !teamsBlocked && !runsTeam,
     canCreateMatch: admin || matchesOpen,
   };
 }

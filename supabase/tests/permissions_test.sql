@@ -1194,7 +1194,7 @@ select test.eq(public.create_team('Admin Only XI') is not null, true, 'admin can
 select test.eq(public.create_match(test.id('team_p'), current_date, 'Admin Match', 'Test Ground', array[test.id('Amandeep')]) is not null, true, 'admin can still add a match');
 -- Nobody else, even a captain of their own team.
 select test.login(test.id('auth_kabir'));
-select test.expect_error($q$select public.create_team('Sneaky XI')$q$, 'starting new teams is paused');
+select test.expect_error($q$select public.create_team('Sneaky XI')$q$, 'New teams start by request');
 select test.login(test.id('auth_vikram'));
 select test.expect_error(format($q$select public.create_match(%L, current_date, 'Xi Club', 'Test Ground', '{}')$q$, test.id('team_a')), 'adding new matches is paused');
 select test.expect_error($q$insert into public.app_settings values ('teams_open', true)$q$, 'permission denied');

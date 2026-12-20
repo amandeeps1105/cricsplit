@@ -225,13 +225,15 @@ test.describe("App switches", () => {
       await kabir.goto("/teams");
       await expect(kabir.getByRole("link", { name: /New team/ })).toHaveCount(0);
       await kabir.goto("/teams/new");
-      await expect(kabir.getByText("New teams are paused for now")).toBeVisible();
+      // W30: he can only ask (38-team-requests.spec.ts), never create one.
+      await expect(kabir.getByRole("button", { name: "Send request" })).toBeVisible();
+      await expect(kabir.getByRole("button", { name: "Create team" })).toHaveCount(0);
       await kabir.goto(`/teams/${team}`);
       await expect(kabir.locator("main").getByRole("link", { name: /New match/ })).toHaveCount(0);
       await expect(kabir.locator("main").getByRole("button", { name: /New match/ })).toHaveCount(0);
       await kabir.goto(`/teams/${team}/matches/new`);
       await expect(kabir.getByText("New matches are paused for now")).toBeVisible();
-      await expect(rpc("kabir", "create_team", { p_name: "Sneaky" })).rejects.toThrow(/paused/);
+      await expect(rpc("kabir", "create_team", { p_name: "Sneaky" })).rejects.toThrow(/New teams start by request/);
 
       // The admin still can.
       await admin.goto("/teams/new");

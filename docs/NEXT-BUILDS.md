@@ -1434,6 +1434,30 @@ App part: a later round (`docs/APP-ROUND.md` section 17), hidden by the same swi
 - Tests: `launch_rules_test.sql`, `37-launch-rules.spec.ts`. The other tests run with the one-team rule off, because they give one person
   many teams. App: APP-ROUND section 18.
 
+## W30. Team requests (owner, decided 14 Dec 2026; GO 20 Dec; on `beta`, SQL `20261220180000_team_start_requests.sql`)
+
+While "Anyone can start a team" (`teams_open`) is off, people ask, and the admin answers.
+
+- **The person:** Start a team (Home, Teams, `/new`) opens `/teams/new`. It shows the request form (team name, city, roughly how many
+  players, how he heard of CricSplit), then where he stands: sent, on our list, declined with the reason (and the form again), or
+  approved: the normal form with his team name filled in (he can change it).
+- **Refused at the form:** account not set up, on hold or banned, stopped from starting teams, already runs a team, 3 requests in 30 days.
+  One open request at a time (waiting, on the list, or approved and not used).
+- **The admin:** a bell for each new request, Overview → Needs attention, and Admin → Team requests (To answer, Not yet, Answered):
+  Approve, Not yet, Decline. Declining needs a reason: three ready-made ones (a note can be added) or Other with a note; always one line,
+  no links. Flags: an open team with the same name (capitals, spaces and dots ignored), already runs a team, asked before.
+- **An approval** gets him past the switch only, for one team, and doesn't expire (owner's pick). Holds, the per-player block and the
+  one-team rule still apply, and a refused try doesn't use it up. Turning the switch on settles a waiting request when he starts a team.
+- **Messages:** bell, WhatsApp and email. Queued in `account_notices` (detail = team name, then the reason on a second line) and sent by
+  the server with `CRON_SECRET`, so the admin never receives the email address; the daily run retries what wasn't picked up. Templates:
+  `cricsplit_team_request_approved`, `cricsplit_team_request_waitlisted`, `cricsplit_team_join_request_declined` (the odd name is the
+  owner's). Their buttons are fixed to cricsplit.com, so on Beta they open Live. They don't depend on `WHATSAPP_ACCOUNT_NOTICE`.
+- Not to be mixed up with `team_join_requests` (W27: asking a captain to let you into his team).
+- Needs attention gets these from `admin_team_requests('open')`, not `admin_attention()`: the installed app crashes on a kind it doesn't know.
+- Kept: until answered and used, then 90 days; a deleted account's go at once. Help, landing page and Privacy notice updated.
+- **Next, on its own:** same-name teams (logo and captain's name under the name in Teams, Pay and Payments).
+- Tests: `team_requests_test.sql`, `src/lib/team-requests.test.ts`, `38-team-requests.spec.ts`. App: APP-ROUND section 19.
+
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,

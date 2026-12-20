@@ -61,7 +61,8 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
   return (
     <Choose title="Which team played?" teams={managed} to={(id) => `/teams/${id}/matches/new`}>
       <EmptyState title="You don't run a team yet">
-        {access.canCreateTeam ? <><Link href="/teams/new" className={ui.link}>Create a team</Link> to start adding matches.</> : "Only captains can add matches."}
+        {access.canCreateTeam ? <><Link href="/teams/new" className={ui.link}>Create a team</Link> to start adding matches.</>
+          : access.canAskForTeam ? <><Link href="/teams/new" className={ui.link}>Ask to start a team</Link> to add matches.</> : "Only captains can add matches."}
       </EmptyState>
     </Choose>
   );

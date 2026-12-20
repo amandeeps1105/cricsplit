@@ -64,6 +64,24 @@ export async function adminSetStanding(_: ActionResult, form: FormData): Promise
   return { ok: true };
 }
 
+/**
+ * Approve, Not yet or Decline a request to start a team (W30). The player's bell is written with the answer;
+ * WhatsApp and email go straight away (the daily run catches anything that didn't). A failed message never undoes it.
+ */
+export async function adminAnswerTeamRequest(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const answer = str(form, "answer");
+  if (answer === "decline" && !str(form, "reason")) return { error: "Choose a reason." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_answer_team_request", {
+    p_request: str(form, "request"), p_answer: answer, p_reason: str(form, "reason") || null, p_note: str(form, "note") || null,
+  });
+  if (error) return { error: friendly(error) };
+  if (data === false) return { gone: "That request was already answered." };
+  await notifyAccountChanges(supabase, process.env.CRON_SECRET || undefined);
+  revalidatePath("/admin/team-requests");
+  return { ok: true };
+}
+
 /** Lets in a player stuck on the email code (number unused for 6 months) after checking it's him by other means. */
 export async function adminClearEmailCheck(_: ActionResult, form: FormData): Promise<ActionResult> {
   return run("admin_clear_email_check", { p_player: str(form, "player") });

@@ -119,6 +119,8 @@ login), `SpeedCheck` timings (web only).
 | `shareJoinLink`, `stopJoinLink`, `askToJoin`, `answerJoinRequest` (team join link) | `share_join_link`, `stop_join_link`, `ask_to_join`, `answer_join_request` | direct (not in the app yet) |
 | `saveAvailability`, `cancelAvailability`, `answerAvailability` (Who's playing) | `ask_availability` / `change_availability`, `cancel_availability`, `answer_availability` | direct (not in the app yet) |
 | `createMatch` from Who's playing | `create_match_from_question` | direct (not in the app yet) |
+| `askToStartTeam` (team requests) | `ask_to_start_team` | direct (not in the app yet) |
+| `adminAnswerTeamRequest` | `admin_answer_team_request`, then WhatsApp and email | **server** (no route yet; website only) |
 | `updateMatchPlayers` | `update_match`, `set_participants` | direct |
 | `setWaiver` | `set_participant_waiver` | direct |
 | `saveExpense` | `save_expense` (amount via `parseRupees`, shared) | direct |

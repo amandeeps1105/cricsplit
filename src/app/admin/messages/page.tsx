@@ -25,6 +25,9 @@ const WHAT = {
   payment_not_received: "Payment not received", match_due: "Match finalized, QR code",
   payment_recorded: "Payment recorded", money_sent: "Paid back (cash)", money_sent_screenshot: "Paid back (UPI, screenshot)",
   match_owed: "Match finalized, team owes you",
+  team_request_approved: "Team request approved", team_request_approved_email: "Team request approved (email)",
+  team_request_waitlisted: "Team request: not yet", team_request_waitlisted_email: "Team request: not yet (email)",
+  team_request_declined: "Team request declined", team_request_declined_email: "Team request declined (email)",
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 } as const;
 const STAGE = ["", "day 2", "day 5", "week 2", "week 3", "week 4"];

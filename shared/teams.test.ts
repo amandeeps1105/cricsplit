@@ -86,6 +86,13 @@ describe("creation access and closing", () => {
     expect(creationAccess([], false, true, true)).toMatchObject({ canCreateTeam: false, runsTeam: true, canCreateMatch: true });
     expect(creationAccess([], true, true, true)).toMatchObject({ canCreateTeam: true, runsTeam: false });
     expect(creationAccess([], false, true)).toMatchObject({ canCreateTeam: true, oneTeamOnly: true, giveUpOpen: false });
+    // W30: with new teams off he can ask; an approved request lets him start one, but not past the other rules.
+    expect(creationAccess(off, false, true)).toMatchObject({ canAskForTeam: true });
+    expect(creationAccess(off, false, true, false, true)).toMatchObject({ canCreateTeam: true, canAskForTeam: false });
+    expect(creationAccess(off, false, true, true, true)).toMatchObject({ canCreateTeam: false, canAskForTeam: false });
+    expect(creationAccess(off, false, false, false, true)).toMatchObject({ canCreateTeam: false, canAskForTeam: false });
+    expect(creationAccess(off, true, null)).toMatchObject({ canAskForTeam: false });
+    expect(creationAccess([], false, true)).toMatchObject({ canAskForTeam: false });
     expect(closeBlockers({ drafts: 1, in_review: 2, unsettled: 0 })).toEqual(["1 draft match to finalize or delete", "2 payments In Review"]);
   });
 });

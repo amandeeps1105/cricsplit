@@ -302,7 +302,9 @@ export default async function HomePage() {
         <Activity rows={((activityRows ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }))} />
 
         <SectionTitle
-          action={access.canCreateTeam && <Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> New team</Link>}
+          action={(access.canCreateTeam || access.canAskForTeam) && (
+            <Link href="/teams/new" className={ui.buttonSmall}><PlusIcon size={16} /> {access.canAskForTeam ? "Start a team" : "New team"}</Link>
+          )}
         >
           My teams
         </SectionTitle>
@@ -323,6 +325,8 @@ export default async function HomePage() {
           <EmptyState title="No teams yet">
             {access.canCreateTeam
               ? "Captains: create your team and add your squad. Players: your team appears here once your captain adds your number, or lets you in from a join link."
+              : access.canAskForTeam
+              ? "Your team appears here once your captain adds your number, or lets you in from a join link. Captains: tap Start a team to ask for yours."
               : "Your team appears here once your captain adds your number, or lets you in from a join link."}
           </EmptyState>
         ) : (

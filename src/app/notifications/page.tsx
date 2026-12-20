@@ -24,7 +24,9 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
     case "payment_reversed": return { icon: <RefreshIcon size={19} />, tone: red };
     case "payment_taken_back": return { icon: <RefreshIcon size={19} />, tone: plain };
     case "dues_reminder": return { icon: <ClockIcon size={19} />, tone: red };
-    case "join_request": return { icon: <AddPersonIcon size={19} />, tone: gold };
+    case "team_request_approved": return { icon: <CheckIcon size={19} />, tone: green };
+    case "team_request_waitlisted": return { icon: <ClockIcon size={19} />, tone: gold };
+    case "join_request": case "team_request": return { icon: <AddPersonIcon size={19} />, tone: gold };
     case "payment_approved": case "payment_restored": return { icon: <CheckIcon size={19} />, tone: green };
     case "payment_recorded": case "owed_back": return { icon: <CashIcon size={19} />, tone: green };
     case "payment_in_review": case "payment_to_approve": return { icon: <WalletIcon size={19} />, tone: gold };
