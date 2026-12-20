@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { SearchIcon } from "@/components/icons";
 
-/** Search over the team cards (shown once someone is in more than 5 teams). */
-export function TeamFilter({ items }: { items: { id: string; name: string; card: React.ReactNode }[] }) {
+/** Search over the team cards, by name and, for teams sharing a name, the captain (`also`) (shown once someone is in more than 5 teams). */
+export function TeamFilter({ items }: { items: { id: string; name: string; also?: string; card: React.ReactNode }[] }) {
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
-  const shown = query ? items.filter((t) => t.name.toLowerCase().includes(query)) : items;
+  const shown = query ? items.filter((t) => `${t.name} ${t.also ?? ""}`.toLowerCase().includes(query)) : items;
   return (
     <div>
       <label className="relative mb-3 block">

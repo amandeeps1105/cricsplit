@@ -239,3 +239,42 @@ export function closeBlockers(life: { drafts: number; in_review: number; unsettl
 export function byName(a: string, b: string) {
   return a.localeCompare(b, "en-IN", { sensitivity: "base" });
 }
+
+/** What tells a team apart from another of yours with the same name (W31). */
+export interface SameName {
+  /** The captain's name, "you", or null when it couldn't be read. */
+  captain: string | null;
+  /** Only when the captain doesn't tell them apart either. */
+  shortId: string | null;
+  /** The line under the team's name: "Captain Rohit Sharma". */
+  text: string;
+}
+
+type NamedTeam = TeamRef & { name: string; short_id?: string | null };
+
+/** Same name, whatever the capitals, spaces and dots (as in Admin → Team requests). */
+const nameKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The teams that share their name with another one in the list. */
+export function teamsSharingAName<T extends { name: string }>(teams: T[]): T[] {
+  const count = new Map<string, number>();
+  for (const t of teams) count.set(nameKey(t.name), (count.get(nameKey(t.name)) ?? 0) + 1);
+  return teams.filter((t) => nameKey(t.name) !== "" && (count.get(nameKey(t.name)) ?? 0) > 1);
+}
+
+/**
+ * The line for each team that shares its name, by team id; teams with a name of their own aren't in it.
+ * `captains`: captain's name by team id (not needed where it's me).
+ */
+export function sameNameLabels(teams: NamedTeam[], captains: Map<string, string>, me: string | null): Map<string, SameName> {
+  const shared = teamsSharingAName(teams).map((t) => ({
+    team: t, captain: t.captain_id === me ? "you" : captains.get(t.id) ?? null,
+  }));
+  return new Map(shared.map(({ team, captain }) => {
+    const unclear = !captain || shared.some((o) => o.team.id !== team.id && nameKey(o.team.name) === nameKey(team.name)
+      && o.captain?.toLowerCase() === captain.toLowerCase());
+    const shortId = unclear ? team.short_id ?? null : null;
+    const who = captain === "you" ? "Captain: you" : captain ? `Captain ${captain}` : null;
+    return [team.id, { captain, shortId, text: [who, shortId].filter(Boolean).join(" · ") }];
+  }));
+}

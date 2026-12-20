@@ -240,6 +240,12 @@ export function GradeBadge({
 }
 
 /** Round-cornered badge with a team's or opponent's initials (fixture cards). */
+/** Under a team's name when another of your teams has the same one: "Captain Rohit Sharma" (W31). */
+export function SameNameLine({ label, className = "text-muted" }: { label?: { text: string }; className?: string }) {
+  if (!label?.text) return null;
+  return <span data-testid="same-name" className={`block break-words text-[13px] font-medium ${className}`}>{label.text}</span>;
+}
+
 export function TeamBadge({
   name,
   tone = "green",

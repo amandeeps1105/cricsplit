@@ -9,7 +9,7 @@ import type { PlayerType } from "@/lib/profile";
 
 import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability";
 import { toProgressMap, type MatchProgress } from "@shared/matches";
-import { byName, canManage, collectorOf, creationAccess, roleOf, toDuesRows, type DuesRow, type Role } from "@shared/teams";
+import { byName, canManage, collectorOf, creationAccess, roleOf, sameNameLabels, teamsSharingAName, toDuesRows, type DuesRow, type Role, type SameName } from "@shared/teams";
 
 export { byName, canManage, collectorOf, roleOf, type DuesRow, type Role };
 export type { MatchProgress };
@@ -347,10 +347,24 @@ export async function getMyBalance(supabase: SupabaseClient, teamId: string) {
 export async function getMyTeams(supabase: SupabaseClient) {
   const [me, { data }] = await Promise.all([
     getMe(supabase),
-    supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at").order("name"),
+    supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at, short_id").order("name"),
   ]);
   const teams = ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, me) }));
   return { me, teams, managed: teams.filter((t) => t.role !== "player" && !t.closed_at) };
+}
+
+/**
+ * The captain line for teams of mine that share a name (W31), by team id. Usually there are none, and nothing is
+ * asked; otherwise the captain's name comes from the team's roster, which its players can already see.
+ */
+export async function getSameNameLabels(supabase: SupabaseClient, teams: Team[], me: string | null): Promise<Map<string, SameName>> {
+  const ask = teamsSharingAName(teams).filter((t) => t.captain_id !== me);
+  const found = await Promise.all(ask.map(async (t) => {
+    const { data } = await supabase.rpc("team_roster", { p_team: t.id });
+    const captain = ((data ?? []) as { player_id: string; full_name: string }[]).find((r) => r.player_id === t.captain_id);
+    return captain ? [[t.id, captain.full_name] as const] : [];
+  }));
+  return sameNameLabels(teams, new Map(found.flat()), me);
 }
 
 /** How many of each player's "I've paid" claims came back "Not received" in this team (captain/treasurer only). */

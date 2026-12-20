@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, EmptyState, HeroAmount, HeroHeader, TeamBadge, skyPill } from "@/components/kit";
+import { Chip, EmptyState, HeroAmount, HeroHeader, SameNameLine, TeamBadge, skyPill } from "@/components/kit";
 import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getCreationAccess, getMyTeams } from "@/lib/data";
-import { teamsListMoney, toMyDues } from "@shared/teams";
+import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
+import { teamsListMoney, toMyDues, type SameName } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams" };
@@ -22,6 +22,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
     // What you owe or hold in each team (the same numbers as Home).
     supabase.rpc("player_dues"),
   ]);
+  const sameName = await getSameNameLabels(supabase, teams, me);
   // Per team: what you owe, or the team money you hold if you collect for it.
   const money = teamsListMoney(toMyDues(dues), teams, me);
   const open = teams.filter((t) => !t.closed_at);
@@ -61,6 +62,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
                   <TeamBadge name={featured!.name} logoUrl={featured!.logo_url} size={48} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-lg font-semibold">{featured!.name}</span>
+                    <SameNameLine label={sameName.get(featured!.id)} />
                     <span className="block text-[13px] text-muted">{roleLabel(featured!.role)} · {counts.get(featured!.id) ?? 0} players</span>
                   </span>
                   <ChevronIcon size={18} className="text-muted" />
@@ -77,10 +79,10 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             {rest.length > 0 && (
               <div className={showFeatured ? "mt-4" : ""}>
                 {open.length > 5 ? (
-                  <TeamFilter items={rest.map((t) => ({ id: t.id, name: t.name, card: <TeamCard team={t} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /> }))} />
+                  <TeamFilter items={rest.map((t) => ({ id: t.id, name: t.name, also: sameName.get(t.id)?.text, card: <TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /> }))} />
                 ) : (
                   <ul className="space-y-2.5">
-                    {rest.map((t) => <li key={t.id}><TeamCard team={t} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /></li>)}
+                    {rest.map((t) => <li key={t.id}><TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /></li>)}
                   </ul>
                 )}
               </div>
@@ -93,7 +95,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
                     <ChevronIcon size={16} className="transition group-open:rotate-90" /></span>
                 </summary>
                 <ul className="mt-3 space-y-2.5 opacity-75">
-                  {teams.filter((t) => t.closed_at).map((t) => <li key={t.id}><TeamCard team={t} players={counts.get(t.id) ?? 0} closed /></li>)}
+                  {teams.filter((t) => t.closed_at).map((t) => <li key={t.id}><TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} closed /></li>)}
                 </ul>
               </details>
             )}
@@ -105,8 +107,9 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 }
 
 /** One team: badge, name, role and players, and what you owe or hold there. */
-function TeamCard({ team: t, players, money, closed = false }: {
+function TeamCard({ team: t, sameName, players, money, closed = false }: {
   team: { id: string; name: string; logo_url: string | null; role: string };
+  sameName?: SameName;
   players: number;
   money?: { owe: number; holding: number; owedToMe: number };
   closed?: boolean;
@@ -117,6 +120,7 @@ function TeamCard({ team: t, players, money, closed = false }: {
       <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{t.name}</span>
+        <SameNameLine label={sameName} />
         <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
           {closed ? "Closed" : `${players} players`}
           {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}

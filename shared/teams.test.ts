@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, myTeamPosition, roleOf,
-  teamsListMoney, toDuesRows, toMyDues,
+  sameNameLabels, teamsListMoney, teamsSharingAName, toDuesRows, toMyDues,
 } from "./teams";
 import { inviteText, reminderText, waLink } from "./share";
 import { paymentMethodLabel } from "./upi";
@@ -104,5 +104,31 @@ describe("WhatsApp texts and labels", () => {
     expect(inviteText("https://cricsplit.com", { name: "Asha V", teamName: "XI", captainName: null })).toContain("Your captain added you to XI");
     expect(waLink("a b", "919876543210")).toBe("https://wa.me/919876543210?text=a%20b");
     expect(paymentMethodLabel({ method: "upi", pay_app: "gpay" })).toBe("Google Pay");
+  });
+});
+
+describe("teams with the same name (W31)", () => {
+  const t = (id: string, name: string, captain: string) => ({ ...team(id, captain), name, short_id: "T-" + id.toUpperCase() });
+
+  it("compares names whatever the capitals, spaces and dots", () => {
+    const list = [t("a", "Office XI", "p1"), t("b", "office x.i.", "p2"), t("c", "Office XII", "p3")];
+    expect(teamsSharingAName(list).map((x) => x.id)).toEqual(["a", "b"]);
+  });
+  it("says nothing for a team with a name of its own", () => {
+    expect(sameNameLabels([t("a", "Office XI", "p1"), t("c", "Lions", "p1")], new Map(), "p9").size).toBe(0);
+  });
+  it("names the captain, or says it's you", () => {
+    const l = sameNameLabels([t("a", "Office XI", "me"), t("b", "Office XI", "p2")], new Map([["b", "Rohit Sharma"]]), "me");
+    expect([l.get("a")?.text, l.get("b")?.text]).toEqual(["Captain: you", "Captain Rohit Sharma"]);
+  });
+  it("adds the team ID when the captain's name is the same too, or missing", () => {
+    const list = [t("a", "Office XI", "p1"), t("b", "Office XI", "p2"), t("c", "Office XI", "p3")];
+    const l = sameNameLabels(list, new Map([["a", "Rohit Sharma"], ["b", "rohit sharma"]]), "me");
+    expect([...l.values()].map((x) => x.text)).toEqual(["Captain Rohit Sharma · T-A", "Captain rohit sharma · T-B", "T-C"]);
+  });
+  it("doesn't mix up two pairs that happen to share a captain", () => {
+    const list = [t("a", "Lions", "p1"), t("b", "Lions", "p2"), t("c", "Tigers", "p1"), t("d", "Tigers", "p2")];
+    const l = sameNameLabels(list, new Map([["a", "Ali"], ["b", "Ben"], ["c", "Ali"], ["d", "Ben"]]), "me");
+    expect([...l.values()].every((x) => x.shortId === null)).toBe(true);
   });
 });

@@ -714,3 +714,11 @@ website, where it all works (`/teams/new` isn't one of the app's links).
 - **Admin:** answering needs our server (WhatsApp and email), so either a route `POST /api/v1/admin/team-requests` or keep it on the website
   and link there. Needs attention: give `KIND` in `Overview.tsx` a fallback for kinds it doesn't know (today it would crash).
 - **Bell:** icons for `team_request`, `team_request_approved`, `team_request_waitlisted`, `team_request_declined`.
+
+## 20. Teams with the same name (owner, 20 Dec 2026) → next app build
+
+Website W31 (`docs/NEXT-BUILDS.md`). Until this is built the app shows only the name, as before.
+- **The line:** `teamsSharingAName` and `sameNameLabels` in `shared/teams.ts`. Captain's name from `team_roster`, asked only when two names
+  match (the website's `getSameNameLabels`). Add `short_id` to `TEAM_COLS` in `mobile/src/lib/data.ts`.
+- **Where:** Teams tab, Payments tab (Pay buttons with the logo, teams you collect for, your payments, waivers), the Pay screen (top and
+  receipt), Home (what you owe, My teams) and the New match team list.

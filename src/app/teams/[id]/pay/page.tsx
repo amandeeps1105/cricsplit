@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Avatar, Chip, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { Avatar, Chip, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
 import { CountUp } from "@/components/CountUp";
 import Link from "next/link";
 import { CheckIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
@@ -10,7 +10,7 @@ import { MyProof } from "@/components/MyProof";
 import { TakeBack } from "@/components/TakeBack";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { proofStatus } from "@shared/proof";
-import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
+import { collectorOf, getMe, getMyBalance, getPlayersOwed, getRoster, getTeam, getMyPaymentMatches, getMyTeams, getSameNameLabels, getMyOpenMatches, getMyPayRef, getTeamPayments, upiForPayment, upiRecentlyChanged, type Payment } from "@/lib/data";
 import { PayByQr } from "@/components/PayByQr";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
@@ -38,7 +38,7 @@ export default async function PayPage({
   const supabase = await createClient();
   const [team, me] = await Promise.all([getTeam(supabase, id), getMe(supabase)]);
   if (!team || !me) notFound();
-  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor, payRef, openMatches] = await Promise.all([
+  const [roster, { net, pending, balance: ownBalance, held }, payments, payeeUpi, payeeUpiChangedAt, paidFor, payRef, openMatches, sameName] = await Promise.all([
     getRoster(supabase, id),
     getMyBalance(supabase, id),
     getTeamPayments(supabase, id, 20),
@@ -47,6 +47,8 @@ export default async function PayPage({
     getMyPaymentMatches(supabase, id),
     getMyPayRef(supabase, id),
     getMyOpenMatches(supabase, id),
+    // Another of my teams has this name: say whose this one is (W31).
+    getMyTeams(supabase).then(({ teams }) => getSameNameLabels(supabase, teams, me)).then((m) => m.get(id)),
   ]);
   const mine = payments.filter((p) => p.player_id === me);
   // Section T: my own screenshots (5-minute links).
@@ -76,7 +78,13 @@ export default async function PayPage({
 
   return (
     <>
-      <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title={iCollect ? "Team money" : "Pay your dues"} />
+      <HeroHeader back={`/teams/${id}`} title={iCollect ? "Team money" : "Pay your dues"}
+        eyebrow={sameName ? (
+          <span className="mb-2 flex items-center gap-2.5">
+            <TeamBadge name={team.name} logoUrl={team.logo_url} size={36} />
+            <span className="min-w-0 break-words" data-testid="same-name">{team.name}<br />{sameName.text}</span>
+          </span>
+        ) : team.name} />
       <main className={ui.pageHero}>
         <HeroCard live={!sent}>
           <p className="label-mono text-muted">
@@ -140,6 +148,8 @@ export default async function PayPage({
                   {[
                     ["To", payee.name],
                     ["Team", team.name],
+                    ...(sameName?.captain ? [["Captain", sameName.captain === "you" ? "You" : sameName.captain]] : []),
+                    ...(sameName?.shortId ? [["Team ID", sameName.shortId]] : []),
                     ["How", paymentMethodLabel(lastClaim)],
                     ...(lastClaim.utr ? [["UTR", lastClaim.utr]] : []),
                     ...(lastClaim.pay_ref ? [["Reference", lastClaim.pay_ref]] : []),

@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
-import { Chip, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge } from "@/components/kit";
+import { Chip, EmptyState, HeroCard, HeroHeader, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { MyProof } from "@/components/MyProof";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { proofStatus } from "@shared/proof";
-import { getMyPaymentMatches, getMyTeams, type Payment } from "@/lib/data";
+import { getMyPaymentMatches, getMyTeams, getSameNameLabels, type Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { leftToPay, paidForLabel, paidWhen, paymentStatus } from "@shared/payments";
+import type { SameName } from "@shared/teams";
 import { TakeBack } from "@/components/TakeBack";
 
 export const dynamic = "force-dynamic";
@@ -24,12 +25,13 @@ interface Waiver {
 }
 
 /** A waived or reduced fee among "Your payments": no money moved, so no status, just what it was. */
-function WaiverRow({ w }: { w: Waiver }) {
+function WaiverRow({ w, sameName }: { w: Waiver; sameName?: SameName }) {
   return (
     <li>
       <Link href={`/matches/${w.match_id}`} className="flex items-center gap-3 px-4 py-3" data-testid="waiver-row">
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{w.team_name}</p>
+          <SameNameLine label={sameName} />
           <p className="text-xs text-muted">{w.kind === "waived" ? "Fee waived" : "Fee reduced"}, {w.title}, {shortDate(w.match_date)}</p>
           {w.reason && <p className="truncate text-xs text-muted">Reason: {w.reason}</p>}
         </div>
@@ -66,8 +68,13 @@ export default async function PaymentsTab() {
   const { owing, owe } = leftToPay((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[], collects);
   const payments = ((pays ?? []) as (Payment & { team_id: string })[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
   const mine = payments.filter((p) => p.player_id === me).slice(0, 15);
+  const sameNameAsked = getSameNameLabels(supabase, teams, me);
   // Section T: my own screenshots (5-minute links).
   const myProofs = await proofLinks(supabase, mine.filter((p) => proofStatus(p) === "kept").map((p) => p.id));
+  const sameName = await sameNameAsked;
+  const logo = new Map(teams.map((t) => [t.id, t.logo_url]));
+  // Two teams with the same name to pay: the buttons get badges too (all of them, so they line up).
+  const badges = owing.some((r) => sameName.has(r.team_id));
   const managedIds = new Set(managed.map((t) => t.id));
   const toConfirm = new Map<string, number>();
   for (const p of payments) {
@@ -87,7 +94,11 @@ export default async function PaymentsTab() {
                 <li key={r.team_id}>
                   <Link href={`/teams/${r.team_id}/pay`}
                     className="flex items-center gap-3 rounded-3xl bg-cta px-4 py-3.5 text-cta-ink shadow-[0_14px_26px_-16px_rgb(11_15_20/0.6)] active:scale-[0.99]">
-                    <span className="flex-1 font-semibold">Pay {r.team_name}</span>
+                    {badges && <TeamBadge name={r.team_name} size={36} logoUrl={logo.get(r.team_id)} />}
+                    <span className="min-w-0 flex-1 font-semibold">
+                      Pay {r.team_name}
+                      <SameNameLine label={sameName.get(r.team_id)} className="text-cta-ink/75" />
+                    </span>
                     <span className="numerals text-[17px] font-semibold">{formatRupees(r.owe)}</span>
                   </Link>
                 </li>
@@ -107,7 +118,7 @@ export default async function PaymentsTab() {
                   <Link href={`/teams/${t.id}/payments`}
                     className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5 border border-line shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)] active:scale-[0.99]">
                     <TeamBadge name={t.name} size={40} logoUrl={t.logo_url} />
-                    <span className="flex-1 font-bold">{t.name}</span>
+                    <span className="min-w-0 flex-1 font-bold">{t.name}<SameNameLine label={sameName.get(t.id)} /></span>
                     {toConfirm.get(t.id) ? (
                       <span className="numerals rounded-full bg-ball px-2.5 py-0.5 text-sm font-bold text-white">{toConfirm.get(t.id)} In Review</span>
                     ) : (
@@ -128,10 +139,11 @@ export default async function PaymentsTab() {
           <ul className={`${ui.card} divide-y divide-line`}>
             {[...mine.map((p) => ({ at: p.paid_at, p, w: null })), ...waivers.map((w) => ({ at: w.at, p: null, w }))]
               .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-              .map(({ p, w }) => w ? <WaiverRow key={`w-${w.match_id}`} w={w} /> : p && (
+              .map(({ p, w }) => w ? <WaiverRow key={`w-${w.match_id}`} w={w} sameName={sameName.get(w.team_id)} /> : p && (
               <li key={p.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{name.get(p.team_id) ?? "Team"}</p>
+                  <SameNameLine label={sameName.get(p.team_id)} />
                   <p className="text-xs text-muted">
                     {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {paidWhen(p.paid_at)}
                   </p>

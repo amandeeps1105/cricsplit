@@ -1459,8 +1459,24 @@ While "Anyone can start a team" (`teams_open`) is off, people ask, and the admin
 - Not to be mixed up with `team_join_requests` (W27: asking a captain to let you into his team).
 - Needs attention gets these from `admin_team_requests('open')`, not `admin_attention()`: the installed app crashes on a kind it doesn't know.
 - Kept: until answered and used, then 90 days; a deleted account's go at once. Help, landing page and Privacy notice updated.
-- **Next, on its own:** same-name teams (logo and captain's name under the name in Teams, Pay and Payments).
+- Same-name teams were built on their own: W31.
 - Tests: `team_requests_test.sql`, `src/lib/team-requests.test.ts`, `38-team-requests.spec.ts`. App: APP-ROUND section 19.
+
+## W31. Teams with the same name (owner, decided 14 Dec 2026; GO 20 Dec; on `beta`, no SQL)
+
+Same names stay allowed. When two of a person's teams share a name (capitals, spaces and dots ignored, as in Admin → Team requests), each
+shows its captain under the name: "Captain Rohit Sharma", or "Captain: you". Everyone else sees no change.
+
+- **Where:** Teams (dark card, list, Closed teams; the search finds these by captain too), Payments (Pay buttons, which then get the logo as
+  well, Teams you collect for, Your payments, waived and reduced fees), the Pay page (logo and captain at the top, captain on the receipt),
+  and Home (what you owe, My teams) and the "Which team?" lists of New match (owner, 20 Dec).
+- Closed teams and teams he has left count too: their payments are in his history.
+- **Same captain's name on both** (or it couldn't be read): the team ID is added, "Captain: you · T-7KQ3P".
+- **How:** `sameNameLabels` in `shared/teams.ts`; `getSameNameLabels` in `src/lib/data.ts` reads the captain's name from `team_roster`
+  (players of the team can already see it), and asks only when two names match. `SameNameLine` in `kit.tsx`.
+- **Not changed:** the bell, Activity, next match and Who's playing cards, WhatsApp, the match PDF, the join link page, and everything
+  about the payment itself (QR, UPI note, amount, who gets it).
+- Tests: `shared/teams.test.ts`, `39-same-name-teams.spec.ts`. App: APP-ROUND section 20.
 
 ## Later (website): who pays for a waiver or reduction (owner, 9 Dec 2026, not planned yet)
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the

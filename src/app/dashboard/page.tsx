@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, SectionTitle, TeamBadge } from "@/components/kit";
+import { Avatar, Chip, EmptyState, GradeBadge, HeroCard, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon, HistoryIcon, PeopleIcon, PlusIcon, WalletIcon } from "@/components/icons";
 import { CountUp } from "@/components/CountUp";
 import { BrandMark } from "@/components/Brand";
@@ -11,7 +11,7 @@ import { Activity, type ActivityRow } from "./Activity";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { getAvailability, getCreationAccess, getMyTeams, type Match } from "@/lib/data";
+import { getAvailability, getCreationAccess, getMyTeams, getSameNameLabels, type Match } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { AvailabilityCards } from "@/components/Availability";
 import { NewMatchShortcut } from "@/components/NewMatchMenu";
@@ -93,7 +93,10 @@ export default async function HomePage() {
   const collectorIds = [...new Set(owedRows.map((r) => collectorFor(r.team_id)).filter(Boolean))] as string[];
   // Names come from each team's roster (teammates' profiles aren't readable directly). Usually one team, rarely more.
   const owedTeamIds = [...new Set(owedRows.map((r) => r.team_id))];
-  const rosters = await Promise.all(owedTeamIds.map((t) => supabase.rpc("team_roster", { p_team: t })));
+  const [rosters, sameName] = await Promise.all([
+    Promise.all(owedTeamIds.map((t) => supabase.rpc("team_roster", { p_team: t }))),
+    getSameNameLabels(supabase, teams, profile.id),
+  ]);
   const collectorNames = new Map(rosters.flatMap(({ data: r }) => ((r ?? []) as { player_id: string; full_name: string }[]))
     .filter((r) => collectorIds.includes(r.player_id)).map((r) => [r.player_id, r.full_name.split(" ")[0]]));
   const payBackLine = owedRows.map((r) => {
@@ -174,7 +177,7 @@ export default async function HomePage() {
                 {owing.slice(0, 3).map((t, i) => (
                   <li key={t.team_id} className="flex items-center gap-1.5">
                     <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: SPLIT_COLOURS[i % SPLIT_COLOURS.length] }} />
-                    {t.team_name} <b className="numerals private font-semibold text-ink">{formatRupees(t.owe)}</b>
+                    <span>{t.team_name}{sameName.has(t.team_id) && ` (${sameName.get(t.team_id)!.text})`} <b className="numerals private font-semibold text-ink">{formatRupees(t.owe)}</b></span>
                   </li>
                 ))}
                 {owing.length > 3 && <li>and {owing.length - 3} more</li>}
@@ -209,7 +212,10 @@ export default async function HomePage() {
           <div className="obs-rule mt-4" />
           {owe > 0 ? (
             <div className="mt-4 flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-[13px] text-muted">{owing.length === 1 ? `To ${owing[0].team_name}` : "All teams in one go"}</span>
+              <span className="min-w-0 text-[13px] text-muted">
+                <span className="block truncate">{owing.length === 1 ? `To ${owing[0].team_name}` : "All teams in one go"}</span>
+                {owing.length === 1 && <SameNameLine label={sameName.get(owing[0].team_id)} />}
+              </span>
               {/* Owner, 16 Dec 2026: what's In Review is already sent, so the button asks only for the rest,
                   and with everything In Review it rests as "In Review" instead of asking him to pay again. */}
               {owe - myInReview > 0 ? (
@@ -338,6 +344,7 @@ export default async function HomePage() {
                   <TeamBadge name={t.team_name} size={42} logoUrl={teams.find((x) => x.id === t.team_id)?.logo_url} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{t.team_name}</span>
+                    <SameNameLine label={sameName.get(t.team_id)} />
                     <span className="mt-1 flex gap-1.5">
                       {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
                       {t.pending > 0 && <Chip>{formatRupees(t.pending)} awaiting confirmation</Chip>}
