@@ -15,6 +15,14 @@ CricSplit runs as two separate copies of the same app:
 
 Beta shows a gold "Beta: test data only" strip on every screen and is hidden from search engines.
 
+## Uptime check and error alerts (Sentry, 23 Dec 2026)
+
+- `/api/health` answers 200 `{"ok":true}` when the website is up and the database answers, else 503 `{"ok":false}`. Open to
+  anyone, so it never says why (the reason is in the Vercel logs, `health: ...`). A yes is kept 30 s on Vercel's edge.
+- Sentry's uptime monitor (one included, so Live only) opens the landing page, a saved copy that still opens when the
+  database is down. Once `/api/health` is on Live, point it there: every 5 minutes, down after 2 failed checks.
+- Error spike emails, one alert each for `live` and `beta`: the same error more than 10 times in an hour.
+
 ## How changes reach players
 
 1. New work is pushed to the `beta` branch, so it appears on beta.cricsplit.com.

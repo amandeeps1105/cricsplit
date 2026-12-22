@@ -3,6 +3,13 @@ import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } fr
 const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
 
 test.describe("Help", () => {
+  test("the uptime check gets a plain yes without logging in, and nothing else", async ({ as }) => {
+    const page = await as(null);
+    const res = await page.request.get("/api/health", { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+
   test("no other site can show CricSplit inside its own page, and the browser's safety headers are on", async ({ as }) => {
     const page = await as(null);
     const res = (await page.goto("/"))!;

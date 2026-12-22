@@ -156,9 +156,9 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
 }
 
 export const config = {
-  // Everything except static files, images, the Supabase auth hook endpoint, the cron runs and the
-  // mobile app's API (/api/v1 checks its own "Authorization: Bearer" login; cookies play no part).
+  // Everything except static files, images, the Supabase auth hook endpoint, the cron runs,
+  // the uptime check (/api/health) and the mobile app's API (/api/v1 checks its own "Authorization: Bearer" login; cookies play no part).
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/v1|api/whatsapp|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/health|api/v1|api/whatsapp|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

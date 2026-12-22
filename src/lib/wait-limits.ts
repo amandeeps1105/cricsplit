@@ -16,6 +16,8 @@ export const WAIT_MS = {
   sentry: 5_000,
   /** The landing page's announcement: shown without it rather than kept waiting. */
   announcement: 3_000,
+  /** The uptime check's question to the database (Sentry itself gives up after 10 s). */
+  health: 5_000,
 } as const;
 
 /** True when a fetch stopped because its time limit ran out (or it was cancelled). */
