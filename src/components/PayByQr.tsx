@@ -2,6 +2,7 @@
 
 import { copyText } from "@/lib/copy";
 import { useEffect, useState } from "react";
+import { Ticket, TicketStub } from "@/components/Ticket";
 import { ui } from "@/components/ui";
 import { detectPlatform, upiLink, type Platform, type UpiPayment } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
@@ -53,6 +54,7 @@ export function PayByQr({
   payTo,
   compactLabel,
   onSaved,
+  ticket,
 }: {
   payment: UpiPayment;
   /** First name of who gets the money, for the caption and buttons. */
@@ -61,6 +63,8 @@ export function PayByQr({
   compactLabel?: string;
   /** The player saved or shared the QR (so the next step can say "Paid?"). */
   onSaved?: () => void;
+  /** The Pay screen's look: the masked UPI ID under the ticket, and the button beside Save QR. */
+  ticket?: { upiMasked: string | null; role: string; next: React.ReactNode };
 }) {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [open, setOpen] = useState(!compactLabel);
@@ -148,6 +152,66 @@ export function PayByQr({
   const saveLabel = saved === "yes" ? "Saved. Now scan it in your UPI app"
     : saved === "no" ? (ios ? "Couldn't save. Press and hold the QR instead" : "Couldn't save. Take a screenshot instead")
     : ios ? "Save QR to Photos" : "Save QR to gallery";
+  const fills = `The amount${payment.payRef ? " and reference" : ""} fill${payment.payRef ? "" : "s"} in by ${payment.payRef ? "themselves" : "itself"}.`;
+  const onStub = formatRupees(payment.amountPaise);
+  const alt = `UPI QR code: ${formatRupees(payment.amountPaise)} to ${payTo}`;
+
+  // The Pay screen (Under Lights): the QR code on a ticket, the amount and reference on its stub.
+  if (ticket) {
+    return (
+      <div data-testid="pay-qr" data-upi-link={link ?? undefined}>
+        <Ticket className="qr-ticket" stub={
+          <>
+            <TicketStub amount top="Amount" main={<span className={onStub.length > 8 ? "text-base font-medium" : onStub.length > 6 ? "text-xl" : ""}>{onStub}</span>} />
+            {payment.payRef && (
+              <div className="mt-3.5" data-testid="pay-ref">
+                <p className="text-[13px] text-white/85">Reference</p>
+                <p className="numerals text-[14px] font-semibold">{payment.payRef}</p>
+              </div>
+            )}
+          </>
+        }>
+          {!ready ? <span className="grid min-h-44 place-items-center text-center">Enter the amount first.</span>
+            : failed ? <span className="grid min-h-44 place-items-center text-center">Couldn&apos;t make the QR code. Copy the UPI ID instead.</span>
+            : (
+              // Always black on white, so every UPI app can read it. The saved picture also has the amount and reference under the code.
+              <span className="mx-auto grid aspect-square w-full max-w-[13rem] items-start justify-items-center overflow-hidden rounded-[1.125rem] bg-white sm:max-w-[15rem]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL made in the browser */}
+                {src ? <img src={src} alt={alt} className="aspect-[736/708] w-full object-cover object-top" /> : <span className="self-center text-sm text-[#4d5966]">Making QR code…</span>}
+              </span>
+            )}
+        </Ticket>
+        <div className="mt-3 flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] text-muted">
+          <span className="min-w-0 break-words">{ticket.role}&apos;s UPI ID <b className="font-semibold text-ink">{ticket.upiMasked}</b></span>
+          <button type="button" onClick={copy} aria-label={copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Copy the UPI ID"}
+            className="min-h-11 shrink-0 font-semibold text-muted underline underline-offset-[3px]">
+            {copied === "yes" ? "Copied" : copied === "no" ? "Couldn't copy" : "Copy"}
+          </button>
+        </div>
+        {phone ? (
+          <ol className="mx-2 mb-4 mt-1.5 grid gap-[0.4375rem] text-[15px] text-muted" aria-label="How to pay with the QR code">
+            <li>1. Save the QR code{ios ? " (or press and hold it, then tap Save to Photos)" : " to your gallery"}.</li>
+            <li>2. In any UPI app, tap Scan, then the gallery icon, and pick it.</li>
+            <li>3. {fills} Pay with your PIN, then come back here.</li>
+          </ol>
+        ) : (
+          <p className="mx-2 mb-4 mt-1.5 text-[15px] text-muted">
+            Scan with Google Pay, PhonePe, Paytm or any UPI app on your phone. {fills}
+          </p>
+        )}
+        <div className="flex gap-2.5">
+          {phone && ready && !failed && (
+            <button type="button" onClick={save} disabled={!src || (ios && !file)} aria-label={saveLabel}
+              className={`${ui.buttonGhost} !w-auto shrink-0`}>
+              {saved === "yes" ? "Saved" : "Save QR"}
+            </button>
+          )}
+          {ticket.next}
+        </div>
+        {saved && <p className={`${ui.hint} mt-2 text-center`} role="status">{saveLabel}.</p>}
+      </div>
+    );
+  }
 
   return (
     <div className={small ? "w-full space-y-2.5" : "mt-4 space-y-2.5"} data-testid="pay-qr" data-upi-link={link ?? undefined}>

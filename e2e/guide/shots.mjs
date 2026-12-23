@@ -36,6 +36,7 @@ const shots = [
     el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
   // Section T: the payment screenshot added (a made-up "payment successful" picture).
   { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => {
+      await p.getByRole("button", { name: "I've Paid" }).click();
       await p.getByRole("radio", { name: "PhonePe" }).click();
       await p.getByTestId("proof-input").first().setInputFiles({ name: "upi.png", mimeType: "image/png", buffer: await paidPicture() });
       await p.getByTestId("proof-done").waitFor();

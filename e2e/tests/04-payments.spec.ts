@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -33,6 +33,7 @@ const howPaid = (page: Page, name: string) => page.getByRole("radiogroup", { nam
 /** The player submits a UPI payment with a UTR (no screenshot) on the Pay screen. */
 async function payByUpi(page: Page, team: string, code: string, app = "Google Pay") {
   await page.goto(`/teams/${team}/pay`);
+  await toStep2(page);
   await howPaid(page, app).click();
   await page.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
   await page.getByLabel("UPI reference (UTR)").fill(code);
@@ -64,12 +65,9 @@ test.describe("Payments", () => {
     await rahul.getByRole("button", { name: "Save QR to gallery" }).click();
     expect((await download).suggestedFilename()).toMatch(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png$/);
     await expect(rahul.getByRole("button", { name: /^Saved\./ })).toBeVisible();
-    // "How did you pay?" has the four apps and "Other UPI app", no BHIM.
-    await expect(howPaid(rahul, "Other UPI app")).toBeVisible();
-    await expect(howPaid(rahul, "BHIM")).toHaveCount(0);
     // Copy puts the real ID in the clipboard without showing it.
     await rahul.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await rahul.getByRole("button", { name: "Or copy the UPI ID" }).click();
+    await rahul.getByRole("button", { name: "Copy the UPI ID" }).click();
     await expect(rahul.getByRole("button", { name: "UPI ID copied" })).toBeVisible();
     expect(await rahul.evaluate(() => navigator.clipboard.readText())).toBe("amandeep@okhdfc");
     // The collector's real UPI ID is only inside the QR code, never shown as text.
@@ -83,14 +81,18 @@ test.describe("Payments", () => {
     expect((await tn()).length).toBeLessThanOrEqual(50);
 
     // Section T: UPI needs a screenshot or the UTR; a short UTR can't be submitted.
+    await toStep2(rahul);
+    // "How did you pay?" has the four apps and "Other UPI app", no BHIM.
+    await expect(howPaid(rahul, "Other UPI app")).toBeVisible();
+    await expect(howPaid(rahul, "BHIM")).toHaveCount(0);
     await howPaid(rahul, "PhonePe").click();
     await expect(rahul.getByRole("button", { name: "Add payment screenshot" })).toBeVisible();
     await expect(rahul.getByTestId("proof-needed")).toHaveText("Add your payment screenshot, or the UTR if you can't.");
-    await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();
+    await expect(submitButton(rahul)).toBeDisabled();
     await rahul.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
     await rahul.getByLabel("UPI reference (UTR)").fill("12345");
     await expect(rahul.getByText("5 of 12 digits")).toBeVisible();
-    await expect(rahul.getByRole("button", { name: /for review/ })).toBeDisabled();
+    await expect(submitButton(rahul)).toBeDisabled();
 
     const code = utr();
     await payByUpi(rahul, team, code, "PhonePe");

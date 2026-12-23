@@ -1,4 +1,4 @@
-import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid, toStep2 } from "./helpers";
 
 // People double-tap on phones, especially on a slow connection. A double tap must never
 // record something twice.
@@ -53,6 +53,7 @@ test.describe("Double taps", () => {
     const { team } = await teamWithDue();
     const page = await as("rahul");
     await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
     await page.getByRole("radio", { name: "Cash" }).click();
     await page.getByRole("button", { name: /for review/ }).dblclick();
     await expect(page.getByText(/In Review until/)).toBeVisible();

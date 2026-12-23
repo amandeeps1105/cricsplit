@@ -46,7 +46,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
 - [x] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
       from group 6: they are the same page). On `beta`, owner's OK 23 Dec 2026
-- [ ] **4. Pay, Payments**
+- [ ] **4. Pay, Payments**. Built on `beta` 23 Dec 2026, waiting for the owner's OK. **Before Live: his real ₹1 payment on Beta**
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
 - [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
@@ -88,8 +88,22 @@ Beta looks mixed until group 7 is done. That is expected.
 - Speed, 4G, before → after (ms): Teams 320 → 340, Team 332 → 364, Match 352 → 348, split table 320 (new).
 - Help's pictures still show the old look: retake them in group 5 (`npm run guide:shots`).
 
+**Built in group 4 (23 Dec 2026), use these:**
+- `PhotoAmount` (the big thin amount on a photo; `room` = free width in %, so it never runs over the bat), `GroundHead start` (own
+  words beside the back arrow), `PaymentRow` (one of my payments, with the umpire's signal), `Ticket` without a title (a picture).
+- `PaySteps`: Pay's two steps are one page. "I've Paid" adds `#paid` to the address, so the phone's Back returns to step 1; nothing is
+  sent between the steps. A reload starts at step 1 (what was typed is gone).
+- `PayByQr ticket`: the QR on its ticket. The picture itself is unchanged (the saved one still has the amount and reference under it);
+  on screen that caption is cut off. `compactLabel` (Collect, pay back) keeps its look until group 6.
+- `SlideSubmit` has one look now. `ProofPicker` has its new look everywhere, so Collect's "Record a payment" shows it already.
+- Owner's choices: two steps as designed, with "... only knows once you tap I've Paid and submit"; the full receipt and Let Them Know
+  under the ball; To Pay rows with a small Pay button and the match ("vs Infosys, 21 Dec", or "2 matches").
+- Checked: the on-screen QR read back to exactly the right payment 18 of 18 times (3 amounts, 360/390/768 px, light and dark);
+  React #418: 0 in 240 opens.
+- Speed, 4G, before → after (ms): Pay 344 → 380, Payments 328 → 356, QR code shown 1068 → 1041.
+
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
-small typewriter labels (`label-mono`), the green WhatsApp buttons and Pay's Full / Part switch stay until their screen's group.
+small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

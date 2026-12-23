@@ -7,8 +7,9 @@ import { execSync } from "node:child_process";
 
 const APP = "http://localhost:3100";
 const sql = (q) => execSync(`psql -tA -d ${process.env.E2E_DB ?? "cricsplit_e2e"} -c "${q}"`).toString().trim();
-const sub = "a0000000-0000-0000-0000-000000000001";
-const team = sql(`select id from teams where captain_id = (select id from profiles where auth_user_id = '${sub}') and closed_at is null order by created_at, id limit 1`);
+// WHO=3 opens the pages as Rahul, a player who owes (his Pay screen has the QR code). ONLY=Pay,Payments: just those pages.
+const sub = `a0000000-0000-0000-0000-00000000000${process.env.WHO ?? 1}`;
+const team = process.env.WHO ? sql("select id from teams where name = 'Office XI' order by created_at limit 1") : sql(`select id from teams where captain_id = (select id from profiles where auth_user_id = '${sub}') and closed_at is null order by created_at, id limit 1`);
 const match = sql(`select id from matches where team_id = '${team}' order by created_at, id limit 1`);
 const PAGES = {
   Home: "/dashboard", Teams: "/teams", Team: `/teams/${team}`, Squad: `/teams/${team}/players`, Match: `/matches/${match}`,
@@ -21,7 +22,8 @@ const rounds = Number(process.env.ROUNDS ?? 5);
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const b = await chromium.launch();
 console.log("screen          first paint   biggest item   (ms, median of " + rounds + ", fresh browser each time)");
-for (const [name, path] of Object.entries(PAGES)) {
+const only = process.env.ONLY?.split(",");
+for (const [name, path] of Object.entries(PAGES).filter(([n]) => !only || only.includes(n))) {
   const fcp = [], lcp = [];
   let sideways = false;
   for (let r = 0; r < rounds; r++) {

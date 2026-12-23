@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ArrowIcon, ChevronIcon, ClockIcon, PlusIcon } from "@/components/icons";
-import { CountUp } from "@/components/CountUp";
+import { PhotoAmount } from "@/components/GroundHead";
 import { BrandMark } from "@/components/Brand";
 import { BendGlass } from "@/components/BendGlass";
 import { Ground, GroundSheet } from "@/components/Ground";
@@ -49,12 +49,6 @@ function whenText(days: number) {
   if (days === 1) return "Tomorrow";
   if (days === -1) return "Yesterday";
   return days > 0 ? `In ${days} days` : `${-days} days ago`;
-}
-
-/** The size at which an amount still fits the screen: "₹1,080" is large, "₹12,34,567.50" smaller. */
-function fitAmount(paise: number) {
-  const chars = Math.floor(Math.abs(paise) / 100).toLocaleString("en-IN").length + (paise % 100 ? 3 : 0);
-  return `${Math.round(86 / (0.56 * chars + 0.45))}cqw`;
 }
 
 const MAIN_BUTTON = ui.photoButton;
@@ -317,9 +311,7 @@ export default async function HomePage() {
               <h1 className="min-w-0 break-words text-[17px] font-medium leading-snug text-ink/85">{hero.hi}</h1>
               <HideAmounts />
             </div>
-            <p className="ground-amount private -ml-0.5 mt-0.5" style={{ "--fit": fitAmount(hero.amount) } as React.CSSProperties} data-testid="home-amount">
-              <CountUp paise={hero.amount} decimals={hero.amount % 100 !== 0} />
-            </p>
+            <PhotoAmount paise={hero.amount} className="private" testId="home-amount" />
             <p className="mt-1.5 break-words text-[17px] font-medium leading-snug text-ink/85">{hero.sub}</p>
           </div>
         </header>

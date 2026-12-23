@@ -146,7 +146,7 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
         slid.current = false;
         if (!touch.current || off) return;
         const track = e.currentTarget.getBoundingClientRect();
-        setDrag({ from: e.clientX - x, max: track.width - (onSlide ? 86 : 60) });
+        setDrag({ from: e.clientX - x, max: track.width - 86 });
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
@@ -176,10 +176,8 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
         else if (onSlide && !touch.current) onSlide();
         touch.current = false;
       }}
-      className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${
-        onSlide ? "border border-line bg-card text-ink" : "bg-cta text-cta-ink shadow-[0_16px_30px_-18px_rgb(11_15_20/0.7)]"}`}>
-      <span aria-hidden className={`absolute grid place-items-center rounded-full ${
-        onSlide ? "left-[5px] top-[5px] h-[calc(100%-10px)] w-[4.75rem] bg-cta text-cta-ink" : "left-1.5 top-1.5 h-[3.25rem] w-[3.25rem] bg-cta-ink text-cta"}`}
+      className="relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full transition border border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted">
+      <span aria-hidden className={`absolute left-[5px] top-[5px] grid h-[calc(100%-10px)] w-[4.75rem] place-items-center rounded-full bg-cta text-cta-ink ${disabled ? "opacity-40" : ""}`}
         style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform 260ms cubic-bezier(.2,.8,.2,1)" }}>
         {pending ? (
           <span className="h-5 w-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
@@ -187,7 +185,7 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         )}
       </span>
-      <span className={`slide-sheen font-semibold normal-case ${onSlide ? "pl-16 text-[17px]" : "pl-12 text-[15.5px]"}`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
+      <span className={`${disabled ? "" : "slide-sheen"} ${onSlide ? "pl-16" : "pl-20 pr-3"} text-[17px] font-semibold normal-case leading-tight`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
     </button>
   );
 }

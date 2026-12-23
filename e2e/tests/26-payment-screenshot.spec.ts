@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
-import { expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, tokenFor, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, tokenFor, uid, submitButton, toStep2 } from "./helpers";
 
 /**
  * Section T: payment screenshot on the Pay page. The player adds the screenshot from his UPI
@@ -48,11 +48,12 @@ test.describe("Payment screenshot (section T)", () => {
     const page = await as(player);
     await page.goto(`/teams/${team}/pay`);
     // Cash: no screenshot.
+    await toStep2(page);
     await howPaid(page, "Cash").click();
     await expect(page.getByRole("button", { name: "Add payment screenshot" })).toHaveCount(0);
     await howPaid(page, "Google Pay").click();
     await expect(page.getByText("The screenshot from your UPI app after paying. It shows the amount and the UTR.")).toBeVisible();
-    const submit = page.getByRole("button", { name: /for review/ });
+    const submit = submitButton(page);
     await expect(submit).toBeDisabled();
 
     // Not a PNG or JPG (whatever its name): refused on the phone, nothing uploaded.
@@ -118,6 +119,7 @@ test.describe("Payment screenshot (section T)", () => {
     const { team, player } = await teamWithPlayer();
     const page = await as(player);
     await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
     await howPaid(page, "PhonePe").click();
     await page.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
     const code = String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -145,6 +147,7 @@ test.describe("Payment screenshot (section T)", () => {
     const { team, player } = await teamWithPlayer();
     const page = await as(player);
     await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
     await howPaid(page, "Google Pay").click();
     await addScreenshot(page);
     await press(page, /^Submit .*for review$/);
@@ -209,6 +212,7 @@ test.describe("Payment screenshot (section T)", () => {
     const { team, player } = await teamWithPlayer();
     const page = await as(player);
     await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
     await howPaid(page, "Google Pay").click();
     await addScreenshot(page);
     await press(page, /^Submit .*for review$/);

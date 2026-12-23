@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, toStep2 } from "./helpers";
 
 const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
 
@@ -49,6 +49,7 @@ test.describe("Help", () => {
   test("ⓘ tips open in place and close with Escape", async ({ as }) => {
     const page = await as("rahul");
     await page.goto(`/teams/${officeXI()}/pay`);
+    await toStep2(page);
     await page.getByRole("radiogroup", { name: "How did you pay?" }).getByRole("radio", { name: "PhonePe" }).click();
     await page.getByRole("button", { name: "Can't upload? Enter the UTR instead" }).click();
     const tip = page.getByRole("button", { name: "What is the UTR?" });

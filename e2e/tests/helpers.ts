@@ -183,4 +183,13 @@ export async function openMore(page: Page) {
   await page.getByRole("button", { name: "More", exact: true }).click();
 }
 
+/** Pay, step 1 to step 2: "I've Paid" opens "How did you pay?" (Under Lights group 4). */
+export async function toStep2(page: Page) {
+  await page.getByRole("button", { name: "I've Paid" }).click();
+  await expect(page.getByTestId("pay-step")).toHaveText("Step 2 of 2");
+}
+
+/** The slide button at the end of Pay: it says what is missing until the payment can be sent. */
+export const submitButton = (page: Page) => page.getByRole("button", { name: /for review$|^Add Your Proof First$|^Choose How You Paid$|^Uploading…$/ }).last();
+
 export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN");

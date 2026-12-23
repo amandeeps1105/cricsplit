@@ -114,6 +114,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-coin: url("../assets/under-lights/coin-day.webp");
   --ph-rope: url("../assets/under-lights/rope-day.webp");
   --ph-ball: url("../assets/under-lights/ball-day.webp");
+  --ball-wall: #97a5b0;
   --ph-edge: url("../assets/under-lights/edge-day.webp");
   --ph-clouds: url("../assets/under-lights/clouds-day.webp");
 }
@@ -191,6 +192,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-coin: url("../assets/under-lights/coin-night.webp");
   --ph-rope: url("../assets/under-lights/rope-night.webp");
   --ph-ball: url("../assets/under-lights/ball-night.webp");
+  --ball-wall: #04080b;
   --ph-edge: url("../assets/under-lights/edge-night.webp");
   --ph-clouds: url("../assets/under-lights/clouds-night.webp");
   color-scheme: dark;
@@ -267,6 +269,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-coin: url("../assets/under-lights/coin-night.webp");
   --ph-rope: url("../assets/under-lights/rope-night.webp");
   --ph-ball: url("../assets/under-lights/ball-night.webp");
+  --ball-wall: #04080b;
   --ph-edge: url("../assets/under-lights/edge-night.webp");
   --ph-clouds: url("../assets/under-lights/clouds-night.webp");
   color-scheme: dark;
@@ -700,6 +703,10 @@ body {
   border-left: 2px dashed rgb(255 255 255 / 0.42);
   background: linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2));
 }
+/* The QR code's ticket (Pay): the code gets the room, the stub holds an amount. */
+.qr-ticket > * { padding: 1rem; }
+.qr-ticket > .ticket-main { display: grid; align-items: center; }
+.qr-ticket > .ticket-stub { padding-inline: 0.375rem; }
 .ticket-main, .ticket-stub {
   -webkit-mask: radial-gradient(circle 9px at var(--notch) 0, #0000 98%, #000) 0 0 / 100% 51% no-repeat,
     radial-gradient(circle 9px at var(--notch) 100%, #0000 98%, #000) 0 100% / 100% 51% no-repeat;
@@ -732,6 +739,11 @@ body {
 /* Glass tabs standing on the photo (Tabs onPhoto): they stick for the whole page, as they are a child of .ground. */
 .ground-tabs { flex: none; width: calc(100% - 2rem); max-width: 30rem; margin: -4.375rem auto 1.125rem; }
 @media (min-width: 40rem) { .ground-tabs { width: calc(100% - 3rem); max-width: 29rem; } }
+/* Wide screens show only a slice of the photo: keep the bails in it (Payments). */
+@media (min-width: 40rem) { .ground-photo[data-ground="bails"] { background-position: 50% 60%; } }
+/* "Payment sent": the ball stands clear of the words, and the wall behind it goes on above the photo. */
+.ground-ball .ground-top { background: var(--ball-wall); }
+.ground-ball .ground-photo { background-color: var(--ball-wall); background-position: 50% 55%; }
 /* The ground from above is bright under floodlights: darker glass there keeps the words clear. */
 .ground-bright .board > .glass { background: var(--glass-bright); }
 .ground-bright .board small { color: var(--bright-muted); }

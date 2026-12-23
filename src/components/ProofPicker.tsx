@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { discardPaymentProof } from "@/lib/actions/payments";
 import { PROOF_MAX_INPUT_BYTES, PROOF_MAX_UPLOAD_BYTES, PROOF_TEXT, shrunkSize, sniffImage } from "@shared/proof";
@@ -101,24 +102,28 @@ export function ProofPicker({
       <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" tabIndex={-1} aria-hidden
         data-testid="proof-input" onChange={(e) => void pick(e.target.files?.[0])} />
       {value ? (
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-wash/60 p-2.5">
+        <div className="flex items-center gap-3 rounded-3xl border border-line bg-card p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- a local preview (blob:) */}
-          <img src={value.preview} alt="Your payment screenshot" className="h-16 w-12 shrink-0 rounded-lg object-cover" />
-          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-sm font-semibold text-pitch" data-testid="proof-done">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-            Screenshot added
-          </p>
-          <button type="button" className={ui.buttonSmall} onClick={() => input.current?.click()} disabled={busy}>Change</button>
-          <button type="button" className={`${ui.buttonSmall} text-owe`} onClick={remove} disabled={busy}>Remove</button>
+          <img src={value.preview} alt="Your payment screenshot" className="h-20 w-[3.75rem] shrink-0 rounded-xl object-cover" />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-[15px] font-semibold text-pitch" data-testid="proof-done">
+              <CheckIcon size={16} strokeWidth={2.4} className="shrink-0" />
+              Screenshot added
+            </p>
+            <div className="mt-2 flex gap-2">
+              <button type="button" className={`${ui.buttonSmall} flex-1`} onClick={() => input.current?.click()} disabled={busy}>Change</button>
+              <button type="button" className={`${ui.buttonSmall} flex-1 text-owe`} onClick={remove} disabled={busy}>Remove</button>
+            </div>
+          </div>
         </div>
       ) : (
         <button type="button" onClick={() => input.current?.click()} disabled={busy}
           className={compact ? ui.buttonSmall
-            : "flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink/25 bg-wash/60 px-4 text-[15px] font-semibold text-ink transition active:scale-[0.99] disabled:opacity-70"}>
+            : "flex min-h-[4.875rem] w-full items-center gap-3.5 rounded-3xl border-[1.5px] border-dashed border-muted/60 bg-card px-5 text-left text-[17px] font-semibold normal-case text-ink transition active:scale-[0.99] disabled:opacity-70"}>
           {!compact && (
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="8.5" cy="9.5" r="1.8" /><path d="M21 15.5l-5-5L6 20" /></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M12 8v8M8 12h8" /></svg>
           )}
-          {busy ? "Uploading…" : label}
+          {compact ? (busy ? "Uploading…" : label) : <span>{busy ? "Uploading…" : label}<small className="block text-sm font-medium text-muted">From your UPI app</small></span>}
         </button>
       )}
       {value && busy && <p className={`${ui.hint} mt-1.5`}>Uploading…</p>}

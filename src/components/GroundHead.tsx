@@ -1,5 +1,6 @@
 import { BendGlass } from "./BendGlass";
 import { BackLink } from "./BackButton";
+import { CountUp } from "./CountUp";
 import { HeaderBell } from "./HeaderBell";
 import Link from "next/link";
 
@@ -13,20 +14,38 @@ export const PHOTO_LINE = "break-words text-[17px] font-medium leading-snug text
  * What stands on the photo at the top of a screen: back arrow, bell and the screen's own buttons, then its name.
  * `space` leaves the photo free under the words: [% of the screen's width, less this many pixels].
  */
-export function GroundHead({ back, actions, space, children }: {
-  back?: string; actions?: React.ReactNode; space: [number, number]; children: React.ReactNode;
+export function GroundHead({ back, start, actions, space, children }: {
+  back?: string;
+  /** Instead of the plain back arrow: the screen's own arrow with words beside it (Pay: "Step 1 of 2"). */
+  start?: React.ReactNode;
+  actions?: React.ReactNode; space: [number, number]; children: React.ReactNode;
 }) {
   return (
     <>
       <header className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
         <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
-          {back ? <BackLink href={back} className="sky-btn" /> : <span />}
+          {start ?? (back ? <BackLink href={back} className="sky-btn" /> : <span />)}
           <span className="flex shrink-0 items-center gap-2.5"><HeaderBell />{actions}</span>
         </div>
         <div className="px-1.5">{children}</div>
       </header>
       <div aria-hidden className="shrink-0" style={{ height: `calc(var(--u) * ${space[0]} - ${space[1]}px)` }} />
     </>
+  );
+}
+
+/** The size at which an amount fits: "₹1,080" is large, "₹12,34,567.50" smaller. `room` is the free width, in % of the screen's. */
+function fitAmount(paise: number, room: number) {
+  const chars = Math.floor(Math.abs(paise) / 100).toLocaleString("en-IN").length + (paise % 100 ? 3 : 0);
+  return `${Math.round((10 * room) / (0.56 * chars + 0.45)) / 10}cqw`;
+}
+
+/** The big thin amount on the photo. Paise show only when there are some. */
+export function PhotoAmount({ paise, room = 86, className = "", testId }: { paise: number; room?: number; className?: string; testId?: string }) {
+  return (
+    <p className={`ground-amount -ml-0.5 mt-0.5 ${className}`} style={{ "--fit": fitAmount(paise, room) } as React.CSSProperties} data-testid={testId}>
+      <CountUp paise={paise} decimals={paise % 100 !== 0} />
+    </p>
   );
 }
 
