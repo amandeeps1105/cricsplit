@@ -46,7 +46,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
 - [x] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
       from group 6: they are the same page). On `beta`, owner's OK 23 Dec 2026
-- [ ] **4. Pay, Payments**. Built on `beta` 23 Dec 2026, waiting for the owner's OK. **Before Live: his real ₹1 payment on Beta**
+- [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. **Before Live: his real ₹1 payment on Beta** (CRED done 23 Dec; Google Pay and PhonePe
+      not seen yet)
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
 - [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
