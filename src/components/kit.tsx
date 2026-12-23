@@ -265,7 +265,7 @@ export function TeamBadge({
   }
   const initials = teamInitials(name);
   const tones = {
-    green: "bg-[linear-gradient(140deg,#0b3e3f,#15907f)] text-white",
+    green: "bg-[linear-gradient(140deg,var(--logo-1),var(--logo-2))] text-white",
     blue: "bg-[linear-gradient(140deg,#24324a,#4e5f7c)] text-white",
     gold: "bg-[linear-gradient(140deg,#9a3f0c,#f0a040)] text-white",
   };

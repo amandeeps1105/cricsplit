@@ -52,7 +52,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 
 Beta looks mixed until group 7 is done. That is expected.
 
-**Built in group 1 (23 Dec 2026), use these:**
+**Built in group 1 (23 Dec 2026, owner's OK the same day), use these:**
 - Colors: tokens in `src/app/globals.css` (`accent-1/2` = green by day, cobalt at night; `field`; `stub`). The two dark blocks must stay the same.
 - `ui.ts` buttons, fields, `ui.card` (`.card-surface`); `.glass`, `.glass-strong`, `.glass-button`; `.pill` / `.pill-on` for filters.
 - `GlassTabs` (two to four choices: tabs, radio or buttons), `Tabs`, `Fold` (put `.under-topbar` on its card if something is stuck to the
@@ -64,7 +64,8 @@ Beta looks mixed until group 7 is done. That is expected.
 small typewriter labels (`label-mono`), the green WhatsApp buttons and Pay's Full / Part switch stay until their screen's group.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
-team logos stay rounded squares (the design draws circles); the bottom bar keeps showing on inner pages and still slims while scrolling.
+team logos stay rounded squares (the design draws circles), and team
+initials are green by day and cobalt blue at night; the bottom bar keeps showing on inner pages and still slims while scrolling.
 
 ## Screens, pages and photos
 

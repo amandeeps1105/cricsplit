@@ -97,6 +97,9 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --dock-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgb(20 35 52 / 0.11), 0 14px 34px -10px rgb(12 24 38 / 0.42);
   --ticket-edge: rgb(18 40 58 / 0.34);
   --fold-open: #e9eff5;
+  /* Team initials without a logo: green by day, cobalt blue at night (owner, 23 Dec 2026). */
+  --logo-1: #0b3e3f;
+  --logo-2: #15907f;
   --display-night: none;
   --display-day: block;
   --ease-spring: cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -168,6 +171,8 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(170 205 235 / 0.4);
   --fold-open: #1b2a3c;
+  --logo-1: #27459a;
+  --logo-2: #3a63c4;
   --ticket-paper: #2a3e55;
   --display-night: block;
   --display-day: none;
@@ -239,6 +244,8 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(170 205 235 / 0.4);
   --fold-open: #1b2a3c;
+  --logo-1: #27459a;
+  --logo-2: #3a63c4;
   --ticket-paper: #2a3e55;
   --display-night: block;
   --display-day: none;
