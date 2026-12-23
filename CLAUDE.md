@@ -5,6 +5,8 @@ when he asks for an explanation first, don't touch code until he says GO.
 
 ## Planned work
 
+**New look, approved 23 Dec 2026:** `docs/under-lights/README.md` ("Under Lights"). Build one group per session on `beta`, look only.
+
 `docs/NEXT-BUILDS.md`: one brief per feature group, with the owner's decisions. Build one section per session, on `beta`.
 
 After shipping a feature, update the owner's **CricSplit Feature Guide** doc (Claude Docs, https://claude.ai/artifact/Vph8NPxmWzzZ9EFe2sma87):

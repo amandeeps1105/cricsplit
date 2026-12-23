@@ -1,0 +1,152 @@
+# Under Lights: the approved new look for CricSplit
+
+Approved by the owner (Amandeep) on 23 Dec 2026. **This is a new look only.** Every function, money rule, privacy rule
+and database rule stays exactly as it is. Nothing here is built yet: tick the groups below as they ship to beta.
+
+## What is in this folder
+
+| Path | What it is |
+|---|---|
+| `design/index.html` | The clickable design. Home, Match and Pay, all the CSS, and the shared script |
+| `design/screens.js` | The other 27 screens, pop-ups and icons |
+| `design/*.webp`, `*.woff2` | Final pictures and fonts. `t-*` and `today-*` are pictures of the old app, for comparison only |
+| `screens/NN-name-light.webp`, `-dark.webp` | Full-length pictures of all 30 screens, in both modes |
+| `screens/x-*.webp` | Other states: tabs, open Profile sections, Pay step 2 |
+
+Open the design (it needs a small local server, a double-click is not enough):
+
+```sh
+cd docs/under-lights/design && python3 -m http.server 8123    # then http://localhost:8123
+```
+
+Pick a screen at the top, and switch day/night. The same page online (private to the owner):
+https://claude.ai/artifact/QTwGchA3YwjAo7SBxmx5aQ
+
+**The CSS in `design/index.html` is the exact spec.** Read sizes, colors and spacing from there, not from the pictures.
+Later rules override earlier ones ("round 4" and "round 5" near the end of the `<style>` block are the latest decisions).
+
+## How to work
+
+1. `git pull` the latest `beta`, then read `CLAUDE.md`, this file, and the design files for your group.
+2. One group per session. Explain the plan in plain English first and **wait for the owner's GO**.
+3. Before changing anything, record the speed (`e2e/perf`) so there is a "before" to compare with.
+4. Build. Match the design in light and dark. If something can't match, or the design seems to miss a feature the app has,
+   **tell the owner before deciding**. He was unhappy once when a design was only partly built.
+5. Run every check in `CLAUDE.md`. Tests may be updated for a new label or position, never weakened or skipped.
+6. Compare with `screens/` at 360, 390 and 768 px wide, light and dark. No sideways scrolling.
+7. Speed: no screen more than 0.1 s slower than before.
+8. Push to `beta`, tick the group below, show him screenshots next to the design, and wait for his OK.
+9. `main` (Live) only when he says "ship it". The Pay screen also needs his real ₹1 payment test before Live.
+
+## Groups
+
+- [ ] **1. Shared parts:** color tokens, buttons, fields, cards, tickets, glass tabs, bottom bar, open/close sections, icons,
+      pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
+      `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
+- [ ] **2. Welcome and log in, Home** (player and captain)
+- [ ] **3. Teams, Team, Match** (with full split table)
+- [ ] **4. Pay, Payments**
+- [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
+- [ ] **6. Captain:** Team profile, New match, Add a cost, Draft match, Shared match, Collect and approve, Ask who's playing, Start a team
+- [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
+
+Beta looks mixed until group 7 is done. That is expected.
+
+## Screens, pages and photos
+
+| Design screen | App page (`src/app/...`) | Photo at the top |
+|---|---|---|
+| login | `page.tsx` (front), `login` | aerial |
+| home, homecap | `dashboard` | stadium, with the moving sky |
+| match, draft, capmatch, table | `matches/[id]` | stumps (table: none) |
+| cost | `matches/[id]/expenses/new`, `expenses/[expenseId]` | none |
+| pay | `teams/[id]/pay` | crease; ball on "payment sent" only |
+| teams | `teams/(tab)` | rope |
+| team | `teams/[id]` | aerial |
+| squad | `teams/[id]/players` | none |
+| newmatch | `teams/[id]/matches/new`, `new`, `matches/[id]/edit` | coin |
+| newteam | `teams/new` | aerial |
+| collect | `teams/[id]/payments` | bails |
+| payments | `payments` | bails |
+| ask, answer | `teams/[id]/playing/new`, `playing/[id]` | coin |
+| profile | `profile/(tab)` | rope |
+| inbox | `notifications`, `activity` | none |
+| help | `help` | none |
+| admin | `admin` | aerial |
+| adm-players, -teams, -matches, -act, -msg, -ann | `admin/players`, `teams`, `matches`, `activity`, `messages`, `announcements` | none |
+| adm-queue | `admin/reports`, `admin/team-requests`, `admin/logins` | none |
+| adm-switches | the switches on the Admin pages today | none |
+
+**Not drawn yet.** Give them the same style and show the owner before building: Welcome (`welcome`, with the grass at the
+bottom), number check (`verify-phone`, `profile/number`), `email-check`, `bot-check`, `on-hold`, `join/[code]`, `check/[code]`,
+`report`, `profile/logins`, `profile/reports`, `profile/delete`, `terms`, `privacy`, `licences`, loading and error pages.
+
+## The owner's decisions
+
+**Cricket and pictures**
+- Photo-quality cricket: few and large, never behind busy text. No cartoon icons. No jerseys. No scattered red balls:
+  the ball appears only on "payment sent".
+- The bat is a traditional shape (not a short-blade "Mongoose").
+- Team logos and player circles stay as they are today: uploaded picture, or initials.
+- Cricket objects have a job: a match is a **ticket**, costs are a **scorecard**, and status uses umpire signals:
+  both arms up = Paid, TV-review box = In review, no signal = not paid.
+- The stadium must not fill the first screen: the scoreboard strip and the main button show without scrolling.
+
+**Color**
+- Light: solid pitch green (`#13615a` to `#0c403d`, white text) for ticket date sides and open section headings.
+- Dark: **cobalt blue** (`#3a63c4` to `#27459a`, white text) in the same places. He rejected green there. Cards are clearly
+  lighter than the background (`#2b4059` to `#24364b`, thin light edge) because they used to blend in.
+- Light mode: no dark outline around an open section.
+- Still green in dark mode, because it carries meaning: grass, on switches, Form A and B, "paid" and "all clear".
+- Form badges, both modes: A+ `#e2ae34` (dark text), A `#0a7a4d`, B `#1f8a7e`, C `#b86e0a`, D `#c9531c`, E `#c2352a`.
+- QR code: always black on white.
+
+**Layout and words**
+- Labels, headings, tabs and buttons in Title Case ("Next Match", "My Teams"); "vs" stays small. Full sentences stay normal.
+- Two or three choices = the sliding glass tabs (as on Match). Longer filter lists = pills. The second filter in Admin
+  Reports stays as pills, because two rows of identical tabs were confusing.
+- "How did you pay?": six choices, two rows of three, full width.
+- Notes such as "Looks wrong? Ask ..." are centered.
+- Scorecard: a separator line between costs. The player pop-up must stand out from the page in light mode.
+- Home, and Welcome and log in, end on mown grass with the full boundary rope. No text on the grass.
+- One clear main action per screen: black button in light, white in dark.
+
+**Profile**
+- Each row has an icon in a soft rounded square, from `src/components/icons.tsx`: Your Details person, Login Details lock,
+  Appearance sun, What Form Means chart, Help question mark, Support envelope, Privacy shield, Terms document,
+  Your Logins phone, Your Reports alert triangle, Admin grid.
+- Opening a section colors its heading, turns the arrow, closes the other open section, and slides the heading to the top.
+  Team Profile and Help work the same way.
+
+**Movement**
+- Movement in the sky on Home only: clouds drift for about 45 s and then rest; a small flock of birds by day; faint stars, a
+  small moon and one shooting star per visit by night. Nothing moves with "reduce motion" on.
+- No rain, lightning or fireworks.
+
+**Glass**
+- Bending glass works only in Chrome-type browsers. iPhone and others get frosted glass (`backdrop-filter`). With "reduce
+  transparency" on, use a solid surface. Text on glass must stay easy to read.
+
+## Where the design is only a sample: keep the app's behavior
+
+- Names, amounts, dates, the QR pattern and who has paid: all made up. Use real data.
+- A toast such as "Report form" stands for the app's real page or form. Keep that page and all its fields.
+- Never remove a feature, warning, error message, loading state or empty state because the design doesn't show it.
+- Profile: keep the app's rules for who sees a number, UPI ID or email. The UPI ID field stays editable.
+- Paying is by QR only, never by opening a UPI app with the payment filled in.
+- Two extras in the design don't exist in the app today: the "Owes Money" filter in Admin Players, and the live preview when
+  writing an announcement. **Ask the owner before adding them.**
+- No database changes are expected. If one seems needed, stop and ask.
+
+## Speed
+
+- Pictures are already small (9 to 65 KB each). Serve each one with a long cache and load only the current mode's version.
+- Load the top photo first. Load the grass only when the person scrolls near it. Birds, clouds and the shooting star come
+  after the page is usable.
+- Don't add an animation library: CSS is enough. The bending-glass filter is drawn once per size, not on every frame.
+- The app already has the Urbanist font and the ₹ sign font. Don't add them twice.
+
+## Not tested yet
+
+The design was checked in Chrome at 360 to 1100 px wide. It was not checked on a real iPhone: ask the owner to look at the
+moving sky and the glass on his after groups 1 and 2.
