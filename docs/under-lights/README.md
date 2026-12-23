@@ -48,7 +48,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       from group 6: they are the same page). On `beta`, owner's OK 23 Dec 2026
 - [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. **Before Live: his real ₹1 payment on Beta** (CRED done 23 Dec; Google Pay and PhonePe
       not seen yet)
-- [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
+- [ ] **5. Profile, Help, Notifications and activity, Are you playing?** Built on `beta` 23 Dec 2026, waiting for the owner's OK
 - [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
@@ -87,7 +87,6 @@ Beta looks mixed until group 7 is done. That is expected.
   Dues keeps the WhatsApp button and swipe (tapping a row does nothing); players' Team strip is You Owe, Matches, Players; no big
   logos on Match, the team's name is small above "vs ...". Not added: PDF for players (admin only) and Share for players.
 - Speed, 4G, before → after (ms): Teams 320 → 340, Team 332 → 364, Match 352 → 348, split table 320 (new).
-- Help's pictures still show the old look: retake them in group 5 (`npm run guide:shots`).
 
 **Built in group 4 (23 Dec 2026), use these:**
 - `PhotoAmount` (the big thin amount on a photo; `room` = free width in %, so it never runs over the bat), `GroundHead start` (own
@@ -102,6 +101,18 @@ Beta looks mixed until group 7 is done. That is expected.
 - Checked: the on-screen QR read back to exactly the right payment 18 of 18 times (3 amounts, 360/390/768 px, light and dark);
   React #418: 0 in 240 opens.
 - Speed, 4G, before → after (ms): Pay 344 → 380, Payments 328 → 356, QR code shown 1068 → 1041.
+
+**Built in group 5 (23 Dec 2026), use these:**
+- `Fold` sections open from the address: put `OpenFromLink` on the page (`/profile#details`, `#login`, `#email`, `#form`). `Tabs` does it by
+  itself: `/help#paid-back` opens the FAQs tab and the answer. Link to the section, not just to the page.
+- `UpdatesFrame`: Notifications and Activity are two pages behind two tabs; each loads only its own list, and a tab swaps the page in
+  place (Back goes to the screen before). `GroundHead bell={false}` hides the bell.
+- `PaymentsSkeleton`, `ProfileSkeleton`: the outline while a main tab loads (the old-look `PageSkeleton` is gone).
+- Pages without a photo: `GroundHead space={[0, 0]}`, then `PageMain`. On wide screens the bails and coin photos have their own position.
+- Owner's choices: no row of six Form badges on Profile; Help keeps its pictures inside each topic; who's in is one list with "Hasn't
+  replied" last. Light/Dark is called Day/Night, as in the design. "Add UPI ID" links open Your Details.
+- Help's pictures retaken; retake again after group 6 (Collect, New match, Add a cost and Squad still show the old look).
+- React #418: 0 in 480 opens. Speed, 4G, before → after (ms): Profile 360 → 380, Help 356 → 340, Notifications 336 → 344, Activity 336 → 340.
 
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
 small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group.

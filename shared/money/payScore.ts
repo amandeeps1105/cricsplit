@@ -79,6 +79,15 @@ export const GRADE_HINTS: Record<Grade, string> = {
   E: "Rarely pays on time",
 };
 
+/** "Same day", "2.5 days" (average time to pay). */
+export function payTime(days: number | null | undefined) {
+  if (days === null || days === undefined) return "–";
+  const d = Number(days);
+  if (d < 1) return "Same day";
+  const r = Math.round(d * 10) / 10;
+  return `${r} day${r === 1 ? "" : "s"}`;
+}
+
 export interface PayGradeResult {
   rated: boolean;
   grade: Grade | null;

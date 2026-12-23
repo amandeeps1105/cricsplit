@@ -72,7 +72,7 @@ export function upiReminderText(site: string, opts: { name: string; teamName: st
   return [
     `Hi ${opts.name.split(" ")[0]}, ${who} wants you to collect the money for ${opts.teamName} on CricSplit 🏏`,
     "Please add your UPI ID in Profile so players can pay you:",
-    `${site}/profile`,
+    `${site}/profile#details`,
   ].join("\n");
 }
 

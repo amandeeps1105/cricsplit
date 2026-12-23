@@ -183,6 +183,13 @@ export async function openMore(page: Page) {
   await page.getByRole("button", { name: "More", exact: true }).click();
 }
 
+/** Opens a section that starts closed (Profile's "Your Details", a question in Help). */
+export async function openFold(page: Page, title: string) {
+  const fold = page.locator("details.fold").filter({ has: page.locator("summary", { hasText: title }) });
+  if (!(await fold.evaluate((el: HTMLDetailsElement) => el.open))) await fold.locator("summary").click();
+  await expect(fold).toHaveAttribute("open", "");
+}
+
 /** Pay, step 1 to step 2: "I've Paid" opens "How did you pay?" (Under Lights group 4). */
 export async function toStep2(page: Page) {
   await page.getByRole("button", { name: "I've Paid" }).click();

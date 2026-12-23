@@ -1,5 +1,5 @@
 import path from "node:path";
-import { confirm, expect, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid, openFold, openTab } from "./helpers";
 
 test.describe("Signing in and the first visit", () => {
   test("visitors see the landing page; private pages send them to log in", async ({ as }) => {
@@ -161,7 +161,7 @@ test.describe("Signing in and the first visit", () => {
     await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     await expect(page.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/profile/delete");
     await page.getByRole("link", { name: "Help & FAQs" }).click();
-    await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
+    await openTab(page, "FAQs");
     await page.getByText("Where do I find the UTR?").click();
     await expect(page.getByText(/12-digit number called UPI reference/)).toBeVisible();
     await page.goto("/profile");
@@ -169,6 +169,7 @@ test.describe("Signing in and the first visit", () => {
     await expect(page).toHaveURL(/\/login/);
     // The FAQs are open to anyone, logged in or not.
     await page.goto("/help");
+    await openTab(page, "FAQs");
     await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
   });
 });
@@ -179,6 +180,7 @@ test.describe("Profile", () => {
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
+    await openFold(page, "Your Details");
     await page.getByLabel("Name", { exact: true }).fill("Profile Tester " + uid());
     await page.getByRole("textbox", { name: /UPI ID/ }).fill("not a upi id");
     await press(page, "Save changes");
@@ -229,7 +231,8 @@ test.describe("Profile", () => {
   test("dark mode can be switched and stays after reload", async ({ as }) => {
     const page = await as("olivia");
     await page.goto("/profile");
-    await page.getByRole("radio", { name: "Dark" }).click();
+    await openFold(page, "Appearance");
+    await page.getByRole("radio", { name: "Night" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -312,6 +315,7 @@ test.describe("Login details: number and email", () => {
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     const number = page.locator("div").filter({ hasText: /^Mobile number/ }).first();
     await expect(number.getByText("Verified")).toBeVisible();
     await expect(page.getByText("Not added yet")).toBeVisible();
@@ -329,6 +333,7 @@ test.describe("Login details: number and email", () => {
     await expect(page.getByText(/Your email has been changed/)).toBeVisible();
     await page.getByRole("link", { name: "Open CricSplit" }).click();
     await expect(page).toHaveURL(/\/profile$/);
+    await openFold(page, "Login Details");
     await expect(page.getByText(email)).toBeVisible();
     await expect(page.getByText("Verified")).toHaveCount(2);
     expect(sqlValue(`select email || '|' || (email_confirmed_at is not null) from auth.users where id = '${me.auth}'`)).toBe(`${email}|true`);
@@ -341,6 +346,7 @@ test.describe("Login details: number and email", () => {
     sql(`update auth.users set email = '${old}', email_confirmed_at = now() where id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
+    await openFold(page, "Login Details");
 
     const next = `new.${uid()}@example.com`;
     const emailRow = page.locator("div.p-4").filter({ hasText: /^Email/ });
@@ -380,6 +386,7 @@ test.describe("Login details: number and email", () => {
 
     // Back in the app, Profile shows the new email.
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     await expect(page.getByText(next)).toBeVisible();
   });
 
@@ -391,6 +398,7 @@ test.describe("Login details: number and email", () => {
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     await page.getByRole("button", { name: "Add & verify" }).click();
     await page.getByLabel("Your email").fill(taken);
     await press(page, "Send link");

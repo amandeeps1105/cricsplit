@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { EmptyState, SectionTitle, TopBar } from "@/components/kit";
+import { EmptyState, SectionTitle } from "@/components/kit";
 import {
-  AddPersonIcon, AlertIcon, BellIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon,
+  AddPersonIcon, AlertIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon,
   RefreshIcon, ShieldIcon, UserIcon, WalletIcon,
 } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { shortDateTime } from "@/lib/format";
 import { markAllRead } from "@/lib/actions/notifications";
 import { SeenAnnouncements } from "./SeenAnnouncements";
+import { UpdatesFrame } from "./UpdatesFrame";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Notifications" };
@@ -42,7 +43,7 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
 }
 
 /**
- * One list. New (unread) items stand out: tinted, bold, coloured icon, red dot. Read ones
+ * One list. New (unread) items stand out: bold, coloured icon, red dot. Read ones
  * fade: grey icon, normal weight, lighter text.
  */
 function List({ items, label }: { items: (Item | Announcement)[]; label: string }) {
@@ -56,14 +57,14 @@ function List({ items, label }: { items: (Item | Announcement)[]; label: string 
           <li key={n.id}>
             {/* A plain link (no prefetch): opening it marks the item read. */}
             <a href={`/notifications/${n.id}`} data-testid="notification" data-read={read ? "1" : "0"}
-              className={`flex gap-3 px-4 py-3.5 transition active:bg-wash ${read ? "" : "bg-gold-soft/50"}`}>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${read ? "bg-wash text-muted/60" : tone}`}>{icon}</span>
+              className="flex gap-3 px-[1.125rem] py-4 transition active:bg-wash">
+              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[0.875rem] ${read ? "bg-wash text-muted/60" : tone}`}>{icon}</span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className={`min-w-0 ${read ? "font-normal text-muted" : "font-bold text-ink"}`}>
+                  <span className={`min-w-0 break-words ${read ? "font-normal text-muted" : "font-semibold text-ink"}`}>
                     {!read && <span className="sr-only">New: </span>}{n.title}
                   </span>
-                  <span className={`label-mono shrink-0 text-[10px] ${read ? "text-muted/60" : "text-muted"}`}>{shortDateTime(n.created_at)}</span>
+                  <span className={`numerals shrink-0 text-[13px] ${read ? "text-muted/60" : "text-muted"}`}>{shortDateTime(n.created_at)}</span>
                 </span>
                 {n.body && <span className={`mt-0.5 block text-sm leading-relaxed ${read ? "text-muted/70" : "text-ink/80"}`}>{n.body}</span>}
               </span>
@@ -80,14 +81,14 @@ function List({ items, label }: { items: (Item | Announcement)[]; label: string 
 function AnnouncementRow({ a }: { a: Announcement }) {
   const bright = a.showing || !a.seen;
   return (
-    <li className={`flex gap-3 px-4 py-3.5 ${a.seen ? "" : "bg-gold-soft/50"}`} data-testid="announcement" data-seen={a.seen ? "1" : "0"}>
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${bright ? "bg-gold-soft text-gold-ink" : "bg-wash text-muted"}`}>
+    <li className="flex gap-3 px-[1.125rem] py-4" data-testid="announcement" data-seen={a.seen ? "1" : "0"}>
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[0.875rem] ${bright ? "bg-gold-soft text-gold-ink" : "bg-wash text-muted"}`}>
         <MegaphoneIcon size={19} />
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">
-          <p className={a.seen ? "font-semibold" : "font-bold"}>{!a.seen && <span className="sr-only">New: </span>}{a.title}</p>
-          <span className="label-mono shrink-0 text-[10px] text-muted">{a.showing ? "Now" : shortDateTime(a.created_at)}</span>
+          <p className={a.seen ? "font-[550]" : "font-semibold"}>{!a.seen && <span className="sr-only">New: </span>}{a.title}</p>
+          <span className="numerals shrink-0 text-[13px] text-muted">{a.showing ? "Now" : shortDateTime(a.created_at)}</span>
         </div>
         <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed text-muted">{a.body}</p>
       </div>
@@ -115,20 +116,18 @@ export default async function NotificationsPage() {
   const unread = fresh.length;
 
   return (
-    <>
-      <TopBar backTo="/dashboard" title="Notifications" action={unread > 0 ? (
-        <form action={markAllRead}>
-          <button type="submit" className={ui.buttonSmall}>Mark all read</button>
-        </form>
-      ) : undefined} />
+    <UpdatesFrame tab="notifications" action={unread > 0 ? (
+      <form action={markAllRead}>
+        <button type="submit" className={ui.buttonSmall}>Mark all read</button>
+      </form>
+    ) : undefined}>
       <SeenAnnouncements newest={announcements[0]?.created_at ?? null} />
-      <main className={ui.page}>
         {items.length === 0 && announcements.length === 0 ? (
           <EmptyState title="Nothing yet">
             Payments, match costs and team news show up here. Kept for 90 days.
           </EmptyState>
         ) : (
-          <>
+          <div className="[&>section:first-child>div]:mt-0">
             {pinned.length > 0 && (
               <section aria-labelledby="news-title">
                 <SectionTitle><span id="news-title">From CricSplit</span></SectionTitle>
@@ -136,23 +135,22 @@ export default async function NotificationsPage() {
               </section>
             )}
             {fresh.length > 0 && (
-              <section aria-labelledby="new-title" className={pinned.length > 0 ? "mt-6" : ""}>
+              <section aria-labelledby="new-title">
                 <SectionTitle><span id="new-title">New</span></SectionTitle>
                 <List items={fresh} label="New notifications" />
               </section>
             )}
             {earlier.length > 0 && (
-              <section aria-labelledby="earlier-title" className={pinned.length + fresh.length > 0 ? "mt-6" : ""}>
+              <section aria-labelledby="earlier-title">
                 <SectionTitle><span id="earlier-title">Earlier</span></SectionTitle>
                 <List items={earlier} label="Earlier notifications" />
               </section>
             )}
-            <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
-              <BellIcon size={14} /> Kept for 90 days. WhatsApp messages only for the important ones.
+            <p className="mx-auto mt-5 max-w-[19rem] text-center text-sm text-muted">
+              Kept for 90 days. WhatsApp messages only for the important ones.
             </p>
-          </>
+          </div>
         )}
-      </main>
-    </>
+    </UpdatesFrame>
   );
 }

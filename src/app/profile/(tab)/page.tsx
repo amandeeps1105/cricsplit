@@ -4,14 +4,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { Chip, GradeBadge, SectionTitle } from "@/components/kit";
+import { Fold, OpenFromLink } from "@/components/Fold";
+import { Ground, GroundSheet } from "@/components/Ground";
+import { Board, COLUMN, GroundHead, PHOTO_LINE } from "@/components/GroundHead";
+import { GroundPreload } from "@/components/GroundPreload";
 import { PageMain } from "@/components/Steady";
 import { ui } from "@/components/ui";
-import { ChevronIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
+import {
+  AlertIcon, ChartIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, PhoneIcon, ShieldIcon, SunIcon,
+  TrashIcon, UserIcon,
+} from "@/components/icons";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { GRADE_HINTS, GRADE_LABELS, GRADES } from "@/lib/money/payScore";
+import { GRADE_HINTS, GRADE_LABELS, GRADES, payTime, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
+import { playerTypesLabel } from "@shared/profile";
 import { signOut } from "../../dashboard/actions";
 import { saveProfile } from "../actions";
 import { formatPhone } from "@/lib/format";
@@ -20,7 +28,6 @@ import { EmailRow } from "../EmailRow";
 import { PlayerTypePicker } from "../PlayerTypePicker";
 import { ProfilePhoto } from "../ProfilePhoto";
 import { ThemeSwitch } from "../ThemeSwitch";
-import { FormCardBody } from "@/components/PlayerCard";
 import { UpiField } from "../UpiField";
 import { loginEnded } from "@/lib/auth/ended";
 import { HINTS, LIMITS } from "@shared/text-rules";
@@ -50,44 +57,69 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const phone = user?.phone || null;
   const phoneVerified = !!user?.phone_confirmed_at;
 
+  const grade = profile.pay_grade as Grade | null;
+  const types = playerTypesLabel(profile.player_types ?? []) || "Player";
+  const played = profile.dues_count;
+
   return (
     <>
-      <HeroHeader title="Profile" eyebrow="Your Form and details" />
-      <PageMain className={ui.pageHero}>
-        <HeroCard>
-          {/* Membership card: your Form, like a card in your wallet (teammates see the same card when they tap your name). */}
-          <FormCardBody p={{ ...profile, streak }} photo={<ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />} />
-        </HeroCard>
-        <div className={`${ui.card} mt-3 flex items-center justify-between px-4 py-3`} aria-hidden>
-          {GRADES.map((g) => (
-            <span key={g} className={g === profile.pay_grade ? "scale-[1.18]" : "opacity-35"}><GradeBadge grade={g} size={28} /></span>
-          ))}
+      <GroundPreload photo="rope" />
+      <Ground photo="rope" height={92.31} room={80} top={<>
+        <GroundHead space={[60, 158]}>
+          <h1 className="sr-only">Profile</h1>
+          <div className="flex items-center gap-4 pt-3">
+            <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
+            <div className="min-w-0">
+              <p className="break-words font-display text-[2rem] font-light leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
+              {/* Your Form, as teammates see it when they tap your name. */}
+              <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`} data-testid="profile-form">
+                {types}, {grade ? `Form ${grade} ` : "new, no "}<span className="whitespace-nowrap">{grade ? GRADE_LABELS[grade] : "Form yet"}<Tip id="form" label="Form" /></span>
+              </p>
+              {!grade ? <p className="text-sm text-ink/85">Rated after your first match</p>
+                : played < PROVISIONAL_BELOW && <p className="text-sm text-ink/85">Based on {played} match{played === 1 ? "" : "es"} so far</p>}
+              {streak >= 2 && <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold"><FlameIcon size={15} /> {streak} on time in a row</p>}
+            </div>
+          </div>
+        </GroundHead>
+        <div className={`${COLUMN} pb-4`}>
+          <Board label="Your record" facts={[
+            { label: "Matches", value: played },
+            { label: "On Time", value: played > 0 ? `${profile.on_time_pct ?? 0}%` : "–" },
+            { label: "Pay Time", value: payTime(profile.avg_days_to_pay) },
+          ]} />
         </div>
+      </>}>
+        <GroundSheet>
+          <PageMain className={COLUMN}>
+            <OpenFromLink />
+            <div className={`${ui.card} divide-y divide-line`}>
+              <Fold id="details" group="profile" icon={<UserIcon size={20} />} title="Your Details" hint="Name, player type, UPI ID">
+                <ActionForm action={saveProfile} className="space-y-4" success="Saved.">
+                  <div>
+                    <label htmlFor="full_name" className={ui.label}>Name</label>
+                    <input id="full_name" name="full_name" defaultValue={profile.full_name} maxLength={LIMITS.playerName} className={ui.input} required />
+                    <p className={`${ui.hint} mt-1`}>{HINTS.playerName}</p>
+                  </div>
+                  <div>
+                    <p className={ui.label}>Player type</p>
+                    <PlayerTypePicker initial={profile.player_types ?? []} />
+                  </div>
+                  <UpiField saved={profile.upi_full ?? ""} masked={profile.upi_id} phone={phone}
+                    codeNeeded={upi.code_needed ?? !!profile.upi_full} confirmed={!!upi.confirmed} />
+                  <SubmitButton>Save changes</SubmitButton>
+                </ActionForm>
+              </Fold>
 
-        <SectionTitle>Your details</SectionTitle>
-        <ActionForm action={saveProfile} className={`${ui.card} space-y-4 p-4`} success="Saved.">
-          <div>
-            <label htmlFor="full_name" className={ui.label}>Name</label>
-            <input id="full_name" name="full_name" defaultValue={profile.full_name} maxLength={LIMITS.playerName} className={ui.input} required />
-            <p className={`${ui.hint} mt-1`}>{HINTS.playerName}</p>
-          </div>
-          <div>
-            <p className={ui.label}>Player type</p>
-            <PlayerTypePicker initial={profile.player_types ?? []} />
-          </div>
-          <UpiField saved={profile.upi_full ?? ""} masked={profile.upi_id} phone={phone}
-            codeNeeded={upi.code_needed ?? !!profile.upi_full} confirmed={!!upi.confirmed} />
-          <SubmitButton>Save changes</SubmitButton>
-        </ActionForm>
-
-        <SectionTitle>Login details</SectionTitle>
+              {/* Opens by itself when you come back from an email link or a number change. */}
+              <Fold id="login" group="profile" icon={<LockIcon size={20} />} title="Login Details" hint="Number and email"
+                open={!!emailNotice || numberNotice === "changed"} bodyClassName="py-1">
         {numberNotice === "changed" && (
-          <p className={`${ui.success} mb-3`} role="status">
+          <p className={`${ui.success} mx-4 mt-3`} role="status">
             Number changed. We&apos;ve let your old and new number and your email know, and logged you out everywhere else.
           </p>
         )}
         {emailNotice && (
-          <p className={`${emailNotice === "confirmed" || emailNotice === "half" ? ui.success : ui.error} mb-3`}
+          <p className={`${emailNotice === "confirmed" || emailNotice === "half" ? ui.success : ui.error} mx-4 mt-3`}
             role={emailNotice === "confirmed" || emailNotice === "half" ? "status" : "alert"}>
             {emailNotice === "confirmed"
               ? "Email confirmed."
@@ -98,7 +130,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                   : "That email link didn't work. Ask for new links below."}
           </p>
         )}
-        <div className={`${ui.card} divide-y divide-line`}>
+        <div className="divide-y divide-line">
           <div className="flex items-start justify-between gap-3 p-4">
             <div className="min-w-0">
               <p className="text-xs font-semibold capitalize text-muted">Mobile number</p>
@@ -124,104 +156,66 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             phone={phone} fresh={!!trust.fresh} trustedFrom={trust.trusted_from ?? null} nextAllowed={trust.next_allowed ?? null} />
         </div>
 
-        <SectionTitle>Appearance</SectionTitle>
-        <div className={`${ui.card} p-4`}>
-          <ThemeSwitch />
-        </div>
+              </Fold>
 
-        <SectionTitle>What Form means<Tip id="form" label="Form" /></SectionTitle>
-        <ul className={`${ui.card} divide-y divide-line`}>
-          {GRADES.map((g) => (
-            <li key={g} className={`flex min-h-14 items-center gap-3 px-4 py-2.5 ${g === profile.pay_grade ? "bg-wash" : ""}`}>
-              <GradeBadge grade={g} size={32} />
-              <span className="font-semibold capitalize">{GRADE_LABELS[g]}{g === profile.pay_grade && <span className="ml-2 text-xs font-medium text-muted">(you)</span>}</span>
-              <span className="ml-auto text-right text-sm text-muted">{GRADE_HINTS[g]}</span>
-            </li>
-          ))}
-        </ul>
-        <p className={`${ui.hint} mt-2`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
+              <Fold id="appearance" group="profile" icon={<SunIcon size={20} />} title="Appearance" hint="Day, night, or follow the phone">
+                <ThemeSwitch />
+              </Fold>
 
-        {isAdmin && (
-          <Link href="/admin" className={`${ui.card} mt-6 flex min-h-14 items-center justify-between px-4 py-3.5 font-semibold`}>
-            <span>Admin</span>
-            <span className="text-sm font-semibold text-muted">All teams and players</span>
-          </Link>
-        )}
+              <Fold id="form" group="profile" icon={<ChartIcon size={20} />} title="What Form Means" hint="How quickly you pay" bodyClassName="px-2 pb-4 pt-2">
+                <ul className="divide-y divide-line" data-testid="form-list">
+                  {GRADES.map((g) => (
+                    <li key={g} className={`flex min-h-14 items-center gap-3 px-2.5 py-2.5 ${g === grade ? "rounded-2xl !border-transparent bg-ink/[0.06]" : ""}`}>
+                      <GradeBadge grade={g} size={34} />
+                      <span className="min-w-0 leading-snug">
+                        <span className="block font-semibold capitalize">{GRADE_LABELS[g]}{g === grade && " (you)"}</span>
+                        <span className="block text-sm text-muted">{GRADE_HINTS[g]}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className={`${ui.hint} px-2.5 pt-3`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
+              </Fold>
+            </div>
 
-        <SectionTitle>Help &amp; account</SectionTitle>
-        <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
-          <li>
-            <Link href="/help" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><HelpIcon size={19} /></span>
-              <span className="flex-1 font-semibold">Help &amp; FAQs</span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-          <li>
-            <a href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><MailIcon size={19} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Support</span>
-                <span className="block truncate text-sm text-muted">{APP.supportEmail}</span>
-              </span>
-              <ChevronIcon size={18} className="text-muted" />
-            </a>
-          </li>
-          <li>
-            <Link href="/privacy" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><ShieldIcon size={19} /></span>
-              <span className="flex-1 font-semibold">Privacy notice</span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/terms" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><DocIcon size={19} /></span>
-              <span className="flex-1 font-semibold">Terms of Service</span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/profile/logins" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><ShieldIcon size={19} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Your logins</span>
-                <span className="block truncate text-sm text-muted">Where you&apos;re logged in, and logging out the others</span>
-              </span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-          <li>
-            <Link href="/profile/reports" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-wash text-ink"><HelpIcon size={19} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Your reports</span>
-                <span className="block truncate text-sm text-muted">Problems you reported, and what came of them</span>
-              </span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-          <li>
-            <form action={signOut}>
-              <button className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-ball-soft text-owe"><LogoutIcon size={19} /></span>
-                <span className="flex-1 font-semibold text-owe">Log out</span>
-              </button>
-            </form>
-          </li>
-          <li>
-            <Link href="/profile/delete" className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition hover:bg-wash">
-              <TrashIcon size={20} className="text-muted" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-muted">
-                  {profile.deletion_requested_at ? "Account deletion requested" : "Delete account"}
-                </span>
-              </span>
-              <ChevronIcon size={18} className="text-muted" />
-            </Link>
-          </li>
-        </ul>
-      </PageMain>
+            <SectionTitle>Help &amp; account</SectionTitle>
+            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+              <Row href="/help" icon={<HelpIcon size={20} />} title="Help & FAQs" />
+              <Row href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} icon={<MailIcon size={20} />} title="Support" hint={APP.supportEmail} />
+              <Row href="/privacy" icon={<ShieldIcon size={20} />} title="Privacy Notice" />
+              <Row href="/terms" icon={<DocIcon size={20} />} title="Terms of Service" />
+              <Row href="/profile/logins" icon={<PhoneIcon size={20} />} title="Your Logins" hint="Where you're logged in, and logging out the others" />
+              <Row href="/profile/reports" icon={<AlertIcon size={20} />} title="Your Reports" hint="Problems you reported, and what came of them" />
+              {isAdmin && <Row href="/admin" icon={<GridIcon size={20} />} title="Admin" hint="All teams and players" />}
+            </ul>
+
+            <div className="mt-[1.125rem] flex flex-wrap gap-2.5">
+              <form action={signOut} className="flex-1">
+                <button className={`${ui.buttonGhost} whitespace-nowrap !px-3`}><LogoutIcon size={19} /> Log out</button>
+              </form>
+              <Link href="/profile/delete" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap !px-3 !text-owe`}>
+                <TrashIcon size={19} /> {profile.deletion_requested_at ? "Account deletion requested" : "Delete account"}
+              </Link>
+            </div>
+          </PageMain>
+        </GroundSheet>
+      </Ground>
     </>
   );
+}
+
+/** One line of "Help & account": icon, name, and what's behind it. */
+function Row({ href, icon, title, hint }: { href: string; icon: React.ReactNode; title: string; hint?: string }) {
+  const className = "flex min-h-[4.25rem] w-full items-center gap-3 py-3 transition active:opacity-70";
+  const body = (
+    <>
+      <span className="icon-tile">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{title}</span>
+        {hint && <span className="block break-words text-sm text-muted">{hint}</span>}
+      </span>
+      <ChevronIcon size={18} className="shrink-0 text-muted" />
+    </>
+  );
+  return <li>{href.startsWith("mailto:") ? <a href={href} className={className}>{body}</a> : <Link href={href} className={className}>{body}</Link>}</li>;
 }

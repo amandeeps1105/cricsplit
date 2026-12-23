@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
 
 /**
  * Owner, 13 Dec 2026:
@@ -86,7 +86,7 @@ test.describe("Payments page, bottom bar, saved choices", () => {
 
   test("the bar slims while reading down and comes back on scrolling up, at the top, and on a tap", async ({ as }) => {
     const page = await as("amandeep");
-    await page.goto("/help");
+    await page.goto("/help#faqs"); // a long list: Help's other tabs are short since Under Lights
     const nav = page.locator("[data-tabbar]");
     const body = page.locator(".tabbar-body");
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
@@ -131,6 +131,7 @@ test.describe("Payments page, bottom bar, saved choices", () => {
 
     // Choosing Auto on Profile really goes back to following the phone (the watcher doesn't fight it).
     await page.goto("/profile");
+    await openFold(page, "Appearance");
     await page.getByRole("radio", { name: "Auto" }).click();
     await expect(html).not.toHaveAttribute("data-theme", /.+/);
     expect(await page.evaluate(() => localStorage.getItem("cs-theme"))).toBeNull();

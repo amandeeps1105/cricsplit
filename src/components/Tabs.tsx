@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { openFold } from "./Fold";
 import { GlassTabs } from "./GlassTabs";
 import { GroundSheet } from "./Ground";
 import { PageMain, Steady } from "./Steady";
@@ -21,10 +22,18 @@ export function Tabs({ items, label, initial, onPhoto = false, before, after }: 
   // A tab can go away while it's open (a match reopened): the first one shows then.
   const active = items.some((t) => t.id === picked) ? picked : items[0]?.id;
 
+  const followed = useRef<string | null>(null);
   useEffect(() => {
     const fromHash = () => {
-      const h = location.hash.slice(1);
-      if (items.some((t) => t.id === h)) setActive(h);
+      const h = decodeURIComponent(location.hash.slice(1));
+      if (items.some((t) => t.id === h)) return setActive(h);
+      // Something inside a tab (Help: one question): its tab opens, then the question. Once, not after every refresh.
+      const el = h && followed.current !== h ? document.getElementById(h) : null;
+      const tab = el?.closest("[role=tabpanel]")?.id.replace(/^panel-/, "");
+      if (!el || !tab) return;
+      followed.current = h;
+      setActive(tab);
+      requestAnimationFrame(() => openFold(el));
     };
     fromHash();
     window.addEventListener("hashchange", fromHash);

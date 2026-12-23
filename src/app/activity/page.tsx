@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { EmptyState, TopBar } from "@/components/kit";
+import { EmptyState } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
+import { UpdatesFrame } from "../notifications/UpdatesFrame";
 import { ActivityList, type ActivityRow } from "../dashboard/Activity";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +23,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const rows = ((data ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }));
   const last = rows[rows.length - 1];
   return (
-    <>
-      <TopBar backTo={from ? "/activity" : "/dashboard"} title="Activity" />
-      <main className={ui.page}>
+    <UpdatesFrame tab="activity" back={from ? "/activity" : "/dashboard"}>
         {rows.length === 0 ? (
           <EmptyState title={from ? "Nothing older" : "No activity yet"}>
             {from ? "That's everything." : "Your match shares, payments and waivers show up here."}
@@ -39,7 +38,6 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
             )}
           </>
         )}
-      </main>
-    </>
+    </UpdatesFrame>
   );
 }

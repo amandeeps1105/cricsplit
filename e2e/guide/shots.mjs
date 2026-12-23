@@ -32,17 +32,21 @@ if (sql(`select count(*) from payments where team_id = '${team}' and status = 'c
 const shots = [
   { id: "player-owe", who: "player", url: `/teams/${team}`, clip: { top: 0, height: 640 } },
   // The QR code step (paying by QR, 28 Nov 2026), not the summary card above it.
-  { id: "player-pay", who: "player", url: `/teams/${team}/pay`,
+  { id: "player-pay", who: "player", pad: 14, url: `/teams/${team}/pay`,
     el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
   // Section T: the payment screenshot added (a made-up "payment successful" picture).
-  { id: "player-utr", who: "player", url: `/teams/${team}/pay`, before: async (p) => {
+  { id: "player-utr", who: "player", pad: 14, url: `/teams/${team}/pay`, before: async (p) => {
       await p.getByRole("button", { name: "I've Paid" }).click();
       await p.getByRole("radio", { name: "PhonePe" }).click();
       await p.getByTestId("proof-input").first().setInputFiles({ name: "upi.png", mimeType: "image/png", buffer: await paidPicture() });
       await p.getByTestId("proof-done").waitFor();
     },
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
-  { id: "player-form", who: "player", url: "/profile", el: (p) => p.getByRole("heading", { name: /What Form means/ }).locator("xpath=ancestor::div[1]/following-sibling::ul[1]") },
+  { id: "player-form", who: "player", url: "/profile", before: async (p) => {
+      await p.locator("#form > summary").click();
+      await p.waitForTimeout(600);
+    },
+    el: (p) => p.locator("#form") },
   { id: "captain-match", who: "captain", url: `/teams/${team}/matches/new`, clip: { top: 0, height: 700 } },
   // Who paid, the split tabs with ⓘ, the summary line and the shares (10 Dec 2026).
   { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, before: async (p) => {
@@ -100,7 +104,10 @@ for (const s of shots) {
     await s.el(page).waitFor();
     // Pictures drawn in the page (the QR code) need a moment.
     await page.waitForTimeout(400);
-    png = await s.el(page).screenshot();
+    // `pad`: leave the page's own margin around it.
+    const b = s.pad ? await s.el(page).evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y + scrollY, width: r.width, height: r.height }; }) : null;
+    png = b ? await page.screenshot({ fullPage: true, clip: { x: b.x - s.pad, y: b.y - s.pad, width: b.width + 2 * s.pad, height: b.height + 2 * s.pad } })
+      : await s.el(page).screenshot();
   } else if (s.from) {
     const box = await s.from(page).boundingBox();
     png = await page.screenshot({ fullPage: true, clip: { x: 0, y: Math.max(0, box.y - 16), width: 412, height: s.clip.height } });

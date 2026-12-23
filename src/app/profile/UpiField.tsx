@@ -41,7 +41,7 @@ export function UpiField({ saved, masked, codeNeeded, confirmed, phone }: {
           {confirmed ? (
             <p className={ui.success} role="status">Confirmed it&apos;s you. Save within 10 minutes.</p>
           ) : (
-            <ConfirmItsYou phone={phone} title="Confirm it's you" codeLabel="Enter the code to change your UPI ID" next="/profile" />
+            <ConfirmItsYou phone={phone} title="Confirm it's you" codeLabel="Enter the code to change your UPI ID" next="/profile#details" />
           )}
         </div>
       )}

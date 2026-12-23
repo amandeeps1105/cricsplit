@@ -1,37 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
 import { Fold } from "@/components/Fold";
-import { OpenFromLink } from "./OpenFromLink";
+import { COLUMN, GroundHead, PHOTO_TITLE } from "@/components/GroundHead";
+import { PageMain } from "@/components/Steady";
+import { Tabs } from "@/components/Tabs";
 
 export const metadata: Metadata = { title: "Help" };
 
-function Topics({ topics }: { topics: GuideTopic[] }) {
+/** Topics with their steps and a picture; the picture is downloaded only when its topic is opened. */
+function Topics({ topics, group }: { topics: GuideTopic[]; group: string }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className={`${ui.card} under-topbar divide-y divide-line`}>
       {topics.map((t) => (
-        <article key={t.id} id={t.id} className={`${ui.card} overflow-hidden`}>
-          <div className="border-b border-line bg-wash px-4 pt-4">
-            {/* Taken automatically from the test copy with made-up players. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/guide/${t.id}.webp`} alt="" loading="lazy" width={380} height={300}
-              className="mx-auto h-auto w-full max-w-[19rem] rounded-t-xl border border-b-0 border-line shadow-sm" />
-          </div>
-          <div className="p-4">
-            <h3 className="font-display text-lg font-semibold">{t.title}</h3>
-            <ol className="mt-2 space-y-1.5 text-sm">
-              {t.steps.map((step, i) => (
-                <li key={i} className="flex gap-2.5">
-                  <span className="numerals grid h-5 w-5 shrink-0 place-items-center rounded-full bg-turf text-xs font-bold text-pitch">{i + 1}</span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </article>
+        <Fold key={t.id} id={t.id} group={group} title={<span className="capitalize">{t.title}</span>}>
+          <ol className="space-y-2 text-[15px] text-muted">
+            {t.steps.map((step, i) => (
+              <li key={i} className="flex gap-2"><span className="numerals w-5 shrink-0 text-right">{i + 1}.</span><span>{step}</span></li>
+            ))}
+          </ol>
+          {/* Taken automatically from the test copy with made-up players. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/guide/${t.id}.webp`} alt="" loading="lazy" width={380} height={300}
+            className="mx-auto mt-4 h-auto w-full max-w-[19rem] rounded-2xl border border-line" />
+        </Fold>
       ))}
     </div>
   );
@@ -39,36 +33,32 @@ function Topics({ topics }: { topics: GuideTopic[] }) {
 
 export default function HelpPage() {
   return (
-    <>
-      <TopBar back="/profile" title="Help" />
-      <main className={`${ui.page} sm:max-w-3xl`}>
-        <h1 className={ui.h1}>How CricSplit works</h1>
-        <nav aria-label="Help sections" className="mt-4 flex flex-wrap gap-2">
-          <a href="#players" className={ui.buttonSmall}>For players</a>
-          <a href="#captains" className={ui.buttonSmall}>For captains &amp; treasurers</a>
-          <a href="#faqs" className={ui.buttonSmall}>FAQs</a>
-        </nav>
-
-        <h2 id="players" className={`${ui.h2} mb-3 mt-7 scroll-mt-20`}>For players</h2>
-        <Topics topics={PLAYER_GUIDE} />
-
-        <h2 id="captains" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>For captains &amp; treasurers</h2>
-        <Topics topics={CAPTAIN_GUIDE} />
-
-        <h2 id="faqs" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>Questions and answers</h2>
-        <OpenFromLink />
-        <div className={`${ui.card} under-topbar divide-y divide-line`}>
-          {FAQS.map((f) => (
-            <Fold key={f.q} id={f.id} group="faq" title={f.q}>
-              <p className="text-[15px] leading-relaxed text-muted">{f.a}</p>
-              {f.picture && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={`/guide/${f.picture}.webp`} alt="" loading="lazy" width={760} height={500}
-                  className="mx-auto mt-4 block h-auto w-full max-w-[480px]" />
-              )}
-            </Fold>
-          ))}
-        </div>
+    <div className="min-h-dvh pb-36">
+      <GroundHead back="/profile" space={[0, 0]}>
+        <h1 className={`${PHOTO_TITLE} pt-3.5`}>How It Works</h1>
+      </GroundHead>
+      <PageMain className={`${COLUMN} pt-4`}>
+        <Tabs label="Help sections" items={[
+          { id: "players", label: "Players", content: <><h2 className="sr-only">For players</h2><Topics topics={PLAYER_GUIDE} group="players" /></> },
+          { id: "captains", label: "Captains", content: <><h2 className="sr-only">For captains &amp; treasurers</h2><Topics topics={CAPTAIN_GUIDE} group="captains" /></> },
+          { id: "faqs", label: "FAQs", content: (
+            <>
+              <h2 className="sr-only">Questions and answers</h2>
+              <div className={`${ui.card} under-topbar divide-y divide-line`}>
+                {FAQS.map((f) => (
+                  <Fold key={f.q} id={f.id} group="faq" title={f.q}>
+                    <p className="text-[15px] leading-relaxed text-muted">{f.a}</p>
+                    {f.picture && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/guide/${f.picture}.webp`} alt="" loading="lazy" width={760} height={500}
+                        className="mx-auto mt-4 block h-auto w-full max-w-[480px]" />
+                    )}
+                  </Fold>
+                ))}
+              </div>
+            </>
+          ) },
+        ]} />
         <p className={`${ui.hint} mt-5 text-center`}>
           Still stuck? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>
         </p>
@@ -77,7 +67,7 @@ export default function HelpPage() {
           <Link href="/privacy" className={ui.link}>Privacy notice</Link>
           <Link href="/licences" className={ui.link}>Open-source licences</Link>
         </p>
-      </main>
-    </>
+      </PageMain>
+    </div>
   );
 }

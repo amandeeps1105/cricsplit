@@ -14,7 +14,7 @@ const match = sql(`select id from matches where team_id = '${team}' order by cre
 const PAGES = {
   Home: "/dashboard", Teams: "/teams", Team: `/teams/${team}`, Squad: `/teams/${team}/players`, Match: `/matches/${match}`,
   Collect: `/teams/${team}/payments`, Pay: `/teams/${team}/pay`, Payments: "/payments", Profile: "/profile", Help: "/help",
-  Notifications: "/notifications", "New match": `/teams/${team}/matches/new`, "New team": "/teams/new", Split: `/matches/${match}/split`,
+  Notifications: "/notifications", Activity: "/activity", "New match": `/teams/${team}/matches/new`, "New team": "/teams/new", Split: `/matches/${match}/split`,
 };
 const session = { access_token: sign({ sub, role: "authenticated", phone: "919000000001" }), refresh_token: "e2e", token_type: "bearer",
   expires_in: 31536000, expires_at: 4102444800, user: { id: sub, aud: "authenticated", role: "authenticated" } };

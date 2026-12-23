@@ -117,7 +117,7 @@ test.describe("Teams", () => {
     const c = await as(cap);
     await c.goto(`/teams/${team}`);
     await expect(c.getByTestId("collector-needs-upi")).toContainText("Add your UPI ID so players can pay you");
-    await expect(c.getByTestId("collector-needs-upi").getByRole("link", { name: "Add UPI ID" })).toHaveAttribute("href", "/profile");
+    await expect(c.getByTestId("collector-needs-upi").getByRole("link", { name: "Add UPI ID" })).toHaveAttribute("href", "/profile#details");
 
     // A treasurer from before this rule, with no UPI ID: the captain sees who, can remind him or pick another.
     sql(`update teams set treasurer_id = '${ids[tre.name]}' where id = '${team}'`);

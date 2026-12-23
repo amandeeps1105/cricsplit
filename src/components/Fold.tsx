@@ -1,7 +1,29 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ChevronDownIcon } from "./icons";
+
+/** Opens the section this element is, or is in, and brings it into view. */
+export function openFold(el: Element) {
+  const fold = el.closest("details");
+  if (fold) fold.open = true;
+  el.scrollIntoView({ block: "start" });
+}
+
+/** For a page of sections: /profile#login opens "Login details" (or the section that holds the thing named in the address). */
+export function OpenFromLink() {
+  useEffect(() => {
+    const open = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const el = id ? document.getElementById(id) : null;
+      if (el?.closest("details")) openFold(el);
+    };
+    open();
+    window.addEventListener("hashchange", open);
+    return () => window.removeEventListener("hashchange", open);
+  }, []);
+  return null;
+}
 
 /**
  * An open/close section. Opening one colours its heading, turns the arrow, closes the other open one with the same

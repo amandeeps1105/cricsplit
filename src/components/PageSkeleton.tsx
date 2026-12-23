@@ -1,45 +1,10 @@
 import { Ground, GroundSheet } from "./Ground";
 import { COLUMN, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
-import { HeroHeader } from "./kit";
-import { ui } from "./ui";
 
-/**
- * The outline of a main tab, shown the moment it's tapped while its data loads:
- * the real header and grey shapes where the content goes. Screen readers hear "Loading".
+/*
+ * The outline of a main tab, shown the moment it's tapped while its data loads: the real photo and grey shapes where the
+ * content goes. Screen readers hear "Loading".
  */
-export function PageSkeleton({ title, eyebrow, hero = true, rows = 4 }: {
-  title?: string; eyebrow?: string; hero?: boolean; rows?: number;
-}) {
-  return (
-    <div data-skeleton aria-busy="true">
-      <HeroHeader title={title ?? <Bar className="h-8 w-44 bg-ink/10" />} eyebrow={eyebrow ?? <Bar className="mb-1 h-4 w-24 bg-ink/10" />} tall={hero} />
-      <main className={hero ? ui.pageHero : `${ui.pageHero} pt-4`}>
-        <p className="sr-only" role="status">Loading</p>
-        {hero && (
-          <div className="obs z-10 -mt-20 space-y-3 p-5">
-            <Bar className="h-4 w-24" />
-            <Bar className="h-11 w-40" />
-            <Bar className="h-2.5 w-full" />
-            <Bar className="h-12 w-full rounded-2xl" />
-          </div>
-        )}
-        <Bar className="mb-3 mt-7 h-5 w-32" />
-        <div className={`${ui.card} divide-y divide-line`}>
-          {Array.from({ length: rows }, (_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
-              <Bar className="h-10 w-10 shrink-0 rounded-full" />
-              <div className="flex-1 space-y-2">
-                <Bar className="h-4 w-2/5" />
-                <Bar className="h-3 w-3/5" />
-              </div>
-              <Bar className="h-4 w-14" />
-            </div>
-          ))}
-        </div>
-      </main>
-    </div>
-  );
-}
 
 /** Home's outline: the stadium, with grey shapes for the amount, the strip, the button and the match ticket. */
 export function HomeSkeleton() {
@@ -91,6 +56,60 @@ export function TeamsSkeleton() {
         </GroundSheet>
       </Ground>
     </div>
+  );
+}
+
+/** The Payments tab's outline: the bails, grey shapes for the amount and the cards. */
+export function PaymentsSkeleton() {
+  return (
+    <div data-skeleton aria-busy="true">
+      <Ground photo="bails" height={92.31} room={85} top={<>
+        <div className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
+          <div className="min-h-[2.875rem]" />
+          <h1 className="sr-only">Payments</h1>
+          <Bar className="ml-1.5 mt-[1.125rem] h-5 w-28 bg-ink/10" />
+          <Bar className="ml-1.5 mt-2 h-[4.25rem] w-44 bg-ink/10" />
+        </div>
+        <div aria-hidden className="h-[calc(var(--u)*82-173px)]" />
+      </>}>
+        <CardsBelow />
+      </Ground>
+    </div>
+  );
+}
+
+/** The Profile tab's outline: the boundary rope, grey shapes for the photo, the strip and the sections. */
+export function ProfileSkeleton() {
+  return (
+    <div data-skeleton aria-busy="true">
+      <Ground photo="rope" height={92.31} room={80} top={<>
+        <div className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
+          <div className="min-h-[2.875rem]" />
+          <h1 className="sr-only">Profile</h1>
+          <div className="flex items-center gap-4 px-1.5 pt-3">
+            <Bar className="h-[4.5rem] w-[4.5rem] !rounded-full bg-ink/10" />
+            <div><Bar className="h-8 w-40 bg-ink/10" /><Bar className="mt-2 h-5 w-48 bg-ink/10" /></div>
+          </div>
+        </div>
+        <div aria-hidden className="h-[calc(var(--u)*60-158px)]" />
+        <div className={`${COLUMN} pb-4`}><Bar className="h-[3.875rem] w-full !rounded-3xl opacity-80" /></div>
+      </>}>
+        <CardsBelow />
+      </Ground>
+    </div>
+  );
+}
+
+function CardsBelow() {
+  return (
+    <GroundSheet>
+      <main className={COLUMN}>
+        <p className="sr-only" role="status">Loading</p>
+        <Bar className="h-72 w-full !rounded-3xl" />
+        <Bar className="mb-3 mt-7 h-5 w-32" />
+        <Bar className="h-72 w-full !rounded-3xl" />
+      </main>
+    </GroundSheet>
   );
 }
 

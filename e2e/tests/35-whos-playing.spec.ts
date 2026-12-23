@@ -58,7 +58,7 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   await captain.reload();
   await press(captain, "Answer for players");
   await press(captain, "In for Offline Ollie");
-  await expect(captain.getByRole("list", { name: "In", exact: true })).toContainText("Offline Ollie");
+  await expect(captain.locator("li[data-answer=in]", { hasText: "Offline Ollie" })).toHaveCount(1);
   await press(captain, "Out for Neha Kapoor");
   await expect(captain.getByTestId("counts")).toHaveText("2 In · 1 Out · 1 hasn't replied");
   expect(await captain.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, makeTeam, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, press, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
 
 /**
  * Security round, group 4 (website): the screens hold up on the phones people really have —
@@ -82,6 +82,7 @@ test.describe("Security round, group 4: real phones", () => {
     const page = await as(player);
     await page.goto("/profile");
     await expect(page.getByRole("heading", { name: "Profile" })).toBeVisible();
+    await openFold(page, "Your Details");
     await page.context().setOffline(true);
     // Saving a form with no signal: a clear message, the page stays.
     await page.getByLabel("Name").first().fill(player.name + " B");
@@ -92,6 +93,7 @@ test.describe("Security round, group 4: real phones", () => {
     // Signal back: it works again, and the save goes through.
     await page.context().setOffline(false);
     await page.goto("/profile");
+    await openFold(page, "Your Details");
     await page.getByLabel("Name").first().fill(player.name + " B");
     await press(page, /^Save/);
     expect(sqlValue(`select full_name from profiles where auth_user_id = '${player.auth}'`)).toBe(player.name + " B");

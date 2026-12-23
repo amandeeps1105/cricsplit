@@ -739,8 +739,11 @@ body {
 /* Glass tabs standing on the photo (Tabs onPhoto): they stick for the whole page, as they are a child of .ground. */
 .ground-tabs { flex: none; width: calc(100% - 2rem); max-width: 30rem; margin: -4.375rem auto 1.125rem; }
 @media (min-width: 40rem) { .ground-tabs { width: calc(100% - 3rem); max-width: 29rem; } }
-/* Wide screens show only a slice of the photo: keep the bails in it (Payments). */
-@media (min-width: 40rem) { .ground-photo[data-ground="bails"] { background-position: 50% 60%; } }
+/* Wide screens show only a slice of the photo: keep the bails (Payments) and the coin (Are You Playing) in it. */
+@media (min-width: 40rem) {
+  .ground-photo[data-ground="bails"] { background-position: 50% 60%; }
+  .ground-photo[data-ground="coin"] { background-position: 50% 72%; }
+}
 /* "Payment sent": the ball stands clear of the words, and the wall behind it goes on above the photo. */
 .ground-ball .ground-top { background: var(--ball-wall); }
 .ground-ball .ground-photo { background-color: var(--ball-wall); background-position: 50% 55%; }

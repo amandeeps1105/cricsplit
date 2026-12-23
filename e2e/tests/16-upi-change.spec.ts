@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
 
 const alertOn = (page: import("@playwright/test").Page) => page.locator("[role=alert]:not(#__next-route-announcer__)").first();
 
@@ -26,6 +26,7 @@ test.describe("Account safety: UPI ID (G1)", () => {
     const page = await as(cap);
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${cap.auth}'`);
     await page.goto("/profile");
+    await openFold(page, "Your Details");
     const box = page.getByRole("textbox", { name: /UPI ID/ });
     await expect(box).toHaveValue("keeper@okaxis");
     await expect(page.getByText(/needs a WhatsApp code/)).toHaveCount(0);
@@ -67,6 +68,7 @@ test.describe("Account safety: UPI ID (G1)", () => {
     // Only changing his name needs no code.
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${cap.auth}'`);
     await page.reload();
+    await openFold(page, "Your Details");
     await page.getByLabel("Name", { exact: true }).fill("Upi Keeper Two");
     await press(page, "Save changes");
     await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();

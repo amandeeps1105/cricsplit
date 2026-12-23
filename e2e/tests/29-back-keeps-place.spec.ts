@@ -20,6 +20,8 @@ async function scrollTo(page: Page, name: string) {
 test.describe("Back keeps your place", () => {
   test("Profile → Help & FAQs or Your logins → back arrow: Profile stays at Help & account", async ({ as }) => {
     const page = await as("rahul");
+    // A short screen: with its sections closed (Under Lights), Profile hardly scrolls on a tall one.
+    await page.setViewportSize({ width: 412, height: 560 });
     await page.goto("/profile");
     for (const [link, back] of [["Help & FAQs", "Back"], ["Your logins", "Back"]] as const) {
       const y = await scrollTo(page, link);

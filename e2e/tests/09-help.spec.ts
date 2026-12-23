@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, toStep2 } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, toStep2, openTab } from "./helpers";
 
 const officeXI = () => sqlValue("select id from teams where name = 'Office XI'");
 
@@ -66,16 +66,34 @@ test.describe("Help", () => {
   test("the guide has a section for players and for captains, with pictures, open to everyone", async ({ as }) => {
     const page = await as(null);
     await page.goto("/help");
-    await expect(page.getByRole("heading", { name: "How CricSplit works" })).toBeVisible();
-    for (const h of ["For players", "For captains & treasurers", "Questions and answers"]) {
-      await expect(page.getByRole("heading", { name: h })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How It Works" })).toBeVisible();
+    // Each topic opens its steps and its picture.
+    let topics = 0;
+    for (const [tab, heading] of [["Players", "For players"], ["Captains", "For captains & treasurers"]] as const) {
+      await openTab(page, tab);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      const folds = page.getByRole("tabpanel").locator("details.fold");
+      for (let i = 0; i < await folds.count(); i++, topics++) {
+        await folds.nth(i).locator("summary").click();
+        await expect(folds.nth(i).getByRole("listitem").first()).toBeVisible();
+        const img = folds.nth(i).locator("img");
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      }
     }
-    await expect(page.getByRole("heading", { name: "Pay with your UPI app" })).toBeVisible();
-    const imgs = page.locator("article img");
-    await expect(imgs).toHaveCount(9);
-    for (let i = 0; i < 9; i++) {
-      await imgs.nth(i).scrollIntoViewIfNeeded();
-      await expect.poll(() => imgs.nth(i).evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    expect(topics).toBe(9);
+    await openTab(page, "FAQs");
+    await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
+  });
+
+  test("a link to one question opens its tab and the answer, and so does a link to a topic", async ({ as }) => {
+    const page = await as(null);
+    for (const [id, tab] of [["paid-back", "FAQs"], ["captain-approve", "Captains"]] as const) {
+      await page.goto("/privacy");
+      await page.goto(`/help#${id}`);
+      await expect(page.getByRole("tab", { name: tab })).toHaveAttribute("aria-selected", "true");
+      await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+      await expect(page.locator(`#${id} summary`)).toBeInViewport();
     }
   });
 

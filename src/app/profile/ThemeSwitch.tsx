@@ -7,11 +7,11 @@ import { MoonIcon, PhoneIcon, SunIcon } from "@/components/icons";
 type Theme = "auto" | "light" | "dark";
 const OPTIONS: { value: Theme; label: string; hint: string }[] = [
   { value: "auto", label: "Auto", hint: "Follows your phone" },
-  { value: "light", label: "Light", hint: "Always light" },
-  { value: "dark", label: "Dark", hint: "Always dark" },
+  { value: "light", label: "Day", hint: "Always light" },
+  { value: "dark", label: "Night", hint: "Always dark" },
 ];
 
-/** Auto / Light / Dark, remembered on this device. */
+/** Auto / Day (light) / Night (dark), remembered on this device. */
 export function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>("auto");
 

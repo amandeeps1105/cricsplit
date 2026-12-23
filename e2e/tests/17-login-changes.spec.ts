@@ -1,4 +1,4 @@
-import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid } from "./helpers";
+import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid, openFold, openTab } from "./helpers";
 const newNumber = () => "98" + String(Date.now() + Math.floor(Math.random() * 1e5)).slice(-8);
 
 test.describe("Account safety: email and number changes (G2-G4)", () => {
@@ -8,6 +8,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     const page = await as(me);
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     const row = page.locator("#email");
     await row.getByRole("button", { name: "Add & verify" }).click();
     await expect(row.getByText(/Adding your email needs a WhatsApp code first/)).toBeVisible();
@@ -35,6 +36,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect.poll(async () => (await emailsTo(email)).map((e) => e.subject)).toContain("Your CricSplit email was added");
 
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     await expect(page.locator("#email").getByText(/Can be used to change your number from/)).toBeVisible();
     expect(sqlValue(`select email_trusted_at > now() + interval '6 days' from login_security where auth_user_id = '${me.auth}'`)).toBe("t");
     // Not yet usable for a number change.
@@ -53,6 +55,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
 
     const page = await as(me);
     await page.goto("/profile");
+    await openFold(page, "Login Details");
     await page.getByRole("link", { name: "Change" }).first().click();
     await expect(page).toHaveURL(/\/profile\/number/);
     const target = newNumber();
@@ -141,6 +144,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
   test("Help and the privacy notice explain number, email and UPI ID changes", async ({ as }) => {
     const page = await as(null);
     await page.goto("/help");
+    await openTab(page, "FAQs");
     await expect(page.getByText("How do I change my number?")).toBeVisible();
     await expect(page.getByText("Someone changed my number, email or UPI ID. What do I do?")).toBeVisible();
     await page.goto("/privacy");

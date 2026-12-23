@@ -15,7 +15,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     title: "See what you owe",
     steps: [
       "Open your team from Home or Teams.",
-      "The top card shows what you owe in total; each match below shows your share.",
+      "The amount at the top is what you owe in total; each match shows your share.",
       "Matches you still owe for come first. Paid ones move down under Paid & done.",
     ],
   },
@@ -32,7 +32,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     id: "player-utr",
     title: "Tell the captain you've paid",
     steps: [
-      "Come back to CricSplit and choose the app you used.",
+      "Come back to CricSplit, tap I've Paid (on the website) and choose the app you used.",
       "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead.",
       "Submit. It shows In Review until the captain or treasurer approves it.",
     ],
@@ -150,7 +150,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "I paid in cash. What do I do?",
-    a: "On the Pay screen, choose Cash and submit. The captain or treasurer approves it once they have the money.",
+    a: "On the Pay screen, tap I've Paid (on the website), choose Cash and submit. The captain or treasurer approves it once they have the money.",
   },
   {
     q: "I sent a payment with a mistake. Can I change it?",

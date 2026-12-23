@@ -55,7 +55,7 @@ test.describe("Security round, group 2: account safety", () => {
 
     // Your logins: with only this login there's nothing to log out.
     await second.goto("/profile");
-    await second.getByRole("link", { name: /Your logins/ }).click();
+    await second.getByRole("link", { name: /Your Logins/ }).click();
     await expect(second.getByText("(this one)")).toBeVisible();
     await expect(second.getByRole("button", { name: /^Log out/ })).toHaveCount(0);
     // The app logs in too: now the button ends it, and this browser stays.

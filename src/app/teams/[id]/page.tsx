@@ -199,7 +199,7 @@ export default async function TeamPage({ params, searchParams }: {
             {iCollect ? (
               <>
                 <p><strong className="font-semibold">Add your UPI ID so players can pay you.</strong> Until you do, there&apos;s no QR code on their Pay screen.</p>
-                <Link href="/profile" className="mt-2 inline-block font-semibold underline decoration-gold-ink/30 underline-offset-4">Add UPI ID</Link>
+                <Link href="/profile#details" className="mt-2 inline-block font-semibold underline decoration-gold-ink/30 underline-offset-4">Add UPI ID</Link>
               </>
             ) : (
               <>

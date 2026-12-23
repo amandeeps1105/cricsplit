@@ -3,12 +3,13 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/kit";
+import { PlusIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
 import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
 import { CropDialog } from "@/components/CropDialog";
 import { setMyAvatar } from "./actions";
 
-/** Your photo with a camera button. Uploads into your own folder only (database rule). */
+/** Your photo with a + button. Uploads into your own folder only (database rule). */
 export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; name: string; avatarUrl: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
@@ -75,17 +76,14 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="profile-photo"
           onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
         <label htmlFor="profile-photo" aria-label={avatarUrl ? "Change photo" : "Add photo"}
-          className="absolute -bottom-1 -right-1 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-cta text-cta-ink shadow ring-2 ring-card active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turf-bright">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M4 8h3l1.5-2h7L17 8h3v11H4z" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
+          className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-cta text-cta-ink shadow after:absolute after:-inset-2 active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-turf-bright">
+          <PlusIcon size={14} strokeWidth={2.4} />
         </label>
       </div>
       {avatarUrl && !busy && (
-        <button type="button" onClick={onRemove} className="text-xs font-semibold capitalize text-muted hover:text-owe">Remove</button>
+        <button type="button" onClick={onRemove} className="text-xs font-semibold capitalize text-ink/85 underline underline-offset-2 hover:text-owe">Remove</button>
       )}
-      {error && <p className="max-w-[9rem] text-center text-xs text-owe" role="alert">{error}</p>}
+      {error && <p className="max-w-[9rem] rounded-xl bg-ball-soft px-2 py-1 text-center text-xs text-owe" role="alert">{error}</p>}
     </div>
     </>
   );
