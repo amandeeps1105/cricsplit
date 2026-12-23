@@ -43,7 +43,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **1. Shared parts:** color tokens, buttons, fields, cards, tickets, glass tabs, bottom bar, open/close sections, icons,
       pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
       `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
-- [x] **2. Welcome and log in, Home** (player and captain). On `beta` 23 Dec 2026, waiting for the owner's OK
+- [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
 - [ ] **3. Teams, Team, Match** (with full split table)
 - [ ] **4. Pay, Payments**
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
