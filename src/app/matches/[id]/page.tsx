@@ -547,7 +547,7 @@ export default async function MatchPage({
           ) : (
             reminderText ? (
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={ui.buttonWhatsApp}>
+                <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={`${ui.buttonWhatsApp} whitespace-nowrap !gap-1.5 !px-3`}>
                   <WhatsAppIcon size={20} /> Remind unpaid ({unpaid.length})
                 </a>
                 <a href={waLink(shareText)} target="_blank" rel="noopener noreferrer" className={`${ui.buttonGhost} w-auto px-4`}

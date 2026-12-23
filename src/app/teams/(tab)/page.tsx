@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Chip, EmptyState, HeroAmount, HeroHeader, SameNameLine, TeamBadge, skyPill } from "@/components/kit";
 import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
+import { Fold } from "@/components/Fold";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -88,16 +89,13 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
               </div>
             )}
             {teams.some((t) => t.closed_at) && (
-              <details className="group mt-6">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between rounded-3xl border-[1.5px] border-dashed border-line px-5 font-semibold text-muted [&::-webkit-details-marker]:hidden">
-                  Closed teams
-                  <span className="flex items-center gap-1.5"><span className="label-mono">{teams.filter((t) => t.closed_at).length}</span>
-                    <ChevronIcon size={16} className="transition group-open:rotate-90" /></span>
-                </summary>
-                <ul className="mt-3 space-y-2.5 opacity-75">
+              <div className={`${ui.card} mt-6`}>
+                <Fold title="Closed Teams" hint={`${teams.filter((t) => t.closed_at).length} closed`} bodyClassName="p-3">
+                <ul className="space-y-2.5">
                   {teams.filter((t) => t.closed_at).map((t) => <li key={t.id}><TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} closed /></li>)}
                 </ul>
-              </details>
+                </Fold>
+              </div>
             )}
           </>
         )}
@@ -116,7 +114,7 @@ function TeamCard({ team: t, sameName, players, money, closed = false }: {
 }) {
   return (
     <Link href={`/teams/${t.id}`}
-      className="flex min-h-[4.5rem] items-center gap-3 rounded-3xl border border-line bg-card px-4 py-3.5 shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)] transition active:scale-[0.99]">
+      className="flex min-h-[4.5rem] items-center gap-3 card-surface px-4 py-3.5 transition active:scale-[0.99]">
       <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{t.name}</span>

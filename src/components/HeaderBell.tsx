@@ -65,7 +65,7 @@ export function HeaderBell() {
       <BellIcon size={21} />
       {count > 0 && (
         <span aria-hidden data-testid="bell-count"
-          className="absolute right-1 top-1 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full bg-ball px-1 text-[10px] font-bold leading-none text-white ring-2 ring-card">
+          className="absolute right-0 top-0 grid h-[1.125rem] min-w-[1.125rem] place-items-center rounded-full bg-cta px-1 text-[11px] font-bold leading-none text-cta-ink">
           {badgeText(count)}
         </span>
       )}

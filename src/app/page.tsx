@@ -105,7 +105,7 @@ export default async function Landing() {
 
         <ul className="mt-6 space-y-3">
           {points.map((p) => (
-            <li key={p.title} className="rounded-3xl border border-line bg-card px-5 py-4 shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)]">
+            <li key={p.title} className="card-surface px-5 py-4">
               <p className="font-semibold">{p.title}</p>
               <p className="mt-0.5 text-sm text-muted">{p.body}</p>
               {p.title.startsWith("Your Form") && <FormInfo />}

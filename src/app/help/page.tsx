@@ -4,6 +4,7 @@ import { TopBar } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
+import { Fold } from "@/components/Fold";
 import { OpenFromLink } from "./OpenFromLink";
 
 export const metadata: Metadata = { title: "Help" };
@@ -56,22 +57,16 @@ export default function HelpPage() {
 
         <h2 id="faqs" className={`${ui.h2} mb-3 mt-8 scroll-mt-20`}>Questions and answers</h2>
         <OpenFromLink />
-        <div className={`${ui.card} divide-y divide-line`}>
+        <div className={`${ui.card} under-topbar divide-y divide-line`}>
           {FAQS.map((f) => (
-            <details key={f.q} id={f.id} className="group scroll-mt-20">
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 px-4 py-3.5 font-semibold [&::-webkit-details-marker]:hidden">
-                {f.q}
-                <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="mt-1 shrink-0 text-muted transition group-open:rotate-180">
-                  <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </summary>
-              <p className="px-4 pb-4 text-sm leading-relaxed text-muted">{f.a}</p>
+            <Fold key={f.q} id={f.id} group="faq" title={f.q}>
+              <p className="text-[15px] leading-relaxed text-muted">{f.a}</p>
               {f.picture && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={`/guide/${f.picture}.webp`} alt="" loading="lazy" width={760} height={500}
-                  className="mx-auto mb-4 block h-auto w-[calc(100%-2rem)] max-w-[480px]" />
+                  className="mx-auto mt-4 block h-auto w-full max-w-[480px]" />
               )}
-            </details>
+            </Fold>
           ))}
         </div>
         <p className={`${ui.hint} mt-5 text-center`}>

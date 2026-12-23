@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
+import { HomeIcon, PeopleIcon, PlusIcon, RupeeIcon, UserIcon } from "./icons";
+import { useBendingGlass, useLensDrag } from "./glass";
 import { NewMatchMenu, type NewMatchWays } from "./NewMatchMenu";
 import { PageSkeleton } from "./PageSkeleton";
 
@@ -61,16 +62,16 @@ function useNewMatch(enabled: boolean, path: string) {
 
 const TABS = [
   { href: "/dashboard", label: "Home", match: (p: string) => p === "/dashboard",
-    icon: <HomeIcon size={23} />, outline: <PageSkeleton /> },
+    icon: <HomeIcon size={22} />, outline: <PageSkeleton /> },
   { href: "/teams", label: "Teams", match: (p: string) => p.startsWith("/teams"),
-    icon: <PeopleIcon size={23} />, outline: <PageSkeleton title="Teams" eyebrow="Your squads" hero={false} rows={3} /> },
+    icon: <PeopleIcon size={22} />, outline: <PageSkeleton title="Teams" eyebrow="Your squads" hero={false} rows={3} /> },
   { href: "/payments", label: "Payments", match: (p: string) => p.startsWith("/payments"),
-    icon: <WalletIcon size={23} />, outline: <PageSkeleton title="Payments" eyebrow="Pay and get paid" /> },
+    icon: <RupeeIcon size={22} />, outline: <PageSkeleton title="Payments" eyebrow="Pay and get paid" /> },
   { href: "/profile", label: "Profile", match: (p: string) => p.startsWith("/profile"),
-    icon: <UserIcon size={23} />, outline: <PageSkeleton title="Profile" hero={false} rows={4} /> },
+    icon: <UserIcon size={22} />, outline: <PageSkeleton title="Profile" hero={false} rows={4} /> },
 ];
 
-const NEW_BUTTON = "tab-new relative z-10 mx-1 grid h-[3.25rem] w-[3.25rem] shrink-0 place-items-center rounded-3xl bg-cta text-cta-ink shadow-[0_10px_20px_-10px_rgb(11_15_20/0.7)] transition active:scale-95";
+const NEW_BUTTON = "tab-new glass glass-dock pointer-events-auto grid h-16 w-16 shrink-0 place-items-center rounded-full text-ink";
 
 /** How long a tab may take before its outline appears (most arrive well within this). */
 const OUTLINE_AFTER_MS = 350;
@@ -119,7 +120,7 @@ function useSignedIn() {
 
 /**
  * Bottom navigation on every signed-in screen except step-by-step forms,
- * with a centre "new match" button for captains and treasurers.
+ * with a separate round "new match" button on the right for captains and treasurers (owner, 23 Dec 2026).
  * Never shown to someone who isn't logged in, whatever the page.
  */
 export function TabBar() {
@@ -130,15 +131,19 @@ export function TabBar() {
   const { slow, tapped } = useSlowTabOutline(path);
   const lens = useLens(path, hidden, !!newMatch);
   const compact = useCompactOnScroll(path, hidden);
+  useBendingGlass(lens.bar, { on: !hidden });
+  // Sliding the lens to another tab opens it, like a tap.
+  useLensDrag({ box: lens.bar, on: !hidden, items: () => [...(lens.bar.current?.querySelectorAll<HTMLElement>("[data-tab]") ?? [])],
+    pick: (i) => lens.bar.current?.querySelectorAll<HTMLElement>("[data-tab]")[i]?.click() });
   if (hidden) return null;
   const waiting = slow ? TABS.find((t) => t.href === slow) : undefined;
   const tab = (t: (typeof TABS)[number]) => {
     const on = t.match(path);
     return (
       // The four tabs are prepared in the background, so a tap shows them at once (kept up to 30 s; see next.config).
-      <Link key={t.href} href={t.href} prefetch aria-current={on ? "page" : undefined} data-tab={t.href}
+      <Link key={t.href} href={t.href} prefetch draggable={false} aria-current={on ? "page" : undefined} data-tab={t.href}
         onClick={() => { if (!on) { tapped(t.href); lens.moveTo(t.href); } }}
-        className={`relative z-10 flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[11px] font-semibold capitalize transition active:scale-95 ${on ? "text-ink [&_svg]:stroke-[2.3]" : "text-ink/65"}`}>
+        className={`relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold capitalize transition active:scale-95 ${on ? "text-ink" : "text-ink/80"}`}>
         {t.icon}
         <span className="tab-label">{t.label}</span>
       </Link>
@@ -153,20 +158,25 @@ export function TabBar() {
         with the page's cards at every width (owner, 13 Dec 2026): same side margins as ui.page. */}
     <nav aria-label="Main" data-tabbar data-compact={compact.on ? "" : undefined}
       className="fixed inset-x-0 bottom-0 z-30 px-4 sm:px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))] pointer-events-none">
-      <div ref={lens.bar} onPointerDown={compact.expand} className="glass-bar tabbar-body pointer-events-auto relative mx-auto flex w-full max-w-[30rem] sm:max-w-[29rem] items-center gap-1 rounded-[1.75rem] px-1.5">
-        <span aria-hidden className="glass-fill" />
-        <span aria-hidden className="glass-rimblur" />
-        {/* The bright "lens" behind the selected tab; slides to a tapped tab straight away. */}
-        <span aria-hidden data-testid="tab-lens"
-          className={`glass-lens pointer-events-none absolute left-0 top-1.5 bottom-1.5 rounded-[1.25rem] ${lens.animate ? "" : "!transition-none"}`}
-          style={{ width: lens.pos?.w ?? 0, transform: `translateX(${lens.pos?.x ?? 0}px)`, opacity: lens.pos ? 1 : 0 }} />
-        {tab(TABS[0])}
-        {tab(TABS[1])}
-        {newMatch && (newMatch.ways.repeat || newMatch.ways.ask
-          ? <NewMatchMenu shared ways={newMatch.ways} team={newMatch.team} label="New match" className={NEW_BUTTON}><PlusIcon size={24} strokeWidth={2.4} /></NewMatchMenu>
-          : <Link href="/new" aria-label="New match" className={NEW_BUTTON}><PlusIcon size={24} strokeWidth={2.4} /></Link>)}
-        {tab(TABS[2])}
-        {tab(TABS[3])}
+      <div className="mx-auto flex w-full max-w-[30rem] items-end gap-3 sm:max-w-[29rem]">
+        <div ref={lens.bar} onPointerDown={compact.expand}
+          className="glass glass-dock tabbar-body pointer-events-auto relative flex min-w-0 flex-1 touch-pan-y items-center rounded-full p-[5px]">
+          {/* The bright "lens" behind the selected tab; slides to a tapped tab straight away. */}
+          <span aria-hidden data-testid="tab-lens"
+            className={`lens ${lens.animate ? "" : "!transition-none"}`}
+            style={{ width: lens.pos?.w ?? 0, transform: `translateX(${lens.pos?.x ?? 0}px)`, opacity: lens.pos ? 1 : 0 }} />
+          {tab(TABS[0])}
+          {tab(TABS[1])}
+          {tab(TABS[2])}
+          {tab(TABS[3])}
+        </div>
+        {newMatch && (
+          <div className="pointer-events-auto">
+            {newMatch.ways.repeat || newMatch.ways.ask
+              ? <NewMatchMenu shared ways={newMatch.ways} team={newMatch.team} label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></NewMatchMenu>
+              : <Link href="/new" aria-label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></Link>}
+          </div>
+        )}
       </div>
     </nav>
     </>

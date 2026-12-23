@@ -14,7 +14,8 @@ import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, joinLinkText, joinLinkUrl, upiReminderText, waLink } from "@/lib/share";
-import { WhatsAppIcon } from "@/components/icons";
+import { Fold } from "@/components/Fold";
+import { PeopleIcon, WhatsAppIcon } from "@/components/icons";
 import { JoinLinkCard, JoinRequests } from "./JoinLink";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
@@ -152,12 +153,10 @@ export default async function PlayersPage({
         </ul>
 
         {former.length > 0 && (
-          <details className="group mt-8">
-            <summary className="flex cursor-pointer list-none items-center justify-between rounded-2xl border border-line bg-card px-4 py-3.5 [&::-webkit-details-marker]:hidden">
-              <span className="font-display text-lg font-semibold">Former players <span className="numerals font-semibold text-muted">({former.length})</span></span>
-              <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden className="text-muted transition group-open:rotate-180"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            </summary>
-            <ul className={`${ui.card} mt-2 divide-y divide-line`} aria-label="Former players">
+          <div className={`${ui.card} mt-8`}>
+            <Fold icon={<PeopleIcon size={20} />} bodyClassName=""
+              title={<>Former players <span className="numerals">({former.length})</span></>} hint="Left the team, with their history">
+            <ul className="divide-y divide-line" aria-label="Former players">
               {former.map((f) => (
                 <li key={f.player_id} className="flex items-center gap-3 px-4 py-3">
                   <Avatar name={f.full_name} src={null} size={34} />
@@ -174,7 +173,8 @@ export default async function PlayersPage({
                 </li>
               ))}
             </ul>
-          </details>
+            </Fold>
+          </div>
         )}
 
         {canManage(team, me) && (
@@ -192,8 +192,8 @@ export default async function PlayersPage({
                 </p>
               </div>
               <SubmitButton role="switch" aria-checked={team.auto_reminders !== false} aria-label="Remind players who owe" pending="Saving…"
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${team.auto_reminders !== false ? "bg-pitch" : "bg-line"}`}>
-                <span className={`absolute h-5 w-5 rounded-full bg-white shadow transition-all ${team.auto_reminders !== false ? "left-6" : "left-1"}`} />
+                className={`relative inline-flex h-[1.875rem] w-[3.125rem] shrink-0 items-center rounded-full transition disabled:opacity-60 ${team.auto_reminders !== false ? "bg-[#1f8a57]" : "bg-muted/55"}`}>
+                <span className={`absolute h-6 w-6 rounded-full bg-white shadow transition-all ${team.auto_reminders !== false ? "left-[1.4375rem]" : "left-[0.1875rem]"}`} />
               </SubmitButton>
             </ActionForm>
           </>

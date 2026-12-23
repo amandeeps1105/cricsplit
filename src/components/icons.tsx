@@ -11,7 +11,7 @@ function Svg({ size = 20, children, ...rest }: IconProps & { children: React.Rea
   );
 }
 
-// The Pavilion icon set: thin 1.8 px lines, round ends, drawn on a 24 x 24 grid.
+// The CricSplit icon set: thin 1.8 px lines, round ends, drawn on a 24 x 24 grid.
 export const BackIcon = (p: IconProps) => <Svg {...p}><path d="M15 6l-6 6 6 6" /></Svg>;
 export const PlusIcon = (p: IconProps) => <Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>;
 export const ChevronIcon = (p: IconProps) => <Svg {...p}><path d="M9 6l6 6-6 6" /></Svg>;
@@ -31,6 +31,12 @@ export const HomeIcon = (p: IconProps) => <Svg {...p}><path d="M4 10.5L12 4l8 6.
 export const PeopleIcon = (p: IconProps) => <Svg {...p}><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.8" /></Svg>;
 export const UserIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6" /></Svg>;
 export const WalletIcon = (p: IconProps) => <Svg {...p}><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M7 15h4" /></Svg>;
+export const RupeeIcon = (p: IconProps) => <Svg {...p}><path d="M7 4h10M7 8.5h10M7 13h3.5a4.5 4.5 0 000-9M7 13l7 7" /></Svg>;
+// Umpire signals for a player's share: both arms up = Paid, the TV-review box = In Review, no signal = not paid yet.
+export const PaidSignalIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="7.2" r="2.6" /><path d="M5 2.5l2.2 8L12 13l4.8-2.5L19 2.5M12 13v8" /></Svg>;
+export const ReviewSignalIcon = (p: IconProps) => <Svg {...p}><rect x="3.5" y="2.5" width="17" height="12" rx="1.5" strokeDasharray="3 2.6" /><circle cx="12" cy="8.5" r="2.4" /><path d="M12 13.5V21M4 18l8-3.5 8 3.5" /></Svg>;
+/** One arm out: "Not received" (an umpire's no ball). */
+export const NotReceivedSignalIcon = (p: IconProps) => <Svg {...p}><circle cx="8" cy="6" r="2.6" /><path d="M8 10v11M8 12.5h13M8 12.5L4 18" /></Svg>;
 export const HistoryIcon = (p: IconProps) => <Svg {...p}><path d="M3 12h4l3-7 4 14 3-7h4" /></Svg>;
 export const BellIcon = (p: IconProps) => <Svg {...p}><path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 004 0" /></Svg>;
 export const ClockIcon = (p: IconProps) => <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></Svg>;

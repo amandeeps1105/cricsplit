@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { GlassTabs } from "@/components/GlassTabs";
 import { MoonIcon, PhoneIcon, SunIcon } from "@/components/icons";
 
 type Theme = "auto" | "light" | "dark";
@@ -38,19 +39,11 @@ export function ThemeSwitch() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-1 rounded-2xl bg-wash p-1" role="radiogroup" aria-label="Appearance">
-        {OPTIONS.map((o) => {
-          const on = theme === o.value;
-          return (
-            <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => choose(o.value)}
-              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold transition ${on ? "bg-card text-ink shadow-[0_2px_8px_-4px_rgb(11_15_20/0.45)]" : "text-muted"}`}>
-              {o.value === "auto" ? <PhoneIcon size={16} /> : o.value === "light" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-1.5 text-xs text-muted">{OPTIONS.find((o) => o.value === theme)?.hint}. Saved on this device.</p>
+      <GlassTabs kind="radio" label="Appearance" value={theme} onPick={(id) => choose(id as Theme)}
+        options={OPTIONS.map((o) => ({ id: o.value, label: (
+          <>{o.value === "auto" ? <PhoneIcon size={16} /> : o.value === "light" ? <SunIcon size={16} /> : <MoonIcon size={16} />}{o.label}</>
+        ) }))} />
+      <p className="mt-2.5 text-center text-sm text-muted">{OPTIONS.find((o) => o.value === theme)?.hint}. Saved on this device.</p>
     </div>
   );
 }

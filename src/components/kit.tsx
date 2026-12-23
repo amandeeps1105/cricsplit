@@ -129,8 +129,8 @@ export function Chip({ children, tone = "neutral", asWritten = false }: {
 
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="mb-3 mt-8 flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-      <h2 className="font-display text-xl font-semibold capitalize tracking-tight">{children}</h2>
+    <div className="mb-[0.6875rem] mt-[1.625rem] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+      <h2 className="font-display text-xl font-[550] capitalize tracking-[-0.02em]">{children}</h2>
       {action}
     </div>
   );
@@ -138,9 +138,9 @@ export function SectionTitle({ children, action }: { children: React.ReactNode; 
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-3xl border-[1.5px] border-dashed border-line bg-card/60 px-5 py-9 text-center">
-      <p className="font-semibold capitalize">{title}</p>
-      {children && <div className="mx-auto mt-1 max-w-xs text-sm text-muted">{children}</div>}
+    <div className="card-surface px-6 py-[2.125rem] text-center">
+      <p className="text-lg font-[550] capitalize">{title}</p>
+      {children && <div className="mx-auto mt-1 max-w-xs text-[15px] text-muted">{children}</div>}
     </div>
   );
 }
@@ -179,7 +179,7 @@ export function HeroHeader({
         </div>
         <div className="mt-2">
           {eyebrow && <p className="label-mono text-ink/70">{eyebrow}</p>}
-          <h1 className="mt-1 font-display text-[1.9rem] font-semibold leading-[1.08] tracking-tight">{title}</h1>
+          <h1 className="mt-1 break-words font-display text-[2.375rem] font-light leading-[1.08] !tracking-[-0.045em]">{title}</h1>
         </div>
       </div>
     </header>
@@ -199,8 +199,7 @@ export function HeroCard({ children, className = "", flush = false, live = false
 
 /** A frosted pill for actions in the sky header (Edit, Team profile). */
 export const skyPill =
-  "inline-flex min-h-10 items-center gap-1.5 rounded-full border border-card/90 bg-card/80 px-4 text-sm font-semibold capitalize text-ink " +
-  "shadow-[0_6px_16px_-10px_rgb(16_24_40/0.3)] backdrop-blur-md transition active:scale-95";
+  "glass glass-strong inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold capitalize text-ink transition active:scale-95";
 
 const GRADE_STYLE: Record<string, string> = {
   "A+": "bg-[#e2ae34] text-[#2e2003]",

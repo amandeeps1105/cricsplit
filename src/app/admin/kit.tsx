@@ -21,7 +21,7 @@ export function StatCard({ label, value, sub, tone = "default", href }: {
       {sub && <p className="mt-1.5 text-xs text-muted">{sub}</p>}
     </>
   );
-  const cls = "block rounded-3xl border border-line bg-card px-4 py-4 shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)]";
+  const cls = "card-surface block px-4 py-4";
   return href ? <Link href={href} className={`${cls} transition hover:bg-wash`}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -39,9 +39,7 @@ export function FilterPills({ label, options, active, hrefFor }: {
           const on = o.value === active;
           return (
             <Link key={o.value} href={hrefFor(o.value)} aria-current={on ? "true" : undefined}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold capitalize transition ${
-                on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink hover:bg-wash"
-              }`}>
+              className="pill text-[15px] capitalize">
               {o.label}
               {o.count !== undefined && <span className={`numerals ml-1.5 ${on ? "opacity-75" : "text-muted"}`}>{o.count}</span>}
             </Link>
@@ -62,7 +60,7 @@ export function SearchBox({ action, name = "q", value, placeholder, keep }: {
         <input key={k} type="hidden" name={k} value={v} />
       ))}
       <input name={name} defaultValue={value} placeholder={placeholder} aria-label={placeholder} type="search"
-        className="w-full rounded-2xl border border-line bg-card px-3.5 py-2.5 text-base outline-none transition placeholder:text-muted/60 focus:border-outfield focus:ring-4 focus:ring-turf" />
+        className="min-h-[3.375rem] w-full rounded-full border border-line bg-field px-5 py-2.5 text-base outline-none transition placeholder:text-muted/60 focus:border-outfield focus:ring-4 focus:ring-turf" />
       <button className="shrink-0 rounded-full bg-cta px-5 text-sm font-semibold capitalize text-cta-ink transition hover:opacity-90">Search</button>
     </form>
   );

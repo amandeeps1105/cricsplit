@@ -15,7 +15,7 @@ import type { MatchProgress } from "@shared/matches";
  */
 export function DuesMatchChips({ teamId, matches, selected }: { teamId: string; matches: CollectingMatch[]; selected: string | null }) {
   const chip = (on: boolean) =>
-    `shrink-0 rounded-full px-3.5 py-2 text-sm font-semibold transition ${on ? "bg-ink text-white" : "bg-wash text-ink"}`;
+    `pill text-[15px] ${on ? "pill-on" : ""}`;
   return (
     <nav aria-label="Dues for which match" className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
       <Link href={`/teams/${teamId}#dues`} scroll={false} replace aria-current={!selected ? "page" : undefined} className={chip(!selected)}>

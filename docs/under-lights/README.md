@@ -40,7 +40,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 
 ## Groups
 
-- [ ] **1. Shared parts:** color tokens, buttons, fields, cards, tickets, glass tabs, bottom bar, open/close sections, icons,
+- [x] **1. Shared parts:** color tokens, buttons, fields, cards, tickets, glass tabs, bottom bar, open/close sections, icons,
       pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
       `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
 - [ ] **2. Welcome and log in, Home** (player and captain)
@@ -51,6 +51,20 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
 Beta looks mixed until group 7 is done. That is expected.
+
+**Built in group 1 (23 Dec 2026), use these:**
+- Colors: tokens in `src/app/globals.css` (`accent-1/2` = green by day, cobalt at night; `field`; `stub`). The two dark blocks must stay the same.
+- `ui.ts` buttons, fields, `ui.card` (`.card-surface`); `.glass`, `.glass-strong`, `.glass-button`; `.pill` / `.pill-on` for filters.
+- `GlassTabs` (two to four choices: tabs, radio or buttons), `Tabs`, `Fold` (put `.under-topbar` on its card if something is stuck to the
+  top of the page), `Ticket` + `TicketStub`, `Ground` (photo; `sky` on Home only), `.ground-sheet`, `Grass`, umpire signals in `icons.tsx`.
+- `glass.ts`: the bending edge and dragging the lens. Pictures: `src/assets/under-lights` (only the current mode's are downloaded).
+- Speed: `node e2e/perf/tabs.mjs` and `node e2e/perf/pages.mjs` before and after each group.
+
+**Left for the groups:** `Ticket`, `Ground` and `Grass` are not on any screen yet (from group 2). The old dark "obsidian" card, the painted sky,
+small typewriter labels (`label-mono`), the green WhatsApp buttons and Pay's Full / Part switch stay until their screen's group.
+
+**Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
+team logos stay rounded squares (the design draws circles); the bottom bar keeps showing on inner pages and still slims while scrolling.
 
 ## Screens, pages and photos
 

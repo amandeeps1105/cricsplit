@@ -4,3 +4,5 @@ supabase/dev/reset_and_apply.sql
 # Test run leftovers.
 test-results/
 e2e/.run/
+# The approved Under Lights design: reference pictures and a clickable page, not app code.
+docs/under-lights/design/

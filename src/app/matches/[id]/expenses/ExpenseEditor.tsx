@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { BackspaceIcon } from "@/components/icons";
+import { GlassTabs } from "@/components/GlassTabs";
 import { Avatar } from "@/components/kit";
 import { CATEGORY_META, type Category } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -270,17 +271,8 @@ export function ExpenseEditor({
 
       <div>
         <p className={`${ui.label} flex items-center`}>Split between <Tip id="split" label="splitting" /></p>
-        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-wash p-1">
-          {SPLITS.map((s) => (
-            <button key={s.value} type="button" aria-pressed={splitType === s.value}
-              onClick={() => { setTabPicked(true); pickTab(s.value); }}
-              className={`rounded-xl px-2 py-2 text-sm font-semibold transition ${
-                splitType === s.value ? "bg-card text-ink shadow-sm" : "text-muted"
-              }`}>
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <GlassTabs kind="buttons" label="Split between" value={splitType} options={SPLITS.map((s) => ({ id: s.value, label: s.label }))}
+          onPick={(id) => { setTabPicked(true); pickTab(id as SplitType); }} />
         <p className={`${ui.hint} mt-1.5`} data-testid="split-summary" aria-live="polite">{summary}</p>
         {selfPaid && <p className={`${ui.error} mt-1.5`} data-testid="self-paid">{selfPaid}</p>}
         {dropped && <p className={`${ui.hint} mt-1 text-gold-ink`}>Reduced and waived fees only work on Everyone, so they were removed.</p>}

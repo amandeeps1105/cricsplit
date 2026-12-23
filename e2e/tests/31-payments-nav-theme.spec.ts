@@ -100,7 +100,7 @@ test.describe("Payments page, bottom bar, saved choices", () => {
     await expect(nav).toHaveAttribute("data-compact", "");
     await page.mouse.wheel(0, -60);
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
-    await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(66);
+    await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(62); // 64 px since Under Lights (was 68)
     // Small again, then a tap on the bar brings it back.
     for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
     await expect(nav).toHaveAttribute("data-compact", "");

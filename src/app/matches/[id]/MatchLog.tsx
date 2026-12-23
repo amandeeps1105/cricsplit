@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Fold } from "@/components/Fold";
+import { HistoryIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 
 export interface MatchLogLine { at: string; who: string; what: string; tone: "green" | "gold" | "red" | "neutral" }
@@ -15,12 +17,10 @@ const DOT: Record<MatchLogLine["tone"], string> = { green: "bg-pitch", gold: "bg
 export function MatchLog({ lines }: { lines: MatchLogLine[] }) {
   const [shown, setShown] = useState(10);
   return (
-    <details className={`${ui.card} mt-4`} data-testid="match-log">
-      <summary className="flex cursor-pointer items-center justify-between px-4 py-3.5">
-        <span className="font-bold">Match log</span>
-        <span className="text-sm text-muted">{lines.length} {lines.length === 1 ? "entry" : "entries"} · only captain, treasurer and admin</span>
-      </summary>
-      <ol className="divide-y divide-line border-t border-line">
+    <div className={`${ui.card} under-topbar mt-4`}>
+      <Fold testId="match-log" icon={<HistoryIcon size={20} />} title="Match Log" bodyClassName=""
+        hint={<>{lines.length} {lines.length === 1 ? "entry" : "entries"} · only captain, treasurer and admin</>}>
+      <ol className="divide-y divide-line">
         {lines.slice(0, shown).map((l, i) => (
           <li key={`${l.at}-${i}`} className="flex gap-3 px-4 py-2.5">
             <span aria-hidden className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[l.tone] ?? DOT.neutral}`} />
@@ -36,6 +36,7 @@ export function MatchLog({ lines }: { lines: MatchLogLine[] }) {
           Show more
         </button>
       )}
-    </details>
+      </Fold>
+    </div>
   );
 }

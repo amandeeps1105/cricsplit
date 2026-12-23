@@ -51,8 +51,8 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
                 <p className="text-xs text-muted">{on ? (ON_TEXT[s.key] ?? "On: everyone can.") : s.hint}</p>
               </div>
               <SubmitButton role="switch" aria-checked={on} aria-label={s.title} pending="Saving…"
-                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? "bg-pitch" : "bg-line"}`}>
-                <span className={`absolute h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
+                className={`relative inline-flex h-[1.875rem] w-[3.125rem] shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? "bg-[#1f8a57]" : "bg-muted/55"}`}>
+                <span className={`absolute h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-[1.4375rem]" : "left-[0.1875rem]"}`} />
               </SubmitButton>
             </ActionForm>
           </li>
