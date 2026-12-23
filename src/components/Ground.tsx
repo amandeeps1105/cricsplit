@@ -6,16 +6,25 @@ export type GroundPhoto = "stadium" | "aerial" | "stumps" | "crease" | "bails" |
 
 /**
  * The cricket ground behind the top of a screen, by day or under lights (docs/under-lights/README.md says which photo
- * each screen uses). Only the current mode's picture is downloaded. `height` is in % of the screen's width.
+ * each screen uses). Only the current mode's picture is downloaded. `height` is in % of the screen's width (a large phone's, at most).
  * `sky` adds the moving sky: Home only.
  */
-export function Ground({ photo, height, sky = false, className = "", children }: {
-  photo: GroundPhoto; height: number; sky?: boolean; className?: string; children: React.ReactNode;
+export function Ground({ photo, height, sky = false, className = "", top, room, children }: {
+  photo: GroundPhoto; height: number; sky?: boolean; className?: string;
+  /** What stands on the photo. */
+  top: React.ReactNode;
+  /** How tall `top` usually is, in % of the screen's width. When it's taller (large text, a long heading), the photo
+      slides down with it under plain sky, so the words never run over the stands. */
+  room: number;
+  children: React.ReactNode;
 }) {
   return (
     <div className={`ground ${className}`}>
-      <div aria-hidden data-ground={photo} className="ground-photo" style={{ height: `${height}cqw`, backgroundImage: `var(--ph-${photo})` }}>
-        {sky && <LiveSky />}
+      <div className="ground-top">
+        <div aria-hidden data-ground={photo} className="ground-photo" style={{ height: `calc(var(--u) * ${height})`, top: `max(0px, calc(100% - var(--u) * ${room}))`, backgroundImage: `var(--ph-${photo})` }}>
+          {sky && <LiveSky top={`calc((var(--u) - 1cqw) * ${height * 0.4})`} />}
+        </div>
+        {top}
       </div>
       {children}
     </div>
@@ -23,7 +32,7 @@ export function Ground({ photo, height, sky = false, className = "", children }:
 }
 
 /** Clouds, a few birds by day and one shooting star by night. Starts after the page is usable; never with "Reduce motion". */
-function LiveSky() {
+function LiveSky({ top }: { /** Keeps the sky on the photo's sky where a wide screen crops the photo. */ top: string }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -35,7 +44,7 @@ function LiveSky() {
   }, []);
   if (!on) return null;
   return (
-    <div className="live-sky" data-testid="live-sky">
+    <div className="live-sky" style={{ top }} data-testid="live-sky">
       <b />
       <svg className="sky-birds" viewBox="0 0 60 30" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round">
         <path style={{ animationDelay: "0.00s" }} d="M2 16q2.2-2.6 4 0q1.8-2.6 4 0" />
@@ -46,6 +55,16 @@ function LiveSky() {
         <path style={{ animationDelay: "-1.85s" }} d="M50 9q2.2-2.6 4 0q1.8-2.6 4 0" />
       </svg>
       <span className="sky-shoot" />
+    </div>
+  );
+}
+
+/** The part of the screen below the photo, with rounded corners. `grass` ends it on the mown grass and the rope. */
+export function GroundSheet({ grass = false, children }: { grass?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={`ground-sheet ${grass ? "ground-rope" : ""}`}>
+      {children}
+      {grass && <Grass />}
     </div>
   );
 }

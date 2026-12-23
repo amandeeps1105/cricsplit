@@ -95,7 +95,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
 
     // Home before: what the Pay button asks for (Rahul is in other test teams too).
     await rahul.goto("/dashboard");
-    const before = (await rahul.getByRole("link", { name: /Pay .* now/ }).textContent()) ?? "";
+    const before = (await rahul.getByTestId("home-pay").textContent()) ?? "";
 
     // He sends all ₹200 for review (cash): both buttons rest as "In Review".
     await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 20000, p_method: "cash", p_app: null, p_utr: null });
@@ -106,7 +106,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     await rahul.goto("/dashboard");
     // Home sums every team Rahul is in; the button asks only for what isn't In Review yet.
     const waiting = rahul.getByTestId("home-in-review");
-    const payNow = rahul.getByRole("link", { name: /Pay .* now/ });
+    const payNow = rahul.getByTestId("home-pay");
     await expect(waiting.or(payNow)).toBeVisible();
     if (await payNow.count()) {
       const toPaise = (t: string) => Math.round(Number((t.match(/₹([\d,]+(?:\.\d+)?)/)?.[1] ?? "0").replace(/,/g, "")) * 100);

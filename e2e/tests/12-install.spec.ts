@@ -32,7 +32,7 @@ test.describe("Add to Home Screen", () => {
     await card(page).getByRole("button", { name: "Not now" }).click();
     await expect(card(page)).toHaveCount(0);
     await page.reload();
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     await expect(card(page)).toHaveCount(0);
   });
 
@@ -51,7 +51,7 @@ test.describe("Add to Home Screen", () => {
       window.matchMedia = (q: string) => (q.includes("display-mode: standalone") ? ({ matches: true } as MediaQueryList) : real(q));
     });
     await page.goto("/dashboard");
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     await expect(card(page)).toHaveCount(0);
   });
 
@@ -59,7 +59,7 @@ test.describe("Add to Home Screen", () => {
     const page = await as("rahul");
     await page.goto("/start.html");
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     const visitor = await as(null);
     await visitor.goto("/start.html");
     await expect(visitor).toHaveURL(/\/login/);

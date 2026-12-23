@@ -97,15 +97,15 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   }
 
   return (
-    <div className={`${ui.card} p-5`}>
+    <div>
       {step === "phone" ? (
         <form onSubmit={onPhoneSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="phone" className={ui.label}>
               Mobile number
             </label>
-            <div className="flex gap-2">
-              <span className="flex items-center rounded-2xl border border-line bg-wash px-3.5 text-base font-medium text-muted">
+            <div className="flex items-center gap-2.5">
+              <span className="font-semibold text-muted">
                 +91
               </span>
               <input
@@ -121,11 +121,11 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
                 autoFocus
               />
             </div>
-            <p className={`${ui.hint} mt-2`}>We'll send a 6-digit code to this number on WhatsApp.</p>
+            <p className={`${ui.hint} mt-2`}>We'll send a 6-digit code to this number on WhatsApp. <span className="whitespace-nowrap">No password.</span></p>
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button className={ui.button} disabled={busy || phoneInput.trim() === ""}>
-            {busy ? "Sending…" : "Send code on WhatsApp"}
+            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
           {googleEnabled && (
             <>
@@ -137,6 +137,9 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               </button>
             </>
           )}
+          <p className="text-balance text-center text-[15px] text-muted">
+            Already added by your captain? Use the same number and your matches will be waiting.
+          </p>
         </form>
       ) : (
         <form onSubmit={onCodeSubmit} className="space-y-4" noValidate>

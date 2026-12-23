@@ -90,7 +90,7 @@ export function ActivityList({ rows }: { rows: ActivityRow[] }) {
     <div className={`${ui.card} px-4`}>
       {groups.map((g, i) => (
         <div key={g.key} className={i ? "border-t border-line" : ""}>
-          <p className="label-mono pb-1 pt-3.5 text-muted">{dayLabel(g.key, today, yesterday)}</p>
+          <p className="pb-1 pt-3.5 text-sm font-semibold text-muted">{dayLabel(g.key, today, yesterday)}</p>
           <ul className="divide-y divide-line">
             {g.rows.map((r, j) => <Row key={`${r.kind}-${r.at}-${j}`} r={r} />)}
           </ul>
@@ -105,9 +105,9 @@ export function Activity({ rows }: { rows: ActivityRow[] }) {
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="activity-title">
-      <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-        <h2 id="activity-title" className="font-display text-xl font-semibold tracking-tight">Activity</h2>
-        <Link href="/activity" className="text-sm font-semibold text-muted">See all</Link>
+      <div className="mb-[0.6875rem] mt-[1.625rem] flex items-baseline justify-between gap-3">
+        <h2 id="activity-title" className="font-display text-xl font-[550] tracking-[-0.02em]">Activity</h2>
+        <Link href="/activity" className="text-[15px] font-[550] text-muted">See All</Link>
       </div>
       <ActivityList rows={rows} />
     </section>

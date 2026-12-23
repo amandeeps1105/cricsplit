@@ -21,7 +21,7 @@ export function HideAmounts() {
   }
   return (
     <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Show amounts" : "Hide amounts"}
-      className="-mr-2 -mt-2 grid h-10 w-10 place-items-center rounded-full text-muted transition hover:text-ink active:scale-95">
+      className="-my-2 grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted transition hover:text-ink active:scale-95">
       {hidden ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
     </button>
   );

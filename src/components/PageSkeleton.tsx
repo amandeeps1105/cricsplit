@@ -1,3 +1,4 @@
+import { Ground, GroundSheet } from "./Ground";
 import { HeroHeader } from "./kit";
 import { ui } from "./ui";
 
@@ -35,6 +36,35 @@ export function PageSkeleton({ title, eyebrow, hero = true, rows = 4 }: {
           ))}
         </div>
       </main>
+    </div>
+  );
+}
+
+/** Home's outline: the stadium, with grey shapes for the amount, the strip, the button and the match ticket. */
+export function HomeSkeleton() {
+  const col = "mx-auto w-full max-w-lg px-4 sm:px-6";
+  return (
+    <div data-skeleton aria-busy="true">
+      <Ground photo="stadium" height={141.54} room={132} top={<>
+        <div className={`${col} h-[calc(var(--u)*90-0.5rem)] pt-20`}>
+          <Bar className="h-5 w-32 bg-ink/10" />
+          <Bar className="mt-3 h-14 w-44 bg-ink/10" />
+        </div>
+        <div className={`${col} space-y-3 pb-[1.125rem]`}>
+          <Bar className="h-[3.875rem] w-full !rounded-3xl opacity-80" />
+          <Bar className="h-14 w-full !rounded-full opacity-80" />
+        </div>
+      </>}>
+      <GroundSheet>
+          <main className={col}>
+            <p className="sr-only" role="status">Loading</p>
+            <Bar className="mb-3 h-5 w-32" />
+            <Bar className="h-32 w-full !rounded-3xl" />
+            <Bar className="mb-3 mt-7 h-5 w-32" />
+            <Bar className="h-32 w-full !rounded-3xl" />
+          </main>
+        </GroundSheet>
+      </Ground>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_
 const addMatch = (who: Parameters<typeof rpc>[0], team: string, player: string, opponent: string) => rpc<string>(who, "create_match", {
   p_team: team, p_match_date: "2026-11-01", p_opponent: opponent, p_venue: "Sector 21 ground", p_players: [player] });
 const plus = (page: Page) => page.locator("[data-tabbar]").getByRole("button", { name: "New match" });
-const onHome = (page: Page) => page.getByRole("navigation", { name: "Shortcuts", exact: true }).getByRole("button", { name: "New match" });
+const onHome = (page: Page) => page.getByTestId("home-actions").getByRole("button", { name: "New match" });
 const menu = (page: Page) => page.getByRole("dialog", { name: "Start a match" });
 
 test("New match on Home and the + : one team goes straight there, and says which team", async ({ as }) => {

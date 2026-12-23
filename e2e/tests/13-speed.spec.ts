@@ -25,7 +25,7 @@ test.describe("Speed", () => {
   test("going back to a tab you just left is instant: no outline", async ({ as }) => {
     const page = await as("rahul");
     await page.goto("/dashboard");
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     const tabs = page.locator("nav[aria-label='Main']");
     await tabs.getByRole("link", { name: "Teams", exact: true }).click();
     await expect(page).toHaveURL(/\/teams$/);
@@ -38,7 +38,7 @@ test.describe("Speed", () => {
     });
     await tabs.getByRole("link", { name: "Home", exact: true }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { sawOutline: boolean }).sawOutline)).toBe(false);
   });
 
@@ -51,7 +51,7 @@ test.describe("Speed", () => {
       await route.continue();
     });
     await page.goto("/dashboard");
-    await expect(page.getByText(/You owe/).first()).toBeVisible();
+    await expect(page.getByTestId("home-amount")).toBeVisible();
     await page.locator("nav[aria-label='Main']").getByRole("link", { name: "Payments", exact: true }).click();
     await expect(page.locator("[data-skeleton]")).toBeVisible();
     await expect(page).toHaveURL(/\/payments$/, { timeout: 15_000 });

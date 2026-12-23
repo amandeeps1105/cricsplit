@@ -1,11 +1,13 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { HeroHeader } from "@/components/kit";
+import { BackLink } from "@/components/BackButton";
+import { Ground, GroundSheet } from "@/components/Ground";
+import { GroundPreload } from "@/components/GroundPreload";
 import { ui } from "@/components/ui";
 import { safeNext } from "@/lib/auth/redirect";
 import { createClient } from "@/lib/supabase/server";
 import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
 import { LoginForm } from "./LoginForm";
+import { LoginLegal } from "./LoginLegal";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -29,40 +31,39 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const googleFailed = failed === "google"
     ? ((await (await createClient()).rpc("signups_open")).data === false ? SIGNUPS_PAUSED : "Google sign-in didn't finish. Please try again.")
     : null;
+  const why = purpose(next);
   return (
     <>
-      <HeroHeader back="/" eyebrow={purpose(next) ? "No password needed. You'll go straight back to it" : "No password needed"} title={purpose(next) ?? "Log in"} />
-      <main className={ui.pageHero}>
-        <div className="animate-rise relative z-10 -mt-20 [&>div]:shadow-[0_24px_48px_-26px_rgb(16_24_40/0.45)]">
-          <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
+    <GroundPreload photo="aerial" />
+    <Ground photo="aerial" height={153.85} room={83} top={<>
+      <header className="mx-auto w-full max-w-lg px-4 pt-[max(1.125rem,env(safe-area-inset-top))] sm:px-6">
+        <div className="flex min-h-[2.875rem] items-center"><BackLink href="/" className="sky-btn" /></div>
+        <div className="px-1.5 pt-3.5">
+          <h1 className="break-words font-display text-[min(2.625rem,11.5cqw)] font-light leading-[1.08] !tracking-[-0.045em]">{why ?? "Log In"}</h1>
+          <p className="mt-1.5 text-[17px] font-medium leading-snug text-ink/85">{why ? "No password needed. You'll go straight back to it." : "No password needed."}</p>
         </div>
-        {googleFailed && <p className={`${ui.error} mt-5`} role="alert">{googleFailed}</p>}
-        {ended && (
-          <p className={`${ui.success} mt-5`} role="status">
-            You were logged out here: you logged in somewhere newer (one browser and one app at a time), your login details
-            changed, or someone logged out everywhere. Log in again to carry on.
-          </p>
-        )}
-        {deleted && (
-          <p className={`${ui.success} mt-5`} role="status">
-            Your account has been deleted. Thanks for playing.
-          </p>
-        )}
-        <p className={`${ui.hint} mt-5`}>
-          Your captain may have already added you. Use the same number they have, and your matches will be waiting.
-        </p>
-        <p className={`${ui.hint} mt-3`}>
-          By continuing you agree to our{" "}
-          <Link href="/terms" className={ui.link}>
-            Terms of Service
-          </Link>{" "}
-          and{" "}
-          <Link href="/privacy" className={ui.link}>
-            privacy notice
-          </Link>
-          .
-        </p>
-      </main>
+      </header>
+      <div aria-hidden className="h-[calc(var(--u)*92-190px)] shrink-0" />
+      </>}>
+      <GroundSheet grass>
+        <main className="mx-auto w-full max-w-lg px-4 pb-14 sm:px-6">
+          {googleFailed && <p className={`${ui.error} mb-5`} role="alert">{googleFailed}</p>}
+          {ended && (
+            <p className={`${ui.success} mb-5`} role="status">
+              You were logged out here: you logged in somewhere newer (one browser and one app at a time), your login details
+              changed, or someone logged out everywhere. Log in again to carry on.
+            </p>
+          )}
+          {deleted && (
+            <p className={`${ui.success} mb-5`} role="status">
+              Your account has been deleted. Thanks for playing.
+            </p>
+          )}
+          <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
+          <LoginLegal />
+        </main>
+      </GroundSheet>
+    </Ground>
     </>
   );
 }

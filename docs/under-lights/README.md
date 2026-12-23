@@ -43,7 +43,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **1. Shared parts:** color tokens, buttons, fields, cards, tickets, glass tabs, bottom bar, open/close sections, icons,
       pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
       `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
-- [ ] **2. Welcome and log in, Home** (player and captain)
+- [x] **2. Welcome and log in, Home** (player and captain). On `beta` 23 Dec 2026, waiting for the owner's OK
 - [ ] **3. Teams, Team, Match** (with full split table)
 - [ ] **4. Pay, Payments**
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
@@ -60,7 +60,18 @@ Beta looks mixed until group 7 is done. That is expected.
 - `glass.ts`: the bending edge and dragging the lens. Pictures: `src/assets/under-lights` (only the current mode's are downloaded).
 - Speed: `node e2e/perf/tabs.mjs` and `node e2e/perf/pages.mjs` before and after each group.
 
-**Left for the groups:** `Ticket`, `Ground` and `Grass` are not on any screen yet (from group 2). The old dark "obsidian" card, the painted sky,
+**Built in group 2 (23 Dec 2026), use these:**
+- `Ground` now takes `top` (what stands on the photo) and `room` (how tall that usually is, in % of the width): with large text or a
+  long heading the photo slides down, so words never run over the stands. `GroundSheet` (add `grass` to end on the grass).
+- `GroundPreload` before `Ground`: asks for the photo early. Without it the photo came 0.3 s after the page. Add each new photo there.
+- `.board` strip, `BendGlass` (the glass behind a strip or button), `HomeSkeleton`, `RemindButton` (asks which team if there are several).
+- Speed, 4G, before → after (ms): front page 476 → 516, Log in 476 → 492, Home 364 → 400.
+- Owner's choices: Home's round shortcuts are gone (buttons, bottom bar and + cover them); Activity, the amount beside each team, all
+  notices, and "Want it for your team?" stay. The Welcome form (`welcome`) waits for group 7.
+- React error #418 (the page is redrawn once) is a timing problem while a page's data is still arriving. It hits any page, old look too:
+  Home 2 in 720 opens before, 5 in 720 after. It can fail one browser test by chance.
+
+**Left for the groups:** The old dark "obsidian" card, the painted sky,
 small typewriter labels (`label-mono`), the green WhatsApp buttons and Pay's Full / Part switch stay until their screen's group.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
