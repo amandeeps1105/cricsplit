@@ -94,7 +94,7 @@ test.describe("Double taps", () => {
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 50000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     const page = await as("amandeep");
     await page.goto(`/matches/${m}`);
-    await page.getByRole("button", { name: /Finalize and share dues/ }).click();
+    await page.getByRole("button", { name: "Slide to Share Dues" }).click();
     await page.getByRole("button", { name: "Finalize", exact: true }).dblclick();
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     await page.waitForLoadState("networkidle");

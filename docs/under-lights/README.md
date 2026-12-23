@@ -44,10 +44,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
       `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
 - [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
-- [ ] **3. Teams, Team, Match** (with full split table)
+- [ ] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
+      from group 6: they are the same page). Built on `beta` 23 Dec 2026, waiting for the owner's OK
 - [ ] **4. Pay, Payments**
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
-- [ ] **6. Captain:** Team profile, New match, Add a cost, Draft match, Shared match, Collect and approve, Ask who's playing, Start a team
+- [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
 Beta looks mixed until group 7 is done. That is expected.
@@ -68,8 +69,24 @@ Beta looks mixed until group 7 is done. That is expected.
 - Speed, 4G, before → after (ms): front page 476 → 516, Log in 476 → 492, Home 364 → 400.
 - Owner's choices: Home's round shortcuts are gone (buttons, bottom bar and + cover them); Activity, the amount beside each team, all
   notices, and "Want it for your team?" stay. The Welcome form (`welcome`) waits for group 7.
-- React error #418 (the page is redrawn once) is a timing problem while a page's data is still arriving. It hits any page, old look too:
-  Home 2 in 720 opens before, 5 in 720 after. It can fail one browser test by chance.
+- React error #418 (the page is redrawn once): cause found and fixed in group 3, see `Steady` below.
+
+**Built in group 3 (23 Dec 2026), use these:**
+- `GroundHead` (back arrow, bell, "…" and the name on the photo; `space` = free photo under it), `Board` (the strip), `COLUMN`,
+  `PHOTO_TITLE`, `PHOTO_LINE`; `ui.photoButton` / `ui.photoGlass` (buttons on a photo); `Notice`; `dateParts` for a ticket's date.
+- `MoreMenu` with `ui.moreItem` lines: the "…" sheet. Forms with a question (Delete) work inside it.
+- `Tabs onPhoto`: tabs stand on the photo and stick while scrolling. Leave 4.375rem free at the end of the photo's `top`.
+  `initial` opens another tab first; if the open tab goes away, the first one shows.
+- `ConfirmSubmit slide`: slide, then the question. `BottomAction bare`: floating bar; leave room with `var(--bottom-action)`.
+- `PageMain` for every page's `<main>`, and `Steady` just inside any other tag whose contents come from the server (a list, a row of
+  buttons). React redraws the page (error #418) when such a tag's contents are still arriving. 120 opens each, before → after:
+  Teams 28 → 0, Payments 28 → 0; all nine main pages 0 in 900. Pages of later groups still use a plain `<main>`: change them too.
+- `ground-bright` on `Ground` for the aerial photo (darker glass at night).
+- Owner's choices: "Slide to Share Dues" still asks "Finalize this match?"; the split table has its own page (`matches/[id]/split`);
+  Dues keeps the WhatsApp button and swipe (tapping a row does nothing); players' Team strip is You Owe, Matches, Players; no big
+  logos on Match, the team's name is small above "vs ...". Not added: PDF for players (admin only) and Share for players.
+- Speed, 4G, before → after (ms): Teams 320 → 340, Team 332 → 364, Match 352 → 348, split table 320 (new).
+- Help's pictures still show the old look: retake them in group 5 (`npm run guide:shots`).
 
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
 small typewriter labels (`label-mono`), the green WhatsApp buttons and Pay's Full / Part switch stay until their screen's group.

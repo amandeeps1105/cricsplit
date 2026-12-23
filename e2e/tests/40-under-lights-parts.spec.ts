@@ -14,6 +14,8 @@ test.describe("Under Lights: shared parts", () => {
     await expect(tabs.nth(last)).toHaveAttribute("aria-selected", "true");
     await tabs.nth(last).press("ArrowRight");
     await expect(tabs.nth(0)).toHaveAttribute("aria-selected", "true");
+    // Clear of the bottom bar: a new team's checklist can push the tabs down behind it.
+    await tabs.nth(0).evaluate((el) => el.scrollIntoView({ block: "center" }));
     const from = (await tabs.nth(0).boundingBox())!, to = (await tabs.nth(last).boundingBox())!;
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();

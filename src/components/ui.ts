@@ -32,6 +32,16 @@ export const ui = {
   buttonWhatsApp:
     "capitalize inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#0a7a4d] px-5 py-3 text-[17px] " +
     "font-[650] text-white transition duration-200 ease-[var(--ease-spring)] active:scale-95 hover:bg-[#086b43]",
+  /** On a photo of the ground: the one main button, and the quieter glass one beside it (put a BendGlass inside). */
+  photoButton:
+    "inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-cta px-5 text-[17px] font-[650] capitalize " +
+    "text-cta-ink transition duration-200 ease-[var(--ease-spring)] active:scale-95",
+  photoGlass:
+    "relative inline-flex min-h-14 shrink-0 items-center justify-center rounded-full px-6 text-[17px] font-[650] capitalize text-ink " +
+    "transition duration-200 ease-[var(--ease-spring)] active:scale-95",
+  /** One line in the "…" menu (components/MoreMenu.tsx). */
+  moreItem:
+    "flex min-h-[3.25rem] w-full items-center gap-3 border-t border-line px-1.5 py-2 text-left font-semibold first:border-t-0 active:opacity-70",
   error: "rounded-2xl bg-ball-soft px-4 py-3 text-sm font-medium text-owe",
   success: "rounded-2xl bg-turf px-4 py-3 text-sm font-medium text-pitch",
   /** Short labels, buttons and tags read in Capitalised Words; sentences stay as written. */

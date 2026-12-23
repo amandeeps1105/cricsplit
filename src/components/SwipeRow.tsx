@@ -49,7 +49,7 @@ export function SwipeRow({
       <a href={action.href} target="_blank" rel="noopener noreferrer" tabIndex={x === 0 ? -1 : 0} aria-hidden={x === 0}
         onClick={() => setX(0)}
         className="absolute inset-y-0 right-0 flex items-center justify-center gap-1.5 bg-[#0a7a4d] text-sm font-semibold text-white"
-        style={{ width: WIDTH }}>
+        style={{ width: WIDTH, visibility: x === 0 && !dragging ? "hidden" : undefined }}>
         {action.icon}
         {action.label}
       </a>

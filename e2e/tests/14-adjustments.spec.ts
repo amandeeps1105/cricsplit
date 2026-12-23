@@ -1,4 +1,4 @@
-import { expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** A finalized match (₹1,200 ground, Kabir + Rahul + Neha), optionally made old enough to be archived. */
 async function setup(archived = true) {
@@ -25,7 +25,8 @@ test.describe("Archived matches and adjustments", () => {
     // Locked after 14 days, but players still owe: not "Archived" yet.
     await expect(cap.getByText("Match Locked · Collecting", { exact: true })).toBeVisible();
     await expect(cap.getByText("Archived", { exact: true })).toHaveCount(0);
-    await expect(cap.getByRole("button", { name: "Reopen to make changes" })).toHaveCount(0);
+    await openTab(cap, "Adjust");
+    await expect(cap.getByRole("button", { name: "Reopen to Make Changes" })).toHaveCount(0);
 
     await cap.getByRole("button", { name: "Add adjustment" }).click();
     await cap.getByLabel("Amount (₹)").fill("300");
@@ -59,6 +60,7 @@ test.describe("Archived matches and adjustments", () => {
     const { match, rahul, owes } = await setup();
     const cap = await as("kabir");
     await cap.goto(`/matches/${match}`);
+    await openTab(cap, "Adjust");
     await cap.getByRole("button", { name: "Add adjustment" }).click();
     await cap.getByLabel("Amount (₹)").fill("5000");
     await expect(cap.getByText(/players get 48 hours to question it/)).toBeVisible();
@@ -104,12 +106,13 @@ test.describe("Archived matches and adjustments", () => {
     const { team, match, rahul, neha } = await setup(false);
     const cap = await as("kabir");
     await cap.goto(`/matches/${match}`);
-    await expect(cap.getByRole("button", { name: "Reopen to make changes" })).toBeVisible();
-    await expect(cap.getByRole("button", { name: "Archive now" })).toHaveCount(0); // they still owe
+    await openTab(cap, "Adjust");
+    await expect(cap.getByRole("button", { name: "Reopen to Make Changes" })).toBeVisible();
+    await expect(cap.getByRole("button", { name: "Archive Now" })).toHaveCount(0); // they still owe
     await rpc("kabir", "record_payment", { p_team: team, p_player: rahul, p_amount_paise: 40000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString() });
     await rpc("kabir", "record_payment", { p_team: team, p_player: neha, p_amount_paise: 40000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString() });
     await cap.reload();
-    await cap.getByRole("button", { name: "Archive now" }).click();
+    await cap.getByRole("button", { name: "Archive Now" }).click();
     await press(cap, "Archive");
     await expect(cap.getByText("Archived", { exact: true }).first()).toBeVisible();
     await expect(cap.getByRole("button", { name: "Add adjustment" })).toBeVisible();

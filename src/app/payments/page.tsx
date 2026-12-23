@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
 import { Chip, EmptyState, HeroCard, HeroHeader, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ChevronIcon } from "@/components/icons";
+import { PageMain } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { MyProof } from "@/components/MyProof";
@@ -84,7 +85,7 @@ export default async function PaymentsTab() {
   return (
     <>
       <HeroHeader title="Payments" eyebrow="Pay and get paid" />
-      <main className={ui.pageHero}>
+      <PageMain className={ui.pageHero}>
         <HeroCard>
           <p className="label-mono text-muted">{owe > 0 ? "Left to pay" : "Nothing left to pay"}</p>
           <p className={`mt-3 text-[3rem] ${owe > 0 ? "text-ink" : "text-pitch"}`}><CountUp paise={owe} /></p>
@@ -167,7 +168,7 @@ export default async function PaymentsTab() {
             ))}
           </ul>
         )}
-      </main>
+      </PageMain>
     </>
   );
 }

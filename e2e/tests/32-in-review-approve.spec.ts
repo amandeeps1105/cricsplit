@@ -83,7 +83,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
       await rahul.goto(`/matches/${m}`);
       const pay = rahul.getByRole("link", { name: /Pay ₹200/ });
       await expect(pay).toBeVisible();
-      const box = (await pay.boundingBox())!;
+      const box = (await rahul.getByTestId("pay-bar").boundingBox())!;
       const main = await rahul.locator("main").first().evaluate((el) => {
         const r = el.getBoundingClientRect();
         const st = getComputedStyle(el);

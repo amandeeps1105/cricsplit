@@ -53,7 +53,7 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
       {rows.length === 0 ? (
         <p className={`${ui.card} p-4 text-sm text-muted`}>Nothing left to collect or pay back for this match.</p>
       ) : (
-        <ul className={`${ui.card} divide-y divide-line overflow-hidden`} data-testid="match-dues">
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="match-dues">
           {rows.map((r) => {
             const p = people.get(r.player_id);
             const name = p?.full_name ?? "Former player";
@@ -61,18 +61,18 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
               ? waLink(reminderText({ name, teamName, amountPaise: p.net_paise }), p.phone)
               : null;
             return (
-              <li key={`${r.kind}-${r.player_id}`} className="flex min-h-16 items-center gap-3 px-4 py-3">
-                <Avatar name={name} src={p?.avatar_url} size={40} />
+              <li key={`${r.kind}-${r.player_id}`} className="flex min-h-[4.5rem] items-center gap-3 py-3">
+                <Avatar name={name} src={p?.avatar_url} size={44} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{name}</p>
-                  <p className="text-xs text-muted">{r.kind === "owes" ? owesLine(r) : "Team owes them for this match"}</p>
+                  <p className="break-words font-semibold">{name}</p>
+                  <p className="text-sm text-muted">{r.kind === "owes" ? owesLine(r) : "Team owes them for this match"}</p>
                 </div>
-                <span className={`numerals text-[17px] font-semibold ${r.kind === "owes" ? "text-owe" : "text-pitch"}`}>
+                <span className={`numerals text-[19px] font-medium ${r.kind === "owes" ? "" : "text-pitch"}`}>
                   {formatRupees(r.amount_paise)}
                 </span>
                 {remind && (
                   <a href={remind} target="_blank" rel="noopener noreferrer" aria-label={`Remind ${name} on WhatsApp`}
-                    className="grid h-10 w-10 place-items-center rounded-full bg-turf text-pitch transition active:scale-95">
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-turf text-pitch transition active:scale-95">
                     <WhatsAppIcon size={18} />
                   </a>
                 )}

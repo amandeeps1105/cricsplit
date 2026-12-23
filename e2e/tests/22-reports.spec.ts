@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, openMore, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 test.describe("Security round, group 3b: reports and money disputes", () => {
   test("a player disputes a match; the captain sees it; the admin resolves it and the player hears", async ({ as }) => {
@@ -15,6 +15,7 @@ test.describe("Security round, group 3b: reports and money disputes", () => {
     // The player reports from the match page.
     const page = await as(player);
     await page.goto(`/matches/${match}`);
+    await openMore(page);
     await page.getByRole("link", { name: "Report a problem with this match" }).click();
     await expect(page.getByTestId("report-about")).toContainText("vs Rivals");
     await page.getByLabel("I didn't play this match").check();

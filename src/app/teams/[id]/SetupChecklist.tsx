@@ -30,7 +30,7 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
   };
   const next = steps.findIndex((s) => !s.done);
   return (
-    <section aria-labelledby="setup-title" className={`${ui.card} mt-4 p-4`}>
+    <section aria-labelledby="setup-title" className={`${ui.card} mb-3 p-4`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="setup-title" className="font-display text-lg font-semibold">Get your team going</h2>
         <span className="flex items-baseline gap-3">

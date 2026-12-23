@@ -223,14 +223,14 @@ test.describe("App switches", () => {
       // A captain can't, and the screens say why.
       const kabir = await as("kabir");
       await kabir.goto("/teams");
-      await expect(kabir.getByRole("link", { name: /New team/ })).toHaveCount(0);
+      await expect(kabir.getByRole("link", { name: /New Team/i })).toHaveCount(0);
       await kabir.goto("/teams/new");
       // W30: he can only ask (38-team-requests.spec.ts), never create one.
       await expect(kabir.getByRole("button", { name: "Send request" })).toBeVisible();
       await expect(kabir.getByRole("button", { name: "Create team" })).toHaveCount(0);
       await kabir.goto(`/teams/${team}`);
-      await expect(kabir.locator("main").getByRole("link", { name: /New match/ })).toHaveCount(0);
-      await expect(kabir.locator("main").getByRole("button", { name: /New match/ })).toHaveCount(0);
+      await expect(kabir.getByTestId("team-actions").getByRole("link", { name: /New match/i })).toHaveCount(0);
+      await expect(kabir.getByTestId("team-actions").getByRole("button", { name: /New match/i })).toHaveCount(0);
       await kabir.goto(`/teams/${team}/matches/new`);
       await expect(kabir.getByText("New matches are paused for now")).toBeVisible();
       await expect(rpc("kabir", "create_team", { p_name: "Sneaky" })).rejects.toThrow(/New teams start by request/);

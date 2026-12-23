@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { HomeIcon, PeopleIcon, PlusIcon, RupeeIcon, UserIcon } from "./icons";
 import { useBendingGlass, useLensDrag } from "./glass";
 import { NewMatchMenu, type NewMatchWays } from "./NewMatchMenu";
-import { HomeSkeleton, PageSkeleton } from "./PageSkeleton";
+import { HomeSkeleton, PageSkeleton, TeamsSkeleton } from "./PageSkeleton";
 
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
@@ -64,7 +64,7 @@ const TABS = [
   { href: "/dashboard", label: "Home", match: (p: string) => p === "/dashboard",
     icon: <HomeIcon size={22} />, outline: <HomeSkeleton /> },
   { href: "/teams", label: "Teams", match: (p: string) => p.startsWith("/teams"),
-    icon: <PeopleIcon size={22} />, outline: <PageSkeleton title="Teams" eyebrow="Your squads" hero={false} rows={3} /> },
+    icon: <PeopleIcon size={22} />, outline: <TeamsSkeleton /> },
   { href: "/payments", label: "Payments", match: (p: string) => p.startsWith("/payments"),
     icon: <RupeeIcon size={22} />, outline: <PageSkeleton title="Payments" eyebrow="Pay and get paid" /> },
   { href: "/profile", label: "Profile", match: (p: string) => p.startsWith("/profile"),

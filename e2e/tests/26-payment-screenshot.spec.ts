@@ -262,7 +262,7 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     await expect(mine.getByRole("button", { name: "View screenshot" })).toBeVisible();
     await expect(mine.getByRole("button", { name: /Change|Add/ })).toHaveCount(0);
     const match = sqlValue(`select id from matches where team_id = '${team}'`);
-    await page.goto(`/matches/${match}`);
+    await page.goto(`/matches/${match}#squad`);
     await expect(page.getByTestId(`owes-${playerId}`).getByTestId("match-proof")).toBeVisible();
     await page.getByTestId(`owes-${playerId}`).getByRole("button", { name: "View screenshot" }).click();
     await expect(page.getByTestId("proof-full").getByRole("img", { name: "Payment screenshot" })).toBeVisible();

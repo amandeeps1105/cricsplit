@@ -101,7 +101,7 @@ test.describe("WhatsApp messages", () => {
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: ids["Rahul Sharma"], p_split_type: "all", p_sharers: [] });
     const cap = await as("amandeep");
     await cap.goto(`/matches/${m}`);
-    await confirm(cap, /Finalize and share dues/, "Finalize");
+    await confirm(cap, "Slide to Share Dues", "Finalize");
     await expect(cap).toHaveURL(/finalized=1/);
     await expect.poll(() => sqlValue(`select string_agg(status || ':' || amount_paise, ',') from message_log
                                       where template = 'match_owed' and match_id = '${m}'`)).toBe("skipped:30000");
@@ -118,7 +118,7 @@ test.describe("WhatsApp messages", () => {
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: m, p_amount_paise: 54600, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
     const cap = await as("amandeep");
     await cap.goto(`/matches/${m}`);
-    await confirm(cap, /Finalize and share dues/, "Finalize");
+    await confirm(cap, "Slide to Share Dues", "Finalize");
     await expect(cap).toHaveURL(/finalized=1/);
     // Rahul (logged in, owes ₹273) is messaged; the captain, who collects, is not.
     await expect.poll(() => sqlValue(`select string_agg(status || ':' || amount_paise, ',') from message_log

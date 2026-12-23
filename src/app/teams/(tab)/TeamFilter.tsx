@@ -14,12 +14,12 @@ export function TeamFilter({ items }: { items: { id: string; name: string; also?
         <span className="sr-only">Search teams</span>
         <SearchIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search teams"
-          className="w-full rounded-full border border-line bg-card py-3 pl-11 pr-4 text-base outline-none transition placeholder:text-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/10" />
+          className="w-full rounded-full border border-line bg-field py-3 pl-11 pr-4 text-base outline-none transition placeholder:text-muted/70 focus:border-ink focus:ring-4 focus:ring-ink/10" />
       </label>
       {shown.length === 0 ? (
         <p className="px-1 py-6 text-center text-sm text-muted">No team called &ldquo;{q.trim()}&rdquo;.</p>
       ) : (
-        <ul className="space-y-2.5">{shown.map((t) => <li key={t.id}>{t.card}</li>)}</ul>
+        <ul className="space-y-3">{shown.map((t) => <li key={t.id}>{t.card}</li>)}</ul>
       )}
     </div>
   );

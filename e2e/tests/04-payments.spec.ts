@@ -294,6 +294,7 @@ test.describe("Payments", () => {
       p_method: "cash", p_paid_at: new Date().toISOString(), p_note: null });
     const rahul = await as("rahul");
     await rahul.goto(`/matches/${match}`);
+    await rahul.getByRole("tab", { name: "Squad" }).click();
     await expect(rahul.getByRole("heading", { name: /Who pays what/ })).toBeVisible();
     // Who pays what rows (the cost list can now open to show names too).
     const row = (who: string) => rahul.getByTestId("who-owes").getByRole("listitem").filter({ hasText: who });
@@ -384,7 +385,9 @@ test.describe("Team page", () => {
     await cap.goto(`/teams/${team}`);
     const row = (t: string) => cap.getByRole("link").filter({ hasText: t });
     await expect(row("Dues FC")).toHaveAttribute("data-stage", "collecting");
-    await expect(row("Dues FC")).toContainText("0 of 2 paid, ₹900 total");
+    await expect(row("Dues FC")).toContainText("Collecting, ₹900 total");
+    await expect(row("Dues FC")).toContainText("0 of 2 paid");
+    await expect(row("Dues FC")).toContainText("To collect");
     await expect(row("Dues FC")).toContainText("₹600");
     await expect(row("Old Boys")).toHaveAttribute("data-stage", "settled");
     await expect(row("Old Boys")).toContainText("Settled");
@@ -399,12 +402,12 @@ test.describe("Team page", () => {
     await expect(rahul.getByRole("link").filter({ hasText: "Old Boys" })).toContainText("Paid");
     await expect(rahul.getByRole("link").filter({ hasText: "Dues FC" })).toContainText("₹300");
 
-    // The squad is one compact card, on the Squad tab.
+    // The Squad tab lists everyone, with the way to manage them under it.
     await cap.getByRole("tab", { name: /Squad/ }).click();
-    await expect(cap.getByRole("link", { name: "View and manage squad" })).toContainText("3 players");
-    await cap.getByRole("link", { name: "View and manage squad" }).click();
+    await expect(cap.getByTestId("squad-list").getByRole("listitem")).toHaveCount(3);
+    await cap.getByRole("link", { name: "Add Players and Manage Squad" }).click();
     await expect(cap).toHaveURL(new RegExp(`/teams/${team}/players$`));
     await rahul.getByRole("tab", { name: /Squad/ }).click();
-    await expect(rahul.getByRole("link", { name: "View squad" })).toBeVisible();
+    await expect(rahul.getByRole("link", { name: "View Team Profile" })).toBeVisible();
   });
 });

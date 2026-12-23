@@ -8,11 +8,13 @@ import { BrandMark } from "@/components/Brand";
 import { BendGlass } from "@/components/BendGlass";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { GroundPreload } from "@/components/GroundPreload";
-import { Ticket, TicketStub } from "@/components/Ticket";
+import { dateParts, Ticket, TicketStub } from "@/components/Ticket";
+import { Notice } from "@/components/Notice";
 import { HeaderBell } from "@/components/HeaderBell";
 import { HideAmounts } from "@/components/HideAmounts";
 import { Activity, type ActivityRow } from "./Activity";
 import { RemindButton } from "./RemindButton";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -55,8 +57,8 @@ function fitAmount(paise: number) {
   return `${Math.round(86 / (0.56 * chars + 0.45))}cqw`;
 }
 
-const MAIN_BUTTON = "inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-cta px-5 text-[17px] font-[650] capitalize text-cta-ink transition duration-200 ease-[var(--ease-spring)] active:scale-95";
-const GLASS_BUTTON = "relative inline-flex min-h-14 shrink-0 items-center justify-center rounded-full px-6 text-[17px] font-[650] capitalize text-ink transition duration-200 ease-[var(--ease-spring)] active:scale-95";
+const MAIN_BUTTON = ui.photoButton;
+const GLASS_BUTTON = ui.photoGlass;
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -333,7 +335,7 @@ export default async function HomePage() {
         </div>
       </>}>
       <GroundSheet grass>
-          <main className="mx-auto w-full max-w-lg px-4 sm:px-6 [&>*:first-child]:mt-0">
+          <PageMain className="mx-auto w-full max-w-lg px-4 sm:px-6 [&>*:first-child]:mt-0">
             <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mb-3" />
 
             {playing.length > 0 && <div className="mb-3"><AvailabilityCards rows={playing} showTeam /></div>}
@@ -428,7 +430,7 @@ export default async function HomePage() {
               </EmptyState>
             ) : (
               <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
-                {active.map((t) => {
+                <Steady>{active.map((t) => {
                   const squad = squadOf(t.team_id);
                   const collector = t.role === "player" ? collectorName(t.team_id) : null;
                   const line = t.role === "player" && collector
@@ -450,34 +452,13 @@ export default async function HomePage() {
                     </li>
                   );
                 })}
-              </ul>
+              </Steady></ul>
             )}
-          </main>
+          </PageMain>
         </GroundSheet>
       </Ground>
     </>
   );
-}
-
-/** Something waiting for him: how many, what, and where to deal with it. */
-function Notice({ href, count, title, children }: { href: string; count: number; title: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className={`${ui.card} mb-3 flex items-center gap-3 px-4 py-3.5 transition active:scale-[0.99]`}>
-      <span className="numerals grid h-10 min-w-10 shrink-0 place-items-center rounded-[0.875rem] bg-cta px-2 text-base font-bold text-cta-ink">{count}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-semibold capitalize">{title}</span>
-        <span className="block break-words text-sm text-muted">{children}</span>
-      </span>
-      <ChevronIcon size={18} className="shrink-0 text-muted" />
-    </Link>
-  );
-}
-
-/** A match date for the ticket: Sat / 22 / Nov. */
-function dateParts(iso: string) {
-  const d = new Date(iso + "T00:00:00Z");
-  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { ...o, timeZone: "UTC" }).format(d);
-  return { top: part({ weekday: "short" }), main: part({ day: "numeric" }), bottom: part({ month: "short" }) };
 }
 
 function TeamAmount({ owe, owedToMe, holding }: { owe: number; owedToMe: number; holding: number }) {

@@ -30,3 +30,10 @@ export function TicketStub({ top, main, bottom, amount = false }: {
     </>
   );
 }
+
+/** A match date for the ticket: Sat / 22 / Nov. */
+export function dateParts(iso: string) {
+  const d = new Date(iso + "T00:00:00Z");
+  const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { ...o, timeZone: "UTC" }).format(d);
+  return { top: part({ weekday: "short" }), main: part({ day: "numeric" }), bottom: part({ month: "short" }) };
+}

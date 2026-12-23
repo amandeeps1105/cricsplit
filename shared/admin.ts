@@ -147,7 +147,7 @@ export function dedupeActivity<T extends { action: string; actor_name: string; t
 export const SPEED_SCREENS: Record<string, string> = {
   "/dashboard": "Home", "/teams": "Teams", "/payments": "Payments", "/profile": "Profile",
   "/teams/[id]": "A team", "/teams/[id]/pay": "Pay", "/teams/[id]/players": "Team profile", "/teams/[id]/payments": "Team payments",
-  "/matches/[id]": "A match", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
+  "/matches/[id]": "A match", "/matches/[id]/split": "Every player's split", "/admin": "Admin", "/new": "New match (pick team)", "/teams/[id]/matches/new": "New match",
   "/open": "Opening the app (whole wait)", "/open/server": "Opening the app (server's part)",
   "/teams/new": "New team", "/matches/[id]/expenses/new": "Add a cost", "/admin/players": "Admin players", "/admin/teams": "Admin teams",
   "/app/open": "App: opening (whole wait)", "/app/home": "App: Home", "/app/teams": "App: Teams", "/app/payments": "App: Payments",

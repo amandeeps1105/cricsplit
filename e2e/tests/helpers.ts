@@ -174,4 +174,13 @@ export async function confirm(page: Page, label: string | RegExp, confirmLabel: 
   await press(page, confirmLabel);
 }
 
+/** Open one of a page's tabs ("Shares", "Scorecard"...). */
+export async function openTab(page: Page, name: string) {
+  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+}
+/** Open the "…" menu at the top of a team or match page. */
+export async function openMore(page: Page) {
+  await page.getByRole("button", { name: "More", exact: true }).click();
+}
+
 export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN");

@@ -1,9 +1,16 @@
 import aerialDay from "@/assets/under-lights/aerial-day.webp";
 import aerialNight from "@/assets/under-lights/aerial-night.webp";
+import ropeDay from "@/assets/under-lights/rope-day.webp";
+import ropeNight from "@/assets/under-lights/rope-night.webp";
 import stadiumDay from "@/assets/under-lights/stadium-day.webp";
 import stadiumNight from "@/assets/under-lights/stadium-night.webp";
+import stumpsDay from "@/assets/under-lights/stumps-day.webp";
+import stumpsNight from "@/assets/under-lights/stumps-night.webp";
 
-const PHOTOS = { aerial: [aerialDay.src, aerialNight.src], stadium: [stadiumDay.src, stadiumNight.src] };
+const PHOTOS = {
+  aerial: [aerialDay.src, aerialNight.src], rope: [ropeDay.src, ropeNight.src],
+  stadium: [stadiumDay.src, stadiumNight.src], stumps: [stumpsDay.src, stumpsNight.src],
+};
 
 /**
  * Asks for the top photo together with the page's styles, instead of after them (about 0.2 s sooner on 4G). It goes by the

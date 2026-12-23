@@ -25,22 +25,24 @@ export function WaiverControl({ matchId, playerId, playerName, waived, effect }:
 
   if (!open) {
     return (
-      <button type="button" onClick={() => { setReason(""); setOpen(true); }}
-        className={`text-xs font-semibold underline-offset-2 hover:underline ${waived ? "text-pitch" : "text-muted hover:text-ink"}`}>
-        {waived ? "Undo waiver" : "Waive match fee"}
+      <button type="button" onClick={() => { setReason(""); setOpen(true); }} aria-label={waived ? "Undo waiver" : "Waive match fee"}
+        className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition active:scale-95 ${waived ? "border-cta bg-cta text-cta-ink" : "border-line text-ink"}`}>
+        {waived ? "Undo" : "Waive"}
       </button>
     );
   }
   return (
-    <form action={action} className="mt-2 flex w-full flex-wrap items-center gap-2">
+    <form action={action} className="flex w-full flex-wrap items-center gap-2 pl-14">
       <input type="hidden" name="match" value={matchId} />
       <input type="hidden" name="player" value={playerId} />
       <input type="hidden" name="waived" value={waived ? "false" : "true"} />
-      {!waived && effect && <p className="w-full text-xs text-muted" data-testid="waive-effect">{effect}</p>}
-      <ReasonPicker name="reason" picks={waived ? UNDO_PICKS : WAIVE_PICKS} optional={waived} value={reason} onChange={setReason}
-        label={waived ? `Why remove ${playerName}'s waiver` : `Why waive ${playerName}`} size="md" />
+      {!waived && effect && <p className="w-full text-sm text-muted" data-testid="waive-effect">{effect}</p>}
+      <div className="w-full">
+        <ReasonPicker name="reason" picks={waived ? UNDO_PICKS : WAIVE_PICKS} optional={waived} value={reason} onChange={setReason}
+          label={waived ? `Why remove ${playerName}'s waiver` : `Why waive ${playerName}`} size="md" />
+      </div>
       <SubmitButton className={ui.buttonSmall} pending={waived ? "Removing…" : "Waiving…"}>{waived ? "Remove waiver" : "Waive match fee"}</SubmitButton>
-      <button type="button" className="text-sm text-muted" onClick={() => setOpen(false)}>Cancel</button>
+      <button type="button" className="min-h-11 px-2 text-sm font-semibold text-muted" onClick={() => setOpen(false)}>Cancel</button>
       {state.error && <p className="w-full text-xs text-owe">{state.error}</p>}
     </form>
   );

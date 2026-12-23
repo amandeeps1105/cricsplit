@@ -48,7 +48,7 @@ test("join link: the captain shares it, a new player asks, the captain approves"
   await expect(box).toContainText("Linked Newcomer");
   await expect(box).not.toContainText(phone);
   await captain.goto(`/teams/${team}`);
-  await expect(captain.getByRole("navigation", { name: "Team shortcuts" }).getByRole("link", { name: /Add player/ })).toContainText("1");
+  await expect(captain.locator("main").getByRole("link", { name: /Player wants to join/i })).toContainText("1");
   await captain.goto(`/teams/${team}/players`);
   await press(captain, "Approve Linked Newcomer");
   await expect(box).toHaveCount(0);

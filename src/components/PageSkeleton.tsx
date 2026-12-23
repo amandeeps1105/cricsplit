@@ -1,4 +1,5 @@
 import { Ground, GroundSheet } from "./Ground";
+import { COLUMN, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
 import { HeroHeader } from "./kit";
 import { ui } from "./ui";
 
@@ -62,6 +63,30 @@ export function HomeSkeleton() {
             <Bar className="h-32 w-full !rounded-3xl" />
             <Bar className="mb-3 mt-7 h-5 w-32" />
             <Bar className="h-32 w-full !rounded-3xl" />
+          </main>
+        </GroundSheet>
+      </Ground>
+    </div>
+  );
+}
+
+/** The Teams tab's outline: the boundary rope, its name, and grey team cards. */
+export function TeamsSkeleton() {
+  return (
+    <div data-skeleton aria-busy="true">
+      <Ground photo="rope" height={92.31} room={80} top={<>
+        <div className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
+          <div className="min-h-[2.875rem]" />
+          <p className={`${PHOTO_LINE} px-1.5 pt-3.5`}>Your squads</p>
+          <h1 className={`${PHOTO_TITLE} px-1.5`}>Teams</h1>
+        </div>
+        <div aria-hidden className="h-[calc(var(--u)*81-148px)]" />
+      </>}>
+        <GroundSheet>
+          <main className={COLUMN}>
+            <p className="sr-only" role="status">Loading</p>
+            <Bar className="h-36 w-full !rounded-3xl" />
+            <Bar className="mt-3 h-36 w-full !rounded-3xl" />
           </main>
         </GroundSheet>
       </Ground>

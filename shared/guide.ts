@@ -71,9 +71,9 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     id: "captain-finalize",
     title: "Finalize and remind",
     steps: [
-      "When every cost is in, tap Finalize and share dues. Now players owe.",
+      "When every cost is in, slide Slide to Share Dues (in the app: tap Finalize and share dues). Now players owe.",
       "Share all dues in your team's WhatsApp group in one tap.",
-      "Later, Remind unpaid sends a message listing only who still owes. CricSplit also reminds them by itself.",
+      "Later, Remind (in the app: Remind unpaid) sends a message listing only who still owes. CricSplit also reminds them by itself.",
     ],
   },
   {
@@ -104,7 +104,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
 export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     q: "How is a match's cost split?",
-    a: "Each cost is shared equally by the players it's for: everyone who played (ground, balls, umpire), some players (food, drinks) or one player. On costs everyone shares, the captain can lower someone's share or let them off, with a reason. Shares are rounded down to the rupee, and the rupees left over go out ₹1 each: the captain first, then the other players in list order. Any paise go to the captain, so the captain never pays less than anyone on a normal share. On a finalized match, tap a cost to see exactly how it was split, or open Understand the Split Better for the whole match as a table: each player's share of each cost, what they paid upfront, and what they owe or are owed.",
+    a: "Each cost is shared equally by the players it's for: everyone who played (ground, balls, umpire), some players (food, drinks) or one player. On costs everyone shares, the captain can lower someone's share or let them off, with a reason. Shares are rounded down to the rupee, and the rupees left over go out ₹1 each: the captain first, then the other players in list order. Any paise go to the captain, so the captain never pays less than anyone on a normal share. On a finalized match, tap a cost to see exactly how it was split, or open the whole match as a table (See Every Player's Split As a Table on the website, Understand the Split Better in the app): each player's share of each cost, what they paid upfront, and what they owe or are owed.",
     picture: "faq-split-table",
   },
   {

@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, EmptyState, HeroAmount, HeroHeader, SameNameLine, TeamBadge, skyPill } from "@/components/kit";
+import { Chip, EmptyState, SameNameLine, TeamBadge } from "@/components/kit";
+import { Ground, GroundSheet } from "@/components/Ground";
+import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
+import { GroundPreload } from "@/components/GroundPreload";
 import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
 import { Fold } from "@/components/Fold";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
+import { PageMain } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
@@ -27,84 +31,65 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   // Per team: what you owe, or the team money you hold if you collect for it.
   const money = teamsListMoney(toMyDues(dues), teams, me);
   const open = teams.filter((t) => !t.closed_at);
-  // The team that needs you most goes on the dark card: the most owed, else the most held.
+  // The team that needs you most comes first: the most owed, else the most held.
   const featured = [...open].sort((a, b) =>
     ((money.get(b.id)?.owe ?? 0) - (money.get(a.id)?.owe ?? 0)) || ((money.get(b.id)?.holding ?? 0) - (money.get(a.id)?.holding ?? 0)))[0];
   const featuredMoney = featured ? money.get(featured.id) : undefined;
   const showFeatured = !!featured && !!featuredMoney && (featuredMoney.owe > 0 || featuredMoney.holding > 0);
   const rest = showFeatured ? open.filter((t) => t.id !== featured!.id) : open;
-  const roleLabel = (r: string) => (r === "captain" ? "Captain" : r === "treasurer" ? "Treasurer" : "Player");
   const counts = new Map<string, number>();
   for (const m of (members ?? []) as { team_id: string; status: string }[]) {
     if (m.status === "active") counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1);
   }
 
+  const card = (t: (typeof teams)[number]) => (
+    <TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} money={money.get(t.id)} closed={!!t.closed_at} />
+  );
+  const closed = teams.filter((t) => t.closed_at);
+
   return (
     <>
-      <HeroHeader
-        title="Teams"
-        eyebrow="Your squads"
-        tall={false}
-        action={(access.canCreateTeam || access.canAskForTeam) && (
-          <Link href="/teams/new" className={skyPill}>
-            <PlusIcon size={16} /> {access.canAskForTeam ? "Start a team" : "New team"}
-          </Link>
-        )}
-      />
-      <main className={`${ui.pageHero} pt-5`}>
-        {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
-        {teams.length === 0 ? (
-          <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : access.canAskForTeam ? "Your team shows up here once your captain adds your number. Captains: tap Start a team to ask for yours." : "Your team shows up here once your captain adds your number."}</EmptyState>
-        ) : (
-          <>
-            {showFeatured && (
-              <Link href={`/teams/${featured!.id}`} className="obs block p-5 transition active:scale-[0.99]">
-                <span className="flex items-center gap-3">
-                  <TeamBadge name={featured!.name} logoUrl={featured!.logo_url} size={48} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-lg font-semibold">{featured!.name}</span>
-                    <SameNameLine label={sameName.get(featured!.id)} />
-                    <span className="block text-[13px] text-muted">{roleLabel(featured!.role)} · {counts.get(featured!.id) ?? 0} players</span>
-                  </span>
-                  <ChevronIcon size={18} className="text-muted" />
-                </span>
-                <span className="mt-5 flex items-end justify-between gap-3">
-                  <span>
-                    <span className="label-mono block text-muted">{featuredMoney!.owe > 0 ? "You owe" : "Team money you hold"}</span>
-                    <HeroAmount paise={featuredMoney!.owe > 0 ? featuredMoney!.owe : featuredMoney!.holding} className="mt-2 block text-[2.4rem]" />
-                  </span>
-                  {featuredMoney!.owe > 0 && <span className="obs-chip mb-1">Pay now</span>}
-                </span>
+      <GroundPreload photo="rope" />
+      <Ground photo="rope" height={92.31} room={80} top={
+        <GroundHead space={[81, 148]}>
+          <p className={`${PHOTO_LINE} pt-3.5`}>Your squads</p>
+          <h1 className={PHOTO_TITLE}>Teams</h1>
+        </GroundHead>
+      }>
+        <GroundSheet>
+          <PageMain className={COLUMN}>
+            {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
+            {teams.length === 0 && (
+              <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : access.canAskForTeam ? "Your team shows up here once your captain adds your number. Captains: tap Start a Team to ask for yours." : "Your team shows up here once your captain adds your number."}</EmptyState>
+            )}
+            {showFeatured && <div className="mb-3">{card(featured!)}</div>}
+            {rest.length > 0 && (open.length > 5 ? (
+              <TeamFilter items={rest.map((t) => ({ id: t.id, name: t.name, also: sameName.get(t.id)?.text, card: card(t) }))} />
+            ) : (
+              <ul className="space-y-3">{rest.map((t) => <li key={t.id}>{card(t)}</li>)}</ul>
+            ))}
+            {(access.canCreateTeam || access.canAskForTeam) && (
+              <Link href="/teams/new" className={`${ui.buttonGhost} mt-3.5 !normal-case`}>
+                <PlusIcon size={20} /> {access.canAskForTeam ? "Start a Team" : "Start a New Team"}
               </Link>
             )}
-            {rest.length > 0 && (
-              <div className={showFeatured ? "mt-4" : ""}>
-                {open.length > 5 ? (
-                  <TeamFilter items={rest.map((t) => ({ id: t.id, name: t.name, also: sameName.get(t.id)?.text, card: <TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /> }))} />
-                ) : (
-                  <ul className="space-y-2.5">
-                    {rest.map((t) => <li key={t.id}><TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} money={money.get(t.id)} /></li>)}
-                  </ul>
-                )}
-              </div>
-            )}
-            {teams.some((t) => t.closed_at) && (
+            {closed.length > 0 && (
               <div className={`${ui.card} mt-6`}>
-                <Fold title="Closed Teams" hint={`${teams.filter((t) => t.closed_at).length} closed`} bodyClassName="p-3">
-                <ul className="space-y-2.5">
-                  {teams.filter((t) => t.closed_at).map((t) => <li key={t.id}><TeamCard team={t} sameName={sameName.get(t.id)} players={counts.get(t.id) ?? 0} closed /></li>)}
-                </ul>
+                <Fold title="Closed Teams" hint={`${closed.length} closed`} bodyClassName="p-3">
+                  <ul className="space-y-3">{closed.map((t) => <li key={t.id}>{card(t)}</li>)}</ul>
                 </Fold>
               </div>
             )}
-          </>
-        )}
-      </main>
+          </PageMain>
+        </GroundSheet>
+      </Ground>
     </>
   );
 }
 
-/** One team: badge, name, role and players, and what you owe or hold there. */
+const ROLE: Record<string, string> = { captain: "Captain", treasurer: "Treasurer", player: "Player" };
+
+/** One team: badge, name, role and players; under a line, what you owe (with Pay), hold, or are owed there. */
 function TeamCard({ team: t, sameName, players, money, closed = false }: {
   team: { id: string; name: string; logo_url: string | null; role: string };
   sameName?: SameName;
@@ -112,25 +97,32 @@ function TeamCard({ team: t, sameName, players, money, closed = false }: {
   money?: { owe: number; holding: number; owedToMe: number };
   closed?: boolean;
 }) {
+  const row = closed || !money ? null
+    : money.owe > 0 ? { label: "You owe", amount: money.owe, href: `/teams/${t.id}/pay`, action: "Pay" }
+    : money.holding > 0 ? { label: "You hold", amount: money.holding, href: `/teams/${t.id}/payments`, action: "Payments" }
+    : money.owedToMe > 0 ? { label: "Owes you", amount: money.owedToMe, href: null, action: null }
+    : null;
   return (
-    <Link href={`/teams/${t.id}`}
-      className="flex min-h-[4.5rem] items-center gap-3 card-surface px-4 py-3.5 transition active:scale-[0.99]">
-      <TeamBadge name={t.name} size={44} logoUrl={t.logo_url} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{t.name}</span>
-        <SameNameLine label={sameName} />
-        <span className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
-          {closed ? "Closed" : `${players} players`}
-          {t.role !== "player" && <Chip tone="gold">{t.role === "captain" ? "Captain" : "Treasurer"}</Chip>}
+    <div className="card-surface px-[1.125rem]" data-testid="team-card">
+      <Link href={`/teams/${t.id}`} className="flex min-h-[5rem] items-center gap-3 py-3.5 transition active:opacity-70">
+        <TeamBadge name={t.name} size={48} logoUrl={t.logo_url} />
+        <span className="min-w-0 flex-1">
+          <span className="block break-words font-semibold">{t.name}</span>
+          <SameNameLine label={sameName} />
+          <span className="block text-sm text-muted">{ROLE[t.role] ?? "Player"}, {players} player{players === 1 ? "" : "s"}</span>
         </span>
-      </span>
-      {/* Money first when there is some; otherwise the team's status (owner, 9 Dec 2026): Active or Closed. */}
-      {closed ? <Chip>Closed</Chip>
-        : money && money.owe > 0 ? <span className="numerals text-[17px] font-semibold text-owe">{formatRupees(money.owe)}</span>
-        : money && money.holding > 0 ? <span className="text-right text-xs font-semibold text-muted">Holding<br />{formatRupees(money.holding)}</span>
-        : money && money.owedToMe > 0 ? <span className="numerals text-[17px] font-semibold text-pitch">+{formatRupees(money.owedToMe)}</span>
-        : <Chip tone="green">Active</Chip>}
-      <ChevronIcon size={18} className="text-muted" />
-    </Link>
+        {/* The team's status when there's no money to show (owner, 9 Dec 2026): Active or Closed. */}
+        {closed ? <Chip>Closed</Chip> : !row && <Chip tone="green">Active</Chip>}
+        <ChevronIcon size={18} className="shrink-0 text-muted" />
+      </Link>
+      {row && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pb-3.5 pt-3">
+          <span className="text-muted">{row.label} <span className="numerals ml-1 text-xl font-medium text-ink">{formatRupees(row.amount)}</span></span>
+          {row.href && (
+            <Link href={row.href} aria-label={`${row.action}, ${t.name}`} className={row.action === "Pay" ? ui.buttonSmallPrimary : ui.buttonSmall}>{row.action}</Link>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

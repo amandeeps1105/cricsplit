@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { GlassTabs } from "./GlassTabs";
+import { GroundSheet } from "./Ground";
+import { PageMain, Steady } from "./Steady";
 
 export type TabItem = { id: string; label: string; count?: number; content: React.ReactNode };
 
@@ -9,9 +11,15 @@ export type TabItem = { id: string; label: string; count?: number; content: Reac
  * Tabs: one section at a time, switched by sliding glass tabs that stay at the top while you scroll.
  * The open tab is kept in the address (#dues), so Back and shared links return to it.
  * Keyboard: arrow keys move between tabs.
+ * `initial`: open this one first (the address still wins). `onPhoto`: the tabs stand on the photo and the sections on the
+ * sheet below it (inside <Ground>, whose top leaves 4.375rem free for them); `before` and `after` go around the sections.
  */
-export function Tabs({ items, label }: { items: TabItem[]; label: string }) {
-  const [active, setActive] = useState(items[0]?.id);
+export function Tabs({ items, label, initial, onPhoto = false, before, after }: {
+  items: TabItem[]; label: string; initial?: string; onPhoto?: boolean; before?: React.ReactNode; after?: React.ReactNode;
+}) {
+  const [picked, setActive] = useState(initial ?? items[0]?.id);
+  // A tab can go away while it's open (a match reopened): the first one shows then.
+  const active = items.some((t) => t.id === picked) ? picked : items[0]?.id;
 
   useEffect(() => {
     const fromHash = () => {
@@ -28,15 +36,22 @@ export function Tabs({ items, label }: { items: TabItem[]; label: string }) {
     history.replaceState(null, "", `${location.pathname}${location.search}#${id}`);
   }
 
-  return (
-    <>
-      <GlassTabs label={label} value={active} onPick={pick} options={items}
-        className="sticky top-[max(0.75rem,env(safe-area-inset-top))] z-20 mt-6" />
-      {items.map((t) => (
-        <section key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== active}>
-          {t.content}
-        </section>
-      ))}
-    </>
-  );
+  const sticky = "sticky top-[max(0.75rem,env(safe-area-inset-top))] z-20";
+  const bar = (className: string) => <GlassTabs label={label} value={active} onPick={pick} options={items} className={`${sticky} ${className}`} />;
+  const panels = items.map((t) => (
+    <section key={t.id} role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} hidden={t.id !== active}>
+      <Steady>{t.content}</Steady>
+    </section>
+  ));
+  if (onPhoto) {
+    return (
+      <>
+        {bar("ground-tabs")}
+        <GroundSheet>
+          <PageMain className="mx-auto w-full max-w-lg px-4 sm:px-6">{before}{panels}{after}</PageMain>
+        </GroundSheet>
+      </>
+    );
+  }
+  return <>{before}{bar("mb-4")}{panels}{after}</>;
 }

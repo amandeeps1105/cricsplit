@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { Chip, GradeBadge, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { PageMain } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { ChevronIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, ShieldIcon, TrashIcon } from "@/components/icons";
 import { APP } from "@/config/app";
@@ -52,7 +53,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   return (
     <>
       <HeroHeader title="Profile" eyebrow="Your Form and details" />
-      <main className={ui.pageHero}>
+      <PageMain className={ui.pageHero}>
         <HeroCard>
           {/* Membership card: your Form, like a card in your wallet (teammates see the same card when they tap your name). */}
           <FormCardBody p={{ ...profile, streak }} photo={<ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />} />
@@ -220,7 +221,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             </Link>
           </li>
         </ul>
-      </main>
+      </PageMain>
     </>
   );
 }

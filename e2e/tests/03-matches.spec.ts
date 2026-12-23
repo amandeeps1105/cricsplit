@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, openMore, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const profileId = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 /** Each player's total share of a match, in rupees. */
@@ -53,7 +53,7 @@ test.describe("Matches and costs", () => {
     const match = matchUrl.split("/").pop()!;
     expect(sqlValue(`select count(*) from match_participants where match_id = '${match}'`)).toBe("3");
 
-    // The Draft ⓘ opens on top of the Match cost card, not behind it.
+    // The Draft ⓘ opens on top of the page, not behind it.
     await page.getByRole("button", { name: "What is a draft?" }).click();
     const tip = page.getByRole("note").filter({ hasText: /still being set up/ });
     await expect(tip).toBeVisible();
@@ -87,6 +87,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`), { timeout: 15_000 });
     expect(shares(match)).toEqual({ "Amandeep Singh": 550, "Rahul Sharma": 610, "Pawan Rao": 200 });
+    await openTab(page, "Shares");
     await expect(page.getByText(/^Reduced ₹133\.33 \(Ground Fee\): Student \/ not earning$/)).toBeVisible();
 
     // Waive Rahul's match fee (Player of the match): his ground fee goes; his food and his own drink still count.
@@ -116,30 +117,37 @@ test.describe("Matches and costs", () => {
     await expect(rahulRow.getByText("Waived: Took five wickets")).toBeVisible();
 
     // Finalize: dues go live and the match locks.
-    await confirm(page, /Finalize and share dues/, "Finalize");
+    await confirm(page, "Slide to Share Dues", "Finalize");
     await expect(page).toHaveURL(/finalized=1/);
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: /Add cost/ })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Edit Match Details" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Waive match fee", exact: true })).toHaveCount(0);
     // How the split works: every cost explained by name, with the reason and the sum.
+    await openTab(page, "Scorecard");
     const explained = page.getByTestId("split-explained");
     await explained.getByText("Ground Fee", { exact: true }).click();
     await expect(explained).toContainText("Shared by everyone who played.");
     await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
-    await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
-    await expect(page.getByTestId("split-table-payback")).toHaveCount(0); // he collects, so no "will pay you" line
     await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
+    await page.getByRole("link", { name: "See Every Player's Split As a Table" }).click();
+    await expect(page).toHaveURL(/\/split$/);
+    await expect(page.getByTestId("split-table").getByRole("row", { name: /^Total/ })).toBeVisible();
+    await expect(page.getByTestId("split-table-payback")).toHaveCount(0); // he collects, so no "will pay you" line
+    await page.getByRole("link", { name: "Back", exact: true }).click();
+    await expect(page.getByRole("tab", { name: "Scorecard" }), "back on the tab he left").toHaveAttribute("aria-selected", "true");
+    await openTab(page, "Who Owes");
+    await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
     // One WhatsApp message for the group: only those who still owe for this match.
-    const remind = page.getByRole("link", { name: /Remind unpaid \(\d\)/ });
+    const remind = page.getByRole("link", { name: /^Remind \d unpaid/ });
     await expect(remind).toBeVisible();
     const text = decodeURIComponent((await remind.getAttribute("href"))!.split("text=")[1]);
     expect(text).toContain("Still to pay:");
     expect(text).toContain("Pawan Rao: ₹");
     expect(text).not.toContain("Amandeep Singh: ₹"); // the collector never owes himself
-    await expect(page.getByRole("link", { name: "Share all dues on WhatsApp" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Share dues on WhatsApp" })).toBeVisible();
     // Next match: the same players are ticked in one tap.
     await page.goto(`/teams/${team}/matches/new`);
     await expect(page.getByRole("button", { name: /Same as last match/ })).toHaveAttribute("aria-pressed", "true");
@@ -156,9 +164,10 @@ test.describe("Matches and costs", () => {
     await expect(page).toHaveURL(new RegExp(`${matchUrl}$`));
 
     // Reopen to fix something, then finalize again: the original time is kept.
-    await confirm(page, "Reopen to make changes", "Reopen");
+    await openTab(page, "Adjust");
+    await confirm(page, "Reopen to Make Changes", "Reopen");
     await expect(page.getByRole("link", { name: /Add cost/ })).toBeVisible();
-    await confirm(page, /Finalize and share dues/, "Finalize");
+    await confirm(page, "Slide to Share Dues", "Finalize");
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     expect(sqlValue(`select finalized_at from matches where id = '${match}'`)).toBe(firstFinal);
   });
@@ -246,15 +255,17 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: "How paying back works" }).click();
     await expect(page.locator("details#paid-back")).toHaveAttribute("open", "");
     await page.goto(`/matches/${m}`);
+    await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹300 − paid upfront ₹600 = the team owes you ₹300 for this match's costs.");
+    await openTab(page, "Squad");
     await expect(page.getByTestId("owes-" + rahul).getByTestId("net-line")).toHaveText("₹300 share − ₹600 paid upfront = team owes you ₹300. Amandeep will pay you back");
-    // Understand the Split Better: closed until tapped; only this match's cost (Food); Rahul's row is his.
+    // Every player's split, on its own page: only this match's cost (Food); Rahul's row is his.
+    await openTab(page, "Scorecard");
+    await page.getByRole("link", { name: "See Every Player's Split As a Table" }).click();
     const table = page.getByTestId("split-table");
-    await expect(table.getByRole("table")).toBeHidden();
-    await table.getByText("Understand the Split Better").click();
     await expect(table.getByRole("columnheader")).toHaveText(["Player", "Food", "Share", "Paid upfront", "Owes / owed"]);
     await expect(table.getByRole("row", { name: /Rahul Sharma \(you\)/ })).toContainText("₹300₹300₹600owed ₹300");
     await expect(table.getByRole("row", { name: /^Total/ })).toContainText("₹600₹600₹600");
-    await expect(table.getByTestId("split-table-payback")).toHaveText("Amandeep will collect what you're owed (₹300) from the others, then pay you by UPI or cash.");
+    await expect(page.getByTestId("split-table-payback")).toHaveText("Amandeep will collect what you're owed (₹300) from the others, then pay you by UPI or cash.");
     await page.goto("/notifications");
     await expect(page.getByText("The team owes you ₹300").first()).toBeVisible();
     await page.goto("/dashboard");
@@ -272,6 +283,7 @@ test.describe("Matches and costs", () => {
     await confirm(page, "Add costs to finalize", "Finalize");
     await expect(page.locator("[role=alert]:not(#__next-route-announcer__)").first()).toContainText(/expense/i);
     // With the "Are you sure?" bar still open, nothing on the page may be hidden behind it.
+    await openMore(page);
     await confirm(page, "Delete this draft match", "Delete");
     await expect(page).toHaveURL(new RegExp(`/teams/${team}$`));
     expect(sqlValue(`select count(*) from matches where id = '${m}'`)).toBe("0");

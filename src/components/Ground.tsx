@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Steady } from "./Steady";
 
 export type GroundPhoto = "stadium" | "aerial" | "stumps" | "crease" | "bails" | "coin" | "rope" | "ball";
 
@@ -24,9 +25,9 @@ export function Ground({ photo, height, sky = false, className = "", top, room, 
         <div aria-hidden data-ground={photo} className="ground-photo" style={{ height: `calc(var(--u) * ${height})`, top: `max(0px, calc(100% - var(--u) * ${room}))`, backgroundImage: `var(--ph-${photo})` }}>
           {sky && <LiveSky top={`calc((var(--u) - 1cqw) * ${height * 0.4})`} />}
         </div>
-        {top}
+        <Steady>{top}</Steady>
       </div>
-      {children}
+      <Steady>{children}</Steady>
     </div>
   );
 }
@@ -63,7 +64,7 @@ function LiveSky({ top }: { /** Keeps the sky on the photo's sky where a wide sc
 export function GroundSheet({ grass = false, children }: { grass?: boolean; children: React.ReactNode }) {
   return (
     <div className={`ground-sheet ${grass ? "ground-rope" : ""}`}>
-      {children}
+      <Steady>{children}</Steady>
       {grass && <Grass />}
     </div>
   );

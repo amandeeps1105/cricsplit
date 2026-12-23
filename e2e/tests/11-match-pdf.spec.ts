@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { expect, PEOPLE, sql, sqlValue, test } from "./helpers";
+import { expect, openMore, PEOPLE, sql, sqlValue, test } from "./helpers";
 
 const finalized = () => sqlValue(`select m.id from matches m join teams t on t.id = m.team_id
   where t.name = 'Office XI' and m.status = 'finalized' order by m.match_date desc limit 1`);
@@ -9,6 +9,7 @@ test.describe("Match PDF", () => {
     const match = finalized();
     const page = await as("admin");
     await page.goto(`/matches/${match}`);
+    await openMore(page);
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download match PDF" }).click();
     const file = await download;
@@ -37,6 +38,8 @@ test.describe("Match PDF", () => {
     const match = finalized();
     const captain = await as("amandeep");
     await captain.goto(`/matches/${match}`);
+    await openMore(captain);
+    await expect(captain.getByRole("link", { name: "Report a problem with this match" })).toBeVisible();
     await expect(captain.getByText("Match PDF", { exact: true })).toHaveCount(0);
     // Posting straight to it is refused by the database.
     const res = await captain.request.post(`/api/statements/${match}`, { headers: { origin: "http://localhost:3100" }, maxRedirects: 0 });
@@ -54,6 +57,7 @@ test.describe("Match PDF", () => {
       const admin = await as("admin");
       sql(`update auth.users set last_sign_in_at = now() - interval '40 minutes' where id = '${PEOPLE.admin.auth}'`);
       await admin.goto(`/matches/${match}`);
+      await openMore(admin);
       await expect(admin.getByRole("link", { name: "Confirm it's you in Admin first" })).toBeVisible();
       await expect(admin.getByRole("button", { name: "Download match PDF" })).toHaveCount(0);
     } finally {

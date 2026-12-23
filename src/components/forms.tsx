@@ -31,6 +31,7 @@ export function ConfirmSubmit({
   className = ui.buttonSmall,
   confirmClassName = ui.buttonDanger,
   sheet,
+  slide = false,
 }: {
   label: string;
   confirmLabel: string;
@@ -39,10 +40,12 @@ export function ConfirmSubmit({
   confirmClassName?: string;
   /** Ask in a bottom card with this title (e.g. "Finalize this match?"). */
   sheet?: { title: string; pending?: string };
+  /** The button is slid with a finger, and then asks (with `sheet`). A click or the keyboard asks straight away. */
+  slide?: boolean;
 }) {
   const [asking, setAsking] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const opener = (
+  const opener = slide ? <SlideSubmit onSlide={() => setAsking(true)}>{label}</SlideSubmit> : (
     <button type="button" className={className} onClick={() => setAsking(true)}>
       {label}
     </button>
@@ -124,8 +127,10 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
  * It is a real submit button: a mouse click or the keyboard submits straight away (and screen readers
  * hear an ordinary button). Only a finger has to slide the knob to the end.
  */
-export function SlideSubmit({ children, pending: pendingLabel, disabled }: {
+export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide }: {
   children: React.ReactNode; pending?: string; disabled?: boolean;
+  /** Do this instead of submitting (e.g. ask "Finalize this match?"); the knob then slides back. */
+  onSlide?: () => void;
 }) {
   const { pending } = useFormStatus();
   const [x, setX] = useState(0);
@@ -135,13 +140,13 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled }: {
   const off = pending || disabled;
 
   return (
-    <button type="submit" disabled={off}
+    <button type={onSlide ? "button" : "submit"} disabled={off}
       onPointerDown={(e) => {
         touch.current = e.pointerType !== "mouse";
         slid.current = false;
         if (!touch.current || off) return;
         const track = e.currentTarget.getBoundingClientRect();
-        setDrag({ from: e.clientX - x, max: track.width - 60 });
+        setDrag({ from: e.clientX - x, max: track.width - (onSlide ? 86 : 60) });
         e.currentTarget.setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
@@ -152,7 +157,11 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled }: {
         if (!drag) return;
         const done = x >= drag.max * 0.85;
         setDrag(null);
-        if (done) {
+        if (done && onSlide) {
+          setX(0);
+          slid.current = true;
+          onSlide();
+        } else if (done) {
           setX(drag.max);
           slid.current = true;
           e.currentTarget.form?.requestSubmit(e.currentTarget);
@@ -164,10 +173,13 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled }: {
       onClick={(e) => {
         // A finger tap without sliding does nothing (the slide submits); mouse and keyboard submit as usual.
         if (touch.current && !slid.current) e.preventDefault();
+        else if (onSlide && !touch.current) onSlide();
         touch.current = false;
       }}
-      className="relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full bg-cta text-cta-ink shadow-[0_16px_30px_-18px_rgb(11_15_20/0.7)] transition disabled:cursor-not-allowed disabled:opacity-50">
-      <span aria-hidden className="absolute left-1.5 top-1.5 grid h-[3.25rem] w-[3.25rem] place-items-center rounded-full bg-cta-ink text-cta"
+      className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${
+        onSlide ? "border border-line bg-card text-ink" : "bg-cta text-cta-ink shadow-[0_16px_30px_-18px_rgb(11_15_20/0.7)]"}`}>
+      <span aria-hidden className={`absolute grid place-items-center rounded-full ${
+        onSlide ? "left-[5px] top-[5px] h-[calc(100%-10px)] w-[4.75rem] bg-cta text-cta-ink" : "left-1.5 top-1.5 h-[3.25rem] w-[3.25rem] bg-cta-ink text-cta"}`}
         style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform 260ms cubic-bezier(.2,.8,.2,1)" }}>
         {pending ? (
           <span className="h-5 w-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
@@ -175,7 +187,7 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled }: {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         )}
       </span>
-      <span className="slide-sheen pl-12 text-[15.5px] font-semibold normal-case">{pending ? (pendingLabel ?? "Saving…") : children}</span>
+      <span className={`slide-sheen font-semibold normal-case ${onSlide ? "pl-16 text-[17px]" : "pl-12 text-[15.5px]"}`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
     </button>
   );
 }

@@ -1,0 +1,48 @@
+import { BendGlass } from "./BendGlass";
+import { BackLink } from "./BackButton";
+import { HeaderBell } from "./HeaderBell";
+import Link from "next/link";
+
+/** The page's column: same width as the cards and the bottom bar. */
+export const COLUMN = "mx-auto w-full max-w-lg px-4 sm:px-6";
+/** A screen's name on the photo: large and thin. */
+export const PHOTO_TITLE = "min-w-0 break-words font-display text-[2.625rem] font-light leading-[1.08] !tracking-[-0.045em]";
+export const PHOTO_LINE = "break-words text-[17px] font-medium leading-snug text-ink/85";
+
+/**
+ * What stands on the photo at the top of a screen: back arrow, bell and the screen's own buttons, then its name.
+ * `space` leaves the photo free under the words: [% of the screen's width, less this many pixels].
+ */
+export function GroundHead({ back, actions, space, children }: {
+  back?: string; actions?: React.ReactNode; space: [number, number]; children: React.ReactNode;
+}) {
+  return (
+    <>
+      <header className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
+        <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
+          {back ? <BackLink href={back} className="sky-btn" /> : <span />}
+          <span className="flex shrink-0 items-center gap-2.5"><HeaderBell />{actions}</span>
+        </div>
+        <div className="px-1.5">{children}</div>
+      </header>
+      <div aria-hidden className="shrink-0" style={{ height: `calc(var(--u) * ${space[0]} - ${space[1]}px)` }} />
+    </>
+  );
+}
+
+export interface BoardFact { label: string; value: React.ReactNode; href?: string }
+
+/** The scoreboard strip: two or three facts, each a link if it leads somewhere. */
+export function Board({ facts, label = "At a glance" }: { facts: BoardFact[]; label?: string }) {
+  return (
+    <div role="group" aria-label={label} className="board">
+      <BendGlass className="glass-strong rounded-[1.5rem]" />
+      {facts.map((f) => {
+        const body = <><small>{f.label}</small><b className="numerals">{f.value}</b></>;
+        return !f.href ? <div key={f.label}>{body}</div>
+          : f.href.startsWith("#") ? <a key={f.label} href={f.href}>{body}</a>
+          : <Link key={f.label} href={f.href}>{body}</Link>;
+      })}
+    </div>
+  );
+}

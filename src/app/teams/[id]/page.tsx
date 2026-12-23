@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, EmptyState, HeroCard, HeroHeader, SectionTitle, TeamBadge, skyPill } from "@/components/kit";
-import { CountUp } from "@/components/CountUp";
+import { Avatar, EmptyState, GradeBadge, TeamBadge } from "@/components/kit";
+import { BendGlass } from "@/components/BendGlass";
+import { Ground, GroundSheet } from "@/components/Ground";
+import { Board, COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE, type BoardFact } from "@/components/GroundHead";
+import { GroundPreload } from "@/components/GroundPreload";
+import { MoreMenu } from "@/components/MoreMenu";
+import { Notice } from "@/components/Notice";
+import { PlayerName } from "@/components/PlayerCard";
 import { SwipeRow } from "@/components/SwipeRow";
-import { AddPersonIcon, CheckIcon, ChevronIcon, PeopleIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, ClockIcon, PeopleIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
 import { Tabs } from "@/components/Tabs";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -27,8 +34,6 @@ import { todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team" };
-
-const ROLE_LABEL = { captain: "Captain", treasurer: "Treasurer", player: null } as const;
 
 export default async function TeamPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ dues?: string }>;
@@ -94,119 +99,103 @@ export default async function TeamPage({ params, searchParams }: {
   // Ask who's playing (W28): the captain, up to 3 matches at a time.
   const canAsk = access.availabilityOpen && !team.closed_at && myRole === "captain"
     && playing.filter((q) => q.match_date >= todayIST()).length < 3;
-  // Round shortcuts under the dark card, for the jobs done most on this team.
-  const shortcuts = [
-    manager && owing.length > 0 && { href: "#dues", label: "Remind", icon: <WhatsAppIcon size={22} />, badge: owing.length },
-    manager && { href: `/teams/${id}/payments`, label: "Approve", icon: <CheckIcon size={22} />, badge: pendingClaims },
-    myRole === "captain" && !team.closed_at && { href: `/teams/${id}/players`, label: "Add player", icon: <AddPersonIcon size={22} />, badge: joinRequests },
-    // The ways to start a match sit behind one button (owner, 20 Dec 2026); with only one way, it's a plain link.
-    canCreate
-      ? { href: `/teams/${id}/matches/new`, label: "New match", icon: <PlusIcon size={22} />, menu: canRepeat || canAsk }
-      : canAsk && { href: `/teams/${id}/playing/new`, label: "Who's playing", icon: <PeopleIcon size={22} /> },
-  ].filter(Boolean) as { href: string; label: string; icon: React.ReactNode; badge?: number; menu?: boolean }[];
+  const firstName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name.split(" ")[0];
+  const line = team.closed_at ? "Closed team"
+    : myRole === "captain" ? (team.treasurer_id ? "You're captain" : "You're captain & treasurer")
+    : myRole === "treasurer" ? "You're treasurer"
+    : collector !== team.captain_id && firstName(collector) ? `Captain ${firstName(team.captain_id) ?? ""}, ${firstName(collector)} collects`
+    : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
+  // The scoreboard strip: the captain's money to collect, or the player's own.
+  const facts: BoardFact[] = manager
+    ? [
+        { label: "To Collect", value: formatRupees(toCollect), href: "#dues" },
+        { label: "In Review", value: pendingClaims > 0 ? pendingClaims : "None", href: `/teams/${id}/payments` },
+        { label: "Collected", value: `${collectedPct}%` },
+      ]
+    : [
+        myHolding > 0 ? { label: "You Hold", value: formatRupees(myHolding) }
+          : myBalance < 0 ? { label: "Owes You", value: formatRupees(-myBalance) }
+          : { label: "You Owe", value: myBalance > 0 ? formatRupees(myBalance) : "Nothing" },
+        { label: "Matches", value: matches.length },
+        { label: "Players", value: active.length },
+      ];
+  const newMatch = <><PlusIcon size={20} /> New Match</>;
+  // One clear main button on the photo: starting a match, or paying.
+  const start = canCreate
+    ? canRepeat || canAsk
+      ? <NewMatchMenu className={ui.photoButton} ways={{ create: `/teams/${id}/matches/new`,
+          repeat: canRepeat ? `/teams/${id}/matches/new?repeat=1` : null, ask: canAsk ? `/teams/${id}/playing/new` : null }}>{newMatch}</NewMatchMenu>
+      : <Link href={`/teams/${id}/matches/new`} className={ui.photoButton}>{newMatch}</Link>
+    : canAsk && <Link href={`/teams/${id}/playing/new`} className={ui.photoButton}><PeopleIcon size={20} /> Who&apos;s playing</Link>;
+  const remindFace = <><WhatsAppIcon size={20} /> Remind <span className="numerals">{owing.length}</span></>;
+  // A tab on this page (#dues) is a plain link, so the tabs see the change.
+  const remind = manager && owing.length > 0 && (start
+    ? <a href="#dues" className={ui.photoGlass}><BendGlass className="glass-button rounded-full" /><span className="relative inline-flex items-center gap-2">{remindFace}</span></a>
+    : <a href="#dues" className={ui.photoButton}>{remindFace}</a>);
+  const pay = myBalance > 0 && (myToPay > 0
+    ? <Link href={`/teams/${id}/pay`} className={manager ? ui.buttonSmallPrimary : ui.photoButton} data-testid="team-pay">
+        Pay {formatRupees(myToPay)}{!manager && <ArrowIcon size={20} />}
+      </Link>
+    : <Link href={`/teams/${id}/pay`} className={manager ? ui.buttonSmall : `${ui.photoGlass} flex-1`} data-testid="team-pay">
+        {!manager && <BendGlass className="glass-button rounded-full" />}<span className="relative inline-flex items-center gap-2"><ClockIcon size={18} /> Payment sent</span>
+      </Link>);
+  const actions = manager ? (start || remind) && <>{start}{remind}</> : pay;
 
   return (
     <>
-      <HeroHeader
-        back="/teams"
-        eyebrow={
-          team.closed_at
-            ? "Closed team"
-            : myRole === "captain" && !team.treasurer_id
-              ? "You're captain & treasurer"
-              : ROLE_LABEL[myRole] ? `You're ${ROLE_LABEL[myRole]?.toLowerCase()}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`
-        }
-        title={
-          <span className="flex items-center gap-3">
-            <TeamBadge name={team.name} logoUrl={team.logo_url} size={44} />
-            <span className="min-w-0">{team.name}</span>
-          </span>
-        }
-        action={
-          <Link href={`/teams/${id}/players`} className={skyPill}>
-            Team profile
-          </Link>
-        }
-      />
-      <main className={ui.pageHero}>
+      <GroundPreload photo="aerial" />
+      <Ground photo="aerial" height={153.85} room={100} className="ground-bright" top={<>
+        <GroundHead back="/teams" space={[64, 148]} actions={
+          <MoreMenu title={team.name}>
+            <Link href={`/teams/${id}/players`} className={ui.moreItem}>Team Profile</Link>
+            {canAsk && <Link href={`/teams/${id}/playing/new`} className={ui.moreItem}>Ask Who&apos;s Playing</Link>}
+            {manager && <Link href={`/teams/${id}/payments`} className={ui.moreItem}>Payments</Link>}
+            {!manager && <Link href="/payments" className={ui.moreItem}>Your Payments</Link>}
+            {myRole === "captain" && !team.closed_at && <Link href={`/teams/${id}/players#join-link-title`} className={ui.moreItem}>Share the Join Link</Link>}
+          </MoreMenu>
+        }>
+          <div className="flex items-center gap-3.5 pt-3">
+            <TeamBadge name={team.name} logoUrl={team.logo_url} size={60} />
+            <div className="min-w-0">
+              <h1 className={PHOTO_TITLE}>{team.name}</h1>
+              <p className={PHOTO_LINE}>{line}</p>
+            </div>
+          </div>
+        </GroundHead>
+        <div className={`${COLUMN} pb-[1.125rem]`}>
+          <Board facts={facts} />
+          {actions && <div className="mt-3 flex gap-2.5" data-testid="team-actions"><Steady>{actions}</Steady></div>}
+        </div>
+      </>}>
+      <GroundSheet>
+      <PageMain className={`${COLUMN} [&>*:first-child]:mt-0`}>
         {team.closed_at && (
-          <p className="relative z-10 -mt-16 mb-20 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mb-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             This team is closed: everything was settled and its history is kept. The captain can reopen it from the team profile.
           </p>
         )}
-        <HeroCard>
-          <div className="flex items-center gap-4">
-            {manager && (
-              <div className="grid h-[5.5rem] w-[5.5rem] shrink-0 place-items-center rounded-full"
-                style={{ background: `conic-gradient(#fff 0 ${collectedPct}%, rgb(255 255 255 / 0.14) ${collectedPct}% 100%)` }}
-                role="img" aria-label={`${collectedPct}% collected`}>
-                <div className="grid h-[4.75rem] w-[4.75rem] place-items-center rounded-full bg-obs-1 text-center">
-                  <span>
-                    <span className="amount-hero block text-[1.6rem]">{collectedPct}<span className="text-[0.55em] opacity-70">%</span></span>
-                    <span className="label-mono mt-0.5 block text-[9px] text-muted">Collected</span>
-                  </span>
-                </div>
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="label-mono text-muted">
-                {manager
-                  ? "Still to collect"
-                  : myHolding > 0
-                    ? "Team money you're holding"
-                    : myBalance > 0
-                      ? "You owe this team"
-                      : myBalance < 0
-                        ? "Team owes you"
-                        : "You owe nothing"}
-              </p>
-              <p className={`mt-2 ${manager ? "text-[2.3rem]" : "text-[2.8rem]"} ${(manager ? toCollect : myBalance) > 0 ? "text-ink" : "text-pitch"}`}>
-                <CountUp paise={manager ? toCollect : myHolding || Math.abs(myBalance)} decimals={!manager} />
-              </p>
-              <p className="mt-1.5 text-[13px] text-muted">
-                <span className="numerals">{matches.length}</span> match{matches.length === 1 ? "" : "es"}
-                {inReviewPaise > 0 && manager && <> · <span className="text-gold-ink">{formatRupees(inReviewPaise)} In Review</span></>}
-              </p>
-            </div>
+        {joinRequests > 0 && (
+          <Notice href={`/teams/${id}/players`} count={joinRequests} title={joinRequests === 1 ? "Player wants to join" : "Players want to join"}>
+            They used your join link. Let them in, or decline.
+          </Notice>
+        )}
+        {manager && pay && (
+          <div className={`${ui.card} mb-3 flex flex-wrap items-center justify-between gap-3 px-[1.125rem] py-3.5`}>
+            <span className="text-muted">Your own share <span className="numerals ml-1 text-xl font-medium text-ink">{formatRupees(myBalance)}</span></span>
+            {pay}
           </div>
-          {/* Owed money (owner, 10 Dec 2026): who pays him back, and when. */}
-          {!manager && !iCollect && myHolding === 0 && myBalance < 0 && (
-            <p className="mt-4 text-sm text-muted" data-testid="paid-back-note">
-              {byId.get(collector ?? "")?.full_name.split(" ")[0] ?? "Your collector"} collects the team&apos;s money, so he&apos;ll pay you back once
-              the others have paid. You&apos;ll see it under Payments when he does.{" "}
-              <Link href="/help#paid-back" className="font-semibold text-ink underline underline-offset-2">How paying back works</Link>
-            </p>
-          )}
-          {manager && (
-            <p className="mt-4 text-sm text-muted">
-              {owing.length > 0 ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
-              {manager && myBalance > 0 ? `. Your own share: ${formatRupees(myToPay)}` : ""}
-            </p>
-          )}
-          {(myBalance > 0 || manager) && (
-            <div className={`mt-4 grid gap-2 border-t border-white/10 pt-4 ${myBalance > 0 && manager ? "grid-cols-2" : "grid-cols-1"}`}>
-              {myBalance > 0 && (
-                <Link href={`/teams/${id}/pay`}
-                  className={myToPay > 0
-                    ? "flex min-h-12 items-center justify-center rounded-full bg-cta px-4 font-semibold text-cta-ink shadow-[0_8px_18px_-10px_rgb(0_0_0/0.6)] active:scale-[0.98]"
-                    : "flex min-h-12 items-center justify-center rounded-full border border-line bg-wash px-4 font-semibold text-ink"}>
-                  {myToPay > 0 ? `Pay ${formatRupees(myToPay)}` : "Payment sent"}
-                </Link>
-              )}
-              {manager && (
-                <Link href={`/teams/${id}/payments`} className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-wash px-4 font-semibold text-ink active:scale-[0.98]">
-                  Payments
-                  {pendingClaims > 0 && (
-                    <span className="numerals rounded-full bg-ball px-2 py-0.5 text-sm font-bold text-white">{pendingClaims}</span>
-                  )}
-                </Link>
-              )}
-            </div>
-          )}
-        </HeroCard>
+        )}
+        {/* Owed money (owner, 10 Dec 2026): who pays him back, and when. */}
+        {!manager && !iCollect && myHolding === 0 && myBalance < 0 && (
+          <p className={`${ui.card} mb-3 px-[1.125rem] py-3.5 text-[15px] text-muted`} data-testid="paid-back-note">
+            {firstName(collector) ?? "Your collector"} collects the team&apos;s money, so he&apos;ll pay you back once
+            the others have paid. You&apos;ll see it under Payments when he does.{" "}
+            <Link href="/help#paid-back" className="font-semibold text-ink underline underline-offset-2">How paying back works</Link>
+          </p>
+        )}
 
         {collectorNeedsUpi && (iCollect || myRole === "captain") && (
-          <div className="mt-5 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink" data-testid="collector-needs-upi">
+          <div className="mb-3 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink" data-testid="collector-needs-upi">
             {iCollect ? (
               <>
                 <p><strong className="font-semibold">Add your UPI ID so players can pay you.</strong> Until you do, there&apos;s no QR code on their Pay screen.</p>
@@ -233,29 +222,6 @@ export default async function TeamPage({ params, searchParams }: {
         )}
 
 
-        {shortcuts.length > 0 && (
-          <nav aria-label="Team shortcuts" className="mt-5 flex justify-around gap-2 text-center">
-            {shortcuts.map((q) => {
-              const body = (
-                <>
-                  <span className="relative grid h-14 w-14 place-items-center rounded-[1.25rem] border border-line bg-card text-ink shadow-[0_8px_18px_-14px_rgb(16_24_40/0.5)]">
-                    {q.icon}
-                    {q.badge ? <b className="numerals absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-ball px-1 text-[11px] font-bold text-white ring-2 ring-chalk">{q.badge}</b> : null}
-                  </span>
-                  {q.label}
-                </>
-              );
-              const cls = "flex w-[4.5rem] flex-col items-center gap-2 text-[12.5px] font-semibold text-muted transition active:scale-95";
-              if (q.menu) return <NewMatchMenu key={q.label} className={cls} ways={{ create: q.href,
-                repeat: canRepeat ? `${q.href}?repeat=1` : null, ask: canAsk ? `/teams/${id}/playing/new` : null }}>{body}</NewMatchMenu>;
-              // A tab on this page (#dues) is a plain link, so the tabs see the change.
-              return q.href.startsWith("#")
-                ? <a key={q.label} href={q.href} className={cls}>{body}</a>
-                : <Link key={q.label} href={q.href} className={cls}>{body}</Link>;
-            })}
-          </nav>
-        )}
-
         {/* Only when he can follow every step: while matches are locked to the admin, other captains can't. */}
         {myRole === "captain" && !team.closed_at && access.canCreateMatch && (
           <SetupChecklist teamId={id} players={active.length} matches={matches.length}
@@ -264,15 +230,13 @@ export default async function TeamPage({ params, searchParams }: {
         )}
 
         {playing.length > 0 && (
-          <div className="mt-5" data-testid="whos-playing"><AvailabilityCards rows={playing} /></div>
+          <div className="mb-3" data-testid="whos-playing"><AvailabilityCards rows={playing} /></div>
         )}
 
         <Tabs label="Team sections" items={[
           { id: "matches", label: "Matches", count: matches.length, content: (
             <>
-        <SectionTitle>
-          <span className="inline-flex items-center">Matches<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></span>
-        </SectionTitle>
+        <h2 className="sr-only">Matches</h2>
         {matches.length === 0 ? (
           <EmptyState title="No matches yet">
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
@@ -280,11 +244,16 @@ export default async function TeamPage({ params, searchParams }: {
         ) : (
           <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
         )}
+        <p className="mt-3 flex items-center justify-center text-[15px] text-muted">What each stage means<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></p>
             </>
           ) },
           ...(manager ? [{ id: "dues", label: "Dues", count: owing.length, content: (
             <>
-            <SectionTitle>Dues</SectionTitle>
+            <h2 className="sr-only">Dues</h2>
+            <p className="mb-3 px-1.5 text-muted">
+              {owing.length > 0 ? `${owing.length} player${owing.length === 1 ? "" : "s"} yet to pay` : "Everyone has paid"}
+              {inReviewPaise > 0 && <>, <span className="numerals">{formatRupees(inReviewPaise)}</span> In Review</>}
+            </p>
             {dues.every((d) => d.owed_paise === 0 && d.net_paise === 0) ? (
               <EmptyState title="Nothing owed yet">Dues appear once you finalize a match.</EmptyState>
             ) : dues.every((d) => d.net_paise === 0 && d.pending_claims_paise === 0) ? (
@@ -317,11 +286,11 @@ export default async function TeamPage({ params, searchParams }: {
                       : null;
                     return (
                       <SwipeRow key={d.player_id} action={remind ? { href: remind, label: "Remind", icon: <WhatsAppIcon size={18} /> } : undefined}>
-                      <div className="flex min-h-16 items-center gap-3 px-4 py-3">
-                        <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={40} />
+                      <div className="flex min-h-[4.5rem] items-center gap-3 px-[1.125rem] py-3">
+                        <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={44} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold">{d.full_name}</p>
-                          <p className="text-xs capitalize text-muted">
+                          <p className="break-words font-semibold">{d.full_name}</p>
+                          <p className="text-sm text-muted">
                             {d.pending_claims_paise > 0
                               ? `${formatRupees(d.pending_claims_paise)} In Review`
                               : isCollector || holder
@@ -335,7 +304,7 @@ export default async function TeamPage({ params, searchParams }: {
                                     : "Not paid yet"}
                           </p>
                         </div>
-                        <span className={`numerals text-[17px] font-semibold ${owes ? "text-owe" : (isCollector || holder) && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
+                        <span className={`numerals text-[19px] font-medium ${owes ? "text-ink" : (isCollector || holder) && d.net_paise > 0 ? "text-ink" : "text-pitch"}`}>
                           {formatRupees(Math.abs(d.net_paise))}
                         </span>
                         {remind && (
@@ -374,7 +343,7 @@ export default async function TeamPage({ params, searchParams }: {
                     );
                   })}
               </ul>
-              {owing.length > 0 && <p className="mt-2 text-center text-xs text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
+              {owing.length > 0 && <p className="mt-2 px-1.5 text-center text-[15px] text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
               </>
               )}
               </>
@@ -383,43 +352,38 @@ export default async function TeamPage({ params, searchParams }: {
           ) }] : []),
           { id: "squad", label: "Squad", count: active.length, content: (
             <>
-        <SectionTitle>Squad</SectionTitle>
-        <Link href={`/teams/${id}/players`} aria-label={myRole === "captain" ? "View and manage squad" : "View squad"}
-          className={`${ui.card} flex items-center gap-4 p-4 transition active:scale-[0.99]`}>
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-lg font-semibold">
-              <span className="numerals">{active.length}</span> player{active.length === 1 ? "" : "s"}
-            </p>
-            <div className="mt-2 flex items-center">
-              {active.slice(0, 5).map((r, i) => (
-                <span key={r.player_id} className={`rounded-full ring-2 ring-card ${i ? "-ml-1.5" : ""}`}>
-                  <Avatar name={r.full_name} src={r.avatar_url} size={34} />
-                </span>
-              ))}
-              {active.length > 5 && (
-                <span className="numerals -ml-1.5 grid h-[34px] min-w-[34px] place-items-center rounded-full bg-wash px-1.5 text-xs font-bold text-muted ring-2 ring-card">
-                  +{active.length - 5}
-                </span>
-              )}
-            </div>
-            {unverified > 0 && (
-              <p className="mt-2 text-xs text-muted">
-                {active.length - unverified} verified, {unverified} not yet
-              </p>
-            )}
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-line bg-card px-3.5 py-2.5 text-sm font-semibold capitalize">
-            {myRole === "captain" ? "View & Manage" : "View Squad"}
-            <ChevronIcon size={16} className="text-muted" />
-          </span>
+        <h2 className="sr-only">Squad</h2>
+        {unverified > 0 && <p className="mb-3 px-1.5 text-muted">{active.length - unverified} verified, {unverified} not yet</p>}
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="squad-list"><Steady>
+          {active.map((r) => (
+            <li key={r.player_id} className="flex min-h-[4.5rem] items-center gap-3 py-3">
+              <Avatar name={r.full_name} src={r.avatar_url} size={44} />
+              <div className="min-w-0 flex-1">
+                <p className="flex min-w-0 flex-wrap gap-x-1 font-semibold">
+                  <PlayerName teamId={id} playerId={r.player_id} name={r.full_name} className="!whitespace-normal break-words" />
+                  {r.player_id === me && <span className="shrink-0 font-normal text-muted">(you)</span>}
+                </p>
+                <p className="text-sm text-muted">
+                  {[r.role === "captain" ? "Captain" : r.role === "treasurer" ? "Treasurer" : null, r.verified ? "verified" : "not verified yet"]
+                    .filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}
+                </p>
+              </div>
+              <GradeBadge grade={r.pay_grade} size={34} />
+            </li>
+          ))}
+        </Steady></ul>
+        <Link href={`/teams/${id}/players`} className={`${ui.buttonGhost} mt-3.5 !normal-case`}>
+          {myRole === "captain" && !team.closed_at ? "Add Players and Manage Squad" : "View Team Profile"}
         </Link>
             </>
           ) },
         ]} />
         {team.short_id && (
-          <p className="mt-8 text-center text-xs text-faint">Team ID <span className="label-mono select-all">{team.short_id}</span></p>
+          <p className="mt-6 text-center text-[15px] text-muted">Team ID <span className="numerals select-all">{team.short_id}</span></p>
         )}
-      </main>
+      </PageMain>
+      </GroundSheet>
+      </Ground>
     </>
   );
 }

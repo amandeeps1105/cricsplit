@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
 import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAddAllowance, getCreationAccess, getJoinLink, getMe, getNotReceivedCounts, getRoster, getTeamLastSeen, getTeam, getTeamDeletionRequests, getTeamDues, getTeamLifecycle, roleOf, type AddAllowance, type DeletionRequest, type RosterRow } from "@/lib/data";
@@ -83,7 +84,7 @@ export default async function PlayersPage({
   return (
     <>
       <HeroHeader back={`/teams/${id}`} eyebrow="Team profile" title={team.name} tall={false} />
-      <main className={`${ui.page} pt-2`}>
+      <PageMain className={`${ui.page} pt-2`}>
         <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} canEdit={captain} />
         <p className={`${ui.hint} mt-2 text-center`}>
           {active.length} player{active.length === 1 ? "" : "s"}
@@ -141,7 +142,7 @@ export default async function PlayersPage({
 
         <SectionTitle>Players</SectionTitle>
         <ul className={`${ui.card} divide-y divide-line`}>
-          {active.map((r) => (
+          <Steady>{active.map((r) => (
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
               treasurerHolds={treasurerHolds} treasurerName={treasurerName} notReceived={owes.has(r.player_id) ? notReceived.get(r.player_id) ?? 0 : 0}
@@ -150,7 +151,7 @@ export default async function PlayersPage({
               invite={captain && !r.verified && r.phone ? waLink(inviteText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null}
               upiReminder={captain && r.verified && !r.upi_id && r.phone ? waLink(upiReminderText({ name: r.full_name, teamName: team.name, captainName }), r.phone.replace(/\D/g, "")) : null} />
           ))}
-        </ul>
+        </Steady></ul>
 
         {former.length > 0 && (
           <div className={`${ui.card} mt-8`}>
@@ -187,7 +188,7 @@ export default async function PlayersPage({
                 <p className="font-semibold">Remind players who owe</p>
                 <p className="text-xs text-muted">
                   {team.auto_reminders === false
-                    ? "Off. Use Remind unpaid on a match to remind them yourself."
+                    ? "Off. Use Remind on a match to remind them yourself."
                     : "On. CricSplit sends a WhatsApp reminder 2 and 5 days after a match, then weekly up to 3 more, around 11 am."}
                 </p>
               </div>
@@ -214,7 +215,7 @@ export default async function PlayersPage({
             )}
           </>
         )}
-      </main>
+      </PageMain>
     </>
   );
 }

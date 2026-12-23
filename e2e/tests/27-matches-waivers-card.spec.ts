@@ -1,4 +1,4 @@
-import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, openMore, openTab, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
 
 // W3 (owner, 6–8 Dec 2026): players see only matches they played, waivers show everywhere they should,
 // no Waive before a cost, and tapping a name opens the player's Profile card.
@@ -20,6 +20,8 @@ test.describe("Matches, waivers and the player card", () => {
     const captain = await as("amandeep");
     await captain.goto(`/matches/${played}`);
     await expect(captain.getByRole("link", { name: /Add cost/ }).first()).toBeVisible();
+    await openTab(captain, "Shares");
+    await expect(captain.getByTestId("who-owes")).toBeVisible();
     await expect(captain.getByRole("button", { name: "Waive match fee", exact: true })).toHaveCount(0);
 
     // A cost with Rahul waived and Kabir reduced: the amount card counts both.
@@ -30,9 +32,11 @@ test.describe("Matches, waivers and the player card", () => {
     // W4: amounts taken off (vs what the others pay), "Ground Fee", two-line cost card, short Match ID.
     await expect(captain.getByText("Waived (Ground Fee): Birthday", { exact: true })).toBeVisible();
     await expect(captain.getByText("Reduced ₹250 (Ground Fee): Student / not earning", { exact: true })).toBeVisible();
+    await openTab(captain, "Costs");
     await expect(captain.getByText(/^Shared among 2 of 3$/)).toBeVisible();
     await expect(captain.getByText(/^Match ID M-[2-9A-HJ-NP-Z]{6}$/)).toBeVisible();
     await expect(captain.getByText(/Collected .* so far/)).toHaveCount(0);
+    await openTab(captain, "Shares");
     await expect(captain.getByRole("button", { name: "Waive match fee", exact: true }).first()).toBeVisible();
 
     // Tap a name on the match page: his card, nothing private.
@@ -48,6 +52,7 @@ test.describe("Matches, waivers and the player card", () => {
     // The match log: captain sees who did what, in plain words.
     await captain.reload();
     const log = captain.getByTestId("match-log");
+    await openMore(captain);
     await log.locator("summary").click();
     await expect(log).toContainText("finalized the match");
     await expect(log).toContainText("waived Rahul Sharma's Ground Fee: Birthday");
