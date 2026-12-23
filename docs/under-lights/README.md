@@ -44,8 +44,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       pictures, sky. Also keep the design files out of the build: add `@source not "../../docs";` below the Tailwind import in
       `src/app/globals.css`, and `docs/under-lights/design/` to `.graphifyignore`.
 - [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
-- [ ] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
-      from group 6: they are the same page). Built on `beta` 23 Dec 2026, waiting for the owner's OK
+- [x] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
+      from group 6: they are the same page). On `beta`, owner's OK 23 Dec 2026
 - [ ] **4. Pay, Payments**
 - [ ] **5. Profile, Help, Notifications and activity, Are you playing?**
 - [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
