@@ -108,5 +108,9 @@ move money: on 28 Nov every UPI app refused CricSplit's "Make Payment" links to 
 could catch. Never open a UPI app with a pre-filled payment for a personal UPI ID (`upi://pay`, `intent://`,
 `gpay://` etc.): UPI apps refuse it. Paying is by QR code (`src/components/PayByQr.tsx`).
 
+Every new migration also gets an undo file with the same name in `supabase/undo` (rules in its README), sent to the owner
+with it. What to do when Live breaks: `docs/WHEN-THINGS-BREAK.md`. Server messages: use `serverLog()`
+(`src/lib/server/log.ts`), never `console.error`; it hides personal details and keeps the message 30 days in Sentry.
+
 After adding a migration: add new function names to the drop list in `supabase/dev/_reset_head.sql`, then run
 `supabase/dev/build_reset.sh` and `supabase/beta/build.sh`.

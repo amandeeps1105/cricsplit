@@ -6,6 +6,7 @@ import { friendly } from "@/lib/actions/result";
 import {
   isProofPath, PROOF_MAX_SIDE, PROOF_MAX_UPLOAD_BYTES, PROOF_TEXT, sniffImage,
 } from "@shared/proof";
+import { serverLog } from "./log";
 
 /**
  * Payment screenshots (section T). Shared by the website (/api/payments/screenshot and its
@@ -73,7 +74,7 @@ export async function uploadProof(
   const { error: upErr } = await supabase.storage.from(PROOF_BUCKET)
     .upload(path, clean, { contentType: "image/jpeg", upsert: false, cacheControl: "300" });
   if (upErr) {
-    console.error("payment proof upload failed", upErr.message);
+    serverLog(`payment proof upload failed: ${upErr.message}`);
     return { ok: false, error: PROOF_TEXT.failed, status: 502 };
   }
   return { ok: true, path };

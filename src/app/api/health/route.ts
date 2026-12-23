@@ -1,4 +1,5 @@
 import { supabaseEnv } from "@/lib/supabase/env";
+import { serverLog } from "@/lib/server/log";
 import { WAIT_MS } from "@/lib/wait-limits";
 
 export const dynamic = "force-dynamic";
@@ -17,11 +18,11 @@ export async function GET() {
   if (!problem) {
     return Response.json({ ok: true }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
   }
-  console.error(`health: ${problem}`);
+  serverLog(`health: ${problem}`);
   return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
 }
 
-/** Null when the database answered; otherwise a short reason for the server log only. */
+/** Null when the database answered; otherwise a short reason for the server logs only. */
 async function databaseProblem(): Promise<string | null> {
   try {
     const { url, key } = supabaseEnv();

@@ -78,3 +78,5 @@ local Postgres: `bash supabase/restore-test/restore_check.sh <folder with public
 
    `--clean` replaces what's there now. Restoring a single table is possible too
    (`--table=payments`); ask for help before doing that on the live project.
+
+Before restoring anything, read `docs/WHEN-THINGS-BREAK.md`: there is usually a smaller fix.

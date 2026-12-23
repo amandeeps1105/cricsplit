@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendly, type ActionResult } from "./result";
 import { storagePath } from "@/lib/storage-path";
 import { runDueReminders } from "@/lib/server/admin";
+import { serverLog } from "@/lib/server/log";
 import { notifyAccountChanges } from "@/lib/notify";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -130,11 +131,12 @@ export async function adminDeletePlayer(_: ActionResult, form: FormData): Promis
     : { error: "Requested. It finishes by itself once they've paid what they owe or the captain writes it off." };
 }
 
-/** Admin tool: a deliberate server error, to check error alerts reach Sentry. */
+/** Admin tool: a deliberate server error and log line, to check both reach Sentry (Issues and Logs). */
 export async function adminTestError(): Promise<void> {
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) return;
+  serverLog("test log line from the server (sent by the admin, safe to ignore)");
   throw new Error("CricSplit test error from the server (sent by the admin, safe to ignore)");
 }
 

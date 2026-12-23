@@ -19,8 +19,11 @@ Beta shows a gold "Beta: test data only" strip on every screen and is hidden fro
 
 - `/api/health` answers 200 `{"ok":true}` when the website is up and the database answers, else 503 `{"ok":false}`. Open to
   anyone, so it never says why (the reason is in the Vercel logs, `health: ...`). A yes is kept 30 s on Vercel's edge.
-- Sentry's uptime monitor (one included, so Live only) opens the landing page, a saved copy that still opens when the
-  database is down. Once `/api/health` is on Live, point it there: every 5 minutes, down after 2 failed checks.
+- Sentry's uptime monitor (one included, so Live only) opens it every 5 minutes; down after 2 failed checks. (The landing page
+  is a saved copy that still opens when the database is down, so checking that isn't enough.)
+- Handled problems (refused or failed login codes, failed uploads, a failed daily run) go through `serverLog()` to the Vercel
+  logs and to Sentry -> Explore -> Logs (30 days), tagged `live` or `beta`. They never email. Admin -> Overview -> "Test from
+  server" sends one test error and one test log line.
 - Error spike emails, one alert each for `live` and `beta`: the same error more than 10 times in an hour.
 
 ## How changes reach players

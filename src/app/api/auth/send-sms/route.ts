@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { verifyWebhook, WebhookVerificationError } from "@/lib/auth/webhook";
 import { codeLimitRefusal, BANNED_NUMBER, type CodeLimitAnswer, type CodeLimitCheck } from "@/lib/auth/code-limit";
 import { codeTarget, phoneChangeRefusal, type AllowedCheck, type SmsHookPayload } from "@/lib/auth/phone-change-guard";
+import { serverLog } from "@/lib/server/log";
 import { friendlyWhatsAppError, maskPhone, sendOtpViaWhatsApp, whatsappConfigFromEnv, WhatsAppSendError } from "@/lib/whatsapp";
 
 /**
@@ -55,7 +56,7 @@ function hookError(status: number, message: string) {
 export async function POST(request: Request) {
   const secret = process.env.SEND_SMS_HOOK_SECRET;
   if (!secret) {
-    console.error("[send-sms] SEND_SMS_HOOK_SECRET is not set");
+    serverLog("[send-sms] SEND_SMS_HOOK_SECRET is not set");
     return hookError(500, "Login codes are temporarily unavailable. Please try again later.");
   }
 
@@ -89,19 +90,19 @@ export async function POST(request: Request) {
   // G3: no code to a new number until the email link for it was tapped.
   const refusal = await phoneChangeRefusal(payload, change ? allowedCheck() : null);
   if (refusal) {
-    console.error(`[send-sms] number change refused for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] number change refused for ${maskPhone(phone)}`);
     return hookError(403, refusal);
   }
 
   // Too many codes for this number, or for the whole site (a bot cycling numbers).
-  const limited = await codeLimitRefusal(phone, limitCheck());
+  const limited = await codeLimitRefusal(phone, limitCheck(), serverLog);
   if (limited === BANNED_NUMBER) {
     // A banned account (403, so the screen doesn't say "too many attempts").
-    console.error(`[send-sms] code refused for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] code refused for ${maskPhone(phone)}`);
     return hookError(403, limited);
   }
   if (limited) {
-    console.error(`[send-sms] code limit reached for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] code limit reached for ${maskPhone(phone)}`);
     return hookError(429, limited);
   }
 
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
   } catch (e) {
     const status = e instanceof WhatsAppSendError ? e.status : 500;
     const metaCode = e instanceof WhatsAppSendError ? e.metaCode : undefined;
-    console.error(`[send-sms] failed for ${maskPhone(phone)}: ${(e as Error).message}`);
+    serverLog(`[send-sms] failed for ${maskPhone(phone)}: ${(e as Error).message}`);
     return hookError(status >= 500 ? 502 : 400, friendlyWhatsAppError(metaCode));
   }
 

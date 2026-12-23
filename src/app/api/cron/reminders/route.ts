@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { notifyAccountChanges, runReminders } from "@/lib/notify";
 import { safeEqual } from "@/lib/auth/safe-equal";
+import { serverLog } from "@/lib/server/log";
 import { cleanUpProofs } from "@/lib/server/payment-proof";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,10 @@ export async function GET(request: Request) {
     // Closed reports and disputes are forgotten after 12 months (3b).
     await supabase.rpc("cron_forget_reports", { p_key: secret });
     // Payment screenshots: 30 days after approval/Not received, changed, never attached, deleted players (section T).
-    const proofsDeleted = await cleanUpProofs(supabase, secret).catch((e) => { console.error(e instanceof Error ? e.message : e); return -1; });
+    const proofsDeleted = await cleanUpProofs(supabase, secret).catch((e) => { serverLog(`screenshot clean-up failed: ${e instanceof Error ? e.message : String(e)}`); return -1; });
     return Response.json({ ...counts, notices, proofsDeleted });
-  } catch {
+  } catch (e) {
+    serverLog(`daily reminder run failed: ${e instanceof Error ? e.message : String(e)}`);
     return new Response("Reminder run failed", { status: 500 });
   }
 }

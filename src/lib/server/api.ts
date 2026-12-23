@@ -2,6 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { bearerToken, parseAppHeader, type AppInfo } from "./api-helpers";
+import { serverLog } from "./log";
 
 /**
  * The mobile app's API (/api/v1/...). The app sends its Supabase login token as
@@ -71,7 +72,7 @@ export function apiRoute(handler: (request: Request, ctx: ApiContext) => Promise
       const auth = token ? await clientForToken(token) : null;
       response = auth ? await handler(request, { ...auth, app }) : apiError(NOT_LOGGED_IN, 401);
     } catch (e) {
-      console.error("api/v1 error", route, e instanceof Error ? e.name : "unknown");
+      serverLog(`api/v1 error ${route} ${e instanceof Error ? e.name : "unknown"}`);
       response = apiError("Something went wrong. Please try again.", 500);
     }
     console.info(JSON.stringify({

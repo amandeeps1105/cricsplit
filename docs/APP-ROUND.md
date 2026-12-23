@@ -722,3 +722,15 @@ Website W31 (`docs/NEXT-BUILDS.md`). Until this is built the app shows only the 
   match (the website's `getSameNameLabels`). Add `short_id` to `TEAM_COLS` in `mobile/src/lib/data.ts`.
 - **Where:** Teams tab, Payments tab (Pay buttons with the logo, teams you collect for, your payments, waivers), the Pay screen (top and
   receipt), Home (what you owe, My teams) and the New match team list.
+
+## 21. Package security warnings (owner, 23 Dec 2026) → next app build
+
+`npm audit` in `mobile/`: 24 high, all from three packages (GitHub's automatic fix for `plist` failed on 22 Dec). Fix them on `beta` like
+the 15 Dec round (`overrides` in `mobile/package.json`), then rebuild.
+- **`domutils` 3.2.2** (through `react-native-svg` → `css-select`): the only one that can be inside the app itself. Very deeply nested
+  documents make it slow or crash. A grep found no use of `react-native-svg/css`, `SvgCss` or `SvgXml` in `mobile/`; check that it isn't
+  in the bundle. Vulnerable up to 4.0.2, so 4.1.2 or newer; two major versions up from what `css-select` 5 expects, so test icons and the QR code on a phone.
+- **`parse5` 7.0–8.1.0** (through `jest-expo` → `jsdom`): tests only. Needs 8.1.1 or newer.
+- **`plist` 3.1.1** (through Expo's config tools → `xcode` → `simple-plist`): build tools only. Needs 5.0.1 or newer; a 6.x came out on
+  21 Dec (two-week rule: not before 4 Jan unless it's the fix). Try an iOS prebuild as well.
+- Check for newer Expo and `react-native-svg` releases first: they may bring the fixes without overrides. Then `npm audit` should say 0.
