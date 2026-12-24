@@ -1,4 +1,4 @@
-import { confirm, expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, newPerson, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 
@@ -29,6 +29,7 @@ test.describe("Former players", () => {
     expect(sqlValue(`select write_off_kind || '/' || covered_by from payments where team_id = '${team}' and method = 'write_off'`)).toBe("give_up/player");
     expect(sqlValue(`select description from expenses where team_id = '${team}' and cover_for is not null`)).toBe(`Covers Runner ${tag}'s written-off share`);
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     await expect(cap.getByText("Given up", { exact: true }).first()).toBeVisible();
 
     // Same number signs up again (30 days later: deleted numbers are held until then): history back, but on hold.
@@ -44,6 +45,7 @@ test.describe("Former players", () => {
 
     // The captain marks it paid in cash: the hold lifts.
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     await press(cap, "Mark paid in cash");
     await expect(cap.getByText("Paid later").first()).toBeVisible();
     await page.goto("/dashboard");
@@ -64,6 +66,7 @@ test.describe("Former players", () => {
     expect(sqlValue(`select on_hold_until is null and coalesce(dues_count, 0) = 0 from profiles where id = '${ids["Kind " + tag]}'`)).toBe("t");
     const cap = await as("kabir");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     await expect(cap.getByText("Forgiven", { exact: true }).first()).toBeVisible();
     await expect(cap.getByRole("button", { name: "Mark paid in cash" })).toHaveCount(0);
   });

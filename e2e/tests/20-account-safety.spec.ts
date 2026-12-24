@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { emailsTo, expect, lastEmailCode, makeTeam, newPerson, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { emailsTo, expect, lastEmailCode, makeTeam, newPerson, openFold, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** Someone who has used CricSplit for a while (alerts and checks skip brand-new sign-ups), with a confirmed email. */
 function regular(name: string) {
@@ -95,8 +95,9 @@ test.describe("Security round, group 2: account safety", () => {
     const { team, ids } = await makeTeam(cap, "Limits XI " + uid(), [{ name: "Quiet Player", phone: "91" + quiet }]);
     const page = await as(cap);
     await page.goto(`/teams/${team}/players`);
-    await expect(page.getByText(/2 of 30 places used/)).toBeVisible();
+    await expect(page.getByText("2 of 30 places used", { exact: true })).toBeVisible();
 
+    await openFold(page, "Add a Player");
     await page.getByLabel("Player name").fill("Fake Number");
     await page.getByLabel("Mobile number").fill("99999 99999");
     await press(page, "Add to team");

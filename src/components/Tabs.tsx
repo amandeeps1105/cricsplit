@@ -32,6 +32,8 @@ export function Tabs({ items, label, initial, onPhoto = false, before, after }: 
       const tab = el?.closest("[role=tabpanel]")?.id.replace(/^panel-/, "");
       if (!el || !tab) return;
       followed.current = h;
+      // Next only knows addresses it's told about: without this, the next save would bring back the tab before the link.
+      history.replaceState(null, "", location.href);
       setActive(tab);
       requestAnimationFrame(() => openFold(el));
     };
@@ -41,6 +43,7 @@ export function Tabs({ items, label, initial, onPhoto = false, before, after }: 
   }, [items]);
 
   function pick(id: string) {
+    followed.current = null; // the same link can open its tab again later
     setActive(id);
     history.replaceState(null, "", `${location.pathname}${location.search}#${id}`);
   }

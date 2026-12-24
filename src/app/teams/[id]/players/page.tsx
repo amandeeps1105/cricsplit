@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
-import { Avatar, Chip, HeroHeader, SectionTitle } from "@/components/kit";
+import { Avatar, Chip, GradeBadge, SectionTitle, TeamBadge } from "@/components/kit";
+import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -11,12 +12,11 @@ import { canManage, getAddAllowance, getCreationAccess, getJoinLink, getMe, getN
 import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, transferCaptaincy, writeOffDues } from "@/lib/actions/teams";
 import { formatRupees } from "@/lib/money/split";
 import { closeBlockers } from "@shared/teams";
-import { GRADE_LABELS } from "@/lib/money/payScore";
 import { maskPhone, shortDate } from "@/lib/format";
 import { PLAYER_TYPES } from "@/lib/profile";
 import { inviteText, joinLinkText, joinLinkUrl, upiReminderText, waLink } from "@/lib/share";
-import { Fold } from "@/components/Fold";
-import { PeopleIcon, WhatsAppIcon } from "@/components/icons";
+import { Fold, OpenFromLink } from "@/components/Fold";
+import { AddPersonIcon, EditIcon, PeopleIcon, ShareIcon, WalletIcon, WhatsAppIcon } from "@/components/icons";
 import { JoinLinkCard, JoinRequests } from "./JoinLink";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
@@ -81,67 +81,107 @@ export default async function PlayersPage({
   const unverified = active.filter((r) => !r.verified).length;
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name ?? null;
 
+  const treasurerFirst = treasurerName?.split(" ")[0];
+
   return (
-    <>
-      <HeroHeader back={`/teams/${id}`} eyebrow="Team profile" title={team.name} tall={false} />
-      <PageMain className={`${ui.page} pt-2`}>
-        <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} canEdit={captain} />
-        <p className={`${ui.hint} mt-2 text-center`}>
+    <div className="min-h-dvh pb-36">
+      <OpenFromLink />
+      <GroundHead back={`/teams/${id}`} space={[0, 0]}>
+        <div className="flex items-end justify-between gap-3 pt-3.5">
+          <div className="min-w-0">
+            <p className={PHOTO_LINE}>{team.name}</p>
+            <h1 className={PHOTO_TITLE}>Team Profile</h1>
+          </div>
+          <span className="mb-1.5 shrink-0"><TeamBadge name={team.name} logoUrl={team.logo_url} size={60} /></span>
+        </div>
+        <p className={PHOTO_LINE}>
           {active.length} player{active.length === 1 ? "" : "s"}
           {unverified > 0 ? `, ${unverified} not verified yet` : ""}
         </p>
-
+      </GroundHead>
+      <PageMain className={`${COLUMN} pt-5`}>
         {isNew && (
-          <p className="mt-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <p className="mb-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
             Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.
           </p>
         )}
 
         {join && <JoinRequests requests={join.requests} />}
 
-        {captain && team.treasurer_id && (
-          <div className={`${ui.card} mt-5 flex flex-col items-start gap-3 p-4`}>
-            <p className="text-sm text-muted">
-              {treasurerName ?? "Your treasurer"} collects the money. Prefer to do it yourself as captain & treasurer?
-            </p>
-            <ActionForm action={setTreasurer} className="contents">
-              <input type="hidden" name="team" value={id} />
-              <input type="hidden" name="player" value="" />
-              <ConfirmSubmit label="I'll handle the money myself" confirmLabel="Yes, I'll do it"
-                question={treasurerHolds > 0
-                  ? `${treasurerName?.split(" ")[0] ?? "They"} holds ${formatRupees(treasurerHolds)}; it stays with them until they hand it to you.`
-                  : "You'll collect and approve payments."}
-                className={ui.buttonSmall} confirmClassName={ui.buttonSmallPrimary} />
-            </ActionForm>
+        {captain && (
+          <div className={`${ui.card} divide-y divide-line`} data-testid="team-sections">
+            {!team.closed_at && (
+              // Open for a team just made, closed otherwise, so the squad is on the first screen (owner, 24 Dec 2026).
+              <Fold group="team" icon={<AddPersonIcon size={20} />} title="Add a Player" open={!!isNew} id="add-player"
+                hint={allowance?.paused_until ? `Paused until ${pauseTime(allowance.paused_until)}`
+                  : allowance ? <span className="numerals">{allowance.team_count} of {allowance.team_max} places used</span> : "By mobile number"}>
+                <ActionForm action={addPlayer} className="space-y-4" success="Player added.">
+                  <input type="hidden" name="team" value={id} />
+                  <div>
+                    <label htmlFor="player-name" className={ui.label}>Name</label>
+                    <input id="player-name" name="name" className={ui.input} placeholder="Player's name" maxLength={LIMITS.playerName} required aria-label="Player name" />
+                    <p className={`${ui.hint} mt-1.5`}>{HINTS.playerName}</p>
+                  </div>
+                  <div>
+                    <label htmlFor="player-phone" className={ui.label}>Mobile number</label>
+                    <input id="player-phone" name="phone" className={ui.input} placeholder="98765 43210" type="tel" inputMode="tel" required />
+                    <p className={`${ui.hint} mt-1.5`}>
+                      New to CricSplit? They show as Verified once they log in with this number. Tap Invite in their row to send them the link.
+                    </p>
+                  </div>
+                  {allowance && <AddLimits a={allowance} />}
+                  <SubmitButton pending="Adding…"><span>Add <span className="normal-case">to</span> team</span></SubmitButton>
+                </ActionForm>
+              </Fold>
+            )}
+            {join && (
+              <Fold group="team" icon={<ShareIcon size={20} />} title="Team Join Link" id="join-link-title"
+                hint={join.link ? <span className="numerals">Works until {pauseTime(join.link.expires_at)}</span> : "One link for your WhatsApp group"}>
+                <JoinLinkCard teamId={id} signupsOpen={access?.signupsOpen !== false}
+                  url={join.link ? joinLinkUrl(join.link.token) : null}
+                  share={join.link ? waLink(joinLinkText({ teamName: team.name, code: join.link.token })) : null}
+                  until={join.link ? pauseTime(join.link.expires_at) : null} />
+              </Fold>
+            )}
+            <Fold group="team" icon={<WalletIcon size={20} />} title="Who Collects the Money"
+              hint={team.treasurer_id ? `${treasurerName ?? "Your treasurer"}, treasurer` : "You, captain & treasurer"}>
+              {team.treasurer_id ? (
+                <div className="space-y-3.5">
+                  <p className="text-[15px] text-muted">
+                    {treasurerName ?? "Your treasurer"} collects the money. Prefer to do it yourself as captain &amp; treasurer?
+                  </p>
+                  <ActionForm action={setTreasurer} className="space-y-3">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="player" value="" />
+                    <ConfirmSubmit label="I'll handle the money myself" confirmLabel="Yes, I'll do it"
+                      question={treasurerHolds > 0
+                        ? `${treasurerFirst ?? "They"} holds ${formatRupees(treasurerHolds)}; it stays with them until they hand it to you.`
+                        : "You'll collect and approve payments."}
+                      className={ui.buttonGhost} confirmClassName={ui.buttonSmallPrimary} />
+                  </ActionForm>
+                </div>
+              ) : (
+                <p className="text-[15px] text-muted">
+                  You collect and approve payments. Want someone else to? Tap the three dots in their row below, then Make treasurer.
+                </p>
+              )}
+            </Fold>
+            <Fold group="team" icon={<EditIcon size={20} />} title="Team Name and Logo" hint={team.name}>
+              <TeamLogo teamId={id} teamName={team.name} logoUrl={team.logo_url} />
+              <ActionForm action={renameTeam} className="mt-4 space-y-3.5" success="Saved.">
+                <input type="hidden" name="team" value={id} />
+                <div>
+                  <label htmlFor="team-name" className={ui.label}>Team name</label>
+                  <input id="team-name" name="name" defaultValue={team.name} className={ui.input} maxLength={LIMITS.teamName} />
+                </div>
+                <SubmitButton>Save</SubmitButton>
+              </ActionForm>
+            </Fold>
           </div>
         )}
 
-        {captain && !team.closed_at && (
-          <ActionForm action={addPlayer} className={`${ui.card} mt-5 space-y-3 p-4`} success="Player added.">
-            <input type="hidden" name="team" value={id} />
-            <p className="font-display text-lg font-semibold capitalize">Add a player</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <input name="name" className={ui.input} placeholder="Name" maxLength={LIMITS.playerName} required aria-label="Player name" />
-              <input name="phone" className={ui.input} placeholder="Mobile number" type="tel" inputMode="tel" required
-                aria-label="Mobile number" />
-            </div>
-            <p className={ui.hint}>
-              {HINTS.playerName} New to CricSplit? They show as Verified once they log in with this number. Send them the invite
-              from their row below.
-            </p>
-            {allowance && <AddLimits a={allowance} />}
-            <SubmitButton pending="Adding…">Add to team</SubmitButton>
-          </ActionForm>
-        )}
-        {join && (
-          <JoinLinkCard teamId={id} signupsOpen={access?.signupsOpen !== false}
-            url={join.link ? joinLinkUrl(join.link.token) : null}
-            share={join.link ? waLink(joinLinkText({ teamName: team.name, code: join.link.token })) : null}
-            until={join.link ? pauseTime(join.link.expires_at) : null} />
-        )}
-
-        <SectionTitle>Players</SectionTitle>
-        <ul className={`${ui.card} divide-y divide-line`}>
+        <SectionTitle action={<span className="numerals text-lg text-muted">{active.length}</span>}>Players</SectionTitle>
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Players">
           <Steady>{active.map((r) => (
             <PlayerRow key={r.player_id} r={r} teamId={id} me={me} captain={captain}
               noTreasurer={!team.treasurer_id} held={held.get(r.player_id) ?? 0} passOn={toPassOn.get(r.player_id) ?? 0}
@@ -154,16 +194,16 @@ export default async function PlayersPage({
         </Steady></ul>
 
         {former.length > 0 && (
-          <div className={`${ui.card} mt-8`}>
+          <div className={`${ui.card} mt-3`}>
             <Fold icon={<PeopleIcon size={20} />} bodyClassName=""
               title={<>Former players <span className="numerals">({former.length})</span></>} hint="Left the team, with their history">
             <ul className="divide-y divide-line" aria-label="Former players">
               {former.map((f) => (
-                <li key={f.player_id} className="flex items-center gap-3 px-4 py-3">
-                  <Avatar name={f.full_name} src={null} size={34} />
+                <li key={f.player_id} className="flex items-center gap-3 px-3.5 py-3">
+                  <Avatar name={f.full_name} src={null} size={40} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-muted">{f.deleted ? "Former player (account deleted)" : f.full_name}</p>
-                    <p className="truncate text-xs text-muted">
+                    <p className="break-words font-semibold text-muted">{f.deleted ? "Former player (account deleted)" : f.full_name}</p>
+                    <p className="text-sm text-muted">
                       {f.left_at ? `Left ${shortDate(f.left_at.slice(0, 10))}. ` : ""}
                       Played {f.matches} match{f.matches === 1 ? "" : "es"}.
                     </p>
@@ -180,13 +220,13 @@ export default async function PlayersPage({
 
         {canManage(team, me) && (
           <>
-            <SectionTitle>WhatsApp reminders</SectionTitle>
-            <ActionForm action={setAutoReminders} className={`${ui.card} flex items-center gap-3 p-4`}>
+            <SectionTitle>WhatsApp Reminders</SectionTitle>
+            <ActionForm action={setAutoReminders} className={`${ui.card} flex flex-wrap items-center gap-3.5 px-[1.125rem] py-4`}>
               <input type="hidden" name="team" value={id} />
               <input type="hidden" name="on" value={team.auto_reminders === false ? "1" : "0"} />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-40">
                 <p className="font-semibold">Remind players who owe</p>
-                <p className="text-xs text-muted">
+                <p className="mt-0.5 text-sm text-muted">
                   {team.auto_reminders === false
                     ? "Off. Use Remind on a match to remind them yourself."
                     : "On. CricSplit sends a WhatsApp reminder 2 and 5 days after a match, then weekly up to 3 more, around 11 am."}
@@ -200,23 +240,13 @@ export default async function PlayersPage({
           </>
         )}
 
-        {captain && (
-          <>
-            <SectionTitle>Team name</SectionTitle>
-            <ActionForm action={renameTeam} className={`${ui.card} flex gap-2 p-3`} success="Saved.">
-              <input type="hidden" name="team" value={id} />
-              <input name="name" defaultValue={team.name} className={ui.input} maxLength={LIMITS.teamName} aria-label="Team name" />
-              <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`}>Save</SubmitButton>
-            </ActionForm>
-            {life && (
-              <TeamLifecyclePanel teamId={id} teamName={team.name} closed={!!life.closed_at}
-                canDelete={life.finalized === 0 && life.payments === 0 && life.transfers === 0}
-                blockers={closeBlockers(life)} />
-            )}
-          </>
+        {captain && life && (
+          <TeamLifecyclePanel teamId={id} teamName={team.name} closed={!!life.closed_at}
+            canDelete={life.finalized === 0 && life.payments === 0 && life.transfers === 0}
+            blockers={closeBlockers(life)} />
         )}
       </PageMain>
-    </>
+    </div>
   );
 }
 
@@ -241,26 +271,25 @@ function PlayerRow({
     types.length ? types.join(", ") : null,
   ].filter(Boolean).join(" · ");
   const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
-  const chips = r.role === "captain" || r.role === "treasurer" || r.whatsapp_ok === false || holdsToPass || leaving || notReceived > 0;
+  const chips = r.whatsapp_ok === false || holdsToPass || leaving || notReceived > 0;
+  const role = r.role === "captain" ? (noTreasurer ? "Captain & Treasurer" : "Captain") : r.role === "treasurer" ? "Treasurer" : null;
   return (
-    <li className="px-4 py-3.5">
+    <li className="py-3.5" data-testid="player-row">
       <div className="flex items-start gap-3">
-        <Avatar name={r.full_name} src={r.avatar_url} size={48} />
+        <Avatar name={r.full_name} src={r.avatar_url} size={46} />
         <div className="min-w-0 flex-1">
           <p className="relative flex min-w-0 items-center font-semibold">
             <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} />
-            {isMe && <span className="shrink-0 pl-1 font-normal text-muted">(you)</span>}
             {r.verified && <VerifiedBadge />}
           </p>
-          {details && <p className="mt-0.5 text-xs text-muted numerals">{details}</p>}
-          <p className={`mt-0.5 text-xs ${r.pay_grade ? "font-semibold text-pitch" : "text-muted"}`}>
-            {r.pay_grade ? `Form ${r.pay_grade}, ${GRADE_LABELS[r.pay_grade]}` : "New, no history yet"}
+          <p className="mt-0.5 text-sm text-muted">
+            {(isMe || role) && <span className="font-medium text-ink">{[isMe && "You", role].filter(Boolean).join(", ")}</span>}
+            {!r.verified && <>{(isMe || role) && ", "}Not verified yet</>}
+            {lastSeen && <>{(role || !r.verified) && ", "}<span data-testid="last-seen">{lastSeenText(lastSeen)}</span></>}
           </p>
-          {lastSeen && <p className="mt-0.5 text-xs text-muted" data-testid="last-seen">{lastSeenText(lastSeen)}</p>}
+          {details && <p className="numerals text-sm text-muted">{details}</p>}
           {chips && (
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {r.role === "captain" && <Chip tone="gold">{noTreasurer ? "Captain & Treasurer" : "Captain"}</Chip>}
-              {r.role === "treasurer" && <Chip tone="gold">Treasurer</Chip>}
               {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
               {holdsToPass && <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>}
               {leaving && (
@@ -272,6 +301,10 @@ function PlayerRow({
             </div>
           )}
         </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+        <div className="flex items-center gap-1">
+          {r.pay_grade ? <GradeBadge grade={r.pay_grade} size={34} />
+            : <span className="text-sm text-muted" title="New, no history yet">New<span className="sr-only">, no history yet</span></span>}
         {!isMe && (
           // Keyed by role: once a change saves, the menu starts closed again.
           <RowMenu key={`${r.role}-${r.verified}`} name={r.full_name}>
@@ -333,12 +366,21 @@ function PlayerRow({
             )}
           </RowMenu>
         )}
+        {isMe && <span aria-hidden className="h-10 w-[2.125rem]" />}
+        </div>
+        {captain && !isMe && invite && (
+          <a href={invite} target="_blank" rel="noopener noreferrer" aria-label={`Invite on WhatsApp: ${r.full_name}`}
+            className={`${ui.buttonSmall} !min-h-10 !px-3.5 !py-1`}>
+            <WhatsAppIcon size={16} /> Invite
+          </a>
+        )}
+        </div>
       </div>
       {captain && !isMe && leaving && leaving.owes_paise > 0 && (
-        <ActionForm action={writeOffDues} className="mt-3 space-y-2.5 pl-[60px]" success="Written off. Their account is now deleted.">
+        <ActionForm action={writeOffDues} className="mt-3 space-y-3" success="Written off. Their account is now deleted.">
           <input type="hidden" name="team" value={teamId} />
           <input type="hidden" name="player" value={r.player_id} />
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             Their account is deleted once they pay. If they won&apos;t, you can write off the {formatRupees(leaving.owes_paise)}, and choose who covers it.
           </p>
           {giveUpOpen ? (
@@ -369,7 +411,7 @@ function PlayerRow({
           )}
           <div>
             <label htmlFor={`cover-${r.player_id}`} className="mb-1 block text-xs font-semibold normal-case">Who covers the {formatRupees(leaving.owes_paise)}?</label>
-            <select id={`cover-${r.player_id}`} name="cover" required defaultValue="team" className={ui.input}>
+            <select id={`cover-${r.player_id}`} name="cover" required defaultValue="team" className={ui.select}>
               <option value="team">Share with the team</option>
               {coverOptions.map((o) => (
                 <option key={o.player_id} value={`player:${o.player_id}`}>
@@ -382,19 +424,11 @@ function PlayerRow({
               cost on the match, and doesn&apos;t affect anyone&apos;s Form.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="space-y-3">
             <input name="reason" placeholder="Reason, e.g. left the company" maxLength={200} className={ui.input} aria-label="Reason for writing off" required />
-            <ConfirmSubmit label="Write off" confirmLabel="Write off" question="Can't be undone." className={`${ui.buttonSmall} shrink-0 whitespace-nowrap`} />
+            <ConfirmSubmit label="Write off" confirmLabel="Write off" question="Can't be undone." className={ui.buttonGhost} />
           </div>
         </ActionForm>
-      )}
-      {captain && !isMe && invite && (
-        <div className="mt-3 pl-[60px]">
-          <a href={invite} target="_blank" rel="noopener noreferrer"
-            className={`${ui.buttonSmallPrimary} inline-flex items-center gap-1.5 !bg-[#0a7a4d] !text-white`}>
-            <WhatsAppIcon size={16} /> Invite on WhatsApp
-          </a>
-        </div>
       )}
     </li>
   );

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
+import { confirm, expect, makeTeam, openTab, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -106,8 +106,8 @@ test.describe("Payments", () => {
     await cap.goto("/dashboard");
     await expect(cap.getByText(/In Review/).first()).toBeVisible();
     await cap.goto(`/teams/${team}/payments`);
-    await expect(cap.getByText(`UTR ${code}`)).toBeVisible();
-    await expect(cap.getByText(`Note ${ref}`)).toBeVisible(); // what to look for in the bank
+    await expect(cap.getByTestId("proof-row").filter({ hasText: new RegExp(`UTR\\s*${code}`) })).toBeVisible();
+    await expect(cap.getByTestId("pay-ref").filter({ hasText: ref })).toBeVisible(); // what to look for in the bank
     await press(cap, "Approve");
     await expect.poll(() => status(team, "rahul")).toBe("confirmed");
     await expect(cap.getByRole("button", { name: "Approve" })).toHaveCount(0); // the In Review list empties
@@ -170,6 +170,7 @@ test.describe("Payments", () => {
     await expect(neha.getByText("Not received").first()).toBeVisible();
 
     await cap.reload();
+    await openTab(cap, "History");
     await confirm(cap, "Undo: money did arrive", "Undo");
     await expect.poll(() => status(team, "neha")).toBe("confirmed");
   });
@@ -186,6 +187,7 @@ test.describe("Payments", () => {
       // Off (the default on Live): no Reverse for the captain, and the database refuses it too.
       sql("update app_settings set on_value = false where key = 'reverse_open'");
       await cap.reload();
+      await openTab(cap, "History");
       await expect(cap.getByTestId("history-item").first().getByTestId("history-for")).toHaveText(/^For vs .+, \d+ \w+$/);
       await expect(cap.getByRole("button", { name: "Reverse" })).toHaveCount(0);
       const paymentId = sqlValue(`select id from payments where team_id = '${team}' and status = 'confirmed' limit 1`);
@@ -214,6 +216,7 @@ test.describe("Payments", () => {
     }
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     await expect(cap.getByTestId("history-item")).toHaveCount(10);
     await cap.getByTestId("show-more").click();
     await expect(cap.getByTestId("history-item")).toHaveCount(12);
@@ -224,6 +227,7 @@ test.describe("Payments", () => {
     const { team } = await teamWithDues();
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "Record");
     const nehaOption = await cap.locator('select[aria-label="Player"] option', { hasText: "Neha Kapoor" }).getAttribute("value");
     await cap.getByLabel("Player", { exact: true }).selectOption(nehaOption!);
     await cap.getByLabel("Amount", { exact: true }).last().fill("300");
@@ -247,7 +251,7 @@ test.describe("Payments", () => {
     const { team } = await teamWithDues();
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    await expect(cap.getByRole("heading", { name: "Record a payment" })).toBeVisible();
+    await openTab(cap, "Record");
     const nehaOption = await cap.locator('select[aria-label="Player"] option', { hasText: "Neha Kapoor" }).getAttribute("value");
     await cap.getByLabel("Player", { exact: true }).selectOption(nehaOption!);
     await cap.getByLabel("Amount", { exact: true }).last().fill("300");
@@ -265,6 +269,7 @@ test.describe("Payments", () => {
     expect(sqlValue(`select method || '|' || note || '|' || status from payments where team_id = '${team}' and player_id = '${pid(PEOPLE.neha.auth)}'`))
       .toBe("upi|Google Pay 412345678901|confirmed");
     await cap.reload();
+    await openTab(cap, "History");
     await expect(cap.getByText(/UPI, .*\. Google Pay 412345678901/)).toBeVisible();
   });
 
@@ -276,8 +281,9 @@ test.describe("Payments", () => {
     await rpc("amandeep", "remove_player", { p_team: team, p_player: quiet });
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "Record");
     const options = await cap.locator('select[aria-label="Player"] option').allTextContents();
-    expect(options[0]).toBe("Who paid?");
+    expect(options[0]).toBe("Choose a player");
     expect(options).toContain("Rahul Sharma, owes ₹300");
     expect(options).toContain("Neha Kapoor (left the team), owes ₹300");
     expect(options.some((o) => o.includes("Quiet Leaver"))).toBe(false);
@@ -322,7 +328,8 @@ test.describe("Payments", () => {
 
     // The captain paid the ground upfront: the treasurer pays him back from what he holds.
     await vik.goto(`/teams/${team}/payments`);
-    await expect(vik.getByRole("heading", { name: "Pay players back" })).toBeVisible();
+    await openTab(vik, "Pay Back");
+    await expect(vik.getByRole("heading", { name: "Pay Players Back" })).toBeVisible();
     // Paying back by UPI works like the Pay screen: a QR code for who gets it.
     await vik.getByRole("button", { name: /^1\. Pay ₹\d+ by UPI$/ }).click();
     const backQr = vik.getByTestId("pay-qr");
@@ -349,7 +356,8 @@ test.describe("Payments", () => {
 
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    await expect(cap.getByRole("heading", { name: "Team money held by others" })).toBeVisible();
+    await openTab(cap, "Pay Back");
+    await expect(cap.getByRole("heading", { name: "Team Money Held by Others" })).toBeVisible();
     await press(cap, "Received in cash");
     await expect(cap.getByText(/Recorded: you received/)).toBeVisible();
     expect(sqlValue(`select count(*) from money_transfers where team_id = '${team}'`)).toBe("1");

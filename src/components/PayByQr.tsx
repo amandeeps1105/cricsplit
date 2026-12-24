@@ -140,14 +140,13 @@ export function PayByQr({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} aria-expanded="false" className={ui.buttonSmallPrimary}>
+      <button type="button" onClick={() => setOpen(true)} aria-expanded="false" className={ui.button}>
         {compactLabel}
       </button>
     );
   }
 
   const phone = platform === "android" || platform === "ios";
-  const small = !!compactLabel;
   const ios = platform === "ios";
   const saveLabel = saved === "yes" ? "Saved. Now scan it in your UPI app"
     : saved === "no" ? (ios ? "Couldn't save. Press and hold the QR instead" : "Couldn't save. Take a screenshot instead")
@@ -156,10 +155,9 @@ export function PayByQr({
   const onStub = formatRupees(payment.amountPaise);
   const alt = `UPI QR code: ${formatRupees(payment.amountPaise)} to ${payTo}`;
 
-  // The Pay screen (Under Lights): the QR code on a ticket, the amount and reference on its stub.
-  if (ticket) {
-    return (
-      <div data-testid="pay-qr" data-upi-link={link ?? undefined}>
+  // The QR code on a ticket, the amount and reference on its stub. On Pay (`ticket`) also the masked UPI ID and the next step.
+  return (
+      <div className="w-full" data-testid="pay-qr" data-upi-link={link ?? undefined}>
         <Ticket className="qr-ticket" stub={
           <>
             <TicketStub amount top="Amount" main={<span className={onStub.length > 8 ? "text-base font-medium" : onStub.length > 6 ? "text-xl" : ""}>{onStub}</span>} />
@@ -181,72 +179,38 @@ export function PayByQr({
               </span>
             )}
         </Ticket>
-        <div className="mt-3 flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] text-muted">
+        {ticket && <div className="mt-3 flex min-h-11 items-center justify-between gap-3 px-2 text-[15px] text-muted">
           <span className="min-w-0 break-words">{ticket.role}&apos;s UPI ID <b className="font-semibold text-ink">{ticket.upiMasked}</b></span>
           <button type="button" onClick={copy} aria-label={copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Copy the UPI ID"}
             className="min-h-11 shrink-0 font-semibold text-muted underline underline-offset-[3px]">
             {copied === "yes" ? "Copied" : copied === "no" ? "Couldn't copy" : "Copy"}
           </button>
-        </div>
+        </div>}
         {phone ? (
-          <ol className="mx-2 mb-4 mt-1.5 grid gap-[0.4375rem] text-[15px] text-muted" aria-label="How to pay with the QR code">
+          <ol className={`mx-2 mb-4 grid gap-[0.4375rem] text-[15px] text-muted ${ticket ? "mt-1.5" : "mt-4"}`} aria-label="How to pay with the QR code">
             <li>1. Save the QR code{ios ? " (or press and hold it, then tap Save to Photos)" : " to your gallery"}.</li>
             <li>2. In any UPI app, tap Scan, then the gallery icon, and pick it.</li>
             <li>3. {fills} Pay with your PIN, then come back here.</li>
           </ol>
         ) : (
-          <p className="mx-2 mb-4 mt-1.5 text-[15px] text-muted">
+          <p className={`mx-2 mb-4 text-[15px] text-muted ${ticket ? "mt-1.5" : "mt-4"}`}>
             Scan with Google Pay, PhonePe, Paytm or any UPI app on your phone. {fills}
           </p>
         )}
         <div className="flex gap-2.5">
           {phone && ready && !failed && (
             <button type="button" onClick={save} disabled={!src || (ios && !file)} aria-label={saveLabel}
-              className={`${ui.buttonGhost} !w-auto shrink-0`}>
+              className={ticket ? `${ui.buttonGhost} !w-auto shrink-0` : `${ui.button} !w-auto flex-1`}>
               {saved === "yes" ? "Saved" : "Save QR"}
             </button>
           )}
-          {ticket.next}
+          {ticket ? ticket.next : (
+            <button type="button" onClick={copy} className={`${ui.buttonGhost} !w-auto flex-1`}>
+              {copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Copy UPI ID"}
+            </button>
+          )}
         </div>
         {saved && <p className={`${ui.hint} mt-2 text-center`} role="status">{saveLabel}.</p>}
       </div>
-    );
-  }
-
-  return (
-    <div className={small ? "w-full space-y-2.5" : "mt-4 space-y-2.5"} data-testid="pay-qr" data-upi-link={link ?? undefined}>
-      <div className="rounded-2xl border border-line bg-card p-4 text-center">
-        {!ready ? (
-          <p className={ui.hint}>Enter the amount first.</p>
-        ) : failed ? (
-          <p className={ui.hint}>Couldn&apos;t make the QR code. Copy the UPI ID instead.</p>
-        ) : (
-          <div className={`mx-auto grid min-h-40 w-full place-items-center rounded-xl bg-white p-1 ${small ? "max-w-[11rem]" : "max-w-[15rem]"}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL made in the browser */}
-            {src ? <img src={src} alt={`UPI QR code: ${formatRupees(payment.amountPaise)} to ${payTo}`} className="h-full w-full" />
-              : <span className={ui.hint}>Making QR code…</span>}
-          </div>
-        )}
-        {phone ? (
-          <ol className="mx-auto mt-3 max-w-xs space-y-1 text-left text-sm text-muted" aria-label="How to pay with the QR code">
-            <li><span className="font-semibold text-ink">1.</span> Save the QR code{ios ? <> (or press and hold it, then tap <span className="font-semibold text-ink">Save to Photos</span>)</> : null}.</li>
-            <li><span className="font-semibold text-ink">2.</span> In Google Pay, PhonePe, Paytm or any UPI app, tap <span className="font-semibold text-ink">Scan</span>, then the <span className="font-semibold text-ink">gallery</span> icon, and pick it.</li>
-            <li><span className="font-semibold text-ink">3.</span> The amount{payment.payRef ? " and reference" : ""} fill in by themselves. Pay with your PIN.</li>
-          </ol>
-        ) : (
-          <p className={`${ui.hint} mt-3`}>
-            Scan with Google Pay, PhonePe, Paytm or any UPI app on your phone. The amount{payment.payRef ? " and reference" : ""} fill in by themselves.
-          </p>
-        )}
-      </div>
-      {phone && ready && !failed && (
-        <button type="button" onClick={save} disabled={!src || (ios && !file)} className={`${small ? `${ui.buttonSmallPrimary} min-h-11 w-full` : ui.button} normal-case`}>
-          {saveLabel}
-        </button>
-      )}
-      <button type="button" onClick={copy} className={small ? `${ui.buttonSmall} w-full` : `${ui.buttonGhost} min-h-11 py-2 text-sm`}>
-        {copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Or copy the UPI ID"}
-      </button>
-    </div>
   );
 }

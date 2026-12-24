@@ -1,6 +1,6 @@
 import { createCipheriv, createHmac, randomBytes } from "node:crypto";
 import sharp from "sharp";
-import { confirm, expect, makeTeam, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, openFold, openTab, PEOPLE, press, rpc, sqlValue, test, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const lastLog = (template: string, team: string) =>
@@ -24,6 +24,7 @@ test.describe("WhatsApp messages", () => {
     await expect.poll(() => lastLog("payment_approved", team)).toBe("skipped|WhatsApp isn't set up here");
 
     await cap.goto(`/teams/${team}/players`);
+    await openFold(cap, "Add a Player");
     await cap.getByLabel("Player name").fill("New Face");
     await cap.getByLabel("Mobile number").fill("98123" + String(Date.now()).slice(-5));
     await press(cap, "Add to team");
@@ -42,6 +43,7 @@ test.describe("WhatsApp messages", () => {
     await rpc("amandeep", "finalize_match", { p_match: m1 });
     const cap = await as("amandeep");
     await cap.goto(`/teams/${one.team}/payments`);
+    await openTab(cap, "Record");
     const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
     await form.getByLabel("Player", { exact: true }).selectOption(one.ids["Rahul Sharma"]);
     await form.getByLabel("Amount", { exact: true }).fill("300");
@@ -67,6 +69,7 @@ test.describe("WhatsApp messages", () => {
     await cap.getByRole("tab", { name: /Dues/ }).click();
     await expect(cap.getByTestId("payback-later")).toBeVisible();
     await cap.goto(`/teams/${two.team}/payments`);
+    await openTab(cap, "Pay Back");
     const waiting = cap.getByTestId("payback-waiting");
     await expect(waiting).toContainText("Team money in hand: ₹300 of the ₹600 needed. Pay back once the others pay.");
     await expect(waiting.getByRole("button", { name: "Pay back" })).toBeDisabled();

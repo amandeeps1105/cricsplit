@@ -68,7 +68,7 @@ const shots = [
         html, body { background: #ffffff !important; background-image: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
-  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 0, height: 640 } },
+  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 352, height: 480 } },
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
   { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), clip: { height: 700 } },
 ];

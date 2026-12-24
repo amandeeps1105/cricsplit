@@ -1,4 +1,4 @@
-import { expect, makeTeam, PEOPLE, rpc, sqlValue, test, uid, toStep2 } from "./helpers";
+import { expect, makeTeam, openTab, PEOPLE, rpc, sqlValue, test, toStep2, uid } from "./helpers";
 
 // People double-tap on phones, especially on a slow connection. A double tap must never
 // record something twice.
@@ -66,6 +66,7 @@ test.describe("Double taps", () => {
     const { team } = await teamWithDue();
     const page = await as("amandeep");
     await page.goto(`/teams/${team}/payments`);
+    await openTab(page, "Record");
     const value = await page.locator('select[aria-label="Player"] option', { hasText: "Rahul Sharma" }).getAttribute("value");
     await page.getByLabel("Player", { exact: true }).selectOption(value!);
     await page.getByLabel("Amount", { exact: true }).last().fill("300");

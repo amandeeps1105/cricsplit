@@ -1,4 +1,4 @@
-import { confirm, expect, makeTeam, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, openFold, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** The address in the "Share join link" WhatsApp message. */
 const codeIn = (href: string | null) => decodeURIComponent(href ?? "").match(/\/join\/([A-Za-z0-9_-]{20,40})/)?.[1] ?? "";
@@ -8,10 +8,11 @@ test("join link: the captain shares it, a new player asks, the captain approves"
   const { team } = await makeTeam("amandeep", name);
   const captain = await as("amandeep");
   await captain.goto(`/teams/${team}/players`);
+  await openFold(captain, "Team Join Link");
   await press(captain, "Make a join link");
   const share = captain.getByRole("link", { name: "Share join link" });
   await expect(share).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
-  await expect(captain.getByText(/^Works until /)).toBeVisible();
+  await expect(captain.getByTestId("join-link").getByText(/^Works until /)).toBeVisible();
   const code = codeIn(await share.getAttribute("href"));
   expect(code).not.toBe("");
 
@@ -79,6 +80,7 @@ test("join link: declined without a reason; switched off; a wrong link", async (
   await expect(page.getByText(/You can ask again from/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Ask to join" })).toHaveCount(0);
 
+  await openFold(captain, "Team Join Link");
   await confirm(captain, "Switch off", "Switch off");
   await expect(captain.getByRole("button", { name: "Make a join link" })).toBeVisible();
   for (const code of [token, "nosuchlinknosuchlink1234", "x"]) {

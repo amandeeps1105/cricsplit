@@ -1,7 +1,7 @@
 import { expect, makeTeam, newPerson, openFold, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** Under Lights, group 6a (owner, 24 Dec 2026): New Match, Add a Cost, Ask Who's Playing and Start a Team. How they work is tested in 02, 03, 33, 35 and 38. */
-const idOf = (who: { auth: string }) => sqlValue(`select id from profiles where auth_user_id = '${who.auth}'`);
+
 const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 
 /** A captain, two players called Rahul, and Neha. */

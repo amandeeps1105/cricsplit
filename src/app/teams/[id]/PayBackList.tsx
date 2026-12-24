@@ -57,83 +57,79 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
   const [early, setEarly] = useState(false);
   const [asking, setAsking] = useState(false);
   const first = d.full_name.split(" ")[0];
+  const head = (
+    <>
+      <div className="flex items-center gap-3">
+        <Avatar name={d.full_name} src={d.avatar_url} size={46} />
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-semibold">{d.full_name}</p>
+          <p className="text-sm text-muted">Team owes them</p>
+        </div>
+        <span className="numerals shrink-0 text-xl font-medium">{formatRupees(d.owed_paise)}</span>
+      </div>
+      {d.for_text && <p className="mt-2 text-sm font-semibold" data-testid="payback-for">{d.for_text}</p>}
+    </>
+  );
   if (!ready && !early) {
     return (
-      <div className={`${ui.card} p-4`} data-testid="payback-waiting">
-        <div className="flex items-center gap-3">
-          <Avatar name={d.full_name} src={d.avatar_url} size={38} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{d.full_name}</p>
-            <p className="text-xs text-muted">Team owes them</p>
-          </div>
-          <span className="numerals text-xl font-bold text-pitch">{formatRupees(d.owed_paise)}</span>
-        </div>
-        {d.for_text && <p className="mt-2 pl-[50px] text-xs font-semibold text-ink" data-testid="payback-for">{d.for_text}</p>}
-        <div className="mt-3 pl-[50px]">
-          <button type="button" disabled aria-disabled className={`${ui.buttonSmall} opacity-50`}>Pay back</button>
-          <p className="mt-2 text-xs text-muted">{payBackWaitText(held, d.owed_paise)}</p>
-          {asking ? (
-            <div className="mt-2 rounded-2xl bg-wash p-3" role="group" aria-label="Pay from your own pocket">
-              <p className="text-sm">{ownPocketQuestion(first, d.owed_paise)}</p>
-              <div className="mt-2 flex gap-2">
-                <button type="button" className={ui.buttonSmallPrimary} onClick={() => setEarly(true)}>Yes, pay now</button>
-                <button type="button" className={ui.buttonSmall} onClick={() => setAsking(false)}>Cancel</button>
-              </div>
+      <div className={`${ui.card} px-[1.125rem] py-4`} data-testid="payback-waiting">
+        {head}
+        <p className="mt-2 text-[15px] text-muted">{payBackWaitText(held, d.owed_paise)}</p>
+        {asking ? (
+          <div className="mt-3 rounded-2xl bg-wash p-3.5" role="group" aria-label="Pay from your own pocket">
+            <p className="text-[15px]">{ownPocketQuestion(first, d.owed_paise)}</p>
+            <div className="mt-3 flex gap-2">
+              <button type="button" className={`${ui.buttonSmallPrimary} flex-1`} onClick={() => setEarly(true)}>Yes, pay now</button>
+              <button type="button" className={`${ui.buttonSmall} flex-1`} onClick={() => setAsking(false)}>Cancel</button>
             </div>
-          ) : (
-            <button type="button" onClick={() => setAsking(true)} className="mt-1.5 text-sm font-semibold text-pitch underline underline-offset-2">
-              Pay from my own pocket
-            </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="mt-3.5 flex flex-wrap gap-2.5">
+            <button type="button" disabled aria-disabled className={`${ui.button} !w-auto flex-1`}>Pay back</button>
+            <button type="button" onClick={() => setAsking(true)} aria-label="Pay from my own pocket" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap`}>From my pocket</button>
+          </div>
+        )}
       </div>
     );
   }
   return (
-          <div className={`${ui.card} p-4`}>
-            <div className="flex items-center gap-3">
-              <Avatar name={d.full_name} src={d.avatar_url} size={38} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{d.full_name}</p>
-                <p className="text-xs text-muted">Team owes them</p>
-              </div>
-              <span className="numerals text-xl font-bold text-pitch">{formatRupees(d.owed_paise)}</span>
-            </div>
-            {d.for_text && <p className="mt-2 pl-[50px] text-xs font-semibold text-ink" data-testid="payback-for">{d.for_text}</p>}
-            <div className="mt-3 pl-[50px]">
-              <ProofPicker teamId={teamId} forPlayer={d.player_id} value={proof} onChange={setProof} onUploading={setBusy} compact
-                label="Add UPI screenshot" />
-              <p className="mt-1 text-xs text-muted" data-testid="payback-screenshot-hint">
-                {proof ? "" : "Needed to mark it paid by UPI. "}It will also be sent to {d.full_name.split(" ")[0]} on WhatsApp.
-              </p>
-            </div>
-            <div className="mt-2 flex flex-wrap gap-2 pl-[50px]">
-              {id && (
-                <PayByQr compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
-                  payTo={d.full_name.split(" ")[0]}
-                  payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
-              )}
-              <ActionForm action={recordPayment} className="contents" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}
-                confirm={(f) => recordCheck(f, { name: () => d.full_name, direction: "out", forText: d.for_text })}>
-                <input type="hidden" name="proof" value={proof?.path ?? ""} />
-                <input type="hidden" name="team" value={teamId} />
-                <input type="hidden" name="direction" value="out" />
-                <input type="hidden" name="player" value={d.player_id} />
-                <input type="hidden" name="amount" value={(d.owed_paise / 100).toFixed(2)} />
-                <input type="hidden" name="date" value={todayIST()} />
-                <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…" disabled={busy || !proof}>
-                  {id ? "2. " : ""}Mark paid by UPI
-                </SubmitButton>
-                <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">
-                  Paid in cash
-                </SubmitButton>
-              </ActionForm>
-            </div>
-            {!id && holdingHint && (
-              <p className="mt-2 pl-[50px] text-xs text-muted">
-                {d.full_name.split(" ")[0]} hasn&apos;t added a UPI ID, so pay them directly, then mark it here.
-              </p>
-            )}
-          </div>
+    <div className={`${ui.card} px-[1.125rem] py-4`} data-testid="payback-card">
+      {head}
+      {/* In the order it's done: pay by QR code, add the screenshot, mark it paid (owner, 24 Dec 2026). */}
+      <div className="mt-3.5 space-y-3">
+        {id && (
+          <PayByQr compactLabel={`1. Pay ${formatRupees(d.owed_paise)} by UPI`}
+            payTo={first}
+            payment={{ upiId: id, payeeName: d.full_name, amountPaise: d.owed_paise, note: `CricSplit ${teamName} refund` }} />
+        )}
+        {!id && holdingHint && (
+          <p className="text-[15px] text-muted">
+            {first} hasn&apos;t added a UPI ID, so pay them directly, then mark it here.
+          </p>
+        )}
+        <div>
+          <ProofPicker teamId={teamId} forPlayer={d.player_id} value={proof} onChange={setProof} onUploading={setBusy}
+            label="Add UPI screenshot" />
+          <p className="mt-1.5 text-sm text-muted" data-testid="payback-screenshot-hint">
+            {proof ? "" : "Needed to mark it paid by UPI. "}It will also be sent to {first} on WhatsApp.
+          </p>
+        </div>
+        <ActionForm action={recordPayment} className="flex flex-wrap gap-2.5" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}
+          confirm={(f) => recordCheck(f, { name: () => d.full_name, direction: "out", forText: d.for_text })}>
+          <input type="hidden" name="proof" value={proof?.path ?? ""} />
+          <input type="hidden" name="team" value={teamId} />
+          <input type="hidden" name="direction" value="out" />
+          <input type="hidden" name="player" value={d.player_id} />
+          <input type="hidden" name="amount" value={(d.owed_paise / 100).toFixed(2)} />
+          <input type="hidden" name="date" value={todayIST()} />
+          <SubmitButton name="method" value="upi" className={`${proof ? ui.button : ui.buttonGhost} !w-auto flex-1 whitespace-nowrap`} pending="Saving…" disabled={busy || !proof}>
+            {id ? "2. " : ""}Mark paid by UPI
+          </SubmitButton>
+          <SubmitButton name="method" value="cash" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap`} pending="Saving…">
+            Paid in cash
+          </SubmitButton>
+        </ActionForm>
+      </div>
+    </div>
   );
 }

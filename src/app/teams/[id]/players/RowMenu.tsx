@@ -34,11 +34,11 @@ export function RowMenu({ name, children }: { name: string; children: React.Reac
     <div ref={ref} className="relative shrink-0">
       <button type="button" aria-label={`More options for ${name}`} aria-expanded={open} aria-controls={panel}
         onClick={() => setOpen((o) => !o)}
-        className="grid h-10 w-10 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield">
+        className="grid -mr-1.5 h-10 w-10 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield">
         <MoreIcon size={22} />
       </button>
       <div id={panel} hidden={!open}
-        className="absolute right-0 top-full z-50 mt-1 w-[min(16rem,calc(100vw-3rem))] space-y-0.5 rounded-2xl border border-line bg-card p-1.5 shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]">
+        className="absolute right-0 top-full z-50 mt-1 w-[min(16rem,calc(100vw-3rem))] space-y-0.5 rounded-3xl border border-line bg-card p-2 shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]">
         {children}
       </div>
     </div>

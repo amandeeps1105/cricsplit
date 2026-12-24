@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openTab, PEOPLE, rpc, sqlValue, test, uid } from "./helpers";
 
 /**
  * Dues by match (owner, 11 Dec 2026): with two or more matches being collected, the captain picks a
@@ -40,6 +40,7 @@ test.describe("Dues by match", () => {
     await expect(cap.getByTestId("match-dues")).toHaveCount(0);
 
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "Pay Back");
     await expect(cap.getByTestId("payback-for").first()).toHaveText(/^For vs Newer XI, \d+ \w+$/);
   });
 });

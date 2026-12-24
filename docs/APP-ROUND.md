@@ -734,3 +734,8 @@ the 15 Dec round (`overrides` in `mobile/package.json`), then rebuild.
 - **`plist` 3.1.1** (through Expo's config tools → `xcode` → `simple-plist`): build tools only. Needs 5.0.1 or newer; a 6.x came out on
   21 Dec (two-week rule: not before 4 Jan unless it's the fix). Try an iOS prebuild as well.
 - Check for newer Expo and `react-native-svg` releases first: they may bring the fixes without overrides. Then `npm audit` should say 0.
+
+## 22. Pay: words for the collector who is owed money (owner, 24 Dec 2026) → next app build
+
+`mobile/src/app/team/[id]/pay.tsx`: when the team owes the person who collects, it says he will pay himself back. As on the website:
+"The team owes you ₹2,000. You collect the payments, so keep it from what players pay." Everyone else keeps "... will pay you back."

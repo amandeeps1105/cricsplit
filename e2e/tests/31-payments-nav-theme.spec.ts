@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
+import { expect, makeTeam, newPerson, openFold, openTab, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /**
  * Owner, 13 Dec 2026:
@@ -21,6 +21,7 @@ test.describe("Payments page, bottom bar, saved choices", () => {
 
       // Nothing finalized yet: nobody owes, so no form.
       await cap.goto(`/teams/${team}/payments`);
+      await openTab(cap, "Record");
       await expect(cap.getByTestId("record-none")).toContainText("Nobody owes the team anything right now.");
       await expect(cap.getByRole("combobox", { name: /Who paid/ })).toHaveCount(0);
 
@@ -35,18 +36,21 @@ test.describe("Payments page, bottom bar, saved choices", () => {
         p_method: "cash", p_paid_at: new Date().toISOString() });
 
       await cap.goto(`/teams/${team}/payments`);
+      await openTab(cap, "Record");
       await expect(cap.getByTestId("record-none")).toHaveCount(0);
       const options = await cap.locator("select option:not([disabled])").allTextContents();
       expect(options.some((o) => o.includes(sam.name) && o.includes("owes ₹300"))).toBe(true);
       expect(options.some((o) => o.includes("Rahul Sharma"))).toBe(false);   // paid up: not listed
 
       // History: Rahul's name opens his card.
+      await openTab(cap, "History");
       await cap.getByRole("button", { name: "Rahul Sharma" }).first().click();
       await expect(cap.getByTestId("player-card")).toContainText("Rahul Sharma");
 
       // Switched on, everyone in the squad can be recorded again.
       sql("update app_settings set on_value = true where key = 'advance_open'");
       await cap.goto(`/teams/${team}/payments`);
+      await openTab(cap, "Record");
       const all = await cap.locator("select option:not([disabled])").allTextContents();
       expect(all.some((o) => o.includes("Rahul Sharma"))).toBe(true);
     } finally {

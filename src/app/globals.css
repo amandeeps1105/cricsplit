@@ -768,6 +768,8 @@ body {
 /* "Payment sent": the ball stands clear of the words, and the wall behind it goes on above the photo. */
 .ground-ball .ground-top { background: var(--ball-wall); }
 .ground-ball .ground-photo { background-color: var(--ball-wall); background-position: 50% 55%; }
+/* Where three lines stand on the photo it starts a little lower (Collect): its top edge fades into the sky. */
+.ground-soft .ground-photo { -webkit-mask-image: linear-gradient(transparent, #000 3rem); mask-image: linear-gradient(transparent, #000 3rem); }
 /* The ground from above is bright under floodlights: darker glass there keeps the words clear. */
 .ground-bright .board > .glass { background: var(--glass-bright); }
 .ground-bright .board small { color: var(--bright-muted); }

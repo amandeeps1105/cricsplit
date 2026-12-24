@@ -2,8 +2,10 @@
 
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
+import { createPortal } from "react-dom";
 import { FormError } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
+import { ui } from "./ui";
 import { toast } from "./Toaster";
 import { OFFLINE } from "@shared/errors";
 
@@ -106,29 +108,30 @@ export function ActionForm({
   );
 }
 
-/** The "Check before you record" box: the details written out, Go back or Yes. */
+/** The "Check before you record" box: the details written out, Go back or Yes. On <body>, so it stands above the bottom bar on every screen. */
 function ConfirmDialog({ spec, saving, onYes, onNo }: { spec: ConfirmSpec; saving: boolean; onYes: () => void; onNo: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onNo();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onNo]);
-  return (
-    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/45 p-3 sm:items-center" onClick={onNo}>
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={onNo}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"
-        className="w-full max-w-md rounded-3xl bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()} data-testid="confirm-box">
+        className="w-full max-w-md rounded-[2rem] bg-card p-6 text-ink shadow-xl" onClick={(e) => e.stopPropagation()} data-testid="confirm-box">
         <h2 id="confirm-title" className="text-lg font-bold">{spec.title}</h2>
         <div id="confirm-body" className="mt-2 space-y-2 text-[15px]">{spec.body}</div>
         {spec.warning && (
           <p className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm font-medium text-gold-ink" role="note">{spec.warning}</p>
         )}
         <div className="mt-5 flex gap-2.5">
-          <button type="button" onClick={onNo} autoFocus disabled={saving} className="min-h-12 flex-1 rounded-2xl border border-line font-semibold disabled:opacity-50">Go back</button>
-          <button type="button" onClick={onYes} aria-disabled={saving} className="min-h-12 flex-1 rounded-2xl bg-cta font-semibold text-cta-ink">
+          <button type="button" onClick={onNo} autoFocus disabled={saving} className={`${ui.buttonGhost} flex-1`}>Go back</button>
+          <button type="button" onClick={onYes} aria-disabled={saving} className={`${ui.button} flex-1`}>
             {saving ? "Saving…" : spec.yes}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

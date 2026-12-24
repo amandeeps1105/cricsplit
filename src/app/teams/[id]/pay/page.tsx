@@ -211,7 +211,8 @@ export default async function PayPage({
               )}
               {teamOwesMe > 0 && (
                 <p className={`${ui.card} mb-4 mt-3 px-5 py-4 text-[15px] text-muted first:mt-0`}>
-                  The team owes you {formatRupees(teamOwesMe)}. {first} will pay you back.
+                  The team owes you {formatRupees(teamOwesMe)}.{" "}
+                  {iCollect ? "You collect the payments, so keep it from what players pay." : `${first} will pay you back.`}
                 </p>
               )}
               {passOn > 0 && (

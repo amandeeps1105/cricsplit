@@ -3,7 +3,15 @@ import { Tip } from "@/components/Tip";
 import { notFound, redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit, SubmitButton } from "@/components/forms";
-import { Avatar, Chip, EmptyState, HeroAmount, HeroCard, HeroHeader, SectionTitle } from "@/components/kit";
+import { Avatar, Chip, EmptyState, SectionTitle } from "@/components/kit";
+import { Fold } from "@/components/Fold";
+import { Ground, GroundSheet } from "@/components/Ground";
+import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
+import { GroundPreload } from "@/components/GroundPreload";
+import { CalendarIcon, PaidSignalIcon } from "@/components/icons";
+import { PageMain } from "@/components/Steady";
+import { Tabs } from "@/components/Tabs";
+import { Ticket } from "@/components/Ticket";
 import { ui } from "@/components/ui";
 import { PlayerName } from "@/components/PlayerCard";
 import { createClient } from "@/lib/supabase/server";
@@ -95,101 +103,70 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const now = Date.now();
   const undoable = (p: { status: string; rejected_at: string | null; reject_kind?: string | null }) => canUndo(p, now);
 
-  return (
-    <>
-      <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title="Payments" />
-      <main className={ui.pageHero}>
-        <HeroCard>
-          <p className="label-mono text-muted">{pending.length > 0 ? `To check · ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</p>
-          <p className="mt-3 text-[2.6rem]"><HeroAmount paise={pending.reduce((t, p) => t + p.amount_paise, 0)} decimals={false} /></p>
-          <div className="obs-rule my-4" />
-          <div className="flex items-start justify-between gap-3 text-sm">
-            <span className="text-muted">{collector === me ? "You're" : `${collectorName} is`} holding</span>
-            <span className="numerals font-semibold">{formatRupees(Math.max(0, holding))}</span>
-          </div>
-          <p className="mt-1.5 text-[13px] text-muted">
-            {holding > 0
-              ? owed.length > 0
-                ? "Use it to pay back players who paid upfront, below."
-                : "Team money, kept for the next match's costs."
-              : holding < 0
-                ? `The team still owes ${collector === me ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
-                : "All square."}
-          </p>
-        </HeroCard>
-        <p className={`${ui.hint} mt-4`}>Approve what players say they&apos;ve paid, and record cash or refunds.</p>
-        {adminOnly && (
-          <p className="mt-3 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
-            You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
-          </p>
-        )}
+  const held0 = Math.max(0, holding);
+  // Where the team money stands, in a sentence (top of Pay Back).
+  const moneyNote = holding > 0
+    ? owed.length > 0 ? "Use it to pay back players who paid upfront." : "Team money, kept for the next match's costs."
+    : holding < 0
+      ? `The team still owes ${collector === me ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
+      : "All square.";
 
-        <SectionTitle action={pending.length > 1 && <span className="label-mono text-muted">Swipe for the next</span>}>
-          In Review {pending.length > 0 && <span className="numerals ml-1 text-owe">{pending.length}</span>}
-          <Tip id="inReview" label="In Review" />
-        </SectionTitle>
-        {pending.length === 0 ? (
-          <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
-        ) : (
-          // One payment at a time: big cards side by side, swiped like a deck. All of them stay on the page.
-          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]" aria-label="Payments to check">
+  const review = (
+    <>
+      {pending.length === 0 ? (
+        <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
+      ) : (
+        <>
+          <p className="mb-2.5 flex items-center justify-center text-[15px] text-muted">
+            {pending.length > 1 ? "Swipe for the next payment" : "Check it arrived, then approve"} <Tip id="inReview" label="In Review" />
+          </p>
+          {/* One payment at a time: tickets side by side, swiped like a deck. All of them stay on the page. */}
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6" aria-label="Payments to check">
             {pending.map((p, i) => (
-              <li key={p.id} id={`review-${p.id}`} className={`${ui.card} w-[88%] shrink-0 scroll-mt-20 snap-center p-4 ${pending.length === 1 ? "w-full" : ""}`}>
-                <div className="flex items-center gap-3">
-                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={44} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">
-                      {name.get(p.player_id)
-                        ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} className="font-semibold" />
-                        : "Former player"}
+              <li key={p.id} id={`review-${p.id}`} className={`shrink-0 scroll-mt-24 snap-center ${pending.length === 1 ? "w-full" : "w-[93%]"}`}>
+                <Ticket stub={
+                  <div className="flex w-full flex-col items-center gap-2.5 text-[13px]" data-testid={p.method === "upi" ? "proof-row" : undefined}>
+                    <b className="break-words text-[15px] font-semibold">{paymentMethodLabel(p)}</b>
+                    {p.utr && <span className="text-white/85">UTR <b className="numerals block font-semibold text-white">{p.utr.replace(/(\d{6})(?=\d)/g, "$1 ").split(" ").map((part, k) => <span key={k}>{k > 0 && <wbr />}{part}</span>)}</b></span>}
+                    {p.pay_ref && <span className="text-white/85" data-testid="pay-ref">Note <b className="numerals block font-semibold text-white">{p.pay_ref}</b></span>}
+                    {p.method === "upi" && (proofs.get(p.id)
+                      ? <ProofView url={proofs.get(p.id)} label={`Payment screenshot from ${name.get(p.player_id) ?? "the player"}`} />
+                      : <span className="text-white/85" data-testid="no-proof">{PROOF_TEXT.none}</span>)}
+                  </div>
+                }>
+                  <p>Look for this in your bank</p>
+                  <p className="numerals mt-1.5 text-4xl font-light leading-none tracking-[-0.04em] text-ink">{formatRupees(p.amount_paise)}</p>
+                  <div className="mt-4 flex items-center gap-2.5">
+                    <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={36} />
+                    <div className="min-w-0">
+                      <p className="flex text-[15px] font-semibold text-ink">
+                        {name.get(p.player_id)
+                          ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} />
+                          : "Former player"}
+                      </p>
+                      <p>Paid {paidWhen(p.paid_at)}</p>
+                    </div>
+                  </div>
+                  {pending.length > 1 && <p className="numerals mt-3">{i + 1} of {pending.length}</p>}
+                </Ticket>
+                <div className="space-y-1 text-center text-sm">
+                  {p.method === "upi" && proofs.get(p.id) && p.proof_changes ? <p className="mt-2 text-muted">{PROOF_TEXT.changed}</p> : null}
+                  {(notReceived.get(p.player_id) ?? 0) > 0 && (
+                    <p className="mt-2 font-semibold text-owe">
+                      {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
                     </p>
-                    <p className="text-xs text-muted">Paid {paidWhen(p.paid_at)}</p>
-                  </div>
-                  {pending.length > 1 && <span className="label-mono text-muted">{i + 1} of {pending.length}</span>}
+                  )}
+                  {(takenBack.get(p.player_id) ?? 0) > 0 && (
+                    <p className="text-muted" data-testid="taken-back-count">{takenBackText(takenBack.get(p.player_id) ?? 0)}</p>
+                  )}
                 </div>
-                <div className="mt-3 rounded-2xl bg-wash p-3.5">
-                  <p className="label-mono text-muted">Look for this in your bank</p>
-                  <div className="mt-2 flex items-end justify-between gap-3">
-                    <HeroAmount paise={p.amount_paise} decimals={false} className="text-[2.2rem]" />
-                    <span className="text-right text-[13px] leading-snug">
-                      <b className="block font-semibold">{paymentMethodLabel(p)}</b>
-                      {p.utr && <span className="label-mono block normal-case tracking-wider text-muted">UTR {p.utr}</span>}
-                      {p.pay_ref && <span className="label-mono block normal-case tracking-wider text-muted" data-testid="pay-ref">Note {p.pay_ref}</span>}
-                    </span>
-                  </div>
-                </div>
-                {p.method === "upi" && (
-                  <div className="mt-2 flex items-center gap-3" data-testid="proof-row">
-                    {proofs.get(p.id) ? (
-                      <>
-                        <ProofView url={proofs.get(p.id)} label={`Payment screenshot from ${name.get(p.player_id) ?? "the player"}`} />
-                        <span className="text-sm">
-                          <b className="block font-semibold">Payment screenshot</b>
-                          <span className="text-xs text-muted">Tap to open{p.proof_changes ? `. ${PROOF_TEXT.changed}` : ""}</span>
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted" data-testid="no-proof">{PROOF_TEXT.none}</span>
-                    )}
-                  </div>
-                )}
-                {(notReceived.get(p.player_id) ?? 0) > 0 && (
-                  <p className="mt-2 text-xs font-semibold text-owe">
-                    {notReceived.get(p.player_id)} earlier payment{notReceived.get(p.player_id) === 1 ? "" : "s"} not received
-                  </p>
-                )}
-                {(takenBack.get(p.player_id) ?? 0) > 0 && (
-                  <p className="mt-1 text-xs text-muted" data-testid="taken-back-count">
-                    {takenBackText(takenBack.get(p.player_id) ?? 0)}
-                  </p>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2.5">
                   {!adminOnly && (
                     <ActionForm action={confirmPayment} className="contents">
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="payment" value={p.id} />
-                      <SubmitButton className={`${ui.buttonSmallPrimary} min-h-11 flex-1`} pending="…">
-                        Approve
+                      <SubmitButton className={`${ui.button} !w-auto min-w-0 flex-1`} pending="…">
+                        <PaidSignalIcon size={22} /> Approve
                       </SubmitButton>
                     </ActionForm>
                   )}
@@ -198,20 +175,20 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 {/* Owner, 15 Dec 2026: he picked UPI but handed over cash (or the other way round).
                     Approve it as what really happened; amount and payment time stay the same. */}
                 {!adminOnly && (p.method === "upi" || p.method === "cash") && (
-                  <details className="mt-2 text-sm" data-testid="approve-other-way">
-                    <summary className="cursor-pointer text-xs font-semibold text-muted">
+                  <details className="mt-1" data-testid="approve-other-way">
+                    <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center px-3 text-[15px] font-semibold text-muted underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
                       Paid {p.method === "upi" ? "in cash" : "by UPI"} instead?
                     </summary>
-                    <p className={`${ui.hint} mt-1.5`}>
+                    <p className="mt-1 text-center text-[15px] text-muted text-balance">
                       {name.get(p.player_id)?.split(" ")[0] ?? "The player"} said {paymentMethodLabel(p)}. If you got the money{" "}
                       {p.method === "upi" ? "in cash" : "by UPI"}, approve it that way so the history is right. The amount and
                       payment time stay the same.
                     </p>
-                    <ActionForm action={confirmPayment} className="mt-2 block">
+                    <ActionForm action={confirmPayment} className="mt-3 block">
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="payment" value={p.id} />
                       <input type="hidden" name="method" value={p.method === "upi" ? "cash" : "upi"} />
-                      <SubmitButton className={`${ui.buttonSmall} min-h-11 w-full`} pending="…">
+                      <SubmitButton className={ui.buttonGhost} pending="…">
                         Approve as {p.method === "upi" ? "cash" : "UPI"}
                       </SubmitButton>
                     </ActionForm>
@@ -220,46 +197,79 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               </li>
             ))}
           </ul>
+        </>
+      )}
+
+        {disputes.length > 0 && (
+          <>
+            <SectionTitle>Disputes</SectionTitle>
+            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes">
+              {disputes.map((d) => (
+                <li key={d.id} className="space-y-1 px-[1.125rem] py-3.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-semibold">{d.reporter_name}: {reasonLabel(d.target_kind, d.reason)}</p>
+                    <Chip tone={REPORT_STATUS[d.status].tone}>{REPORT_STATUS[d.status].label}</Chip>
+                  </div>
+                  <p className="text-sm text-muted">{d.label}. Raised {shortDateTime(d.created_at)}.</p>
+                  {d.note && <p className="text-sm">&ldquo;{d.note}&rdquo;</p>}
+                  {d.resolution && <p className="text-sm"><span className="font-semibold">CricSplit:</span> {d.resolution}</p>}
+                </li>
+              ))}
+            </ul>
+            <p className={`${ui.hint} mt-3 text-center text-balance`}>
+              CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.
+            </p>
+          </>
         )}
 
-        {!adminOnly && (<>
+    </>
+  );
+
+  const payBackTab = (
+    <>
+      <p className="text-center text-[15px] text-muted text-balance">
+        {collector === me ? "You're" : `${collectorName} is`} holding <b className="numerals font-semibold text-ink">{formatRupees(held0)}</b>. {moneyNote}
+      </p>
+      {holders.length === 0 && owed.length === 0 && (
+        <div className="mt-4"><EmptyState title="Nobody to pay back">Players who pay a cost upfront show up here.</EmptyState></div>
+      )}
         {holders.length > 0 && (
           <>
-            <SectionTitle>Team money held by others</SectionTitle>
+            <SectionTitle>Team Money Held by Others</SectionTitle>
             <div id="handover" className="scroll-mt-20 space-y-2.5">
-              <p className={ui.hint}>
+              <p className={`${ui.hint} px-1.5`}>
                 Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back.
                 When you receive it, record it here.
               </p>
               {holders.map((h) => (
-                <div key={h.player_id} className={`${ui.card} p-4`}>
+                <div key={h.player_id} className={`${ui.card} px-[1.125rem] py-4`}>
                   <div className="flex items-center gap-3">
-                    <Avatar name={h.full_name} src={photo.get(h.player_id)} size={38} />
+                    <Avatar name={h.full_name} src={photo.get(h.player_id)} size={46} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold">{h.full_name}</p>
-                      <p className="text-xs text-muted">{h.passOn < h.held_paise ? `Holds ${formatRupees(h.held_paise)}; keeps ${formatRupees(h.held_paise - h.passOn)} the team owes them` : "Holding team money to pass on"}</p>
+                      <p className="break-words font-semibold">{h.full_name}</p>
+                      <p className="text-sm text-muted">{h.passOn < h.held_paise ? `Holds ${formatRupees(h.held_paise)}; keeps ${formatRupees(h.held_paise - h.passOn)} the team owes them` : "Holding team money to pass on"}</p>
                     </div>
-                    <span className="numerals text-xl font-bold">{formatRupees(h.passOn)}</span>
+                    <span className="numerals shrink-0 text-xl font-medium">{formatRupees(h.passOn)}</span>
                   </div>
-                  <ActionForm action={recordHandover} className="mt-3 flex flex-wrap gap-2 pl-[50px]" floating
+                  <ActionForm action={recordHandover} className="mt-3.5 flex flex-wrap gap-2.5" floating
                     success={`Recorded: you received ${formatRupees(h.passOn)} from ${h.full_name.split(" ")[0]}.`}>
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="from" value={h.player_id} />
                     <input type="hidden" name="amount" value={(h.passOn / 100).toFixed(2)} />
-                    <SubmitButton name="method" value="upi" className={ui.buttonSmallPrimary} pending="Saving…">
+                    <SubmitButton name="method" value="upi" className={`${ui.button} !w-auto flex-1`} pending="Saving…">
                       Received {formatRupees(h.passOn)} by UPI
                     </SubmitButton>
-                    <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">
+                    <SubmitButton name="method" value="cash" className={`${ui.buttonGhost} !w-auto flex-1`} pending="Saving…">
                       Received in cash
                     </SubmitButton>
                   </ActionForm>
-                  <details className="mt-2 pl-[50px]">
-                    <summary className="cursor-pointer text-xs font-semibold text-muted">Received only part of it?</summary>
-                    <ActionForm action={recordHandover} className="mt-2 flex flex-wrap gap-2" floating success="Recorded.">
+                  <details className="mt-1.5">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center text-[15px] font-semibold text-muted underline decoration-ink/25 underline-offset-4">Received only part of it?</summary>
+                    <ActionForm action={recordHandover} className="mt-1 flex flex-wrap items-center gap-2" floating success="Recorded.">
                       <input type="hidden" name="team" value={id} />
                       <input type="hidden" name="from" value={h.player_id} />
                       <input name="amount" inputMode="decimal" placeholder="₹" required aria-label="Amount received"
-                        className="w-28 rounded-xl border border-line bg-card px-3 py-1.5 text-sm outline-none focus:border-ink focus:ring-4 focus:ring-ink/10" />
+                        className={`${ui.input} !w-28`} />
                       <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="…">By UPI</SubmitButton>
                       <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="…">In cash</SubmitButton>
                     </ActionForm>
@@ -270,11 +280,12 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           </>
         )}
 
+
         {owed.length > 0 && (
           <>
-            <SectionTitle>Pay players back</SectionTitle>
+            <SectionTitle>Pay Players Back</SectionTitle>
             <div id="pay-back" className="scroll-mt-20 space-y-2.5">
-              <p className={ui.hint}>
+              <p className={`${ui.hint} px-1.5`}>
                 The team owes these players for costs they paid upfront. Pay them from the team money
                 {collector === me ? " you're holding" : ` ${collectorName.split(" ")[0]} is holding`}, then mark it paid back.
                 {holding > 0 && holding < owed.reduce((sum, d) => sum - d.net_paise, 0)
@@ -287,25 +298,31 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 upi={Object.fromEntries(payBack.map((d) => [d.player_id, d.upi]))} />
             </div>
 
-            <details className={`${ui.card} mt-2.5 p-4`}>
-              <summary className="cursor-pointer text-sm font-semibold text-muted">Paid a different amount, or on another day?</summary>
-              <RecordRefundForm teamId={id} today={todayIST()}
-                players={owed.map((d) => ({ id: d.player_id, name: d.full_name, label: `${whoLabel(d)}, team owes ${formatRupees(-d.net_paise)}` }))} />
-            </details>
+            <div className={`${ui.card} mt-3`}>
+              <Fold icon={<CalendarIcon size={20} />} title="Paid a Different Amount" hint="Or on another day">
+                <RecordRefundForm teamId={id} today={todayIST()}
+                  players={owed.map((d) => ({ id: d.player_id, name: d.full_name, label: `${whoLabel(d)}, team owes ${formatRupees(-d.net_paise)}` }))} />
+              </Fold>
+            </div>
           </>
         )}
 
-        <SectionTitle>Record a payment</SectionTitle>
+    </>
+  );
+
+  const recordTab = (
+    <>
+      <p className="mb-4 text-center text-[15px] text-muted">For cash, or UPI a player sent you directly.</p>
         {/* Owner, 13 Dec 2026: with "Players can pay in advance" off, only players who owe are listed,
             and with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
         {waitingReview.length > 0 && (
-          <ul className={`${ui.card} mb-2.5 divide-y divide-line`} aria-label="Already In Review" data-testid="record-in-review">
+          <ul className={`${ui.card} mb-4 divide-y divide-line px-[1.125rem]`} aria-label="Already In Review" data-testid="record-in-review">
             {waitingReview.map((d) => (
-              <li key={d.player_id} className="flex items-center gap-3 p-3.5">
-                <Avatar name={d.full_name} src={photo.get(d.player_id)} size={34} />
-                <span className="min-w-0 flex-1 text-sm">
-                  <b className="block truncate font-semibold">{d.full_name}</b>
-                  <span className="text-xs text-muted">{formatRupees(inReviewBy.get(d.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.</span>
+              <li key={d.player_id} className="flex flex-wrap items-center gap-3 py-3.5">
+                <Avatar name={d.full_name} src={photo.get(d.player_id)} size={46} />
+                <span className="min-w-0 flex-1 basis-40">
+                  <b className="block break-words font-semibold">{d.full_name}</b>
+                  <span className="block text-sm text-muted">{formatRupees(inReviewBy.get(d.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.</span>
                 </span>
                 <a href={`#review-${inReviewBy.get(d.player_id)!.first}`} className={`${ui.buttonSmall} min-h-11 shrink-0`}>Approve it instead</a>
               </li>
@@ -314,8 +331,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         )}
         {!access.advanceOpen && recordFrom.length === 0 ? (
           waitingReview.length > 0 ? null : (
-          <div className={`${ui.card} p-5 text-sm text-muted`} data-testid="record-none">
-            <p className="font-semibold text-ink">Nobody owes the team anything right now.</p>
+          <div className={`${ui.card} px-6 py-[2.125rem] text-center text-[15px] text-muted`} data-testid="record-none">
+            <p className="text-lg font-[550] text-ink">Nobody owes the team anything right now.</p>
             <p className="mt-1">You can record a payment once a match is finalized and someone owes.</p>
           </div>
           )
@@ -332,49 +349,28 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             return acc;
           }, {})} />
         )}
+    </>
+  );
 
-
-        </>)}
-
-        {disputes.length > 0 && (
-          <>
-            <SectionTitle>Disputes</SectionTitle>
-            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes">
-              {disputes.map((d) => (
-                <li key={d.id} className="space-y-1 px-4 py-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{d.reporter_name}: {reasonLabel(d.target_kind, d.reason)}</p>
-                    <Chip tone={REPORT_STATUS[d.status].tone}>{REPORT_STATUS[d.status].label}</Chip>
-                  </div>
-                  <p className="text-sm text-muted">{d.label}. Raised {shortDateTime(d.created_at)}.</p>
-                  {d.note && <p className="text-sm">&ldquo;{d.note}&rdquo;</p>}
-                  {d.resolution && <p className="text-sm"><span className="font-semibold">CricSplit:</span> {d.resolution}</p>}
-                </li>
-              ))}
-            </ul>
-            <p className={`${ui.hint} mt-2`}>
-              CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.
-            </p>
-          </>
-        )}
-
-        <SectionTitle>History</SectionTitle>
+  const historyTab = (
+    <>
         {history.length === 0 ? (
           <EmptyState title="No payments yet" />
         ) : (
           // 10 at a time (owner, 11 Dec 2026).
           <ShowMore className={`${ui.card} divide-y divide-line`} items={history.map((p) => (
-              <li key={p.id} className="px-4 py-3" data-testid="history-item">
-                <div className={`flex items-center gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
+              <li key={p.id} className="px-[1.125rem] py-3.5" data-testid="history-item">
+                <div className={`flex items-start gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
+                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={46} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">
+                    <p className="flex min-w-0 flex-wrap font-semibold">
                       {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
                       {name.get(p.player_id)
                         ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} className="font-semibold" />
                         : "Former player"}
-                      {p.direction === "out" && <span className="font-normal text-muted"> (paid back)</span>}
+                      {p.direction === "out" && <span className="whitespace-pre font-normal text-muted"> (paid back)</span>}
                     </p>
-                    <p className="text-xs text-muted">
+                    <p className="break-words text-sm text-muted">
                       {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
@@ -382,16 +378,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {forMatchesText(paidFor.get(p.id) ?? []) && (
-                      <p className="text-xs font-semibold text-ink" data-testid="history-for">{forMatchesText(paidFor.get(p.id) ?? [])}</p>
+                      <p className="text-sm font-semibold text-ink" data-testid="history-for">{forMatchesText(paidFor.get(p.id) ?? [])}</p>
                     )}
                     {proofs.get(p.id) ? (
                       <ProofView url={proofs.get(p.id)} variant="link" />
                     ) : proofStatus(p) === "deleted" ? (
-                      <p className="text-xs text-faint">{PROOF_TEXT.deleted}</p>
+                      <p className="text-sm text-faint">{PROOF_TEXT.deleted}</p>
                     ) : null}
                   </div>
-                  <div className="text-right">
-                    <p className={`numerals text-lg font-bold ${p.status === "rejected" ? "line-through" : ""}`}>
+                  <div className="shrink-0 text-right">
+                    <p className={`numerals text-lg font-medium ${p.status === "rejected" ? "line-through" : ""}`}>
                       {p.direction === "out" ? "−" : ""}
                       {formatRupees(p.amount_paise)}
                     </p>
@@ -407,24 +403,24 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     below still works for anything reversed before. */}
                 {p.status === "confirmed" && p.method !== "write_off" && (isAdmin === true || access.reverseOpen) && (
                   reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
-                    <div className="mt-2">
+                    <div className="mt-1 pl-[3.625rem]">
                       <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
+                    <p className="mt-2 pl-[3.625rem] text-sm text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
                   )
                 )}
                 {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
-                  <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2" success="Marked as paid. Any hold on the player is lifted.">
+                  <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2 pl-[3.625rem]" success="Marked as paid. Any hold on the player is lifted.">
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="payment" value={p.id} />
-                    <span className="text-xs text-muted">Paid after all?</span>
+                    <span className="text-sm text-muted">Paid after all?</span>
                     <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">Mark paid by UPI</SubmitButton>
                     <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">Mark paid in cash</SubmitButton>
                   </ActionForm>
                 )}
                 {undoable(p) && p.method !== "write_off" && (
-                  <ActionForm action={restorePayment} className="mt-2" success="Done. It's back to Paid.">
+                  <ActionForm action={restorePayment} className="mt-2 pl-[3.625rem]" success="Done. It's back to Paid.">
                     <input type="hidden" name="team" value={id} />
                     <input type="hidden" name="payment" value={p.id} />
                     <ConfirmSubmit
@@ -438,9 +434,48 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               </li>
             ))} />
         )}
-      </main>
+        {access.reverseOpen && !adminOnly && history.length > 0 && (
+          <p className="mt-3 text-center text-[15px] text-muted text-balance">Reverse a payment within 3 weeks if it was a mistake.</p>
+        )}
+    </>
+  );
+
+  return (
+    <>
+      <GroundPreload photo="bails" />
+      <Ground photo="bails" height={101} room={84} className="ground-soft" top={
+        <GroundHead back={`/teams/${id}`} space={[82, 173]}>
+          <h1 className="sr-only">Payments, {team.name}</h1>
+          {/* Nothing to check: the team money instead of a large ₹0 (owner, 24 Dec 2026). */}
+          <p className={`${PHOTO_LINE} pt-3.5`}>
+            {pending.length > 0 ? `To check, ${pending.length} payment${pending.length === 1 ? "" : "s"}`
+              : collector === me ? "Team money you're holding" : `Team money ${collectorName.split(" ")[0]} is holding`}
+          </p>
+          <PhotoAmount paise={pending.length > 0 ? pending.reduce((t, p) => t + p.amount_paise, 0) : held0} testId="collect-amount" />
+          <p className={PHOTO_LINE}>
+            {pending.length > 0
+              ? <>{collector === me ? "You're" : `${collectorName.split(" ")[0]} is`} holding <span className="numerals">{formatRupees(held0)}</span></>
+              : "Nothing to check"}
+          </p>
+        </GroundHead>
+      }>
+        <GroundSheet>
+          <PageMain className={COLUMN}>
+            <Tabs label="Payments" before={adminOnly && (
+              <p className="mb-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+                You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
+              </p>
+            )} items={[
+              { id: "review", label: "Review", count: pending.length || undefined, content: review },
+              ...(adminOnly ? [] : [
+                { id: "pay-back", label: "Pay Back", content: payBackTab },
+                { id: "record", label: "Record", content: recordTab },
+              ]),
+              { id: "history", label: "History", content: historyTab },
+            ]} />
+          </PageMain>
+        </GroundSheet>
+      </Ground>
     </>
   );
 }
-
-

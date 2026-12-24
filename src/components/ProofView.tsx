@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 /**
  * A payment screenshot (section T): a small thumbnail or a "View screenshot" link that opens
@@ -55,7 +56,7 @@ export function ProofView({
         </button>
       )}
       {error && <span className="ml-2 text-xs text-owe" role="alert">{error}</span>}
-      {open && (
+      {open && createPortal(
         <div role="dialog" aria-modal="true" aria-label="Payment screenshot" data-testid="proof-full"
           className="fixed inset-0 z-[80] flex flex-col bg-black/95">
           <div className="flex items-center justify-between px-4 pb-2 pt-[max(env(safe-area-inset-top),12px)] text-white">
@@ -68,7 +69,8 @@ export function ProofView({
             <img src={open} alt="Payment screenshot" onClick={() => setZoom((z) => !z)}
               className={zoom ? "max-w-none w-[220%] cursor-zoom-out" : "mx-auto max-h-full w-auto max-w-full cursor-zoom-in object-contain"} />
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

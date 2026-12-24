@@ -16,16 +16,13 @@ export function JoinLinkCard({ teamId, url, share, until, signupsOpen }: {
 }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   return (
-    <section className={`${ui.card} mt-4 space-y-3 p-4`} aria-labelledby="join-link-title" data-testid="join-link">
-      <div>
-        <h2 id="join-link-title" className="font-display text-lg font-semibold">Team join link</h2>
-        <p className={`${ui.hint} mt-1`}>
-          Post one link in your team&apos;s WhatsApp group. Players ask to join, and nobody gets in until you approve.
-        </p>
-      </div>
+    <section className="space-y-3.5" aria-label="Team join link" data-testid="join-link">
+      <p className="text-[15px] text-muted">
+        Post one link in your team&apos;s WhatsApp group. Players ask to join, and nobody gets in until you approve.
+      </p>
       {url && share ? (
         <>
-          <a href={share} target="_blank" rel="noopener noreferrer" className={ui.buttonWhatsApp}>
+          <a href={share} target="_blank" rel="noopener noreferrer" className={ui.button}>
             <WhatsAppIcon size={20} /> Share join link
           </a>
           <div className="flex flex-wrap items-center gap-2">
@@ -43,8 +40,8 @@ export function JoinLinkCard({ teamId, url, share, until, signupsOpen }: {
       ) : (
         <ActionForm action={shareJoinLink} className="space-y-3">
           <input type="hidden" name="team" value={teamId} />
-          <SubmitButton className={ui.buttonGhost} pending="Making…"><ShareIcon size={18} /> Make a join link</SubmitButton>
-          <p className={ui.hint}>It works for 7 days. You can switch it off sooner.</p>
+          <SubmitButton pending="Making…"><ShareIcon size={18} /> <span>Make <span className="normal-case">a</span> join link</span></SubmitButton>
+          <p className={`${ui.hint} text-center`}>It works for 7 days. You can switch it off sooner.</p>
         </ActionForm>
       )}
       {!signupsOpen && (
@@ -60,18 +57,18 @@ export function JoinLinkCard({ teamId, url, share, until, signupsOpen }: {
 export function JoinRequests({ requests }: { requests: JoinRequest[] }) {
   if (requests.length === 0) return null;
   return (
-    <section className={`${ui.card} mt-5 overflow-hidden !border-gold-line`} aria-labelledby="join-requests-title" data-testid="join-requests">
-      <h2 id="join-requests-title" className="bg-gold-soft px-4 py-3 font-display text-lg font-semibold text-gold-ink">
+    <section className={`${ui.card} mb-4 overflow-hidden`} aria-labelledby="join-requests-title" data-testid="join-requests">
+      <h2 id="join-requests-title" className="bg-gold-soft px-[1.125rem] py-3 text-lg font-[550] text-gold-ink">
         Wants to join <span className="numerals">({requests.length})</span>
       </h2>
       <ul className="divide-y divide-line">
         {requests.map((r) => (
-          <li key={r.id} className="px-4 py-3.5">
+          <li key={r.id} className="px-[1.125rem] py-3.5">
             <div className="flex items-center gap-3">
               <Avatar name={r.full_name} src={r.avatar_url} size={44} />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold">{r.full_name}</p>
-                <p className="numerals mt-0.5 text-xs text-muted">{r.phone_masked}{r.played_before ? " · Was in this team before" : ""}</p>
+                <p className="numerals mt-0.5 text-sm text-muted">{r.phone_masked}{r.played_before ? " · Was in this team before" : ""}</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 pl-14">

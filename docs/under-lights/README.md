@@ -50,10 +50,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       not seen yet)
 - [x] **5. Profile, Help, Notifications and activity, Are you playing?** On `beta`, owner's OK 24 Dec 2026
 - [ ] **6. Captain**, in two halves (owner, 24 Dec 2026):
-      - [ ] **6a.** New match (new, repeat, edit, team picker), Add a cost (and edit), Ask who's playing (and change details), Start a team.
-            Built on `beta` 24 Dec 2026, waiting for the owner's OK
+      - [x] **6a.** New match (new, repeat, edit, team picker), Add a cost (and edit), Ask who's playing (and change details), Start a team.
+            On `beta` 24 Dec 2026; the owner moved on to 6b the same day
       - [ ] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
-            Start after 6a is approved. His decisions are under "Decided for group 6b"
+            Built on `beta` 24 Dec 2026, waiting for the owner's OK
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
 Beta looks mixed until group 7 is done. That is expected.
@@ -115,7 +115,7 @@ Beta looks mixed until group 7 is done. That is expected.
 - Pages without a photo: `GroundHead space={[0, 0]}`, then `PageMain`. On wide screens the bails and coin photos have their own position.
 - Owner's choices: no row of six Form badges on Profile; Help keeps its pictures inside each topic; who's in is one list with "Hasn't
   replied" last. Light/Dark is called Day/Night, as in the design. "Add UPI ID" links open Your Details.
-- Help's pictures retaken; New match and Add a cost retaken in 6a; Collect and Squad still show the old look (6b).
+- Help's pictures retaken; New match, Add a cost, Collect and Squad retaken in group 6.
 - React #418: 0 in 480 opens. Speed, 4G, before → after (ms): Profile 360 → 380, Help 356 → 340, Notifications 336 → 344, Activity 336 → 340.
 
 **Built in group 6a (24 Dec 2026), use these:**
@@ -130,15 +130,22 @@ Beta looks mixed until group 7 is done. That is expected.
 - React #418: 0 in 360 opens. Speed, 4G, before → after (ms): New match 336 → 360, Add cost 344 → 332, Edit match 328 → 368, Ask 340 → 352,
   New team 332 → 352.
 
-**Decided for group 6b (owner, 24 Dec 2026):**
-- "Add a Player" is open for a new team, closed otherwise. The WhatsApp invite is a small "Invite" button in the player's row.
-- The bell stays on Team Profile and Collect. With nothing to check, Collect's photo shows "Team money you're holding, ₹X", not ₹0.
-- Pay Back's order: QR code, then screenshot, then Mark Paid (same rules and buttons). Disputes go under the payments in Review.
-- Pay, when the team owes the person who collects: "The team owes you ₹2,000. You collect the payments, so keep it from what players pay."
-  Others keep today's words. The phone app has the same line (`mobile/src/app/team/[id]/pay.tsx`): add it to `docs/APP-ROUND.md`.
+**Built in group 6b (24 Dec 2026), use these:**
+- Collect is `Tabs` on the sheet: `#review`, `#pay-back`, `#record`, `#history`; `#handover` and `#review-<id>` open the right tab. `Tabs` now
+  tells Next about such links, so a save doesn't jump back to the tab before.
+- `PayByQr` has one look, the ticket; without `ticket` (paying back, handing over) it has Save QR and Copy UPI ID. `payback-card` in order:
+  QR code, screenshot, Mark Paid. `RejectControl`, `RecordForms` and the player pop-up (`PlayerCard`) have the new look everywhere.
+- **Anything that covers the whole screen must be drawn on `<body>` (`createPortal`)**: a page with a photo (`.ground`) keeps its contents under the
+  bottom bar. "Check before you record" and the full-size screenshot were caught by this; both are fixed.
+- `ground-soft` on `Ground`: three lines on the photo, so it starts a little lower and its top edge fades into the sky.
+- Owner's choices: "Add a Player" open for a new team only; small "Invite" in the row; the bell stays on both screens; "Team money you're holding"
+  when nothing needs checking; disputes under the payments in Review; Pay tells the collector who is owed to keep it from what players pay.
+- Kept as the app had it: Record asks for the match first, then the player (the match narrows the players).
+- Test 46 scans the pay-back QR code from the screen (`jsqr`, tests only): exactly the right payment 6 of 6 (360/390/768 px, light and dark).
+- React #418: 0 in 240 opens. Speed, 4G, before → after (ms): Team Profile 332 → 336, Collect 352 → 364, Pay 344 → 356.
 
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
-small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group.
+small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group (after group 6: only Admin and the pages not drawn yet).
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

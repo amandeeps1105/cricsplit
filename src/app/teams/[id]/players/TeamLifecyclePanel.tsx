@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { ConfirmSubmit, FormError, SubmitButton } from "@/components/forms";
+import { SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { closeTeam, deleteTeam, reopenTeam } from "@/lib/actions/teams";
 import type { ActionResult } from "@/lib/actions/result";
@@ -56,19 +57,19 @@ export function TeamLifecyclePanel({
   const title = closed ? "Closed team" : canDelete ? "Delete team" : "Close team";
   return (
     <>
-      <h2 className="mb-2.5 mt-7 font-display text-xl font-semibold capitalize tracking-tight">{title}</h2>
-      <div className={`${ui.card} space-y-3 p-4`}>
+      <SectionTitle>{title}</SectionTitle>
+      <div className={`${ui.card} space-y-3 px-[1.125rem] py-4`}>
         {closed ? (
           <form key="reopen" action={reopenAction} className="space-y-3">
             <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">{teamName} is closed. Reopen it to add matches and players again.</p>
+            <p className="text-[15px] text-muted">{teamName} is closed. Reopen it to add matches and players again.</p>
             <SubmitButton className={ui.buttonSmallPrimary} pending="Reopening…">Reopen team</SubmitButton>
             <FormError message={reopenState.error} />
           </form>
         ) : canDelete ? (
           <form key="delete" action={deleteAction} className="space-y-3">
             <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">
+            <p className="text-[15px] text-muted">
               No matches have been finalized and no money has moved, so you can delete {teamName} completely. Players are removed from it
               and draft matches are deleted.
             </p>
@@ -78,7 +79,7 @@ export function TeamLifecyclePanel({
         ) : (
           <form key="close" action={closeAction} className="space-y-3">
             <input type="hidden" name="team" value={teamId} />
-            <p className="text-sm text-muted">
+            <p className="text-[15px] text-muted">
               {teamName} has match and payment history, so it can&apos;t be deleted: everyone&apos;s Form depends on it. Once everyone is
               settled you can close it. It moves to Closed teams, history stays, and no new matches can be added.
             </p>

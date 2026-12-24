@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ActionForm, type ConfirmSpec } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
+import { GlassTabs } from "@/components/GlassTabs";
 import { ProofPicker, type PickedProof } from "@/components/ProofPicker";
 import { ui } from "@/components/ui";
 import { discardPaymentProof, recordPayment } from "@/lib/actions/payments";
@@ -101,14 +102,8 @@ function HowPaid({ teamId, player, playerName, how, setHow, proof, setProof, set
     <>
       <input type="hidden" name="method" value={how} />
       <input type="hidden" name="proof" value={how === "upi" && proof ? proof.path : ""} />
-      <div className="flex gap-1 rounded-2xl bg-wash p-1" role="radiogroup" aria-label="How was it paid?">
-        {([{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }] as const).map((o) => (
-          <button key={o.id} type="button" role="radio" aria-checked={how === o.id} onClick={() => setHow(o.id)}
-            className={`min-h-10 flex-1 rounded-xl text-sm font-semibold transition ${how === o.id ? "bg-card text-ink shadow-[0_2px_8px_-4px_rgb(11_15_20/0.45)]" : "text-muted"}`}>
-            {o.label}
-          </button>
-        ))}
-      </div>
+      <GlassTabs kind="radio" label="How was it paid?" value={how} options={[{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }]}
+        onPick={(h) => setHow(h as "cash" | "upi")} />
       {how === "upi" && (
         <>
           {player ? (
@@ -189,14 +184,14 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
     if (due) setAmount((due.left_paise / 100).toString());
   };
   return (
-    <ActionForm action={recordPayment} className={`${ui.card} space-y-3 p-4`} success="Payment recorded."
+    <ActionForm action={recordPayment} className="space-y-4" success="Payment recorded."
       confirm={(f) => recordCheck(f, { name, direction: "in", inReview, dues })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="in" />
       {matches.length > 0 && (
         <label className="block">
           <span className={ui.label}>For which match?</span>
-          <select name="for_match" className={ui.input} value={forMatch} onChange={(e) => pickMatch(e.target.value)} aria-label="For which match?">
+          <select name="for_match" className={ui.select} value={forMatch} onChange={(e) => pickMatch(e.target.value)} aria-label="For which match?">
             <option value="">Any match (clears the oldest first)</option>
             {matches.map((m) => (
               <option key={m.match_id} value={m.match_id}>
@@ -206,8 +201,10 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
           </select>
         </label>
       )}
-      <select name="player" className={ui.input} required value={s.player} onChange={(e) => pickPlayer(e.target.value)} aria-label="Player">
-        <option value="" disabled>Who paid?</option>
+      <label className="block">
+        <span className={ui.label}>Who paid?</span>
+        <select name="player" className={ui.select} required value={s.player} onChange={(e) => pickPlayer(e.target.value)} aria-label="Player">
+        <option value="" disabled>Choose a player</option>
         {shown.map((p) => {
           const due = forRows.find((d) => d.player_id === p.id);
           return (
@@ -218,15 +215,21 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
             </option>
           );
         })}
-      </select>
-      {forMatch && <p className={`${ui.hint} -mt-1`}>Only players who still owe for this match. Someone else? Pick &ldquo;Any match&rdquo;.</p>}
-      <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount"
-        value={amount} onChange={(e) => setAmount(e.target.value)} />
-      <HowPaid teamId={teamId} player={s.player} how={how} setHow={setHow} proof={s.proof} setProof={s.setProof} setBusy={s.setBusy} />
-      <label className="block">
-        <span className={ui.label}>Date received</span>
-        <input name="date" type="date" defaultValue={today} max={today} className={ui.input} required aria-label="Date received" />
+        </select>
       </label>
+      {forMatch && <p className={`${ui.hint} !-mt-2`}>Only players who still owe for this match. Someone else? Pick &ldquo;Any match&rdquo;.</p>}
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-4 min-[350px]:grid-cols-2 [&>*]:min-w-0">
+        <label className="block">
+          <span className={ui.label}>Amount, ₹</span>
+          <input name="amount" inputMode="decimal" placeholder="300" className={ui.input} required aria-label="Amount"
+            value={amount} onChange={(e) => setAmount(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className={ui.label}>Date received</span>
+          <input name="date" type="date" defaultValue={today} max={today} className={ui.input} required aria-label="Date received" />
+        </label>
+      </div>
+      <HowPaid teamId={teamId} player={s.player} how={how} setHow={setHow} proof={s.proof} setProof={s.setProof} setBusy={s.setBusy} />
       <SubmitButton pending="Saving…" disabled={s.busy}>Record payment</SubmitButton>
     </ActionForm>
   );
@@ -238,21 +241,29 @@ export function RecordRefundForm({ teamId, players, today }: { teamId: string; p
   const s = usePlayerProof();
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "the player";
   return (
-    <ActionForm action={recordPayment} className="mt-3 space-y-3" success="Refund recorded."
+    <ActionForm action={recordPayment} className="space-y-4" success="Refund recorded."
       confirm={(f) => recordCheck(f, { name, direction: "out" })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="out" />
-      <select name="player" className={ui.input} required value={s.player} onChange={(e) => s.setPlayer(e.target.value)} aria-label="Player paid back">
-        <option value="" disabled>Who did you pay back?</option>
-        {players.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
-      </select>
-      <input name="amount" inputMode="decimal" placeholder="Amount, ₹" className={ui.input} required aria-label="Amount" />
+      <label className="block">
+        <span className={ui.label}>Who did you pay back?</span>
+        <select name="player" className={ui.select} required value={s.player} onChange={(e) => s.setPlayer(e.target.value)} aria-label="Player paid back">
+          <option value="" disabled>Choose a player</option>
+          {players.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+        </select>
+      </label>
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-4 min-[350px]:grid-cols-2 [&>*]:min-w-0">
+        <label className="block">
+          <span className={ui.label}>Amount, ₹</span>
+          <input name="amount" inputMode="decimal" placeholder="300" className={ui.input} required aria-label="Amount" />
+        </label>
+        <label className="block">
+          <span className={ui.label}>Date</span>
+          <input name="date" type="date" defaultValue={today} max={today} className={ui.input} required aria-label="Date" />
+        </label>
+      </div>
       <HowPaid teamId={teamId} player={s.player} playerName={name(s.player)} how={how} setHow={setHow} proof={s.proof}
         setProof={s.setProof} setBusy={s.setBusy} details={false} payBack />
-      <label className="block">
-        <span className={ui.label}>Date</span>
-        <input name="date" type="date" defaultValue={today} max={today} className={ui.input} required aria-label="Date" />
-      </label>
       <SubmitButton pending="Saving…" disabled={s.busy || (how === "upi" && !s.proof)}>Record refund</SubmitButton>
     </ActionForm>
   );

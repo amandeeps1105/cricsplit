@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openTab, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /**
  * Owner, 15 Dec 2026 (found testing a one-payer match on Beta):
@@ -34,6 +34,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
       const cap = await as("amandeep");
       await cap.goto(`/teams/${team}/payments`);
 
+      await openTab(cap, "Record");
       // Record a payment: Rahul is under "Already In Review", not in the list; Sam shows what's left.
       const waiting = cap.getByTestId("record-in-review");
       await expect(waiting).toContainText("Rahul Sharma");
@@ -47,6 +48,11 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
       await waiting.getByRole("link", { name: "Approve it instead" }).click();
       await expect(cap).toHaveURL(new RegExp(`#review-${rahulPay}$`));
       const card = cap.locator(`#review-${rahulPay}`);
+      await expect(card).toBeInViewport();
+
+      // The same link works again after going back to Record.
+      await openTab(cap, "Record");
+      await waiting.getByRole("link", { name: "Approve it instead" }).click();
       await expect(card).toBeInViewport();
 
       // He actually paid cash: approve it as cash.
@@ -140,6 +146,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     expect(sqlValue(`select count(*) from notifications where kind = 'payment_taken_back' and payment_id = '${pay}'`)).toBe("1");
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     const hist = cap.locator("li").filter({ hasText: "Taken back" }).filter({ hasText: "Rahul" }).first();
     await expect(hist).toBeVisible();
     await expect(hist.getByRole("button", { name: /Undo/ })).toHaveCount(0);

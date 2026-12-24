@@ -3,12 +3,13 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TeamBadge } from "@/components/kit";
+import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { setTeamLogo } from "@/lib/actions/teams";
 import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
 import { CropDialog } from "@/components/CropDialog";
 
-export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: string; teamName: string; logoUrl: string | null; canEdit: boolean }) {
+export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamName: string; logoUrl: string | null }) {
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -69,27 +70,25 @@ export function TeamLogo({ teamId, teamName, logoUrl, canEdit }: { teamId: strin
       <CropDialog file={picked} title="Crop team logo" outputSize={320} shape="square"
         onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
     )}
-    <div className="mt-2 flex flex-col items-center gap-3 text-center">
-      <div className={busy ? "animate-pulse" : ""}>
-        <TeamBadge name={teamName} logoUrl={logoUrl} size={96} />
+    <div className="flex items-center gap-4">
+      <div className={`shrink-0 ${busy ? "animate-pulse" : ""}`}>
+        <TeamBadge name={teamName} logoUrl={logoUrl} size={72} />
       </div>
-      {canEdit && (
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-center gap-3">
-            <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="team-logo"
-              onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
-            <label htmlFor="team-logo"
-              className="inline-flex cursor-pointer items-center rounded-full bg-cta px-4 py-2 text-sm font-semibold text-cta-ink active:scale-95 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-bail">
-              {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
-            </label>
-            {logoUrl && !busy && (
-              <button type="button" onClick={onRemove} className="text-sm font-semibold capitalize text-muted hover:text-owe">Remove</button>
-            )}
-          </div>
-          <p className="text-xs text-muted">Square images look best. Everyone can see the logo.</p>
-          {error && <p className="text-xs text-owe" role="alert">{error}</p>}
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="team-logo"
+            onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
+          <label htmlFor="team-logo"
+            className={`${ui.buttonSmall} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink`}>
+            {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
+          </label>
+          {logoUrl && !busy && (
+            <button type="button" onClick={onRemove} className="min-h-11 px-1 text-[15px] font-semibold capitalize text-muted hover:text-owe">Remove</button>
+          )}
         </div>
-      )}
+        <p className="mt-1.5 text-sm text-muted">Square images look best. Everyone can see the logo.</p>
+        {error && <p className="mt-1 text-sm text-owe" role="alert">{error}</p>}
+      </div>
     </div>
     </>
   );

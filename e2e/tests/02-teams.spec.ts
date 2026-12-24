@@ -1,5 +1,5 @@
 import path from "node:path";
-import { confirm, expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, newPerson, openFold, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const alert = (page: import("@playwright/test").Page) => page.locator("[role=alert]:not(#__next-route-announcer__)");
 const playerRow = (page: import("@playwright/test").Page, name: string) =>
@@ -32,13 +32,14 @@ test.describe("Teams", () => {
     await press(page, "Add to team");
     await expect(alert(page).first()).toBeVisible();
 
-    const names = await page.locator("ul").first().locator("li p.truncate").allInnerTexts();
-    const clean = names.map((n) => n.replace(" (you)", ""));
+    const names = await page.getByTestId("player-row").locator("[aria-haspopup=dialog]").allInnerTexts();
+    const clean = names.map((n) => n.trim());
+    expect(clean).toHaveLength(3);
     expect(clean).toEqual([...clean].sort((a, b) => a.localeCompare(b)));
     // Verified (logged in with his WhatsApp code) shows a green tick in a circle; not verified, nothing.
     await expect(playerRow(page, "Zara Khan").getByRole("button", { name: "Verified" })).toHaveCount(0);
     await expect(playerRow(page, "Zara Khan").getByRole("link", { name: /Invite on WhatsApp/ })).toBeVisible();
-    // The captain (you) has logged in, so his card is the one verified.
+    // The captain has logged in, so his card is the one verified.
     const verified = page.getByRole("button", { name: "Verified" });
     await expect(verified).toHaveCount(1);
     await verified.click();
@@ -46,9 +47,10 @@ test.describe("Teams", () => {
     await expect(page.getByText(/not verified yet/)).toBeVisible();
 
     const renamed = name + " FC";
+    await openFold(page, "Team Name and Logo");
     await page.getByLabel("Team name").fill(renamed);
     await press(page, "Save");
-    await expect(page.getByRole("heading", { name: renamed })).toBeVisible();
+    await expect(page.locator("header").getByText(renamed, { exact: true })).toBeVisible();
   });
 
   test("team logo: the captain uploads and crops it", async ({ as }) => {
@@ -72,6 +74,7 @@ test.describe("Teams", () => {
     await playerRow(page, "Neha Kapoor").getByRole("button", { name: "Make treasurer" }).click();
     await expect(playerRow(page, "Neha Kapoor")).toContainText("Treasurer", { timeout: 10_000 });
     await expect(playerRow(page, "Amandeep Singh")).not.toContainText("Captain & Treasurer");
+    await openFold(page, "Who Collects the Money");
     await page.getByRole("button", { name: "I'll handle the money myself" }).click();
     await press(page, "Yes, I'll do it");
     await expect(playerRow(page, "Amandeep Singh")).toContainText("Captain & Treasurer");
@@ -210,7 +213,7 @@ test.describe("Teams", () => {
     const team = sqlValue("select id from teams where name = 'Office XI'");
     const rahul = await as("rahul");
     await rahul.goto(`/teams/${team}/players`);
-    await expect(rahul.getByRole("heading", { name: "Office XI" })).toBeVisible();
+    await expect(rahul.locator("header").getByText("Office XI", { exact: true })).toBeVisible();
     await expect(rahul.getByRole("button", { name: /Add to team|Remove from team|Make treasurer|Make captain/ })).toHaveCount(0);
     // A player's ⋮ menu holds only Report.
     const other = (await rahul.getByRole("button", { name: /^More options for / }).first().getAttribute("aria-label"))!;

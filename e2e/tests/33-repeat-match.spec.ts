@@ -43,7 +43,8 @@ test("Repeat last match: players, ground and Everyone costs; not food for some, 
   await shortcut.click();
   await page.mouse.click(40, 40);
   await expect(menu).toBeHidden();
-  expect(await page.evaluate(() => document.documentElement.style.overflow), "the page scrolls again").toBe("");
+  // The browser tells the page a moment after the menu is gone.
+  await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow), "the page scrolls again").toBe("");
   await shortcut.click();
   await menu.getByRole("link", { name: /Repeat last match/ }).click();
   await expect(page).toHaveURL(/repeat=1/);

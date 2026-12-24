@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
-import { expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, tokenFor, uid, submitButton, toStep2 } from "./helpers";
+import { expect, makeTeam, newPerson, openTab, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, tokenFor, toStep2, uid } from "./helpers";
 
 /**
  * Section T: payment screenshot on the Pay page. The player adds the screenshot from his UPI
@@ -110,6 +110,7 @@ test.describe("Payment screenshot (section T)", () => {
     // Approved: no more changes; History offers "View screenshot".
     await press(cap, "Approve");
     await expect(cap.getByRole("button", { name: "Approve" })).toHaveCount(0);
+    await openTab(cap, "History");
     await expect(cap.getByTestId("proof-link").first()).toBeVisible();
     await page.goto("/payments");
     await expect(page.getByTestId("my-proof").first().getByRole("button", { name: /screenshot/ })).toHaveText("View screenshot");
@@ -229,6 +230,7 @@ test.describe("Payment screenshot (section T)", () => {
     expect(sqlValue(`select count(*) from storage.objects where name = '${path}'`)).toBe("0");
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
+    await openTab(cap, "History");
     await expect(cap.getByText("Screenshot deleted after 30 days")).toBeVisible();
   });
 });
@@ -239,7 +241,8 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     const playerId = pid(player.auth);
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await openTab(cap, "Record");
+    const form = cap.locator("form", { has: cap.locator("button", { hasText: "Record payment" }) });
     await form.getByRole("radio", { name: "UPI" }).click();
     await expect(form.getByText("Pick the player first to add their payment screenshot (optional).")).toBeVisible();
     await form.getByLabel("Player", { exact: true }).selectOption(playerId);
@@ -257,6 +260,7 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     expect(sqlValue(`select status from payments where team_id = '${team}' and direction = 'in'`)).toBe("confirmed");
     // History: View screenshot for the captain.
     await cap.reload();
+    await openTab(cap, "History");
     await expect(cap.getByTestId("proof-link").first()).toBeVisible();
 
     // The player: View screenshot under his payment (no Change: it's approved), and on the match.
@@ -281,7 +285,8 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "cash", p_app: null, p_utr: null });
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await openTab(cap, "Record");
+    const form = cap.locator("form", { has: cap.locator("button", { hasText: "Record payment" }) });
     await form.getByLabel("Player", { exact: true }).selectOption(pid(player.auth));
     await form.getByLabel("Amount", { exact: true }).fill("300");
     await press(cap, "Record payment");
@@ -307,7 +312,8 @@ test.describe("Record a payment: For which match? (section T3, option A)", () =>
 
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    const form = cap.locator("form", { has: cap.getByRole("button", { name: "Record payment" }) });
+    await openTab(cap, "Record");
+    const form = cap.locator("form", { has: cap.locator("button", { hasText: "Record payment" }) });
     const pick = form.getByLabel("For which match?");
     await expect(pick.locator("option")).toHaveText([
       "Any match (clears the oldest first)", /^vs Proof FC, \d+ \w{3} · ₹300 left \(1 player\)$/, "vs Older FC, 20 Nov · ₹100 left (1 player)",
