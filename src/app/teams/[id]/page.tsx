@@ -10,7 +10,7 @@ import { MoreMenu } from "@/components/MoreMenu";
 import { Notice } from "@/components/Notice";
 import { PlayerName } from "@/components/PlayerCard";
 import { SwipeRow } from "@/components/SwipeRow";
-import { ArrowIcon, ClockIcon, PeopleIcon, PlusIcon, WhatsAppIcon } from "@/components/icons";
+import { ArrowIcon, ClockIcon, WhatsAppIcon } from "@/components/icons";
 import { Tabs } from "@/components/Tabs";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
@@ -30,7 +30,6 @@ import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
 import { AvailabilityCards } from "@/components/Availability";
-import { NewMatchMenu } from "@/components/NewMatchMenu";
 import { todayIST } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -95,8 +94,6 @@ export default async function TeamPage({ params, searchParams }: {
     ? waLink(upiReminderText({ name: collectorRow.full_name, teamName: team.name, captainName: byId.get(team.captain_id)?.full_name }),
         collectorRow.phone.replace(/\D/g, ""))
     : null;
-  const canCreate = manager && !team.closed_at && access.canCreateMatch;
-  const canRepeat = canCreate && matches.length > 0;
   // Ask who's playing (W28): the captain, up to 3 matches at a time.
   const canAsk = access.availabilityOpen && !team.closed_at && myRole === "captain"
     && playing.filter((q) => q.match_date >= todayIST()).length < 3;
@@ -120,19 +117,9 @@ export default async function TeamPage({ params, searchParams }: {
         { label: "Matches", value: matches.length },
         { label: "Players", value: active.length },
       ];
-  const newMatch = <><PlusIcon size={20} /> New Match</>;
-  // One clear main button on the photo: starting a match, or paying.
-  const start = canCreate
-    ? canRepeat || canAsk
-      ? <NewMatchMenu className={ui.photoButton} ways={{ create: `/teams/${id}/matches/new`,
-          repeat: canRepeat ? `/teams/${id}/matches/new?repeat=1` : null, ask: canAsk ? `/teams/${id}/playing/new` : null }}>{newMatch}</NewMatchMenu>
-      : <Link href={`/teams/${id}/matches/new`} className={ui.photoButton}>{newMatch}</Link>
-    : canAsk && <Link href={`/teams/${id}/playing/new`} className={ui.photoButton}><PeopleIcon size={20} /> Who&apos;s playing</Link>;
   const remindFace = <><WhatsAppIcon size={20} /> Remind <span className="numerals">{owing.length}</span></>;
   // A tab on this page (#dues) is a plain link, so the tabs see the change.
-  const remind = manager && owing.length > 0 && (start
-    ? <a href="#dues" className={ui.photoGlass}><BendGlass className="glass-button rounded-full" /><span className="relative inline-flex items-center gap-2">{remindFace}</span></a>
-    : <a href="#dues" className={ui.photoButton}>{remindFace}</a>);
+  const remind = manager && owing.length > 0 && <a href="#dues" className={ui.photoButton}>{remindFace}</a>;
   const pay = myBalance > 0 && (myToPay > 0
     ? <Link href={`/teams/${id}/pay`} className={manager ? ui.buttonSmallPrimary : ui.photoButton} data-testid="team-pay">
         Pay {formatRupees(myToPay)}{!manager && <ArrowIcon size={20} />}
@@ -140,14 +127,15 @@ export default async function TeamPage({ params, searchParams }: {
     : <Link href={`/teams/${id}/pay`} className={manager ? ui.buttonSmall : `${ui.photoGlass} flex-1`} data-testid="team-pay">
         {!manager && <BendGlass className="glass-button rounded-full" />}<span className="relative inline-flex items-center gap-2"><ClockIcon size={18} /> Payment sent</span>
       </Link>);
-  const actions = manager ? (start || remind) && <>{start}{remind}</> : pay;
+  // Starting a match is the + in the bottom bar (owner, 24 Dec 2026).
+  const actions = manager ? remind : pay;
 
   return (
     <>
       <GroundPreload photo="aerial" />
       <Ground photo="aerial" height={153.85} room={100} className="ground-bright" top={<>
         <GroundHead back="/teams" space={[64, 148]} actions={
-          <MoreMenu title={team.name}>
+          <MoreMenu title={team.name} line={line} badge={<TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />}>
             <Link href={`/teams/${id}/players`} className={ui.moreItem}>Team Profile</Link>
             {canAsk && <Link href={`/teams/${id}/playing/new`} className={ui.moreItem}>Ask Who&apos;s Playing</Link>}
             {manager && <Link href={`/teams/${id}/payments`} className={ui.moreItem}>Payments</Link>}

@@ -17,17 +17,17 @@ export const metadata: Metadata = { title: "New match" };
 
 /**
  * From the "New match" menu on Home and the bottom bar: straight there with one team, or pick the team first.
- * `do=repeat`: Repeat last match. `do=ask`: Ask who's playing. Only teams where he can do it are listed.
+ * `do=repeat`: Repeat last match. `do=ask`: Ask who's playing (`team`: for this one). Only teams where he can do it are listed.
  */
-export default async function NewMatchChooser({ searchParams }: { searchParams: Promise<{ do?: string }> }) {
-  const { do: what } = await searchParams;
+export default async function NewMatchChooser({ searchParams }: { searchParams: Promise<{ do?: string; team?: string }> }) {
+  const { do: what, team: only } = await searchParams;
   const supabase = await createClient();
   const [{ me, teams: all, managed }, access] = await Promise.all([getMyTeams(supabase), getCreationAccess(supabase)]);
 
   const sameName = managed.length > 1 ? await getSameNameLabels(supabase, all, me) : undefined;
 
   if (what === "ask") {
-    const mine = access.availabilityOpen ? managed.filter((t) => t.role === "captain") : [];
+    const mine = access.availabilityOpen ? managed.filter((t) => t.role === "captain" && (!only || t.id === only)) : [];
     const open = mine.length > 0 ? await getAvailability(supabase) : [];
     // 3 matches at a time (the database checks again).
     const free = mine.filter((t) => open.filter((q) => q.team_id === t.id && q.match_date >= todayIST()).length < 3);

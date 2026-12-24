@@ -1,5 +1,6 @@
 "use client";
 
+import { openDialog } from "@/components/openDialog";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { BendGlass } from "@/components/BendGlass";
@@ -19,10 +20,10 @@ export function RemindButton({ teams, className, glass = false }: { teams: Remin
   if (teams.length === 1) return <Link href={`/teams/${teams[0].id}#dues`} className={className}>{face}</Link>;
   return (
     <>
-      <button type="button" aria-haspopup="dialog" className={className} onClick={() => { dialog.current?.showModal(); lock(true); }}>{face}</button>
-      <dialog ref={dialog} aria-label="Remind which team?" onClose={() => lock(false)}
+      <button type="button" aria-haspopup="dialog" className={className} onClick={() => { openDialog(dialog.current); lock(true); }}>{face}</button>
+      <dialog ref={dialog} tabIndex={-1} aria-label="Remind which team?" onClose={() => lock(false)}
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="sheet mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[30rem] overflow-y-auto rounded-t-[1.75rem] bg-card p-0 text-left text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-[1.75rem]">
+        className="sheet mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[30rem] overflow-y-auto rounded-t-[1.75rem] bg-card p-0 outline-none text-left text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-[1.75rem]">
         <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-5">
           <p className="px-1.5 pb-2 text-xl font-[550] tracking-[-0.02em]">Remind Which Team?</p>
           <ul className="divide-y divide-line">

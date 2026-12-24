@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
-import { ArrowIcon, ChevronIcon, ClockIcon, PlusIcon } from "@/components/icons";
+import { ArrowIcon, ChevronIcon, ClockIcon } from "@/components/icons";
 import { PhotoAmount } from "@/components/GroundHead";
 import { BrandMark } from "@/components/Brand";
 import { BendGlass } from "@/components/BendGlass";
@@ -21,7 +21,6 @@ import { getMyProfile } from "@/lib/profile";
 import { getAvailability, getCreationAccess, getMatchProgress, getMyTeams, getSameNameLabels, getTeamDues, type Match, type MatchProgress } from "@/lib/data";
 import { WelcomeTour } from "@/components/WelcomeTour";
 import { AvailabilityCards } from "@/components/Availability";
-import { NewMatchShortcut } from "@/components/NewMatchMenu";
 import { InstallCard } from "@/components/InstallCard";
 import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
@@ -231,9 +230,8 @@ export default async function HomePage() {
           )}
           {glassLink(whyHref, "See why")}
         </>
-      : approve || (managed.length > 0 && access.canCreateMatch
-          ? <NewMatchShortcut className={MAIN_BUTTON}><PlusIcon size={20} /> New Match</NewMatchShortcut>
-          : active.length > 0 && glassLink("/payments", "Your payments", true));
+      // Nothing to pay or approve: a captain has the + in the bottom bar for a new match (owner, 24 Dec 2026).
+      : approve || (managed.length === 0 && active.length > 0 && glassLink("/payments", "Your payments", true));
 
   // Money between him and his teams, team by team. One team he owes is already the big amount above.
   const showOwing = owing.length > 0 && (captainView || owing.length > 1);

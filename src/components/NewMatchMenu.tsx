@@ -1,43 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { ChevronIcon, PeopleIcon, PlusIcon, RefreshIcon } from "./icons";
 import { TeamBadge } from "./kit";
+import { openDialog } from "./openDialog";
 
 /** Where each way to start a match goes. Null: not possible for this person, so not shown. */
 export interface NewMatchWays { create: string; repeat: string | null; ask: string | null }
 
-const OPEN = "cs:new-match";
 /** The page behind doesn't scroll while the menu is open. */
 const lock = (on: boolean) => { document.documentElement.style.overflow = on ? "hidden" : ""; };
 
 /**
  * "New match" (owner, 20 Dec 2026): one button, and a menu from the bottom of the screen with the ways to start a match,
- * instead of a card for each. Used by the team page's shortcut and the + in the bottom bar; Home's shortcut opens the +'s
- * menu. With only one way, callers show a plain link instead.
+ * instead of a card for each. Only the + in the bottom bar uses it (the black buttons on Home and Team went on 24 Dec 2026).
+ * With only one way, the + is a plain link instead.
  */
-export function NewMatchMenu({ ways, team, label, shared = false, className, children }: {
+export function NewMatchMenu({ ways, team, label, className, children }: {
   ways: NewMatchWays;
   /** Shown at the top, where the page itself doesn't say which team this is for. Null: he picks the team next. */
   team?: { name: string; logo_url: string | null } | null;
   label?: string;
-  /** Also opens for Home's shortcut. */
-  shared?: boolean;
   className: string; children: React.ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const open = useCallback(() => { if (!dialog.current?.open) dialog.current?.showModal(); lock(true); }, []);
+  const open = () => { openDialog(dialog.current); lock(true); };
   const close = () => dialog.current?.close();
   // Leaving the page with the menu open must not leave the next page stuck.
   useEffect(() => () => lock(false), []);
-  useEffect(() => {
-    if (!shared) return;
-    const onOpen = (e: Event) => { e.preventDefault(); open(); };
-    window.addEventListener(OPEN, onOpen);
-    return () => window.removeEventListener(OPEN, onOpen);
-  }, [shared, open]);
 
   const options = [
     { href: ways.create, title: "New match", hint: "Pick who played, then add the costs", icon: <PlusIcon size={21} /> },
@@ -50,9 +41,9 @@ export function NewMatchMenu({ ways, team, label, shared = false, className, chi
       <button type="button" aria-haspopup="dialog" aria-label={label} className={`${className} normal-case`} onClick={open}>
         {children}
       </button>
-      <dialog ref={dialog} aria-label="Start a match" onClose={() => lock(false)}
+      <dialog ref={dialog} tabIndex={-1} aria-label="Start a match" onClose={() => lock(false)}
         onClick={(e) => { if (e.target === dialog.current) close(); }}
-        className="sheet mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[30rem] overflow-y-auto rounded-t-[1.75rem] bg-card p-0 text-left text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-[1.75rem]">
+        className="sheet mx-auto mb-0 mt-auto max-h-[88dvh] w-full max-w-[30rem] overflow-y-auto rounded-t-[1.75rem] bg-card p-0 text-left outline-none text-ink backdrop:bg-black/50 sm:mb-auto sm:rounded-[1.75rem]">
         <div className="px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <span aria-hidden className="mx-auto mb-2 block h-1 w-10 rounded-full bg-line sm:hidden" />
           {team && (
@@ -81,16 +72,5 @@ export function NewMatchMenu({ ways, team, label, shared = false, className, chi
         </div>
       </dialog>
     </>
-  );
-}
-
-/** Home's "New match" shortcut: opens the + button's menu, or (only one way, or the bar isn't ready yet) goes to /new. */
-export function NewMatchShortcut({ className, children }: { className: string; children: React.ReactNode }) {
-  const router = useRouter();
-  return (
-    <button type="button" className={`${className} normal-case`}
-      onClick={() => { if (window.dispatchEvent(new Event(OPEN, { cancelable: true }))) router.push("/new"); }}>
-      {children}
-    </button>
   );
 }

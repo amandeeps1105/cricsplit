@@ -25,9 +25,9 @@ test("Repeat last match: players, ground and Everyone costs; not food for some, 
   await rpc("amandeep", "set_participant_waiver", { p_match: m, p_player: rahul, p_waived: true, p_reason: "Player of the match" });
 
   await page.goto(`/teams/${team}`);
-  // The team page shows no card for it: New match opens a menu with the ways to start one.
+  // The team page shows no card for it: the + opens a menu with the ways to start one.
   await expect(page.getByRole("link", { name: /Repeat last match/ })).toHaveCount(0);
-  const shortcut = page.getByTestId("team-actions").getByRole("button", { name: "New match" });
+  const shortcut = page.locator("[data-tabbar]").getByRole("button", { name: "New match" });
   await shortcut.click();
   const menu = page.getByRole("dialog", { name: "Start a match" });
   await expect(menu.getByRole("link")).toHaveCount(3);

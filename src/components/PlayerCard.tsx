@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar, GradeBadge } from "@/components/kit";
 import { CloseIcon, FlameIcon } from "@/components/icons";
+import { openDialog } from "@/components/openDialog";
 import { Seal } from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import { GRADE_LABELS, payTime, PROVISIONAL_BELOW } from "@shared/money/payScore";
@@ -88,11 +89,11 @@ export function PlayerName({ teamId, playerId, name, role, verified, className =
   const [shown, setShown] = useState(false);
   const [card, setCard] = useState<Card | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (shown && dialog.current && !dialog.current.open) dialog.current.showModal(); }, [shown]);
+  useEffect(() => { if (shown) openDialog(dialog.current); }, [shown]);
 
   async function open() {
     setError(null);
-    if (shown) dialog.current?.showModal();
+    if (shown) openDialog(dialog.current);
     else setShown(true);
     if (card) return;
     const { data, error: e } = await createClient().rpc("player_card", { p_team: teamId, p_player: playerId });
@@ -107,9 +108,9 @@ export function PlayerName({ teamId, playerId, name, role, verified, className =
         className={`min-w-0 truncate text-left ${className}`}>
         {name}
       </button>
-      {shown && createPortal(<dialog ref={dialog} aria-label={`${name}'s card`}
+      {shown && createPortal(<dialog ref={dialog} tabIndex={-1} aria-label={`${name}'s card`}
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="m-auto w-[min(92vw,24.375rem)] overflow-visible bg-transparent p-0 backdrop:bg-black/50">
+        className="m-auto w-[min(92vw,24.375rem)] overflow-visible bg-transparent p-0 outline-none backdrop:bg-black/50">
         <section className="relative overflow-hidden rounded-[2.125rem] bg-[linear-gradient(var(--sheet-1),var(--color-card-2)_60%)] text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_60px_-12px_rgb(8_16_28/0.6)]" data-testid="player-card">
           <div className="max-h-[90dvh] overflow-y-auto">
             {card ? (

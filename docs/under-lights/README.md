@@ -208,6 +208,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   or "Not verified yet". Team Profile has the same rows; the captain also sees "Batter | masked number", Last seen on its own line, and Invite below.
 - The player's card (`PlayerCard`): the stadium, his photo, name with the seal, Form on the accent color with a ring for the share paid on time, three
   facts, a small close button. Same card from Squad, Team Profile, Match and Payments.
+- No black "New Match" on Home or Team: the + does it, and on a page of a team he runs it goes straight to that team (`TabBar`). Team's one main
+  button is Remind; nothing owed, no button.
+- Pop-ups and sheets open with `openDialog` (`src/components/openDialog.ts`): the first line no longer gets the gold outline. The "…" menu has the logo,
+  a large name and a line under it (`MoreMenu badge line`).
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

@@ -15,18 +15,21 @@ const HIDDEN = [
   /^\/teams\/new$/, /^\/teams\/[^/]+\/matches\/new$/, /^\/matches\/[^/]+\/(edit|expenses)/,
 ];
 
+interface Managed { id: string; name: string; logo_url: string | null; captain: boolean; played: boolean }
 interface NewMatch { ways: NewMatchWays; team: { name: string; logo_url: string | null } | null }
 
 /**
  * The "new match" button: only for captains and treasurers, and the ways its menu offers (owner, 20 Dec 2026).
  * Checked when the app opens, and again on later screens until he runs a team and it has a match to repeat
- * (so both appear right after his first ones). One team: straight to it. More: /new asks which, after the choice.
+ * (so both appear right after his first ones). One team, or on the page of a team he runs (owner, 24 Dec 2026): straight to it.
+ * Otherwise /new asks which, after the choice.
  */
-function useNewMatch(enabled: boolean, path: string) {
-  const [state, setState] = useState<NewMatch | null>(null);
-  const done = !!state?.ways.repeat;
+function useNewMatch(enabled: boolean, path: string): NewMatch | null {
+  const [state, setState] = useState<{ managed: Managed[]; open: boolean; asking: boolean } | null>(null);
+  const here = /^\/teams\/([0-9a-f-]{36})(?:\/|$)/.exec(path)?.[1];
+  const known = !!state?.managed.some((t) => t.played) && (!here || state.managed.find((t) => t.id === here)?.played !== false);
   useEffect(() => {
-    if (!enabled || done) return;
+    if (!enabled || known) return;
     let live = true;
     const supabase = createClient();
     (async () => {
@@ -37,27 +40,30 @@ function useNewMatch(enabled: boolean, path: string) {
         supabase.from("app_settings").select("key, on_value").in("key", ["matches_open", "availability_open"]),
       ]);
       type Row = { id: string; name: string; logo_url: string | null; captain_id: string; treasurer_id: string | null; matches: { id: string }[] };
-      const managed = ((teams ?? []) as Row[]).filter((t) => !!me && (t.captain_id === me || t.treasurer_id === me));
+      const managed = ((teams ?? []) as Row[]).filter((t) => !!me && (t.captain_id === me || t.treasurer_id === me))
+        .map((t) => ({ id: t.id, name: t.name, logo_url: t.logo_url, captain: t.captain_id === me, played: t.matches.length > 0 }));
       if (managed.length === 0) return;
       const on = new Map(((settings ?? []) as { key: string; on_value: boolean }[]).map((s) => [s.key, s.on_value]));
       // While new matches are paused, only the admin may add them: /new says so to everyone else.
       const open = (on.get("matches_open") ?? true) || (await supabase.rpc("is_admin_account")).data === true;
-      const one = managed.length === 1 ? managed[0] : null;
-      const next: NewMatch = {
-        team: one && { name: one.name, logo_url: one.logo_url },
-        ways: {
-          create: one ? `/teams/${one.id}/matches/new` : "/new",
-          repeat: open && managed.some((t) => t.matches.length > 0) ? (one ? `/teams/${one.id}/matches/new?repeat=1` : "/new?do=repeat") : null,
-          ask: open && on.get("availability_open") && managed.some((t) => t.captain_id === me) ? "/new?do=ask" : null,
-        },
-      };
-      if (live) setState(next);
+      if (live) setState({ managed, open, asking: !!on.get("availability_open") });
     })();
     return () => {
       live = false;
     };
-  }, [enabled, done, path]);
-  return state;
+  }, [enabled, known, path]);
+  if (!state) return null;
+  const { managed, open, asking } = state;
+  const one = managed.find((t) => t.id === here) ?? (managed.length === 1 ? managed[0] : null);
+  const among = one ? [one] : managed;
+  return {
+    team: one && { name: one.name, logo_url: one.logo_url },
+    ways: {
+      create: one ? `/teams/${one.id}/matches/new` : "/new",
+      repeat: open && among.some((t) => t.played) ? (one ? `/teams/${one.id}/matches/new?repeat=1` : "/new?do=repeat") : null,
+      ask: open && asking && among.some((t) => t.captain) ? (one ? `/new?do=ask&team=${one.id}` : "/new?do=ask") : null,
+    },
+  };
 }
 
 const TABS = [
@@ -173,8 +179,8 @@ export function TabBar() {
         {newMatch && (
           <div className="pointer-events-auto">
             {newMatch.ways.repeat || newMatch.ways.ask
-              ? <NewMatchMenu shared ways={newMatch.ways} team={newMatch.team} label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></NewMatchMenu>
-              : <Link href="/new" aria-label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></Link>}
+              ? <NewMatchMenu ways={newMatch.ways} team={newMatch.team} label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></NewMatchMenu>
+              : <Link href={newMatch.ways.create} aria-label="New match" className={NEW_BUTTON}><PlusIcon size={26} /></Link>}
           </div>
         )}
       </div>
