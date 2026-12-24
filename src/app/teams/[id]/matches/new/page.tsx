@@ -3,17 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { PlayerPicker } from "@/components/PlayerPicker";
+import { MatchFields } from "@/components/MatchFields";
+import { PhotoPage } from "@/components/PhotoPage";
 import { RepeatMatch } from "./RepeatCosts";
-import { HeroHeader } from "@/components/kit";
-import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getAvailabilityQuestion, getCreationAccess, getMe, getRoster, getTeam } from "@/lib/data";
 import { PausedNotice } from "@/components/PausedNotice";
 import { createMatch } from "@/lib/actions/matches";
 import { todayIST } from "@/lib/format";
-import { HINTS, LIMITS } from "@shared/text-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
@@ -28,10 +26,9 @@ export default async function NewMatchPage({ params, searchParams }: {
   if (!team) notFound();
   if (!access.canCreateMatch) {
     return (
-      <>
-        <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title="New match" tall={false} />
-        <main className={`${ui.page} pt-2`}><PausedNotice what="match" back={`/teams/${id}`} /></main>
-      </>
+      <PhotoPage photo="coin" back={`/teams/${id}`} line={team.name} title="New Match">
+        <PausedNotice what="match" back={`/teams/${id}`} />
+      </PhotoPage>
     );
   }
   const players = (await getRoster(supabase, id))
@@ -57,54 +54,33 @@ export default async function NewMatchPage({ params, searchParams }: {
     last: lastPlayers.length ? { ids: lastPlayers, label: last?.opponent ? `vs ${last.opponent}` : "last match" } : undefined,
   };
 
+  const fields = {
+    teamName: team.name, picker,
+    match: { opponent: from?.opponent, date: from?.match_date ?? todayIST(), venue: from ? from.venue : repeat ? last.venue ?? "" : undefined },
+  };
+  const withCosts = repeat && !!lastCosts?.length;
+
   return (
-    <>
-      <HeroHeader back={from ? `/playing/${from.id}` : `/teams/${id}`} eyebrow={`New match · ${team.name}`} title={repeat ? "Repeat last match" : "Who played, and where?"} tall={false} />
-      <main className={`${ui.page} pt-2`}>
-        {last && !repeat && !from && (
-          <Link href={`/teams/${id}/matches/new?repeat=1`} className={`${ui.card} mb-5 flex items-center justify-between gap-3 px-4 py-3`}>
-            <span>
-              <span className="block font-semibold">Repeat last match</span>
-              <span className="block text-sm text-muted">Same players, ground and shared costs</span>
-            </span>
-            <ChevronIcon size={18} />
-          </Link>
-        )}
-        <ActionForm key={from ? from.id : repeat ? "repeat" : "new"} action={createMatch} keep className="space-y-5">
-          <input type="hidden" name="team" value={id} />
-          {from && <input type="hidden" name="question" value={from.id} />}
-          {from && (
-            <p className="rounded-2xl bg-turf px-4 py-3 text-sm font-medium text-pitch" role="note">
-              Everyone who said In is ticked. Untick anyone who didn&apos;t turn up, and tick anyone who did.
-            </p>
-          )}
-          <div className={`${ui.card} grid gap-4 p-4 sm:grid-cols-2`}>
-            <div>
-              <label htmlFor="opponent" className={ui.label}>Opponent</label>
-              <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" defaultValue={from?.opponent} maxLength={LIMITS.opponent} required />
-              <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
-            </div>
-            <div>
-              <label htmlFor="date" className={ui.label}>Date</label>
-              <input id="date" name="date" type="date" defaultValue={from?.match_date ?? todayIST()} className={ui.input} required />
-            </div>
-            <div className="sm:col-span-2">
-              <label htmlFor="venue" className={ui.label}>Ground</label>
-              <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" defaultValue={from ? from.venue : repeat ? last.venue ?? "" : undefined} maxLength={LIMITS.ground} required />
-              <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
-            </div>
-          </div>
-          {repeat && lastCosts?.length
-            ? <RepeatMatch {...picker} costs={lastCosts} paidBy={me ?? team.captain_id} />
-            : <div className={`${ui.card} p-4`}><PlayerPicker {...picker} /></div>}
-          <SubmitButton pending="Creating…">Create match</SubmitButton>
-          <p className={`${ui.hint} text-center`}>
-            {repeat && lastCosts?.length
-              ? "Next you can add food or other costs. Nobody owes anything until you finalize."
-              : "Next you'll add the ground fee, balls, food and any other costs."}
+    <PhotoPage photo="coin" back={from ? `/playing/${from.id}` : `/teams/${id}`} line={team.name} title={repeat ? "Repeat Last Match" : "New Match"}
+      actions={last && !repeat && !from && (
+        <Link href={`/teams/${id}/matches/new?repeat=1`} className={ui.photoPill}>Repeat last match</Link>
+      )}>
+      <ActionForm key={from ? from.id : repeat ? "repeat" : "new"} action={createMatch} keep className="">
+        <input type="hidden" name="team" value={id} />
+        {from && <input type="hidden" name="question" value={from.id} />}
+        {from && (
+          <p className={`${ui.success} mb-4`} role="note">
+            Everyone who said In is ticked. Untick anyone who didn&apos;t turn up, and tick anyone who did.
           </p>
-        </ActionForm>
-      </main>
-    </>
+        )}
+        {withCosts ? <RepeatMatch {...fields} costs={lastCosts} paidBy={me ?? team.captain_id} /> : <MatchFields {...fields} />}
+        <div className="mt-6 mb-3"><SubmitButton pending="Creating…">Create match</SubmitButton></div>
+        <p className={`${ui.hint} mb-3 text-center text-balance`}>
+          {withCosts
+            ? "Next you can add food or other costs. Nobody owes anything until you finalize."
+            : "Next you add the costs: ground fee, balls, food and any others. Nobody owes anything yet."}
+        </p>
+      </ActionForm>
+    </PhotoPage>
   );
 }

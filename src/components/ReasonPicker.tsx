@@ -19,12 +19,12 @@ export function ReasonPicker({
   /** Undo waiver: a reason isn't needed. */
   optional?: boolean;
   name?: string;
-  size?: "sm" | "md";
+  size?: "sm" | "md" | "lg";
 }) {
   const [other, setOther] = useState(value !== "" && !picks.includes(value));
-  const box = size === "md" ? "px-3 py-1.5" : "px-2 py-1";
+  const box = size === "lg" ? "min-h-11 bg-field px-2.5 py-1" : size === "md" ? "bg-card px-3 py-1.5" : "bg-card px-2 py-1";
   return (
-    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+    <span className={`flex min-w-0 flex-1 flex-wrap items-center gap-2 ${size === "lg" ? "basis-40" : ""}`}>
       <select
         value={other ? SOMETHING_ELSE : value}
         onChange={(e) => {
@@ -32,7 +32,7 @@ export function ReasonPicker({
           setOther(v === SOMETHING_ELSE);
           onChange(v === SOMETHING_ELSE ? "" : v);
         }}
-        className={`min-w-0 max-w-full rounded-xl border border-line bg-card ${box} text-sm`}
+        className={`min-w-0 max-w-full rounded-xl border border-line ${box} text-sm`}
         aria-label={label}
       >
         <option value="">{optional ? "No reason (optional)" : "Pick a reason…"}</option>

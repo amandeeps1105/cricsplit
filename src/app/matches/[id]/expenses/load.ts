@@ -14,9 +14,9 @@ export async function loadEditor(matchId: string, expenseId: string | null) {
   if (!canManage(team, me) || match.status !== "draft") redirect(`/matches/${matchId}`);
 
   const [roster, detail] = await Promise.all([getRoster(supabase, team.id), getMatchDetail(supabase, matchId)]);
-  const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
+  const on = new Map(roster.map((r) => [r.player_id, r]));
   const players: EditorPlayer[] = detail.participants
-    .map((p) => ({ id: p.player_id, name: names.get(p.player_id) ?? "Former player", waivedForMatch: p.waived }))
+    .map((p) => ({ id: p.player_id, name: on.get(p.player_id)?.full_name ?? "Former player", avatar: on.get(p.player_id)?.avatar_url, waivedForMatch: p.waived }))
     .sort(byPlayerOrder); // the order leftover rupees go out in, same as the database
 
   let initial: EditorInitial = {

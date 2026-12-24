@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { EmptyState, HeroHeader, SameNameLine, TeamBadge } from "@/components/kit";
+import { EmptyState, SameNameLine, TeamBadge } from "@/components/kit";
+import { PhotoPage } from "@/components/PhotoPage";
+import { Steady } from "@/components/Steady";
 import { ChevronIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -31,7 +33,7 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
     const free = mine.filter((t) => open.filter((q) => q.team_id === t.id && q.match_date >= todayIST()).length < 3);
     if (mine.length === 1 && free.length === 1) redirect(`/teams/${free[0].id}/playing/new`);
     return (
-      <Choose title={free.length > 0 ? "Which team are you asking?" : "Ask who's playing"} teams={free} sameName={sameName} to={(id) => `/teams/${id}/playing/new`}>
+      <Choose title={free.length > 0 ? "Which Team Are You Asking?" : "Ask Who's Playing"} teams={free} sameName={sameName} to={(id) => `/teams/${id}/playing/new`}>
         {mine.length > 0
           ? <EmptyState title="You've asked about 3 matches">That&apos;s the most at a time. Open one from Home and call it off, or wait until it&apos;s played.</EmptyState>
           : <EmptyState title="Nothing to ask here">Only a team&apos;s captain can ask who&apos;s playing.</EmptyState>}
@@ -41,10 +43,7 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
 
   if (!access.canCreateMatch) {
     return (
-      <>
-        <HeroHeader back="/dashboard" eyebrow="New match" title="New match" tall={false} />
-        <main className={`${ui.page} pt-2`}><PausedNotice what="match" back="/dashboard" /></main>
-      </>
+      <PhotoPage photo="coin" back="/dashboard" title="New Match"><PausedNotice what="match" back="/dashboard" /></PhotoPage>
     );
   }
 
@@ -54,7 +53,7 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
     const teams = managed.filter((t) => played.has(t.id));
     if (managed.length === 1 && teams.length === 1) redirect(`/teams/${teams[0].id}/matches/new?repeat=1`);
     return (
-      <Choose title={teams.length > 0 ? "Repeat which team's last match?" : "Repeat last match"} teams={teams} sameName={sameName} to={(id) => `/teams/${id}/matches/new?repeat=1`}>
+      <Choose title={teams.length > 0 ? "Repeat Which Team's Last Match?" : "Repeat Last Match"} teams={teams} sameName={sameName} to={(id) => `/teams/${id}/matches/new?repeat=1`}>
         <EmptyState title="No match to repeat yet"><Link href="/new" className={ui.link}>Add your first match</Link> and you can repeat it next time.</EmptyState>
       </Choose>
     );
@@ -62,7 +61,7 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
 
   if (managed.length === 1) redirect(`/teams/${managed[0].id}/matches/new`);
   return (
-    <Choose title="Which team played?" teams={managed} sameName={sameName} to={(id) => `/teams/${id}/matches/new`}>
+    <Choose title="Which Team Played?" teams={managed} sameName={sameName} to={(id) => `/teams/${id}/matches/new`}>
       <EmptyState title="You don't run a team yet">
         {access.canCreateTeam ? <><Link href="/teams/new" className={ui.link}>Create a team</Link> to start adding matches.</>
           : access.canAskForTeam ? <><Link href="/teams/new" className={ui.link}>Ask to start a team</Link> to add matches.</> : "Only captains can add matches."}
@@ -76,24 +75,20 @@ function Choose({ title, teams, sameName, to, children }: {
   title: string; teams: { id: string; name: string; logo_url: string | null }[]; sameName?: Map<string, SameName>; to: (id: string) => string; children: React.ReactNode;
 }) {
   return (
-    <>
-      <HeroHeader back="/dashboard" eyebrow="New match" title={title} tall={false} />
-      <main className={`${ui.page} pt-2`}>
-        {teams.length === 0 ? children : (
-          <ul className="space-y-2.5">
-            {teams.map((t) => (
-              <li key={t.id}>
-                <Link href={to(t.id)}
-                  className="flex items-center gap-3 rounded-3xl bg-card px-4 py-3.5 border border-line shadow-[0_10px_24px_-20px_rgb(16_24_40/0.35)] active:scale-[0.99]">
-                  <TeamBadge name={t.name} size={42} logoUrl={t.logo_url} />
-                  <span className="min-w-0 flex-1 font-semibold">{t.name}<SameNameLine label={sameName?.get(t.id)} /></span>
-                  <ChevronIcon size={18} className="text-muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </main>
-    </>
+    <PhotoPage photo="coin" back="/dashboard" line="New Match" title={title}>
+      {teams.length === 0 ? children : (
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
+          {teams.map((t) => (
+            <li key={t.id}>
+              <Link href={to(t.id)} className="flex min-h-[4.5rem] items-center gap-3.5 py-3 transition active:opacity-70">
+                <TeamBadge name={t.name} size={46} logoUrl={t.logo_url} />
+                <span className="min-w-0 flex-1 break-words font-semibold">{t.name}<SameNameLine label={sameName?.get(t.id)} /></span>
+                <ChevronIcon size={18} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </Steady></ul>
+      )}
+    </PhotoPage>
   );
 }

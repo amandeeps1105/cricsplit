@@ -49,7 +49,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. **Before Live: his real ₹1 payment on Beta** (CRED done 23 Dec; Google Pay and PhonePe
       not seen yet)
 - [x] **5. Profile, Help, Notifications and activity, Are you playing?** On `beta`, owner's OK 24 Dec 2026
-- [ ] **6. Captain:** Team profile, New match, Add a cost, Collect and approve, Ask who's playing, Start a team
+- [ ] **6. Captain**, in two halves (owner, 24 Dec 2026):
+      - [ ] **6a.** New match (new, repeat, edit, team picker), Add a cost (and edit), Ask who's playing (and change details), Start a team.
+            Built on `beta` 24 Dec 2026, waiting for the owner's OK
+      - [ ] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
+            Start after 6a is approved. His decisions are under "Decided for group 6b"
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
 Beta looks mixed until group 7 is done. That is expected.
@@ -111,8 +115,27 @@ Beta looks mixed until group 7 is done. That is expected.
 - Pages without a photo: `GroundHead space={[0, 0]}`, then `PageMain`. On wide screens the bails and coin photos have their own position.
 - Owner's choices: no row of six Form badges on Profile; Help keeps its pictures inside each topic; who's in is one list with "Hasn't
   replied" last. Light/Dark is called Day/Night, as in the design. "Add UPI ID" links open Your Details.
-- Help's pictures retaken; retake again after group 6 (Collect, New match, Add a cost and Squad still show the old look).
+- Help's pictures retaken; New match and Add a cost retaken in 6a; Collect and Squad still show the old look (6b).
 - React #418: 0 in 480 opens. Speed, 4G, before → after (ms): Profile 360 → 380, Help 356 → 340, Notifications 336 → 344, Activity 336 → 340.
+
+**Built in group 6a (24 Dec 2026), use these:**
+- `PhotoPage`: a form under a photo (coin, aerial, or a shorter aerial), with back arrow, heading and no bell. `ui.photoPill`: a small glass
+  button beside the back arrow (Repeat Last Match). `CostPage`: no photo, the name beside the arrow.
+- `Faces`: players as round faces, four in a row; real checkboxes, or radio buttons with `one`. `shortNames` (`shared/`) gives "Rahul S."
+  when two share a first name. `MatchFields`: a match's boxes with the ticket that follows them. `ui.select` for dropdowns.
+- Add a Cost: the number pad, then "Next" shows the details; they stay in the page, so nothing chosen is lost. Editing starts on the details.
+- Owner's choices: Reduce and Waive on an Everyone cost are in a closed "Each Player's Share" section, which opens by itself if someone is
+  already reduced or waived (or if a reason is missing); no bell on these forms.
+- Kept though the design leaves it out: Same as Last Match, the reply-by time, Use phone keyboard, the request form and its messages.
+- React #418: 0 in 360 opens. Speed, 4G, before → after (ms): New match 336 → 360, Add cost 344 → 332, Edit match 328 → 368, Ask 340 → 352,
+  New team 332 → 352.
+
+**Decided for group 6b (owner, 24 Dec 2026):**
+- "Add a Player" is open for a new team, closed otherwise. The WhatsApp invite is a small "Invite" button in the player's row.
+- The bell stays on Team Profile and Collect. With nothing to check, Collect's photo shows "Team money you're holding, ₹X", not ₹0.
+- Pay Back's order: QR code, then screenshot, then Mark Paid (same rules and buttons). Disputes go under the payments in Review.
+- Pay, when the team owes the person who collects: "The team owes you ₹2,000. You collect the payments, so keep it from what players pay."
+  Others keep today's words. The phone app has the same line (`mobile/src/app/team/[id]/pay.tsx`): add it to `docs/APP-ROUND.md`.
 
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
 small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group.

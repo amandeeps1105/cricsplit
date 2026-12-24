@@ -11,10 +11,12 @@ const sql = (q) => execSync(`psql -tA -d ${process.env.E2E_DB ?? "cricsplit_e2e"
 const sub = `a0000000-0000-0000-0000-00000000000${process.env.WHO ?? 1}`;
 const team = process.env.WHO ? sql("select id from teams where name = 'Office XI' order by created_at limit 1") : sql(`select id from teams where captain_id = (select id from profiles where auth_user_id = '${sub}') and closed_at is null order by created_at, id limit 1`);
 const match = sql(`select id from matches where team_id = '${team}' order by created_at, id limit 1`);
+const draft = sql(`select id from matches where team_id = '${team}' and status = 'draft' order by created_at, id limit 1`);
 const PAGES = {
   Home: "/dashboard", Teams: "/teams", Team: `/teams/${team}`, Squad: `/teams/${team}/players`, Match: `/matches/${match}`,
   Collect: `/teams/${team}/payments`, Pay: `/teams/${team}/pay`, Payments: "/payments", Profile: "/profile", Help: "/help",
   Notifications: "/notifications", Activity: "/activity", "New match": `/teams/${team}/matches/new`, "New team": "/teams/new", Split: `/matches/${match}/split`,
+  "Add cost": `/matches/${draft}/expenses/new`, "Edit match": `/matches/${draft}/edit`, Ask: `/teams/${team}/playing/new`,
 };
 const session = { access_token: sign({ sub, role: "authenticated", phone: "919000000001" }), refresh_token: "e2e", token_type: "bearer",
   expires_in: 31536000, expires_at: 4102444800, user: { id: sub, aud: "authenticated", role: "authenticated" } };

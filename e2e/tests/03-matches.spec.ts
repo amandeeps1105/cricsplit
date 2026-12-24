@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, openMore, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, openFold, openMore, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const profileId = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 /** Each player's total share of a match, in rupees. */
@@ -15,6 +15,7 @@ async function addCost(page: Page, matchUrl: string, o: { amount: string; catego
   await page.getByRole("link", { name: /Add cost/ }).click();
   await expect(page).toHaveURL(/\/expenses\/new/);
   await page.getByLabel("Amount").fill(o.amount);
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: o.category, exact: true }).click();
   if (o.paidBy) await page.getByLabel("Who paid for it?").selectOption({ label: o.paidBy });
   await page.getByRole("button", { name: o.split, exact: true }).click();
@@ -34,16 +35,15 @@ test.describe("Matches and costs", () => {
     ]);
     const page = await as("amandeep");
 
-    // New match: the "Who played?" list is one row per player.
+    // New match: "Who Played?" is round faces, four in a row (Under Lights group 6; one row per player before).
     await page.goto(`/teams/${team}/matches/new`);
     await page.getByLabel("Opponent").fill("Rivals " + tag);
     await page.getByLabel("Ground").fill("Sector 21 ground");
     const rows = page.locator("label").filter({ has: page.locator('input[name="players"]') });
     await expect(rows).toHaveCount(4);
-    const widths = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-    const lefts = await rows.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
-    expect(new Set(lefts).size, "rows, not a grid").toBe(1);
-    expect(Math.min(...widths)).toBeGreaterThan(300);
+    const boxes = await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((b) => ({ top: Math.round(b.top), width: b.width })));
+    expect(new Set(boxes.map((b) => b.top)).size, "four in a row").toBe(1);
+    expect(Math.min(...boxes.map((b) => b.width)), "easy to tap").toBeGreaterThan(64);
     await page.getByRole("button", { name: "Clear all" }).click();
     await page.getByRole("button", { name: "Select all" }).click();
     await rows.filter({ hasText: "Bench Warmer" }).click(); // didn't play
@@ -74,6 +74,7 @@ test.describe("Matches and costs", () => {
     // Reduce Pawan's ground fee to ₹200: the other two split the rest.
     await page.goto(matchUrl);
     await page.getByRole("link", { name: /Ground/ }).first().click();
+    await openFold(page, "Each Player's Share");
     await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
     await page.getByLabel("What Pawan Rao pays").fill("200");
     // A reason is required: a junk one is refused, a quick pick works.
@@ -150,10 +151,10 @@ test.describe("Matches and costs", () => {
     await expect(page.getByRole("link", { name: "Share dues on WhatsApp" })).toBeVisible();
     // Next match: the same players are ticked in one tap.
     await page.goto(`/teams/${team}/matches/new`);
-    await expect(page.getByRole("button", { name: /Same as last match/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: /Same as last match/i })).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator('input[name="players"]:checked')).toHaveCount(3);
     await page.getByRole("button", { name: "Select all" }).click();
-    await page.getByRole("button", { name: /Same as last match/ }).click();
+    await page.getByRole("button", { name: /Same as last match/i }).click();
     await expect(page.locator('input[name="players"]:checked')).toHaveCount(3);
     await page.goto(matchUrl);
     const firstFinal = sqlValue(`select finalized_at from matches where id = '${match}'`);
@@ -186,6 +187,7 @@ test.describe("Matches and costs", () => {
 
     // The first cost starts on Ground Fee / Everyone; the line under the tabs says what will happen.
     await page.getByLabel("Amount").fill("11");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(summary).toHaveText("Ground Fee · ₹11 split between 3 players");
     // Picking Food moves to Some players, where there are no share options; Balls moves back to Everyone.
     await page.getByRole("button", { name: "Food", exact: true }).click();
@@ -215,6 +217,7 @@ test.describe("Matches and costs", () => {
     await expect(tip).toHaveCount(0);
 
     // ₹11, Pawan reduced to ₹2: ₹9 left for two, so Rahul ₹4 and the captain ₹5 (never less than the others).
+    await openFold(page, "Each Player's Share");
     await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
     await page.getByLabel("What Pawan Rao pays").fill("2");
     await page.getByLabel("Reason for Pawan Rao", { exact: true }).selectOption("Student / not earning");

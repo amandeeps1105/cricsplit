@@ -51,8 +51,11 @@ const shots = [
   // Who paid, the split tabs with ⓘ, the summary line and the shares (10 Dec 2026).
   { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, before: async (p) => {
       await p.getByLabel("Amount").fill("1200");
-      await p.getByRole("button", { name: "Done" }).click();
+      await p.getByRole("button", { name: "Next", exact: true }).click();
       await p.getByRole("button", { name: "Ground Fee", exact: true }).click();
+      if (!(await p.getByTestId("player-shares").evaluate((el) => el.open))) await p.getByTestId("player-shares").locator("summary").click();
+      await p.waitForTimeout(700);
+      await p.evaluate(() => window.scrollTo(0, 0));
     },
     from: (p) => p.getByText("Who paid for it?", { exact: true }), clip: { height: 760 } },
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },

@@ -9,9 +9,9 @@ import { HINTS, LIMITS } from "@shared/text-rules";
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className={`${ui.card} p-5 text-center`} role="status">
-      <p className="font-display text-lg font-semibold">{title}</p>
-      <div className={`${ui.hint} mt-1.5 space-y-1.5 break-words`}>{children}</div>
+    <div className={`${ui.card} px-6 py-[2.125rem] text-center`} role="status">
+      <p className="text-lg font-[550]">{title}</p>
+      <div className={`${ui.hint} mt-1.5 space-y-1.5 break-words !text-[15px]`}>{children}</div>
     </div>
   );
 }
@@ -55,12 +55,12 @@ export function RequestTeam({ start, maxPlayers }: { start: TeamStart; maxPlayer
         </>
       ) : (
         <>
-          <p className={ui.hint}>We&apos;re letting teams in a few at a time. Tell us about yours, and we&apos;ll message you. You&apos;ll be the captain.</p>
-          <ActionForm action={askToStartTeam} className={`${ui.card} space-y-4 p-5`} keep>
+          <p className={`${ui.hint} !text-[15px]`}>We&apos;re letting teams in a few at a time. Tell us about yours, and we&apos;ll message you. You&apos;ll be the captain.</p>
+          <ActionForm action={askToStartTeam} className="space-y-4" keep>
             <div>
               <label htmlFor="name" className={ui.label}>Team name</label>
               <input id="name" name="name" className={ui.input} placeholder="Office XI" maxLength={LIMITS.teamName} required />
-              <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
+              <p className={`${ui.hint} mt-1.5`}>{HINTS.teamName}</p>
             </div>
             <div>
               <label htmlFor="city" className={ui.label}>City</label>
@@ -70,16 +70,16 @@ export function RequestTeam({ start, maxPlayers }: { start: TeamStart; maxPlayer
               <label htmlFor="players" className={ui.label}>Roughly how many players?</label>
               <input id="players" name="players" className={ui.input} type="number" inputMode="numeric" placeholder="15"
                 min={TEAM_REQUEST_LIMITS.minPlayers} aria-describedby="players-hint" required />
-              <p id="players-hint" className={`${ui.hint} mt-1`}>{playersLimitText(maxPlayers)}.</p>
+              <p id="players-hint" className={`${ui.hint} mt-1.5`}>{playersLimitText(maxPlayers)}.</p>
             </div>
             <div>
               <label htmlFor="heard" className={ui.label}>How did you hear about CricSplit?</label>
-              <select id="heard" name="heard" className={ui.input} defaultValue="" required>
+              <select id="heard" name="heard" className={ui.select} defaultValue="" required>
                 <option value="" disabled>Choose one</option>
                 {HEARD.map((h) => <option key={h.value} value={h.value}>{h.label}</option>)}
               </select>
             </div>
-            <SubmitButton pending="Sending…">Send request</SubmitButton>
+            <div className="pb-3 pt-2"><SubmitButton pending="Sending…">Send request</SubmitButton></div>
           </ActionForm>
         </>
       )}

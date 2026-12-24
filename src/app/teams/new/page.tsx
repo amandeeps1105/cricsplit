@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { HeroHeader } from "@/components/kit";
+import { PhotoPage } from "@/components/PhotoPage";
 import { ui } from "@/components/ui";
 import { createTeam } from "@/lib/actions/teams";
 import { PausedNotice } from "@/components/PausedNotice";
@@ -20,26 +20,24 @@ export default async function NewTeamPage() {
     getCreationAccess(supabase), supabase.rpc("my_team_start"), supabase.rpc("default_team_max"),
   ]);
   const start = (data ?? null) as TeamStart | null;
+  const asks = !canCreateTeam && canAskForTeam && !!start;
   return (
-    <>
-      <HeroHeader back="/dashboard" eyebrow="New team" title="Start a team" tall={false} />
-      <main className={`${ui.page} pt-2`}>
-        {canCreateTeam ? (<>
-        <p className={`${ui.hint} mb-5`}>
-          {start?.state === "approved" && "Your request was approved. "}You&apos;ll be the captain. Next, you&apos;ll add your squad by mobile number.
-        </p>
-        <ActionForm action={createTeam} className={`${ui.card} space-y-4 p-5`}>
+    <PhotoPage photo={asks ? "aerial-short" : "aerial"} back="/dashboard" title="Start a Team">
+      {canCreateTeam ? (
+        <ActionForm action={createTeam} className="space-y-5">
           <div>
             <label htmlFor="name" className={ui.label}>Team name</label>
             <input id="name" name="name" className={ui.input} placeholder="Office XI" maxLength={LIMITS.teamName} autoFocus required
               defaultValue={start?.state === "approved" ? start.team_name : undefined} />
-            <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
+            <p className={`${ui.hint} mt-1.5`}>{HINTS.teamName}</p>
+            <p className={`${ui.hint} mt-2`}>
+              {start?.state === "approved" && "Your request was approved. "}You&apos;ll be the captain. Next, you&apos;ll add your squad by mobile number.
+            </p>
           </div>
           <SubmitButton pending="Creating…">Create team</SubmitButton>
         </ActionForm>
-        </>) : canAskForTeam && start ? <RequestTeam start={start} maxPlayers={(max as number | null) ?? 30} />
-          : <PausedNotice what="team" back="/dashboard" blocked={teamsBlocked} runsTeam={runsTeam} />}
-      </main>
-    </>
+      ) : asks ? <RequestTeam start={start} maxPlayers={(max as number | null) ?? 30} />
+        : <PausedNotice what="team" back="/dashboard" blocked={teamsBlocked} runsTeam={runsTeam} />}
+    </PhotoPage>
   );
 }

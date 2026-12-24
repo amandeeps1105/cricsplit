@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { HeroHeader } from "@/components/kit";
-import { ui } from "@/components/ui";
+import { PhotoPage } from "@/components/PhotoPage";
 import { getCreationAccess, getMe, getTeam, roleOf } from "@/lib/data";
 import { todayIST } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -18,11 +17,8 @@ export default async function AskPlayingPage({ params }: { params: Promise<{ id:
   if (!team) notFound();
   if (!access.availabilityOpen || roleOf(team, me) !== "captain" || team.closed_at) redirect(`/teams/${id}`);
   return (
-    <>
-      <HeroHeader back={`/teams/${id}`} eyebrow={team.name} title="Ask who's playing" tall={false} />
-      <main className={`${ui.page} pt-2`}>
-        <AvailabilityForm teamId={id} today={todayIST()} />
-      </main>
-    </>
+    <PhotoPage photo="coin" back={`/teams/${id}`} line={team.name} title="Who's Playing?">
+      <AvailabilityForm teamId={id} today={todayIST()} />
+    </PhotoPage>
   );
 }

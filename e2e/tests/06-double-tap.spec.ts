@@ -43,6 +43,7 @@ test.describe("Double taps", () => {
     const page = await as("amandeep");
     await page.goto(`/matches/${m}/expenses/new`);
     await page.getByLabel("Amount").fill("500");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: /^Add ₹/ }).dblclick();
     await expect(page).toHaveURL(new RegExp(`/matches/${m}$`));
     await page.waitForLoadState("networkidle");

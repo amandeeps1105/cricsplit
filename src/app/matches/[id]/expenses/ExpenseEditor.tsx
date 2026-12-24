@@ -1,7 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { BackspaceIcon } from "@/components/icons";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { Faces } from "@/components/Faces";
+import { Fold } from "@/components/Fold";
+import { BackspaceIcon, PeopleIcon } from "@/components/icons";
 import { GlassTabs } from "@/components/GlassTabs";
 import { Avatar } from "@/components/kit";
 import { CATEGORY_META, type Category } from "@/components/icons";
@@ -20,6 +22,7 @@ type SplitType = "all" | "selected" | "single";
 export interface EditorPlayer {
   id: string;
   name: string;
+  avatar?: string | null;
   waivedForMatch: boolean;
 }
 
@@ -77,9 +80,15 @@ export function ExpenseEditor({
   const [dropped, setDropped] = useState(false);
 
   const amountPaise = parseRupees(amount) ?? 0;
-  // The custom number pad: open for a new cost, closed when editing one (tap the amount to open it).
+  // The amount first: the custom number pad is open for a new cost, and "Next" brings the details. Editing a cost starts on
+  // the details; tapping the amount brings the pad back.
   const [pad, setPad] = useState(!initial.expenseId);
   const [phoneKeys, setPhoneKeys] = useState(false);
+  const details = useRef<HTMLDivElement>(null);
+  function next() {
+    setPad(false);
+    requestAnimationFrame(() => { details.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); });
+  }
   const press = (k: string) => setAmount((v) => padPress(v, k));
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -181,7 +190,11 @@ export function ExpenseEditor({
       const a = adj[id];
       if (modeOf(id) !== "fixed" && modeOf(id) !== "waived") continue;
       const problem = waiverReasonProblem(a.reason);
-      if (problem) return setError(`${players.find((p) => p.id === id)?.name ?? "A player"}: ${problem}`);
+      if (problem) {
+        const shares = document.querySelector<HTMLDetailsElement>("[data-testid=player-shares]");
+        if (shares) shares.open = true;
+        return setError(`${players.find((p) => p.id === id)?.name ?? "A player"}: ${problem}`);
+      }
     }
     const sharers: ExpensePayload["sharers"] = sharerIds
       .map((id) => {
@@ -203,141 +216,166 @@ export function ExpenseEditor({
     });
   }
 
+  // Who already pays less, or nothing: "Each player's share" opens by itself then (owner, 24 Dec 2026).
+  const [sharesOpen] = useState(() => players.some((p) => p.waivedForMatch) || Object.keys(initial.adjustments).length > 0);
+
+  // The amount with its commas; with the phone's own keyboard, just as typed (so its cursor never jumps).
+  const [whole, ...rest] = amount.replace(/,/g, "").split(".");
+  const written = phoneKeys || !amount ? amount : [whole ? Number(whole).toLocaleString("en-IN") : "", ...rest].join(".");
+
+  // How large the amount is written, so a long one still fits a small phone.
+  const fit = `${Math.round(840 / (0.58 * Math.max(1, written.length) + 0.6)) / 10}vw`;
+
+  // One player's share, with Normal share / Reduce fee / Waive.
+  const shareRow = (p: EditorPlayer) => {
+    const a = adj[p.id] ?? { mode: "none" as Mode, fixed: "", reason: "" };
+    const share = preview.shares?.get(p.id);
+    return (
+      <li key={p.id} className="py-3">
+        <div className="flex items-center gap-3">
+          <Avatar name={p.name} src={p.avatar} size={40} />
+          <div className="min-w-0 flex-1">
+            <p className="break-words font-semibold">{p.name}</p>
+            {p.waivedForMatch && (
+              <p className="text-sm text-gold-ink">{splitType !== "all" ? "Match fee waived · pays this cost" : "Match fee waived"}</p>
+            )}
+          </div>
+          <span className={`numerals shrink-0 text-right text-lg font-semibold ${share === 0 ? "text-muted" : ""}`}>
+            {share !== undefined ? formatRupees(share) : "–"}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2 pl-[3.25rem]">
+          <select value={a.mode} onChange={(e) => setMode(p.id, e.target.value as Mode)}
+            className="min-h-11 min-w-0 max-w-full rounded-xl border border-line bg-field px-2.5 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
+            <option value="none">{p.waivedForMatch && splitType === "all" ? "Waived (match fee)" : "Normal share"}</option>
+            <option value="fixed">Reduce fee</option>
+            <option value="waived">Waive</option>
+            {p.waivedForMatch && splitType === "all" && <option value="charged">Charge anyway</option>}
+          </select>
+          {a.mode === "fixed" && (
+            <span className="flex items-center gap-1.5 text-sm">
+              {/* What he pays for this cost (not how much is taken off). */}
+              Pays ₹
+              <input inputMode="decimal" value={a.fixed} placeholder="300"
+                onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, fixed: e.target.value.replace(/[^0-9.]/g, "") } }))}
+                className="min-h-11 w-20 rounded-xl border border-line bg-field px-2.5 py-1" aria-label={`What ${p.name} pays`} />
+            </span>
+          )}
+          {(a.mode === "fixed" || a.mode === "waived") && (
+            <ReasonPicker size="lg" picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`}
+              onChange={(reason) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, reason } }))} />
+          )}
+        </div>
+      </li>
+    );
+  };
+  // On Some players or One player only an older cost has these.
+  const olderRows = splitType === "all" ? [] : players.filter((p) => selected.has(p.id) && showsOptions(p.id));
+  const waivedButPays = splitType === "all" ? [] : players.filter((p) => selected.has(p.id) && p.waivedForMatch && !showsOptions(p.id));
+
   return (
-    <div className="space-y-5 pb-4">
-      {/* Amount: the scoreboard moment of this screen */}
-      <div className="obs px-5 py-5 ring-white/40 transition focus-within:ring-2" onClick={() => { if (!phoneKeys) setPad(true); }}>
-        <div className="flex items-center justify-between">
-          <label htmlFor="amount" className="label-mono text-muted">Amount</label>
-          {each !== null && <span className="label-mono text-muted">{formatRupees(each)} each</span>}
+    <div className="pb-3">
+      {/* The amount: large, and in the middle. Its own invisible copy sets the width, so the ₹ stays beside it. */}
+      <div className="px-1 text-center" onClick={() => { if (!phoneKeys) setPad(true); }}>
+        <div className="flex items-baseline justify-center" style={{ fontSize: `min(4.625rem, ${fit})` }}>
+          <span aria-hidden className="mr-[0.06em] translate-y-[-0.42em] text-[0.5em] font-light leading-none">₹</span>
+          <span className="relative inline-grid leading-none">
+            <span aria-hidden className="amount-hero invisible whitespace-pre !font-[250] [grid-area:1/1]">{written || "0"}</span>
+            {/* The custom pad types here; with "Use phone keyboard" the phone's own keys do. */}
+            <input id="amount" aria-label="Amount" inputMode={phoneKeys ? "decimal" : "none"} autoComplete="off" placeholder="0" value={written}
+              size={1} onChange={(e) => setAmount(e.target.value.replace(phoneKeys ? /[^0-9.,]/g : /[^0-9.]/g, ""))}
+              onKeyDown={(e) => { if (e.key === "Enter" && pad && amountPaise > 0) { e.preventDefault(); next(); } }}
+              className="amount-hero absolute inset-0 w-full min-w-0 bg-transparent !font-[250] text-ink caret-ink outline-none focus-visible:outline-none placeholder:text-ink"
+              autoFocus={!initial.expenseId} />
+          </span>
         </div>
-        <div className="mt-2 flex items-baseline gap-1">
-          <span className="amount-hero text-[1.9rem] text-muted">₹</span>
-          {/* The custom pad types here; with "Use phone keyboard" the phone's own keys do. */}
-          <input id="amount" inputMode={phoneKeys ? "decimal" : "none"} autoComplete="off" placeholder="0" value={amount}
-            onChange={(e) => setAmount(e.target.value.replace(/[^0-9.,]/g, ""))}
-            className="amount-hero w-full bg-transparent text-[3.3rem] text-white caret-white outline-none focus-visible:outline-none placeholder:text-white/25"
-            autoFocus={!initial.expenseId} />
-        </div>
+        <p className="mt-2 text-[17px] font-medium text-muted">
+          {pad ? "Type the amount" : <>{each !== null && <span className="numerals">{formatRupees(each)} each. </span>}{phoneKeys ? "" : "Tap the amount to change it"}</>}
+        </p>
       </div>
-      {pad && !phoneKeys && (
-        <div className="-mt-2 rounded-3xl border border-line bg-card p-2" role="group" aria-label="Number pad">
-          <div className="grid grid-cols-3 gap-1.5">
+
+      {pad && (
+        <div className="mt-5" role="group" aria-label="Number pad">
+          <div className="grid grid-cols-3 gap-2.5">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
               <button key={k} type="button" onClick={() => press(k)} aria-label={k === "back" ? "Delete" : k}
-                className="grid h-12 place-items-center rounded-2xl font-display text-2xl font-normal text-ink transition active:scale-95 active:bg-wash">
+                className="card-surface numerals grid min-h-[4.125rem] place-items-center !rounded-3xl text-[1.6875rem] font-normal transition active:scale-95 active:opacity-70">
                 {k === "back" ? <BackspaceIcon size={22} /> : k}
               </button>
             ))}
           </div>
-          <div className="mt-1.5 flex items-center justify-between gap-2 px-1.5 pb-1">
-            <button type="button" onClick={() => { setPhoneKeys(true); setPad(false); requestAnimationFrame(() => document.getElementById("amount")?.focus()); }}
-              className="min-h-10 text-sm font-semibold text-muted underline decoration-line underline-offset-4">Use phone keyboard</button>
-            <button type="button" onClick={() => setPad(false)} className={`${ui.buttonSmallPrimary} min-h-10 px-6`}>Done</button>
-          </div>
+          <button type="button" onClick={next} disabled={amountPaise <= 0} className={`${ui.button} mt-[1.125rem]`}>Next</button>
+          <button type="button" onClick={() => { setPhoneKeys(true); setPad(false); requestAnimationFrame(() => document.getElementById("amount")?.focus()); }}
+            className="mx-auto mt-2 block min-h-11 px-3 text-[15px] font-semibold text-muted underline decoration-ink/25 underline-offset-4">Use phone keyboard</button>
         </div>
       )}
 
-      <div>
-        <p className={ui.label}>What was it for?</p>
+      <div ref={details} tabIndex={-1} hidden={pad} className="outline-none" aria-label="Details" role="group">
+        <h2 className="mb-3 mt-6 px-1.5 font-display text-xl font-[550] capitalize tracking-[-0.02em]">What was it for?</h2>
         <div className="grid grid-cols-4 gap-2">
           {(Object.keys(CATEGORY_META) as Category[]).map((c) => {
             const Icon = CATEGORY_META[c].icon;
             const on = c === category;
             return (
               <button key={c} type="button" onClick={() => pickCategory(c)} aria-pressed={on}
-                className={`flex flex-col items-center gap-1 rounded-2xl border py-2.5 text-xs font-semibold transition ${
-                  on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink hover:bg-wash"
-                }`}>
+                className={`flex min-h-[4.875rem] flex-col items-center justify-center gap-1.5 rounded-[1.25rem] border text-[13px] font-semibold transition active:scale-95 ${
+                  on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"}`}>
                 <Icon size={22} />
                 {CATEGORY_META[c].label}
               </button>
             );
           })}
         </div>
-        <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={LIMITS.costDescription}
-          placeholder="Note (optional), e.g. Lunch at the canteen" className={`${ui.input} mt-2`} aria-label="Note" />
+        <div className="mt-[1.125rem]">
+          <label htmlFor="note" className={ui.label}>Note (optional)</label>
+          <input id="note" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={LIMITS.costDescription}
+            placeholder="Lunch at the canteen" className={ui.input} />
+        </div>
+        <div className="mt-4">
+          <label htmlFor="paidBy" className={ui.label}>Who paid for it?</label>
+          <select id="paidBy" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className={ui.select}>
+            {players.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+          <p className={`${ui.hint} mt-1.5`}>They'll be credited this amount, so the team pays them back.</p>
+        </div>
+
+        <div className="mt-7">
+          <h2 className="mb-3 flex items-center px-1.5 font-display text-xl font-[550] capitalize tracking-[-0.02em]">Split between <Tip id="split" label="splitting" /></h2>
+          <GlassTabs kind="buttons" label="Split between" value={splitType} options={SPLITS.map((s) => ({ id: s.value, label: s.label }))}
+            onPick={(id) => { setTabPicked(true); pickTab(id as SplitType); }} />
+          <p className={`${ui.hint} mt-3.5 text-center !text-[15px] text-balance`} data-testid="split-summary" aria-live="polite">{summary}</p>
+          {selfPaid && <p className={`${ui.error} mt-3`} data-testid="self-paid">{selfPaid}</p>}
+          {dropped && <p className="mt-2 text-center text-sm text-gold-ink">Reduced and waived fees only work on Everyone, so they were removed.</p>}
+        </div>
+
+        {splitType === "all" ? (
+          <div className={`${ui.card} mt-4`}>
+            <Fold icon={<PeopleIcon size={20} />} title="Each Player's Share" hint="Reduce or waive someone's fee" open={sharesOpen} testId="player-shares" bodyClassName="px-3.5">
+              <ul className="divide-y divide-line">{players.map(shareRow)}</ul>
+            </Fold>
+          </div>
+        ) : (
+          <div className="mt-5">
+            <Faces players={players} picked={selected} onToggle={toggle} name="sharer" one={splitType === "single"} listLabel="Who shares it?"
+              label={(n) => `Include ${n}`}
+              under={(id) => { const s = selected.has(id) ? preview.shares?.get(id) : undefined; return s === undefined ? null : formatRupees(s); }} />
+            {waivedButPays.length > 0 && (
+              <p className="mt-4 text-center text-sm text-gold-ink">Match fee waived, but pays this cost: {waivedButPays.map((p) => p.name).join(", ")}.</p>
+            )}
+            {olderRows.length > 0 && <ul className={`${ui.card} mt-4 divide-y divide-line px-4`}>{olderRows.map(shareRow)}</ul>}
+          </div>
+        )}
+
+        <div className="mt-6 space-y-3">
+          {preview.problem && <p className={ui.error}>{preview.problem}</p>}
+          {error && !preview.problem && error !== selfPaid && <p className={ui.error} role="alert">{error}</p>}
+          <button type="button" onClick={onSave} disabled={saving} className={ui.button}>
+            {saving ? "Saving…" : initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`}
+          </button>
+        </div>
       </div>
-
-      <div>
-        <label htmlFor="paidBy" className={ui.label}>Who paid for it?</label>
-        <select id="paidBy" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className={ui.input}>
-          {players.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
-          ))}
-        </select>
-        <p className={`${ui.hint} mt-1.5`}>They'll be credited this amount, so the team pays them back.</p>
-      </div>
-
-      <div>
-        <p className={`${ui.label} flex items-center`}>Split between <Tip id="split" label="splitting" /></p>
-        <GlassTabs kind="buttons" label="Split between" value={splitType} options={SPLITS.map((s) => ({ id: s.value, label: s.label }))}
-          onPick={(id) => { setTabPicked(true); pickTab(id as SplitType); }} />
-        <p className={`${ui.hint} mt-1.5`} data-testid="split-summary" aria-live="polite">{summary}</p>
-        {selfPaid && <p className={`${ui.error} mt-1.5`} data-testid="self-paid">{selfPaid}</p>}
-        {dropped && <p className={`${ui.hint} mt-1 text-gold-ink`}>Reduced and waived fees only work on Everyone, so they were removed.</p>}
-      </div>
-
-      <ul className={`${ui.card} divide-y divide-line`}>
-        {players.map((p) => {
-          const included = splitType === "all" || selected.has(p.id);
-          const a = adj[p.id] ?? { mode: "none" as Mode, fixed: "", reason: "" };
-          const share = preview.shares?.get(p.id);
-          return (
-            <li key={p.id} className={`px-3.5 py-3 ${included ? "" : "opacity-55"}`}>
-              <div className="flex items-center gap-3">
-                {splitType !== "all" && (
-                  <input type={splitType === "single" ? "radio" : "checkbox"} name="sharer" checked={selected.has(p.id)}
-                    onChange={() => toggle(p.id)} className="h-5 w-5 accent-outfield" aria-label={`Include ${p.name}`} />
-                )}
-                <Avatar name={p.name} size={34} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[15px] font-medium">{p.name}</p>
-                  {p.waivedForMatch && (
-                    <p className="text-xs text-gold-ink">
-                      {splitType !== "all" && included ? "Match fee waived · pays this cost" : "Match fee waived"}
-                    </p>
-                  )}
-                </div>
-                <span className={`numerals w-20 text-right text-lg font-bold ${share === 0 ? "text-muted" : ""}`}>
-                  {included && share !== undefined ? formatRupees(share) : included ? "–" : ""}
-                </span>
-              </div>
-              {included && showsOptions(p.id) && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 pl-[46px]">
-                  <select value={a.mode} onChange={(e) => setMode(p.id, e.target.value as Mode)}
-                    className="rounded-xl border border-line bg-card px-2 py-1 text-sm" aria-label={`Fee for ${p.name}`}>
-                    <option value="none">{p.waivedForMatch && splitType === "all" ? "Waived (match fee)" : "Normal share"}</option>
-                    <option value="fixed">Reduce fee</option>
-                    <option value="waived">Waive</option>
-                    {p.waivedForMatch && splitType === "all" && <option value="charged">Charge anyway</option>}
-                  </select>
-                  {a.mode === "fixed" && (
-                    <span className="flex items-center gap-1 text-sm">
-                      {/* What he pays for this cost (not how much is taken off). */}
-                      Pays ₹
-                      <input inputMode="decimal" value={a.fixed} placeholder="300"
-                        onChange={(e) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, fixed: e.target.value.replace(/[^0-9.]/g, "") } }))}
-                        className="w-20 rounded-xl border border-line px-2 py-1" aria-label={`What ${p.name} pays`} />
-                    </span>
-                  )}
-                  {(a.mode === "fixed" || a.mode === "waived") && (
-                    <ReasonPicker picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`}
-                      onChange={(reason) => setAdj((prev) => ({ ...prev, [p.id]: { ...a, reason } }))} />
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {preview.problem && <p className={ui.error}>{preview.problem}</p>}
-      {error && !preview.problem && error !== selfPaid && <p className={ui.error} role="alert">{error}</p>}
-
-      <button type="button" onClick={onSave} disabled={saving} className={ui.button}>
-        {saving ? "Saving…" : initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`}
-      </button>
     </div>
   );
 }

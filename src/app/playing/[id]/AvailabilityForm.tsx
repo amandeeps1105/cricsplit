@@ -21,22 +21,22 @@ export function AvailabilityForm({ teamId, today, saved }: { teamId: string; tod
   const [reply, setReply] = useState<string | null>(saved ? savedReply : null);
   const replyBy = reply ?? suggestedReplyBy(date, time);
   return (
-    <ActionForm action={saveAvailability} keep className="space-y-5">
+    <ActionForm action={saveAvailability} keep className="space-y-4">
       <input type="hidden" name="team" value={teamId} />
       {saved && <input type="hidden" name="question" value={saved.id} />}
       {saved && <input type="hidden" name="replyWas" value={saved.reply_by} />}
       {saved && <input type="hidden" name="replyWasInput" value={savedReply} />}
-      <div className={`${ui.card} grid grid-cols-1 gap-4 p-4 sm:grid-cols-2`}>
-        <div className="sm:col-span-2">
-          <label htmlFor="opponent" className={ui.label}>Opponent</label>
-          <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" defaultValue={saved?.opponent} maxLength={LIMITS.opponent} required />
-          <p className={`${ui.hint} mt-1`}>{HINTS.teamName}</p>
-        </div>
-        <div className="sm:col-span-2">
-          <label htmlFor="venue" className={ui.label}>Ground</label>
-          <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" defaultValue={saved?.venue} maxLength={LIMITS.ground} required />
-          <p className={`${ui.hint} mt-1`}>{HINTS.ground}</p>
-        </div>
+      <div>
+        <label htmlFor="opponent" className={ui.label}>Opponent</label>
+        <input id="opponent" name="opponent" className={ui.input} placeholder="Home XI" defaultValue={saved?.opponent} maxLength={LIMITS.opponent} required />
+        <p className={`${ui.hint} mt-1.5`}>{HINTS.teamName}</p>
+      </div>
+      <div>
+        <label htmlFor="venue" className={ui.label}>Ground</label>
+        <input id="venue" name="venue" className={ui.input} placeholder="Sector 21 ground" defaultValue={saved?.venue} maxLength={LIMITS.ground} required />
+        <p className={`${ui.hint} mt-1.5`}>{HINTS.ground}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-x-2.5 gap-y-4 min-[350px]:grid-cols-2 [&>*]:min-w-0">
         <div>
           <label htmlFor="date" className={ui.label}>Date</label>
           <input id="date" name="date" type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} className={ui.input} required />
@@ -45,22 +45,24 @@ export function AvailabilityForm({ teamId, today, saved }: { teamId: string; tod
           <label htmlFor="time" className={ui.label}>Start time</label>
           <input id="time" name="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} className={ui.input} required />
         </div>
-        <div>
-          <label htmlFor="needed" className={ui.label}>Players needed</label>
-          <input id="needed" name="needed" type="number" inputMode="numeric" min={2} max={30} defaultValue={saved?.needed ?? 11} className={ui.input} required />
-        </div>
-        <div>
-          <label htmlFor="replyBy" className={ui.label}>Reply by</label>
-          <input id="replyBy" name="replyBy" type="datetime-local" value={replyBy} onChange={(e) => setReply(e.target.value)} className={`${ui.input} min-w-0`} required />
-          <p className={`${ui.hint} mt-1`}>After this, only you can change answers.</p>
-        </div>
       </div>
-      <SubmitButton pending={saved ? "Saving…" : "Asking…"}>{saved ? "Save changes" : "Ask the team"}</SubmitButton>
-      <p className={`${ui.hint} text-center`}>
-        {saved
-          ? "Answers already given stay. Players aren't told about changes, so share the link again if the date, time or ground moved."
-          : "Your team gets a notification in CricSplit. Next, share the link in your WhatsApp group. Nobody owes anything from this."}
-      </p>
+      <div>
+        <label htmlFor="replyBy" className={ui.label}>Reply by</label>
+        <input id="replyBy" name="replyBy" type="datetime-local" value={replyBy} onChange={(e) => setReply(e.target.value)} className={`${ui.input} min-w-0`} required />
+        <p className={`${ui.hint} mt-1.5`}>After this, only you can change answers.</p>
+      </div>
+      <div>
+        <label htmlFor="needed" className={ui.label}>Players needed</label>
+        <input id="needed" name="needed" type="number" inputMode="numeric" min={2} max={30} defaultValue={saved?.needed ?? 11} className={ui.input} required />
+      </div>
+      <div className="pb-3 pt-2">
+        <SubmitButton pending={saved ? "Saving…" : "Asking…"}><span className="normal-case">{saved ? "Save Changes" : "Ask the Team"}</span></SubmitButton>
+        <p className={`${ui.hint} mt-3 text-center text-balance`}>
+          {saved
+            ? "Answers already given stay. Players aren't told about changes, so share the link again if the date, time or ground moved."
+            : "Your team gets a notification in CricSplit. Next, share the link in your WhatsApp group. Nobody owes anything from this."}
+        </p>
+      </div>
     </ActionForm>
   );
 }

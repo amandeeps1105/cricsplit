@@ -27,11 +27,11 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   expect(await captain.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
   // Refused: the reason shows and nothing typed is lost.
   await captain.getByLabel("Reply by").fill(`${day(6)}T20:00`);
-  await press(captain, "Ask the team");
+  await press(captain, "Ask the Team");
   await expect(captain.getByText("The reply-by time must be before the match starts.")).toBeVisible();
   await expect(captain.getByLabel("Opponent")).toHaveValue("Royal Rivals");
   await captain.getByLabel("Reply by").fill(`${day(4)}T21:30`);
-  await captain.getByRole("button", { name: "Ask the team" }).click();
+  await captain.getByRole("button", { name: "Ask the Team" }).click();
   await expect(captain).toHaveURL(/\/playing\/[0-9a-f-]+$/);
   const id = captain.url().split("/").pop()!;
   await expect(captain.getByRole("link", { name: "Share in your group" })).toHaveAttribute("href", new RegExp(`^https://wa\\.me/\\?text=.*${id}`));
