@@ -76,6 +76,13 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     // Team: the same money, and the squad with each player's Form.
     await page.goto(`/teams/${team}`);
     await expect(strip(page)).toContainText("To Collect₹400");
+    // What the stages mean is explained above the first match, once.
+    const help = page.getByTestId("stage-help");
+    await expect(help).toHaveCount(1);
+    expect((await help.boundingBox())!.y).toBeLessThan((await page.locator("[data-stage]").first().boundingBox())!.y);
+    await help.getByRole("button").click();
+    await expect(page.getByRole("note")).toContainText("Collecting");
+    await page.keyboard.press("Escape");
     await page.getByTestId("team-actions").getByRole("link", { name: /Remind\s*1/ }).click();
     await expect(page.getByRole("tab", { name: /Dues/ })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("link", { name: `Remind ${player.name} on WhatsApp` })).toBeVisible();

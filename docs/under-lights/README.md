@@ -202,6 +202,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   (`PHOTO_LABEL`, or `label` on `PhotoPage`, `PlainPage`, `AdminPage`); names, dates, counts and sentences stay as written (`PHOTO_LINE`, `line`).
 - Teams: a card says "12 Players", then the role in a grey pill (`Chip tone="plain"`).
 - Help's pictures still show the thin headings: retake them once, when the polish is done.
+- Sliding tabs by day, every screen: a blue-grey pressed-in track (`--tabs`), white lens. Night is unchanged.
+- Team: "What each stage means" stands beside the first heading of the match list ("Open" is new; else "Settled" or "Paid & Done"), not under it.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

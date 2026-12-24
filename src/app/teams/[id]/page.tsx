@@ -27,7 +27,6 @@ import { DuesMatchChips, MatchDuesList } from "./DuesByMatch";
 import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
 import { SetupChecklist } from "./SetupChecklist";
-import { Tip } from "@/components/Tip";
 import { AvailabilityCards } from "@/components/Availability";
 import { NewMatchMenu } from "@/components/NewMatchMenu";
 import { todayIST } from "@/lib/format";
@@ -244,7 +243,6 @@ export default async function TeamPage({ params, searchParams }: {
         ) : (
           <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
         )}
-        <p className="mt-3 flex items-center justify-center text-[15px] text-muted">What each stage means<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></p>
             </>
           ) },
           ...(manager ? [{ id: "dues", label: "Dues", count: owing.length, content: (
