@@ -204,6 +204,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Help's pictures still show the thin headings: retake them once, when the polish is done.
 - Sliding tabs by day, every screen: a blue-grey pressed-in track (`--tabs`), white lens. Night is unchanged.
 - Team: "What each stage means" stands beside the first heading of the match list ("Open" is new; else "Settled" or "Paid & Done"), not under it.
+- Verified is a green seal beside the name (`VerifiedBadge`, `Seal`; `--seal`), in Squad and Team Profile. The second line is the role and player type,
+  or "Not verified yet". Team Profile has the same rows; the captain also sees "Batter | masked number", Last seen on its own line, and Invite below.
+- The player's card (`PlayerCard`): the stadium, his photo, name with the seal, Form on the accent color with a ring for the share paid on time, three
+  facts, a small close button. Same card from Squad, Team Profile, Match and Payments.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

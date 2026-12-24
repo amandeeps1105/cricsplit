@@ -78,6 +78,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --shade: rgb(24 40 58 / 0.22);
   --lens: rgb(255 255 255 / 0.72);
   --lens-dock: #e3eaf1;
+  --seal: #0a7a4d; /* the Verified tick */
   /* The sliding tabs: a pressed-in blue-grey track, so the white lens stands out (owner, 24 Dec 2026). */
   --tabs: rgb(207 219 231 / 0.92);
   --tabs-solid: #cfdbe7;
@@ -158,6 +159,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --shade: rgb(0 0 0 / 0.5);
   --lens: rgb(255 255 255 / 0.17);
   --lens-dock: rgb(255 255 255 / 0.17);
+  --seal: #1f9a63;
   --tabs: var(--glass-strong);
   --tabs-solid: var(--color-card);
   --tabs-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
@@ -236,6 +238,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --shade: rgb(0 0 0 / 0.5);
   --lens: rgb(255 255 255 / 0.17);
   --lens-dock: rgb(255 255 255 / 0.17);
+  --seal: #1f9a63;
   --tabs: var(--glass-strong);
   --tabs-solid: var(--color-card);
   --tabs-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);

@@ -43,7 +43,7 @@ test.describe("Matches, waivers and the player card", () => {
     await captain.getByRole("button", { name: PEOPLE.kabir.name, exact: true }).click();
     const card = captain.locator("dialog[open]").getByTestId("player-card");
     await expect(card.getByText(PEOPLE.kabir.name)).toBeVisible();
-    await expect(card.getByText(/^Form: /)).toBeVisible();
+    await expect(card.getByText(/ Form$|^New$/)).toBeVisible();
     await expect(card).not.toContainText(/0005|@|•/);
     await card.getByRole("button", { name: "Close" }).click();
     await expect(captain.locator("dialog[open]")).toHaveCount(0);

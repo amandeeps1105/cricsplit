@@ -19,7 +19,9 @@ import {
   canManage, collectorOf, getAvailability, getCreationAccess, getOwedBackByMatch, getMatchProgress, getMatchTotals, getMe, getMyMatchIds, getMySharesByMatch, getRoster, getTeam, getTeamDues, getTeamMatches, roleOf,
 } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
-import { collectSummary, myTeamPosition } from "@shared/teams";
+import { collectSummary, myTeamPosition, ROLE_LABEL } from "@shared/teams";
+import { playerTypesLabel } from "@shared/profile";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { payBackReady } from "@shared/payback";
 import { collectingMatches, matchDueRows, type OwedBack } from "@shared/dues-by-match";
 import type { OpenDue } from "@shared/record";
@@ -357,13 +359,13 @@ export default async function TeamPage({ params, searchParams }: {
             <li key={r.player_id} className="flex min-h-[4.5rem] items-center gap-3 py-3">
               <Avatar name={r.full_name} src={r.avatar_url} size={44} />
               <div className="min-w-0 flex-1">
-                <p className="flex min-w-0 flex-wrap gap-x-1 font-semibold">
-                  <PlayerName teamId={id} playerId={r.player_id} name={r.full_name} className="!whitespace-normal break-words" />
+                <p className="relative flex min-w-0 flex-wrap items-center gap-x-1 font-semibold">
+                  <PlayerName teamId={id} playerId={r.player_id} name={r.full_name} role={r.role} verified={r.verified} className="!whitespace-normal break-words" />
+                  {r.verified && <VerifiedBadge />}
                   {r.player_id === me && <span className="shrink-0 font-normal text-muted">(you)</span>}
                 </p>
                 <p className="text-sm text-muted">
-                  {[r.role === "captain" ? "Captain" : r.role === "treasurer" ? "Treasurer" : null, r.verified ? "verified" : "not verified yet"]
-                    .filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())}
+                  {[r.role === "player" ? null : ROLE_LABEL[r.role], r.verified ? playerTypesLabel(r.player_types) : "Not verified yet"].filter(Boolean).join(", ") || "Player"}
                 </p>
               </div>
               <GradeBadge grade={r.pay_grade} size={34} />

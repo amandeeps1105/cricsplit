@@ -95,6 +95,8 @@ export default async function MatchPage({
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const name = (pid: string) => names.get(pid) ?? "Former player";
   const photos = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
+  /** For the player's card: his role and Verified tick. */
+  const who = new Map(roster.map((r) => [r.player_id, { role: r.role, verified: r.verified }]));
   // Totals, each player's share and "how we got your share" (shared with the app).
   const { costs, total, perPlayer, reduced, myShare, splitLabel: split, byCategory, myLines: lines, waiverSummary } = matchView({ expenses, shares, participants, me });
   const myLines = lines.map((l) => ({ ...l, label: l.description || CATEGORY_META[l.category].label }));
@@ -300,7 +302,7 @@ export default async function MatchPage({
             <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 font-semibold">
               {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
               {r.name === "Former player" ? <span className="truncate">{r.name}</span>
-                : <PlayerName teamId={match.team_id} playerId={r.player_id} name={r.name} className="!whitespace-normal break-words" />}
+                : <PlayerName teamId={match.team_id} playerId={r.player_id} {...who.get(r.player_id)} name={r.name} className="!whitespace-normal break-words" />}
               {r.you && <span className="shrink-0 font-normal text-muted">(you)</span>}
             </p>
             {r.notes.map((n) => <p key={n.text} className={`break-words text-sm ${n.gold ? "text-gold-ink" : "text-muted"}`}>{n.text}</p>)}

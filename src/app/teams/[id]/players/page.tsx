@@ -13,7 +13,7 @@ import { addPlayer, removePlayer, renameTeam, setAutoReminders, setTreasurer, tr
 import { formatRupees } from "@/lib/money/split";
 import { closeBlockers } from "@shared/teams";
 import { maskPhone, shortDate } from "@/lib/format";
-import { PLAYER_TYPES } from "@/lib/profile";
+import { playerTypesLabel } from "@shared/profile";
 import { inviteText, joinLinkText, joinLinkUrl, upiReminderText, waLink } from "@/lib/share";
 import { Fold, OpenFromLink } from "@/components/Fold";
 import { AddPersonIcon, EditIcon, PeopleIcon, ShareIcon, WalletIcon, WhatsAppIcon } from "@/components/icons";
@@ -21,7 +21,8 @@ import { JoinLinkCard, JoinRequests } from "./JoinLink";
 import { TeamLogo } from "./TeamLogo";
 import { TeamLifecyclePanel } from "./TeamLifecyclePanel";
 import { Tip } from "@/components/Tip";
-import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu, VerifiedBadge } from "./RowMenu";
+import { MENU_ITEM, MENU_ITEM_DANGER, RowMenu } from "./RowMenu";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PlayerName } from "@/components/PlayerCard";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { lastSeenText } from "@shared/admin";
@@ -265,29 +266,32 @@ function PlayerRow({
   lastSeen: string | null;
 }) {
   const isMe = r.player_id === me;
-  const types = PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => t.label);
-  const details = [
-    r.phone && captain ? maskPhone(r.phone) : null,
-    types.length ? types.join(", ") : null,
-  ].filter(Boolean).join(" · ");
+  const number = r.phone && captain ? maskPhone(r.phone) : null;
   const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
   const chips = r.whatsapp_ok === false || holdsToPass || leaving || notReceived > 0;
   const role = r.role === "captain" ? (noTreasurer ? "Captain & Treasurer" : "Captain") : r.role === "treasurer" ? "Treasurer" : null;
+  // The same as in the Squad tab; the captain also gets the number after it and Last seen below (owner, 24 Dec 2026).
+  const what = [role, r.verified ? playerTypesLabel(r.player_types) : "Not verified yet"].filter(Boolean).join(", ") || "Player";
   return (
     <li className="py-3.5" data-testid="player-row">
-      <div className="flex items-start gap-3">
-        <Avatar name={r.full_name} src={r.avatar_url} size={46} />
+      <div className="flex items-center gap-3">
+        <Avatar name={r.full_name} src={r.avatar_url} size={44} />
         <div className="min-w-0 flex-1"><Steady>
-          <p className="relative flex min-w-0 items-center font-semibold">
-            <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} />
+          <p className="relative flex min-w-0 flex-wrap items-center gap-x-1 font-semibold">
+            <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} role={r.role} verified={r.verified} className="!whitespace-normal break-words" />
             {r.verified && <VerifiedBadge />}
+            {isMe && <span className="shrink-0 font-normal text-muted">(you)</span>}
           </p>
-          <p className="mt-0.5 text-sm text-muted">
-            {(isMe || role) && <span className="font-medium text-ink">{[isMe && "You", role].filter(Boolean).join(", ")}</span>}
-            {!r.verified && <>{(isMe || role) && ", "}Not verified yet</>}
-            {lastSeen && <>{(role || !r.verified) && ", "}<span data-testid="last-seen">{lastSeenText(lastSeen)}</span></>}
-          </p>
-          {details && <p className="numerals text-sm text-muted">{details}</p>}
+          {number ? (
+            // "Batter | number". Where the number moves to its own line, the bar slides out of sight on the left.
+            <p className="overflow-hidden text-sm text-muted">
+              <span className="-ml-[13px] flex flex-wrap">
+                <span className="pl-[13px] font-[550] text-ink">{what}</span>{" "}
+                <span className="numerals relative whitespace-nowrap pl-[13px] before:absolute before:left-1.5 before:top-[0.2em] before:h-[1em] before:w-px before:bg-muted/50">{number}</span>
+              </span>
+            </p>
+          ) : <p className="text-sm text-muted">{what}</p>}
+          {lastSeen && <p className="text-sm text-muted" data-testid="last-seen">{lastSeenText(lastSeen)}</p>}
           {chips && (
             <div className="mt-1.5 flex flex-wrap gap-1.5"><Steady>
               {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
@@ -300,9 +304,14 @@ function PlayerRow({
               {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
             </Steady></div>
           )}
+        {captain && !isMe && invite && (
+          <a href={invite} target="_blank" rel="noopener noreferrer" aria-label={`Invite on WhatsApp: ${r.full_name}`}
+            className={`${ui.buttonSmall} !min-h-10 mt-2 !px-3.5 !py-1`}>
+            <WhatsAppIcon size={16} /> Invite
+          </a>
+        )}
         </Steady></div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           {r.pay_grade ? <GradeBadge grade={r.pay_grade} size={34} />
             : <span className="text-sm text-muted" title="New, no history yet">New<span className="sr-only">, no history yet</span></span>}
         {!isMe && (
@@ -365,14 +374,6 @@ function PlayerRow({
               </>
             )}
           </RowMenu>
-        )}
-        {isMe && <span aria-hidden className="h-10 w-[2.125rem]" />}
-        </div>
-        {captain && !isMe && invite && (
-          <a href={invite} target="_blank" rel="noopener noreferrer" aria-label={`Invite on WhatsApp: ${r.full_name}`}
-            className={`${ui.buttonSmall} !min-h-10 !px-3.5 !py-1`}>
-            <WhatsAppIcon size={16} /> Invite
-          </a>
         )}
         </div>
       </div>

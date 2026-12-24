@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar, GradeBadge } from "@/components/kit";
-import { FlameIcon } from "@/components/icons";
-import { ui } from "@/components/ui";
+import { CloseIcon, FlameIcon } from "@/components/icons";
+import { Seal } from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import { GRADE_LABELS, payTime, PROVISIONAL_BELOW } from "@shared/money/payScore";
 import { playerTypesLabel } from "@shared/profile";
@@ -19,44 +19,55 @@ interface FormCardData {
   streak: number | null;
 }
 
+const ROLES: Record<string, string> = { captain: "Captain", treasurer: "Treasurer" };
+
 /**
- * A teammate's card, opened by tapping his name in the squad, on a match or on Payments (owner, 7 Dec 2026): photo, name,
- * player type and Form. Nothing private: no phone, UPI ID or email.
+ * A teammate's card, opened by tapping his name in the squad, on a match or on Payments (owner, 7 Dec 2026): the ground, his photo,
+ * name, player type and Form (new look 24 Dec 2026). Nothing private: no phone, UPI ID or email.
  */
-function CardBody({ p }: { p: Card }) {
+function CardBody({ p, role, verified }: { p: Card; role?: string; verified?: boolean }) {
   const grade = p.pay_grade as keyof typeof GRADE_LABELS | null;
   const streak = p.streak ?? 0;
-  const facts = [["Matches", p.dues_count], ["On time", `${p.on_time_pct ?? 0}%`], ["Pay time", payTime(p.avg_days_to_pay)]];
+  const onTime = p.on_time_pct ?? 0;
+  const types = playerTypesLabel(p.player_types ?? []);
+  const facts = [["Matches", p.dues_count], ["On Time", `${onTime}%`], ["Pay Time", payTime(p.avg_days_to_pay)]];
   return (
     <>
-      <div className="flex items-center gap-3.5">
-        <Avatar name={p.full_name} src={p.avatar_url} size={60} />
-        <div className="min-w-0 flex-1">
-          <p className="break-words text-[1.375rem] font-medium leading-tight tracking-[-0.02em]">{p.full_name}</p>
-          <p className="mt-0.5 text-[15px] text-muted">{playerTypesLabel((p.player_types ?? []) as never) || "Player"}</p>
+      <div aria-hidden className="h-[9.875rem] bg-cover" style={{ backgroundImage: "var(--ph-stadium)", backgroundPosition: "50% 62%" }} />
+      <div className="relative -mt-[3.375rem] px-5 pb-[1.375rem] text-center">
+        <span className="inline-flex rounded-full bg-[var(--color-card-1)] p-1 shadow-[0_10px_24px_-10px_rgb(8_16_28/0.6)]"><Avatar name={p.full_name} src={p.avatar_url} size={88} /></span>
+        <p className="mt-2 flex items-center justify-center gap-1.5 text-2xl font-semibold leading-tight tracking-[-0.025em]">
+          <span className="min-w-0 break-words">{p.full_name}</span>
+          {verified && <><Seal size={21} /><span className="sr-only">, verified</span></>}
+        </p>
+        <p className="mt-0.5 text-[15px] text-muted">{[role && ROLES[role], types].filter(Boolean).join(", ") || "Player"}</p>
+        <div className="mt-[1.125rem] flex items-center gap-3.5 rounded-3xl bg-[linear-gradient(160deg,var(--color-accent-1),var(--color-accent-2))] p-4 text-left text-white">
+          {/* The ring fills with the share paid on time. */}
+          <span className="grid h-[4.125rem] w-[4.125rem] shrink-0 place-items-center rounded-full"
+            style={{ background: `conic-gradient(#fff ${grade ? onTime : 0}%, rgb(255 255 255 / 0.22) 0)` }}>
+            <span className="grid h-[3.6875rem] w-[3.6875rem] place-items-center rounded-full bg-accent-2"><GradeBadge grade={grade} size={52} /></span>
+          </span>
+          <div className="min-w-0">
+            <p className="text-[1.1875rem] font-semibold leading-snug tracking-[-0.01em]">{grade ? `${GRADE_LABELS[grade]} Form` : "New"}</p>
+            <p className="text-sm text-white/90">
+              {!grade ? "No history yet. Rated after their first match"
+                : p.dues_count < PROVISIONAL_BELOW ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
+                : onTime === 100 ? `Paid on time in all ${p.dues_count} matches`
+                : `${onTime}% paid on time across ${p.dues_count} matches`}
+            </p>
+            {streak >= 2 && (
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold"><FlameIcon size={14} /> {streak} on time in a row</p>
+            )}
+          </div>
         </div>
+        {p.dues_count > 0 && (
+          <dl className="mt-[1.125rem] grid grid-cols-3 divide-x divide-line">
+            {facts.map(([k, v]) => (
+              <div key={k} className="px-1"><dt className="text-[13px] text-muted">{k}</dt><dd className="numerals mt-0.5 text-lg font-semibold leading-snug">{v}</dd></div>
+            ))}
+          </dl>
+        )}
       </div>
-      <div className="mt-5 flex items-center gap-3.5 rounded-3xl bg-wash p-4">
-        <GradeBadge grade={grade} size={52} />
-        <div className="min-w-0">
-          <p className="font-semibold">Form: {grade ? GRADE_LABELS[grade] : "new, no history yet"}</p>
-          <p className="text-sm text-muted">
-            {grade
-              ? p.dues_count < PROVISIONAL_BELOW
-                ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
-                : `${p.on_time_pct ?? 0}% paid on time across ${p.dues_count} matches`
-              : "Rated after their first match"}
-          </p>
-          {streak >= 2 && <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-pitch"><FlameIcon size={14} /> {streak} on time in a row</p>}
-        </div>
-      </div>
-      {p.dues_count > 0 && (
-        <dl className="mt-4 grid grid-cols-3 gap-2 px-1 text-center">
-          {facts.map(([k, v]) => (
-            <div key={k}><dt className="text-sm text-muted">{k}</dt><dd className="numerals mt-0.5 text-xl font-medium">{v}</dd></div>
-          ))}
-        </dl>
-      )}
     </>
   );
 }
@@ -67,7 +78,11 @@ type Card = FormCardData & { avatar_url: string | null };
  * A player's name you can tap: opens his Profile card over the page (no new page).
  * The card comes from public.player_card: teammates only, never phone, UPI ID or email.
  */
-export function PlayerName({ teamId, playerId, name, className = "" }: { teamId: string; playerId: string; name: string; className?: string }) {
+export function PlayerName({ teamId, playerId, name, role, verified, className = "" }: {
+  teamId: string; playerId: string; name: string; className?: string;
+  /** From the team's roster: his role and tick on the card. */
+  role?: string; verified?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   // The pop-up is added to the page only once it's opened (and outside the name's paragraph).
   const [shown, setShown] = useState(false);
@@ -94,15 +109,16 @@ export function PlayerName({ teamId, playerId, name, className = "" }: { teamId:
       </button>
       {shown && createPortal(<dialog ref={dialog} aria-label={`${name}'s card`}
         onClick={(e) => { if (e.target === dialog.current) dialog.current?.close(); }}
-        className="m-auto w-[min(92vw,26rem)] overflow-visible bg-transparent p-0 backdrop:bg-black/50">
-        <section className="max-h-[90dvh] overflow-y-auto rounded-[2.125rem] border border-line bg-card p-[1.375rem] text-ink shadow-[0_24px_60px_-12px_rgb(8_16_28/0.6)]" data-testid="player-card">
-          {card ? (
-            <CardBody p={card} />
-          ) : (
-            <p className="py-6 text-center text-sm text-muted" role={error ? "alert" : "status"}>{error ?? "Loading…"}</p>
-          )}
-          <button type="button" onClick={() => dialog.current?.close()}
-            className={`${ui.buttonGhost} mt-5`}>Close</button>
+        className="m-auto w-[min(92vw,24.375rem)] overflow-visible bg-transparent p-0 backdrop:bg-black/50">
+        <section className="relative overflow-hidden rounded-[2.125rem] bg-[linear-gradient(var(--sheet-1),var(--color-card-2)_60%)] text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_60px_-12px_rgb(8_16_28/0.6)]" data-testid="player-card">
+          <div className="max-h-[90dvh] overflow-y-auto">
+            {card ? (
+              <CardBody p={card} role={role} verified={verified} />
+            ) : (
+              <p className="px-14 py-10 text-center text-sm text-muted" role={error ? "alert" : "status"}>{error ?? "Loading…"}</p>
+            )}
+          </div>
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()} className="sky-btn !absolute right-3 top-3"><CloseIcon size={20} /></button>
         </section>
       </dialog>, document.body)}
     </>

@@ -88,6 +88,16 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await expect(page.getByRole("link", { name: `Remind ${player.name} on WhatsApp` })).toBeVisible();
     await openTab(page, "Squad");
     await expect(page.getByTestId("squad-list").getByRole("listitem")).toHaveCount(2);
+    // Verified is a seal beside the name, not a word; the player's card has it too, with his role.
+    const mine = page.getByTestId("squad-list").getByRole("listitem").filter({ hasText: "(you)" });
+    await expect(mine.getByRole("button", { name: "Verified" })).toBeVisible();
+    await expect(mine).toContainText("Captain");
+    await mine.locator("[aria-haspopup=dialog]").click();
+    const card = page.getByTestId("player-card");
+    await expect(card).toContainText(", verified");
+    await expect(card).toContainText("Captain");
+    await card.getByRole("button", { name: "Close" }).click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
     await openMore(page);
     await page.getByRole("dialog").getByRole("link", { name: "Payments", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/teams/${team}/payments$`));

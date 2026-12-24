@@ -65,6 +65,8 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     .map((r) => [r.payment_id, r.matches]));
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const photo = new Map(roster.map((r) => [r.player_id, r.avatar_url]));
+  /** For the player's card: his role and Verified tick. */
+  const who = new Map(roster.map((r) => [r.player_id, { role: r.role, verified: r.verified }]));
   const pending = payments.filter((p) => p.status === "claimed");
   const history = payments.filter((p) => p.status !== "claimed");
   const collector = collectorOf(team);
@@ -141,7 +143,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <div className="min-w-0">
                       <p className="flex text-[15px] font-semibold text-ink">
                         {name.get(p.player_id)
-                          ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} />
+                          ? <PlayerName teamId={id} playerId={p.player_id} {...who.get(p.player_id)} name={name.get(p.player_id)!} />
                           : "Former player"}
                       </p>
                       <p>Paid {paidWhen(p.paid_at)}</p>
@@ -366,7 +368,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <p className="flex min-w-0 flex-wrap font-semibold">
                       {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
                       {name.get(p.player_id)
-                        ? <PlayerName teamId={id} playerId={p.player_id} name={name.get(p.player_id)!} className="font-semibold" />
+                        ? <PlayerName teamId={id} playerId={p.player_id} {...who.get(p.player_id)} name={name.get(p.player_id)!} className="font-semibold" />
                         : "Former player"}
                       {p.direction === "out" && <span className="whitespace-pre font-normal text-muted"> (paid back)</span>}
                     </p>
