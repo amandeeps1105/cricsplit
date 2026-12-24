@@ -763,5 +763,5 @@ percentage) and "Last played 24 Dec" (`lastPlayed` in `shared/teams.ts`). Match:
 
 ## 27. Home: the match tickets (owner, 25 Dec 2026) → next app build
 
-As on the website: teams, ground, "24 December, Thursday" (`dayAndWeekday` in `shared/format.ts`), "Players : 4" on Last match, a tick after "Paid", bat and
-stumps behind Next match, the team's logo or initials behind Last match.
+As on the website: teams, ground, "24 December, Thursday" (`dayAndWeekday` in `shared/format.ts`), "Players : 4" on Last match, a tick after "Paid", the team's
+logo or initials behind Next match, bat and stumps behind Last match.

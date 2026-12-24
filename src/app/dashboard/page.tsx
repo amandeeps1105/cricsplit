@@ -260,7 +260,7 @@ export default async function HomePage() {
       : null;
     return (
       <Link href={`/matches/${m.id}`} className="block transition active:scale-[0.99]" data-testid={isNext ? "next-match" : "last-match"}>
-        <Ticket className={isNext ? "ticket-bat" : "ticket-team"} mark={!isNext && <TeamMark name={team?.name ?? "Your team"} logoUrl={team?.logo_url} />}
+        <Ticket className={isNext ? "ticket-team" : "ticket-bat"} mark={isNext && <TeamMark name={team?.name ?? "Your team"} logoUrl={team?.logo_url} />}
           title={<>{team?.name ?? "Your team"} <span className="text-base text-muted">vs</span> {m.opponent ?? "Opponent"}</>}
           stub={!isNext && share > 0
             ? <TicketStub amount top="Your share" main={<span className="private">{formatRupees(share)}</span>}
