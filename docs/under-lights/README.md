@@ -49,11 +49,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. **Before Live: his real ₹1 payment on Beta** (CRED done 23 Dec; Google Pay and PhonePe
       not seen yet)
 - [x] **5. Profile, Help, Notifications and activity, Are you playing?** On `beta`, owner's OK 24 Dec 2026
-- [ ] **6. Captain**, in two halves (owner, 24 Dec 2026):
+- [x] **6. Captain**, in two halves. On `beta`, owner's OK 24 Dec 2026:
       - [x] **6a.** New match (new, repeat, edit, team picker), Add a cost (and edit), Ask who's playing (and change details), Start a team.
             On `beta` 24 Dec 2026; the owner moved on to 6b the same day
-      - [ ] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
-            Built on `beta` 24 Dec 2026, waiting for the owner's OK
+      - [x] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
+            On `beta` (`d1abd5e`), owner's OK 24 Dec 2026
 - [ ] **7. Admin (9 screens), then the pages not drawn yet** (below), then a full check of everything
 
 Beta looks mixed until group 7 is done. That is expected.
