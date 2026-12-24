@@ -88,14 +88,16 @@ export function homeSummary(dues: MyDues[], teams: (TeamRef & { closed_at: strin
   const owing = rows.filter((t) => t.owe > 0);
   const playerRows = rows.filter((t) => !t.collects);
   const owedAll = playerRows.reduce((s, t) => s + t.owed_paise, 0);
-  const paidAll = playerRows.reduce((s, t) => s + t.paid_in_paise, 0);
-  const settledPct = owedAll > 0 ? Math.min(100, Math.round((100 * paidAll) / owedAll)) : 100;
+  // Settled = my share minus what's left to pay, so money paid upfront counts and money paid back to me doesn't (owner, 24 Dec 2026:
+  // paid in alone said 97% to a player who owed nothing). Never 100% while anything is left.
+  const settledAll = playerRows.reduce((s, t) => s + Math.max(0, t.owed_paise - t.owe), 0);
+  const settledPct = settledAll < owedAll ? Math.floor((100 * settledAll) / owedAll) : 100;
   const holding = rows.reduce((s, t) => s + t.holding, 0);
   const owedToMe = rows.reduce((s, t) => s + t.owedToMe, 0);
   const closed = new Set(teams.filter((t) => t.closed_at).map((t) => t.id));
   // Closed teams are settled; they live under Teams > Closed teams.
   const active = rows.filter((t) => t.member_status === "active" && !closed.has(t.team_id));
-  return { rows, owe, myInReview, owing, owedAll, paidAll, settledPct, holding, owedToMe, active };
+  return { rows, owe, myInReview, owing, owedAll, settledAll, settledPct, holding, owedToMe, active };
 }
 
 export interface TeamMoney {

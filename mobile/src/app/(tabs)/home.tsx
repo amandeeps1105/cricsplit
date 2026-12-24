@@ -143,8 +143,8 @@ export default function Home() {
                 <View style={{ width: `${s.settledPct}%`, height: "100%", borderRadius: 2, backgroundColor: "#fff" }} />
               </View>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 8 }}>
-                <T style={{ color: obs.muted, fontSize: 12, fontFamily: font.medium, textTransform: "capitalize" }}>{money(s.paidAll)} paid so far</T>
-                <T style={{ color: obs.muted, fontSize: 12, fontFamily: font.medium, textTransform: "capitalize" }}>{s.settledPct}% settled</T>
+                <T style={{ color: obs.muted, fontSize: 12, fontFamily: font.medium, textTransform: "capitalize" }}>{money(s.settledAll)} of {money(s.owedAll)} settled</T>
+                <T style={{ color: obs.muted, fontSize: 12, fontFamily: font.medium, textTransform: "capitalize" }}>{s.settledPct}%</T>
               </View>
             </View>
           )}

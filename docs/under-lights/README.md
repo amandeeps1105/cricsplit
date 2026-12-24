@@ -196,6 +196,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Home: "Next Match" (strip and ticket) only for a match still to be played: a later day, or today until its costs are shared
   (`isScheduled` in `shared/teams.ts`). Nothing scheduled: neither shows, and the strip has no "Last Match" either. A match shared today is
   the Last Match at once.
+- Home's settled line: "₹1,044 of ₹1,044 settled" and "100%". It was worked out from payments alone (money paid upfront was missed); now it is
+  the player's share minus what's left to pay (`homeSummary` in `shared/teams.ts`, so the app has it too). Never 100% while anything is left.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

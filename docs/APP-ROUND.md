@@ -745,3 +745,8 @@ the 15 Dec round (`overrides` in `mobile/package.json`), then rebuild.
 As on the website: `isScheduled()` in `shared/teams.ts` (later days always; today only until the costs are shared). In `loadHomeRaw`
 (`mobile/src/lib/data.ts`) pick `next` from the upcoming matches that are scheduled, and ask for `recent` up to and including today, without the
 scheduled ones, so a match shared today shows as "Last match".
+
+## 24. Home: the settled line (owner, 24 Dec 2026) → in the code, next app build
+
+Done in `shared/teams.ts` and `mobile/src/app/(tabs)/home.tsx`: "₹1,044 of ₹1,044 settled" and "100%", counting money paid upfront. Check it on the
+phone with a player who paid a match cost upfront and owes nothing: it must say 100%.

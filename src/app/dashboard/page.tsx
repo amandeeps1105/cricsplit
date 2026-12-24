@@ -133,7 +133,7 @@ export default async function HomePage() {
   const reviewHref = inReview.size === 1 ? `/teams/${[...inReview.keys()][0]}/payments` : "/payments";
 
   // If I collect a team's money, a positive position is money I'm holding, not a debt (shared with the app).
-  const { rows, owe, myInReview, owing, owedAll, paidAll, settledPct, holding, active } =
+  const { rows, owe, myInReview, owing, owedAll, settledAll, settledPct, holding, active } =
     homeSummary(toMyDues(dues), teams, profile.id);
   const teamById = new Map(teams.map((t) => [t.id, t]));
   // Two teams with the same name say whose they are (W31).
@@ -383,8 +383,8 @@ export default async function HomePage() {
                   <div className="h-full rounded-full bg-ink" style={{ width: `${settledPct}%` }} />
                 </div>
                 <p className="mt-2 flex justify-between gap-3 text-sm text-muted">
-                  <span><span className="private">{formatRupees(paidAll)}</span> paid so far</span>
-                  <span>{settledPct}% settled</span>
+                  <span><span className="private">{formatRupees(settledAll)}</span> of <span className="private">{formatRupees(owedAll)}</span> settled</span>
+                  <span>{settledPct}%</span>
                 </p>
               </div>
             )}

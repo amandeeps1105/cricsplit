@@ -42,6 +42,16 @@ describe("Home's money card", () => {
     expect(s.active.map((r) => r.team_id)).toEqual(["a", "b"]); // closed team left out
     expect(s.rows.find((r) => r.team_id === "a")?.role).toBe("captain");
   });
+  it("settled counts what's left to pay, so money paid upfront or paid back to me doesn't skew it", () => {
+    const one = (net: number, owed: number, paid: number) => {
+      const s = homeSummary(toMyDues([dues("a", net, { owed, paid })]), [team("a", "cap")], "me");
+      return [s.settledAll, s.settledPct];
+    };
+    expect(one(0, 104400, 101300)).toEqual([104400, 100]); // ₹1,013 paid in, ₹56 upfront, ₹25 paid back (Beta, 24 Dec 2026)
+    expect(one(-558000, 102000, 0)).toEqual([102000, 100]); // paid far more than my share upfront: the team owes me
+    expect(one(100, 104400, 104300)).toEqual([104300, 99]); // ₹1 left is never 100%
+    expect(one(5000, 2000, 0)).toEqual([0, 0]); // never below zero
+  });
   it("nothing owed: 100% settled; the team owing me shows as owed to me", () => {
     const s = homeSummary(toMyDues([dues("a", -2000)]), [team("a", "cap")], "me");
     expect(s.settledPct).toBe(100);

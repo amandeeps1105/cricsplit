@@ -44,7 +44,7 @@ describe("Home", () => {
     await screen.findByTestId("home-owe");
     await waitFor(() => expect(screen.getByTestId("home-owe")).toHaveTextContent("₹450.00"));
     expect(screen.getByText("You're holding ₹300 of team money.")).toBeOnTheScreen();
-    expect(screen.getByText("55% settled")).toBeOnTheScreen();
+    expect(screen.getByText("55%")).toBeOnTheScreen();
     expect(await screen.findByTestId("bell-count")).toHaveTextContent("2");
     expect(screen.getByText("Sky Hawks")).toBeOnTheScreen();
     expect(screen.getByText("Captain")).toBeOnTheScreen();

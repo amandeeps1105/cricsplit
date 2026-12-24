@@ -71,7 +71,7 @@ test.describe("Under Lights: Home", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home, you owe nothing");
     await expect(page.getByText("All square. Nothing to pay.")).toBeVisible();
     await expect(page.getByTestId("last-match")).toContainText("Paid");
-    await expect(page.getByTestId("settled")).toContainText("100% settled");
+    await expect(page.getByTestId("settled")).toContainText("₹300 of ₹300 settled100%");
   });
 
   test("captain of two teams: the amounts add up, and Remind asks which team", async ({ as }) => {
