@@ -2,7 +2,7 @@ import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { PlainPage } from "@/components/PlainPage";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 
 /** On a computer, Players, Teams and Matches use more of the width (owner, 24 Dec 2026). On a phone it's the usual column. */
 const WIDE = "mx-auto w-full max-w-5xl px-4 sm:px-6";
@@ -17,7 +17,7 @@ export function AdminGround({ line, strip, children }: { line: React.ReactNode; 
           <p className={`${PHOTO_LINE} pt-3.5`}>{line}</p>
           <h1 className={PHOTO_TITLE}>Admin</h1>
         </GroundHead>
-        {strip && <div className={`${COLUMN} pb-4`}>{strip}</div>}
+        {strip && <div className={`${COLUMN} pb-4`}><Steady>{strip}</Steady></div>}
       </>}>
         <GroundSheet>
           <PageMain className={`${COLUMN} [&>*:first-child]:mt-0`}>{children}</PageMain>

@@ -109,7 +109,7 @@ export default async function AdminOverviewPage() {
         </Steady></section>
       )}
 
-      <nav aria-label="Admin sections" className="mt-3.5 grid grid-cols-3 gap-2.5">
+      <nav aria-label="Admin sections" className="mt-3.5 grid grid-cols-3 gap-2.5"><Steady>
         <Tile label="Players" value={String(o.players_registered + o.players_not_registered)} href="/admin/players"
           sub={<>{o.players_registered} verified, {o.new_players_7d} new</>} />
         <Tile label="Teams" value={String(o.teams_active)} href="/admin/teams" sub={o.teams_closed ? `${o.teams_closed} closed` : "None closed"} />
@@ -118,7 +118,7 @@ export default async function AdminOverviewPage() {
         <Tile label="Reports" value={count(reports)} href="/admin/reports" sub="To look at" />
         <Tile label="Team Requests" value={String(requests.length)} href="/admin/team-requests" sub="To answer" />
         <Tile label="Login Changes" value={count(logins)} href="/admin/logins" sub="30 days" />
-      </nav>
+      </Steady></nav>
 
       <SectionTitle>Money</SectionTitle>
       <section aria-label="Money" className={`${ui.card} p-[1.125rem]`}><Steady>
