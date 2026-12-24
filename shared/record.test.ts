@@ -16,7 +16,7 @@ describe("recording a payment (T2, T3)", () => {
 
   it("lists open matches in the database's order with what's left and how many players", () => {
     const list = openMatches([due({ match_id: "a" }), due({ match_id: "a", player_id: "p2", left_paise: 10000 }), due({ match_id: "b", match_date: "2026-11-28" })]);
-    expect(list.map(openMatchLabel)).toEqual(["vs Royal Strikers, 4 Dec · ₹400 left (2 players)", "vs Royal Strikers, 28 Nov · ₹300 left (1 player)"]);
+    expect(list.map(openMatchLabel)).toEqual(["vs Royal Strikers, 4 Dec | ₹400 left (2 players)", "vs Royal Strikers, 28 Nov | ₹300 left (1 player)"]);
   });
 
   it("writes the check out, with where it counts and the warnings", () => {

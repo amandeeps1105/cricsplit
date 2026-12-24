@@ -139,7 +139,7 @@ const DAY = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", t
 const dayOf = (d: string) => DAY.format(new Date(`${d}T12:00:00+05:30`));
 
 /**
- * "For Royal Strikers · 4 Nov", "For Royal Strikers (4 Nov), Thunder XI (28 Oct)", "For 3 matches",
+ * "For Royal Strikers | 4 Nov", "For Royal Strikers (4 Nov), Thunder XI (28 Oct)", "For 3 matches",
  * or "Paid ahead" for a payment that reached past every match owed. Text only (owner, 26 Nov 2026).
  * Null for payments it doesn't apply to (pay-backs, write-offs, rejected).
  */
@@ -148,7 +148,7 @@ export function paidForLabel(p: { direction: string; method: string; status: str
   const list = matches ?? [];
   const opp = (m: PaidFor) => m.opponent?.trim() || "Match";
   if (list.length === 0) return "Paid ahead";
-  if (list.length === 1) return `For ${opp(list[0])} · ${dayOf(list[0].match_date)}`;
+  if (list.length === 1) return `For ${opp(list[0])} | ${dayOf(list[0].match_date)}`;
   if (list.length === 2) return `For ${list.map((m) => `${opp(m)} (${dayOf(m.match_date)})`).join(", ")}`;
   return `For ${list.length} matches`;
 }

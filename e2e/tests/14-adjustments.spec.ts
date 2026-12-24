@@ -23,7 +23,7 @@ test.describe("Archived matches and adjustments", () => {
     const cap = await as("kabir");
     await cap.goto(`/matches/${match}`);
     // Locked after 14 days, but players still owe: not "Archived" yet.
-    await expect(cap.getByText("Match Locked · Collecting", { exact: true })).toBeVisible();
+    await expect(cap.getByText("Match Locked | Collecting", { exact: true })).toBeVisible();
     await expect(cap.getByText("Archived", { exact: true })).toHaveCount(0);
     await openTab(cap, "Adjust");
     await expect(cap.getByRole("button", { name: "Reopen to Make Changes" })).toHaveCount(0);

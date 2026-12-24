@@ -39,6 +39,17 @@ export function Chip({ children, tone = "neutral", asWritten = false }: {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${asWritten ? "" : "capitalize"} ${tones[tone]}`}>{children}</span>;
 }
 
+/** A quiet line above a list: its name, a thin line, and on the right what helps to read it ("What each stage means ⓘ"). */
+export function ListHeading({ children, side, className = "", testId }: { children: React.ReactNode; side?: React.ReactNode; className?: string; testId?: string }) {
+  return (
+    <div className={`flex min-h-6 items-center gap-2 px-1 text-sm text-muted ${className}`}>
+      <p className="font-semibold capitalize">{children}</p>
+      <span className="h-px flex-1 bg-line" aria-hidden />
+      {side && <p className="flex items-center text-[13px] font-medium" data-testid={testId}>{side}</p>}
+    </div>
+  );
+}
+
 export function SectionTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
     <div className="mb-[0.6875rem] mt-[1.625rem] flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">

@@ -11,7 +11,7 @@ import { OnlyTeam, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Activity · Admin" };
+export const metadata: Metadata = { title: "Activity | Admin" };
 
 type Params = { team?: string; page?: string };
 const UUID = /^[0-9a-f-]{36}$/i;

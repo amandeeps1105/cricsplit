@@ -76,6 +76,6 @@ test.describe("Teams with the same name", () => {
     const second = await makeTeam(cap, "Pair X.I. " + tag);
     const ids = [mine.team, second.team].map((t) => sqlValue(`select short_id from teams where id = '${t}'`));
     await page.goto("/new");
-    for (const id of ids) await expect(page.locator("main").getByText(`Captain: you · ${id}`)).toBeVisible();
+    for (const id of ids) await expect(page.locator("main").getByText(`Captain: you | ${id}`)).toBeVisible();
   });
 });

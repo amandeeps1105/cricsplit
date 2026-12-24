@@ -10,7 +10,7 @@ import { FilterPills, OnlyTeam, PER_PAGE, Pager, SearchBox, pageOf, withParams }
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Matches · Admin" };
+export const metadata: Metadata = { title: "Matches | Admin" };
 
 type Params = { q?: string; status?: string; team?: string; page?: string };
 const STATUS = [

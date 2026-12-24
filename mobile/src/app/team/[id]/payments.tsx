@@ -83,7 +83,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
       <View onLayout={(e) => setBodyY(e.nativeEvent.layout.y)}>
       <Body>
         <ObsCard>
-          <LabelMono color={obs.muted}>{pending.length > 0 ? `To check · ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</LabelMono>
+          <LabelMono color={obs.muted}>{pending.length > 0 ? `To check | ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</LabelMono>
           <View style={{ marginTop: 10 }}><HeroAmount paise={pending.reduce((t, p) => t + p.amount_paise, 0)} decimals={false} size={42} color={obs.ink} /></View>
           <ObsRule />
           <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>

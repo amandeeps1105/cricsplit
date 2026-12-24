@@ -125,7 +125,7 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await openTab(page, "Squad");
     await page.setViewportSize({ width: 360, height: 560 });
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(page.getByRole("tab", { name: "Scorecard" })).toBeInViewport();
+    await expect(page.getByRole("tab", { name: "Cost Split" })).toBeInViewport();
     const end = (await page.getByText(/^Match ID/).boundingBox())!, bar = (await page.getByTestId("pay-bar").boundingBox())!;
     expect(end.y + end.height).toBeLessThan(bar.y);
 

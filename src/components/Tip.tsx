@@ -5,7 +5,13 @@ import { createPortal } from "react-dom";
 import { TIPS, type TipContent, type TipKey } from "@/lib/tips";
 
 /** A small ⓘ that opens a two-line answer right where the word appears. Tap again, tap elsewhere or press Esc to close. */
-export function Tip({ id, label }: { id: TipKey; label: string }) {
+export function Tip({ id, label, current, inPill = false }: {
+  id: TipKey; label: string;
+  /** In a list of terms: the one that applies here. */
+  current?: string;
+  /** Small, in the pill's own colour; the tap area reaches past the pill. */
+  inPill?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const box = useId();
   const ref = useRef<HTMLSpanElement>(null);
@@ -46,8 +52,10 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
   return (
     <span ref={ref} className="relative inline-flex align-middle">
       <button type="button" aria-expanded={open} aria-controls={box} aria-label={`What is ${label}?`} onClick={() => setOpen((o) => !o)}
-        className="ml-1 grid h-6 w-6 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield">
-        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+        className={inPill
+          ? "relative -mr-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full after:absolute after:-inset-3 focus-visible:outline-2 focus-visible:outline-outfield"
+          : "ml-1 grid h-6 w-6 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield"}>
+        <svg width={inPill ? 15 : 16} height={inPill ? 15 : 16} viewBox="0 0 16 16" aria-hidden>
           <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
           <path d="M8 7.2v3.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
@@ -56,7 +64,7 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
       {open && typeof document !== "undefined" && createPortal(
         <span ref={note} id={box} role="note" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
           className="fixed z-[100] block w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]">
-          <TipBody content={TIPS[id]} />
+          <TipBody content={TIPS[id]} current={current} />
         </span>,
         document.body,
       )}
@@ -65,13 +73,13 @@ export function Tip({ id, label }: { id: TipKey; label: string }) {
 }
 
 /** A paragraph, or one "**Term:** meaning" per line with the closing note set apart. */
-function TipBody({ content }: { content: TipContent }) {
+function TipBody({ content, current }: { content: TipContent; current?: string }) {
   if (typeof content === "string") return <>{content}</>;
   return (
     <>
       {content.terms.map((t, i) => (
-        <span key={t.term} className={i ? "mt-1.5 block" : "block"}>
-          <strong className="font-semibold">{t.term}:</strong> {t.text}
+        <span key={t.term} className={`block ${i ? "mt-1.5" : ""} ${t.term === current ? "-mx-1.5 rounded-xl bg-turf px-1.5 py-1" : ""}`}>
+          <strong className="font-semibold">{t.term}:</strong> {t.text}{t.term === current && <strong className="font-semibold text-pitch"> This match</strong>}
         </span>
       ))}
       {content.note && <span className="mt-2.5 block border-t border-line pt-2 text-muted">{content.note}</span>}

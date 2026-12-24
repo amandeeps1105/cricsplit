@@ -76,7 +76,7 @@ describe("Home", () => {
     mockHome.mockResolvedValue({ ...base, activity: [row({ kind: "due", amount_paise: 1500 }), row({ kind: "waived", note: "Injured" })] });
     await renderScreen(<Home />);
     expect(await screen.findByText("Your share: ₹15")).toBeOnTheScreen();
-    expect(screen.getByText("Sky Hawks · fee waived: Injured")).toBeOnTheScreen();
+    expect(screen.getByText("Sky Hawks | fee waived: Injured")).toBeOnTheScreen();
     await user.press(screen.getByTestId("activity-all"));
     expect(router.push).toHaveBeenCalledWith("/activity");
   });

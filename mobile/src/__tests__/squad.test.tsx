@@ -89,7 +89,7 @@ describe("Team profile (captain)", () => {
     expect(await screen.findByText("3 players, 1 not verified yet")).toBeOnTheScreen();
     const rahul = screen.getByTestId("player-p1");
     expect(within(rahul).getByRole("button", { name: "Verified" })).toBeOnTheScreen();
-    expect(within(rahul).getByText("+91 ••••• •0000 · Batter")).toBeOnTheScreen();
+    expect(within(rahul).getByText("+91 ••••• •0000 | Batter")).toBeOnTheScreen();
     expect(within(rahul).getByText("Form A, Excellent")).toBeOnTheScreen();
     expect(within(rahul).getByText("Not on WhatsApp")).toBeOnTheScreen();
     expect(within(rahul).queryByText("Registered")).toBeNull();

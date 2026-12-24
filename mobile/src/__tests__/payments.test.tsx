@@ -390,8 +390,8 @@ describe("A team's Payments", () => {
     await renderScreen(<TeamPayments />);
     await user.press(await screen.findByTestId("record-match"));
     expect(screen.getAllByText("Any match (clears the oldest first)").length).toBeGreaterThan(0);
-    expect(screen.getByText("vs Royal Strikers, 28 Nov · ₹500 left (2 players)")).toBeOnTheScreen();
-    await user.press(screen.getByText("vs ABC XI, 4 Dec · ₹200 left (1 player)"));
+    expect(screen.getByText("vs Royal Strikers, 28 Nov | ₹500 left (2 players)")).toBeOnTheScreen();
+    await user.press(screen.getByText("vs ABC XI, 4 Dec | ₹200 left (1 player)"));
     await user.press(screen.getByTestId("cash-player"));
     expect(screen.queryByText("Rahul Sharma, owes ₹300")).toBeNull();
     await user.press(screen.getByText("Dev Patel, owes ₹200 for this match"));
@@ -601,7 +601,7 @@ describe("The Payments tab", () => {
     await renderScreen(<PaymentsTab />);
     expect(await screen.findByText("2 In Review")).toBeOnTheScreen();
     // Which match each payment paid for (W1 item 4).
-    expect(screen.getByText("For Royal Strikers · 4 Nov")).toBeOnTheScreen();
+    expect(screen.getByText("For Royal Strikers | 4 Nov")).toBeOnTheScreen();
     await user.press(screen.getByTestId("pay-t2"));
     expect(router.push).toHaveBeenCalledWith("/team/t2/pay");
     await user.press(screen.getByTestId("collect-t1"));

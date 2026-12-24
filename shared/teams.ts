@@ -277,7 +277,7 @@ export function sameNameLabels(teams: NamedTeam[], captains: Map<string, string>
       && o.captain?.toLowerCase() === captain.toLowerCase());
     const shortId = unclear ? team.short_id ?? null : null;
     const who = captain === "you" ? "Captain: you" : captain ? `Captain ${captain}` : null;
-    return [team.id, { captain, shortId, text: [who, shortId].filter(Boolean).join(" · ") }];
+    return [team.id, { captain, shortId, text: [who, shortId].filter(Boolean).join(" | ") }];
   }));
 }
 

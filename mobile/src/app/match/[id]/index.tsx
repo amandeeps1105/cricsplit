@@ -143,7 +143,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           </View>
         </View>
         <LabelMono color={c.dark ? "rgba(242,244,247,0.7)" : "rgba(11,15,20,0.7)"} style={{ textAlign: "center", marginTop: 8 }}>
-          {longDate(match.match_date)}{match.venue ? ` · ${match.venue}` : ""}
+          {longDate(match.match_date)}{match.venue ? ` | ${match.venue}` : ""}
         </LabelMono>
         {/* Side columns share the space equally (76–112 wide), the middle grows to half the width (website); the
             status sits exactly under "vs", its ⓘ off to the side (owner, 17 Dec). */}
@@ -155,10 +155,10 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           <View style={{ alignItems: "center", gap: 8, paddingTop: 12, maxWidth: "50%", flexShrink: 1 }} testID="match-status">
             <Text accessibilityRole="header" accessibilityLabel={`${team.name} vs ${match.opponent ?? "Opponent"}`}
               style={{ color: c.ink, opacity: 0.8, fontFamily: font.light, fontSize: 24 }}>vs</Text>
-            {draft ? <StatusChip tone="gold" tip={<InfoTip id="draft" label="a draft" />}>Draft, not shared yet</StatusChip>
-              : lock === "archived" ? <StatusChip tip={<InfoTip id="archived" label="archived" />}>Archived</StatusChip>
-              : lock === "locked" ? <StatusChip tone="gold" tip={<InfoTip id="locked" label="a locked match" />}>Match Locked · Collecting</StatusChip>
-              : <StatusChip tone="green">Finalized</StatusChip>}
+            {draft ? <StatusChip tone="gold" tip={<InfoTip id="matchStates" label="each match state" current="Draft" />}>Draft, not shared yet</StatusChip>
+              : lock === "archived" ? <StatusChip tip={<InfoTip id="matchStates" label="each match state" current="Archived" />}>Archived</StatusChip>
+              : lock === "locked" ? <StatusChip tone="gold" tip={<InfoTip id="matchStates" label="each match state" current="Match Locked" />}>Match Locked | Collecting</StatusChip>
+              : <StatusChip tone="green" tip={<InfoTip id="matchStates" label="each match state" current="Finalized" />}>Finalized</StatusChip>}
           </View>
           <View style={{ flex: 1, flexBasis: 0, minWidth: 76, maxWidth: 112, alignItems: "center", gap: 8 }}>
             <TeamBadge name={match.opponent ?? "TBD"} tone="blue" size={64} />

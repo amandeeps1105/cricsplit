@@ -750,3 +750,8 @@ scheduled ones, so a match shared today shows as "Last match".
 
 Done in `shared/teams.ts` and `mobile/src/app/(tabs)/home.tsx`: "₹1,044 of ₹1,044 settled" and "100%", counting money paid upfront. Check it on the
 phone with a player who paid a match cost upfront and owes nothing: it must say 100%.
+
+## 25. "|" instead of dots, and the match states (owner, 24 Dec 2026) → in the code, next app build
+
+Done in the code: " | " as the separator everywhere, and the ⓘ on a match's status (now on Finalized too) lists all four states with this match's marked.
+Still to do in the app: "Next match" (section 23), the ground on its own line on Match, "1 waived ⓘ" above the list.

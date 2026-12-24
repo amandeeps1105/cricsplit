@@ -11,7 +11,7 @@ import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Login changes · Admin" };
+export const metadata: Metadata = { title: "Login changes | Admin" };
 
 interface Row {
   id: number; changed_at: string; player_id: string | null; player_name: string; kind: "phone" | "email";

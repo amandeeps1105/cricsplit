@@ -50,9 +50,9 @@ export function openMatches(dues: OpenDue[]) {
     });
 }
 
-/** The picker's line: "vs ABC XI, 4 Dec · ₹40 left (3 players)". */
+/** The picker's line: "vs ABC XI, 4 Dec | ₹40 left (3 players)". */
 export const openMatchLabel = (m: ReturnType<typeof openMatches>[number]) =>
-  `${matchLabel(m)} · ${formatRupees(m.left)} left (${m.count} ${m.count === 1 ? "player" : "players"})`;
+  `${matchLabel(m)} | ${formatRupees(m.left)} left (${m.count} ${m.count === 1 ? "player" : "players"})`;
 
 /**
  * "Check before you record": the payment written out before it saves (the website's recordCheck,

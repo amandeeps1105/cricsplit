@@ -7,7 +7,7 @@ import { formatRupees } from "./money/split";
  *  - waived (nothing to pay): "Waived", dated when the match was finalized;
  *  - paid more upfront than his share: "Paid back" once the team repaid him (with when and how),
  *    "Team owes ₹30" until then; a line under the table explains it;
- *  - everyone else: "Paid" with when and how ("11 Dec · Google Pay"), or "₹236 due".
+ *  - everyone else: "Paid" with when and how ("11 Dec | Google Pay"), or "₹236 due".
  */
 
 export interface StatementPlayer {
@@ -34,13 +34,13 @@ export function shortDate(s: string) {
   return `${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]}`;
 }
 
-/** "11 Dec · Google Pay, 12 Dec · Cash" (one per day and way). */
+/** "11 Dec | Google Pay, 12 Dec | Cash" (one per day and way). */
 function whenHow(items: { date: string; method: string; app?: string | null }[]) {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const i of items) {
     const how = i.method === "UPI" ? (i.app && APP[i.app]) || "UPI" : "Cash";
-    const t = `${shortDate(i.date)} · ${how}`;
+    const t = `${shortDate(i.date)} | ${how}`;
     if (!seen.has(t)) { seen.add(t); out.push(t); }
   }
   return out.join(", ");

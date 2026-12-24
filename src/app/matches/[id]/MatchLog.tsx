@@ -41,7 +41,7 @@ export function MatchLog({ lines, open = false }: { lines: MatchLogLine[]; open?
   return (
     <div className="-mx-1.5 border-t border-line">
       <Fold testId="match-log" icon={<HistoryIcon size={20} />} title="Match Log" bodyClassName=""
-        hint={<>{lines.length} {lines.length === 1 ? "entry" : "entries"} · only captain, treasurer and admin</>}>
+        hint={<>{lines.length} {lines.length === 1 ? "entry" : "entries"} | only captain, treasurer and admin</>}>
         {list}
       </Fold>
     </div>

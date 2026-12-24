@@ -49,7 +49,7 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
       {progress && progress.due_paise > 0 && (
         <T style={{ marginBottom: 8, color: c.muted, fontSize: 14 }} testID="match-dues-summary">
           <T style={{ fontFamily: font.semibold }}>{formatRupees(progress.paid_paise)}</T>
-          {` of ${formatRupees(progress.due_paise)} collected${still > 0 ? ` · ${still} still to pay` : " · everyone has paid"}`}
+          {` of ${formatRupees(progress.due_paise)} collected${still > 0 ? ` | ${still} still to pay` : " | everyone has paid"}`}
         </T>
       )}
       {rows.length === 0 ? (

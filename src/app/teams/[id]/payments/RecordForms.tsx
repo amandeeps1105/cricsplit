@@ -195,7 +195,7 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
             <option value="">Any match (clears the oldest first)</option>
             {matches.map((m) => (
               <option key={m.match_id} value={m.match_id}>
-                {matchLabel(m)} · {formatRupees(m.left)} left ({m.count} {m.count === 1 ? "player" : "players"})
+                {matchLabel(m)} | {formatRupees(m.left)} left ({m.count} {m.count === 1 ? "player" : "players"})
               </option>
             ))}
           </select>

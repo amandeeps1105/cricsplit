@@ -54,8 +54,8 @@ test.describe("Matches and costs", () => {
     expect(sqlValue(`select count(*) from match_participants where match_id = '${match}'`)).toBe("3");
 
     // The Draft ⓘ opens on top of the page, not behind it.
-    await page.getByRole("button", { name: "What is a draft?" }).click();
-    const tip = page.getByRole("note").filter({ hasText: /still being set up/ });
+    await page.getByRole("button", { name: "What is each match state?" }).click();
+    const tip = page.getByRole("note").filter({ hasText: /costs are still being added.* This match/ });
     await expect(tip).toBeVisible();
     const b = (await tip.boundingBox())!;
     expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[role=note]"), [b.x + b.width / 2, b.y + b.height - 6])).toBe(true);
@@ -125,7 +125,7 @@ test.describe("Matches and costs", () => {
     await expect(page.getByRole("link", { name: "Edit Match Details" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Waive match fee", exact: true })).toHaveCount(0);
     // How the split works: every cost explained by name, with the reason and the sum.
-    await openTab(page, "Scorecard");
+    await openTab(page, "Cost Split");
     const explained = page.getByTestId("split-explained");
     await explained.getByText("Ground Fee", { exact: true }).click();
     await expect(explained).toContainText("Shared by everyone who played.");
@@ -133,12 +133,12 @@ test.describe("Matches and costs", () => {
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
     await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
-    await page.getByRole("link", { name: "See Every Player's Split As a Table" }).click();
+    await page.getByRole("link", { name: "Understand the Split Better" }).click();
     await expect(page).toHaveURL(/\/split$/);
     await expect(page.getByTestId("split-table").getByRole("row", { name: /^Total/ })).toBeVisible();
     await expect(page.getByTestId("split-table-payback")).toHaveCount(0); // he collects, so no "will pay you" line
     await page.getByRole("link", { name: "Back", exact: true }).click();
-    await expect(page.getByRole("tab", { name: "Scorecard" }), "back on the tab he left").toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tab", { name: "Cost Split" }), "back on the tab he left").toHaveAttribute("aria-selected", "true");
     await openTab(page, "Who Owes");
     await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
     // One WhatsApp message for the group: only those who still owe for this match.
@@ -188,16 +188,16 @@ test.describe("Matches and costs", () => {
     // The first cost starts on Ground Fee / Everyone; the line under the tabs says what will happen.
     await page.getByLabel("Amount").fill("11");
     await page.getByRole("button", { name: "Next", exact: true }).click();
-    await expect(summary).toHaveText("Ground Fee · ₹11 split between 3 players");
+    await expect(summary).toHaveText("Ground Fee | ₹11 split between 3 players");
     // Picking Food moves to Some players, where there are no share options; Balls moves back to Everyone.
     await page.getByRole("button", { name: "Food", exact: true }).click();
     await expect(page.getByRole("button", { name: "Some players", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByLabel("Fee for Pawan Rao")).toHaveCount(0);
     await page.getByLabel("Include Pawan Rao").uncheck();
-    await expect(summary).toHaveText("Food · ₹11 split between 2 players");
+    await expect(summary).toHaveText("Food | ₹11 split between 2 players");
     await page.getByRole("button", { name: "One player", exact: true }).click();
     await page.getByLabel("Include Rahul Sharma").check();
-    await expect(summary).toHaveText("Food · ₹11 charged to Rahul Sharma");
+    await expect(summary).toHaveText("Food | ₹11 charged to Rahul Sharma");
     // Rahul paying for his own: nothing to split, so it can't be added.
     await page.getByLabel("Who paid for it?").selectOption({ label: "Rahul Sharma" });
     await expect(page.getByTestId("self-paid")).toHaveText("Rahul Sharma paid for it himself, so there's nothing to split. No need to add it.");
@@ -221,7 +221,7 @@ test.describe("Matches and costs", () => {
     await page.getByLabel("Fee for Pawan Rao").selectOption("fixed");
     await page.getByLabel("What Pawan Rao pays").fill("2");
     await page.getByLabel("Reason for Pawan Rao", { exact: true }).selectOption("Student / not earning");
-    await expect(summary).toHaveText("Balls · ₹11 split between 3 players (1 reduced)");
+    await expect(summary).toHaveText("Balls | ₹11 split between 3 players (1 reduced)");
     await page.getByRole("button", { name: /^Add ₹/ }).click();
     await expect(page).toHaveURL(new RegExp(`/matches/${m}$`), { timeout: 15_000 });
     expect(shares(m)).toEqual({ "Amandeep Singh": 5, "Rahul Sharma": 4, "Pawan Rao": 2 });
@@ -230,7 +230,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: /Balls/ }).first().click();
     await page.getByRole("button", { name: "Some players", exact: true }).click();
     await expect(page.getByText("Reduced and waived fees only work on Everyone, so they were removed.")).toBeVisible();
-    await expect(summary).toHaveText("Balls · ₹11 split between 3 players");
+    await expect(summary).toHaveText("Balls | ₹11 split between 3 players");
 
     // Leftover rupees go out ₹1 each, captain first, then A to Z (owner, 18 Dec 2026). ₹20.50 among 3: ₹6 each, ₹2.50 left.
     // The preview shows exactly what is saved.
@@ -262,8 +262,8 @@ test.describe("Matches and costs", () => {
     await openTab(page, "Squad");
     await expect(page.getByTestId("owes-" + rahul).getByTestId("net-line")).toHaveText("₹300 share − ₹600 paid upfront = team owes you ₹300. Amandeep will pay you back");
     // Every player's split, on its own page: only this match's cost (Food); Rahul's row is his.
-    await openTab(page, "Scorecard");
-    await page.getByRole("link", { name: "See Every Player's Split As a Table" }).click();
+    await openTab(page, "Cost Split");
+    await page.getByRole("link", { name: "Understand the Split Better" }).click();
     const table = page.getByTestId("split-table");
     await expect(table.getByRole("columnheader")).toHaveText(["Player", "Food", "Share", "Paid upfront", "Owes / owed"]);
     await expect(table.getByRole("row", { name: /Rahul Sharma \(you\)/ })).toContainText("₹300₹300₹600owed ₹300");

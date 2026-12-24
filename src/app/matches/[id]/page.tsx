@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
-import { Avatar, BottomAction, Chip, EmptyState, SectionTitle } from "@/components/kit";
+import { Avatar, BottomAction, Chip, ListHeading, EmptyState, SectionTitle } from "@/components/kit";
 import { BendGlass } from "@/components/BendGlass";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { Board, COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
@@ -162,15 +162,17 @@ export default async function MatchPage({
   const inReview = payDetails.filter((d) => d.status === "review").length;
   const questioned = adjustments.some((a) => a.status === "questioned" && (captain || adminUnlocked));
 
-  const stateChip = draft ? <span className="inline-flex items-center"><Chip tone="gold">Draft, not shared yet</Chip><Tip id="draft" label="a draft" /></span>
-    : lock === "archived" ? <span className="inline-flex items-center"><Chip>Archived</Chip><Tip id="archived" label="archived" /></span>
-    : lock === "locked" ? <span className="inline-flex items-center"><Chip tone="gold">Match Locked · Collecting</Chip><Tip id="locked" label="a locked match" /></span>
-    : <Chip tone="green">Finalized</Chip>;
+  // The match's state, with an ⓘ that explains all four (owner, 24 Dec 2026).
+  const stateTip = (current: string) => <Tip id="matchStates" label="each match state" current={current} inPill />;
+  const stateChip = draft ? <Chip tone="gold">Draft, not shared yet {stateTip("Draft")}</Chip>
+    : lock === "archived" ? <Chip>Archived {stateTip("Archived")}</Chip>
+    : lock === "locked" ? <Chip tone="gold">Match Locked | Collecting {stateTip("Match Locked")}</Chip>
+    : <Chip tone="green">Finalized {stateTip("Finalized")}</Chip>;
 
   const menu = (
     <MoreMenu title={matchTitle(match)}>
       {editable && <Link href={`/matches/${id}/edit`} className={ui.moreItem}>Edit Match Details</Link>}
-      {table && <Link href={`/matches/${id}/split`} className={ui.moreItem}>Every Player&apos;s Split</Link>}
+      {table && <Link href={`/matches/${id}/split`} className={ui.moreItem}>Understand the Split Better</Link>}
       <Link href={`/report?match=${id}`} prefetch={false} aria-label="Report a problem with this match" className={ui.moreItem}>Report a Problem</Link>
       {pdf && (
         <div className="border-t border-line px-1.5 py-3.5">
@@ -282,12 +284,15 @@ export default async function MatchPage({
       {table && (
         // The whole match as a table, on its own page (owner, 23 Dec 2026).
         <p className="text-center">
-          <Link href={`/matches/${id}/split`} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-muted underline underline-offset-[3px]">See Every Player&apos;s Split As a Table</Link>
+          <Link href={`/matches/${id}/split`} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-muted underline underline-offset-[3px]">Understand the Split Better</Link>
         </p>
       )}
     </>
   );
 
+  /** Nothing under the name. */
+  const bare = (r: ReturnType<typeof whoOwes>[number]) =>
+    !r.notes.length && !r.paidText && !r.reviewText && !r.extras.length && !r.upfrontText && !r.netText && !proofsBy.get(r.player_id)?.length;
   const people = (
     <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="who-owes">
       <Steady>{whoOwes({
@@ -296,37 +301,35 @@ export default async function MatchPage({
         appLabel: (app) => PAY_APP_LABEL[app],
         collector: treasurer ? { id: treasurer.player_id, name: treasurer.full_name } : null,
       }).map((r) => (
-        <li key={r.player_id} className="flex min-h-[4.5rem] flex-wrap items-center gap-3 py-3" data-testid={`owes-${r.player_id}`}>
+        // Photo, name and amount start on the same line, however long the text under the name is; it goes around the amount
+        // and then takes the full width (owner, 24 Dec 2026). Only a name: it stands beside the middle of the photo.
+        <li key={r.player_id} className="relative flex min-h-[4.5rem] flex-wrap items-start gap-3 py-3.5" data-testid={`owes-${r.player_id}`}>
           <Avatar name={r.name} src={photos.get(r.player_id)} size={44} />
-          <div className="min-w-0 flex-1"><Steady>
-            <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 font-semibold">
+          {/* On the smallest phones the Waive button gets its own line. */}
+          <div className={`min-w-0 flex-1 ${editable ? "max-[359px]:basis-[calc(100%-3.5rem)]" : ""}`}><Steady>
+            {/* While it's a draft, room for the Waive button beside the amount. */}
+            <div className={`float-right ml-3 text-right ${editable ? "flex min-h-11 flex-col justify-center pr-[4.5rem] max-[359px]:pr-0" : ""}`}>
+              {r.amount !== undefined && <span className="numerals text-[19px] font-medium leading-6">{formatRupees(r.amount)}</span>}
+              {r.status && <PaidSignal status={r.status} />}
+              {r.partText && <p className="mt-0.5 max-w-[7.5rem] text-sm text-muted">{r.partText}</p>}
+            </div>
+            <p className={`flex min-w-0 flex-wrap items-center gap-x-1 font-semibold ${bare(r) ? "min-h-11" : ""}`}>
               {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
               {r.name === "Former player" ? <span className="truncate">{r.name}</span>
                 : <PlayerName teamId={match.team_id} playerId={r.player_id} {...who.get(r.player_id)} name={r.name} className="!whitespace-normal break-words" />}
               {r.you && <span className="shrink-0 font-normal text-muted">(you)</span>}
             </p>
             {r.notes.map((n) => <p key={n.text} className={`break-words text-sm ${n.gold ? "text-gold-ink" : "text-muted"}`}>{n.text}</p>)}
-            {[r.paidText, r.reviewText].filter(Boolean).map((t) => <p key={t} className="text-sm text-muted">{t}</p>)}
+            {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-sm text-muted">{t}</p>)}
+            {r.netText && <p className="text-sm font-semibold" data-testid="net-line">{r.netText}</p>}
             {(proofsBy.get(r.player_id) ?? []).map((url, i, all) => (
               <p key={url} className="mt-1" data-testid="match-proof">
                 <ProofView url={url} variant="link" label={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} />
               </p>
             ))}
           </Steady></div>
-          <div className="shrink-0 text-right">
-            {r.amount !== undefined && <span className="numerals text-[19px] font-medium">{formatRupees(r.amount)}</span>}
-            {r.status && <PaidSignal status={r.status} />}
-            {r.partText && <p className="mt-0.5 max-w-[7.5rem] text-sm text-muted">{r.partText}</p>}
-          </div>
           {editable && (everyoneCosts.length > 0 || r.waived) && (
             <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} />
-          )}
-          {/* The longer lines get the row's full width. */}
-          {(r.extras.length > 0 || r.upfrontText || r.netText) && (
-            <div className="-mt-2 w-full pl-14 text-sm"><Steady>
-              {[...r.extras, r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-muted">{t}</p>)}
-              {r.netText && <p className="font-semibold" data-testid="net-line">{r.netText}</p>}
-            </Steady></div>
           )}
         </li>
       ))}
@@ -437,12 +440,16 @@ export default async function MatchPage({
 
   // ---- The page ----
 
-  const head = (space: [number, number]) => (
-    <GroundHead back={`/teams/${team.id}`} actions={menu} space={space}>
+  // The ground's own line takes its height from the free photo below, so nothing else moves.
+  const head = ([share, less]: [number, number]) => (
+    <GroundHead back={`/teams/${team.id}`} actions={menu} space={[share, less + 10 + (match.venue ? 23 : 0)]}>
       <p className={`${PHOTO_LINE} pt-3.5`}>{team.name}</p>
       <h1 className={`${PHOTO_TITLE} !text-[2.75rem]`}>{matchTitle(match)}</h1>
-      <p className={`${PHOTO_LINE} mt-1`}>{longDate(match.match_date)}{match.venue ? `, ${match.venue}` : ""}</p>
-      {!(manager && draft) && <p className="mt-2">{stateChip}</p>}
+      <div className="pb-2.5">
+        <p className={`${PHOTO_LINE} mt-1`}>{longDate(match.match_date)}</p>
+        {match.venue && <p className={PHOTO_LINE}>{match.venue}</p>}
+        {!(manager && draft) && <p className="mt-2">{stateChip}</p>}
+      </div>
     </GroundHead>
   );
   const notices = (
@@ -497,11 +504,13 @@ export default async function MatchPage({
                 { id: "owes", label: "Who Owes", content: (
                   <>
                     <h2 className="sr-only">Who owes what</h2>
+                    <ListHeading className="mb-2.5" testId="waived-line" side={<>{waivers ?? "Waived, reduced and paid"}{sharesTip}</>}>
+                      {participants.length} {participants.length === 1 ? "Player" : "Players"}
+                    </ListHeading>
                     {people}
-                    <p className={`${NOTE} flex items-center justify-center`}>{waivers ?? "Waived, reduced and paid"}{sharesTip}</p>
                   </>
                 ) },
-                { id: "scorecard", label: "Scorecard", content: scorecard },
+                { id: "scorecard", label: "Cost Split", content: scorecard },
                 { id: "adjust", label: "Adjust", content: adjustTab },
               ]} />
             </PageMain>
@@ -522,7 +531,7 @@ export default async function MatchPage({
             <Board facts={[
               { label: "Match Cost", value: formatRupees(total) },
               { label: "Played", value: participants.length },
-              { label: "Status", value: <span className="inline-flex items-center">Draft<Tip id="draft" label="a draft" /></span> },
+              { label: "Status", value: <span className="inline-flex items-center">Draft<Tip id="matchStates" label="each match state" current="Draft" /></span> },
             ]} />
           </div>
         </>}>
@@ -576,7 +585,7 @@ export default async function MatchPage({
       <Ground photo="stumps" height={110.26} room={105} top={<>{head([48, 40])}<div aria-hidden className="h-[4.375rem] shrink-0" /></>}>
         <Tabs key="player" onPhoto label="Match sections" before={notices} items={[
           ...(played ? [{ id: "share", label: "My Share", content: shareTab }] : []),
-          { id: "scorecard", label: "Scorecard", content: <><h2 className="sr-only">Match costs</h2>{scorecard}{!played && adjusted}</> },
+          { id: "scorecard", label: "Cost Split", content: <><h2 className="sr-only">Match costs</h2>{scorecard}{!played && adjusted}</> },
           { id: "squad", label: "Squad", content: squadTab },
         ]} after={<>
           {matchId}

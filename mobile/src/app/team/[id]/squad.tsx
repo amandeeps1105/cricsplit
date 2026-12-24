@@ -272,7 +272,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, upiReminder, notRece
   const isMe = r.player_id === me;
   const first_ = r.full_name.split(" ")[0];
   const types = PLAYER_TYPES.filter((t) => r.player_types?.includes(t.value)).map((t) => t.label);
-  const details = [r.phone && captain ? maskPhone(r.phone) : null, types.length ? types.join(", ") : null].filter(Boolean).join(" · ");
+  const details = [r.phone && captain ? maskPhone(r.phone) : null, types.length ? types.join(", ") : null].filter(Boolean).join(" | ");
   const holdsToPass = passOn > 0 && r.role !== "treasurer" && !(r.role === "captain" && noTreasurer);
   const chips = r.role === "captain" || r.role === "treasurer" || r.whatsapp_ok === false || holdsToPass || !!leaving || notReceived > 0;
 

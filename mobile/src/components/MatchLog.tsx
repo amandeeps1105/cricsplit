@@ -23,7 +23,7 @@ export function MatchLog({ lines }: { lines: MatchLogLine[] }) {
         style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontFamily: font.bold }}>Match log</T>
-          <T style={{ color: c.muted, fontSize: 13 }}>{`${lines.length} ${lines.length === 1 ? "entry" : "entries"} · only captain, treasurer and admin`}</T>
+          <T style={{ color: c.muted, fontSize: 13 }}>{`${lines.length} ${lines.length === 1 ? "entry" : "entries"} | only captain, treasurer and admin`}</T>
         </View>
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><ChevronIcon size={18} color={c.muted} /></View>
       </Pressable>

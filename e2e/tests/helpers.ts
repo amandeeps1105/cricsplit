@@ -174,7 +174,7 @@ export async function confirm(page: Page, label: string | RegExp, confirmLabel: 
   await press(page, confirmLabel);
 }
 
-/** Open one of a page's tabs ("Shares", "Scorecard"...). */
+/** Open one of a page's tabs ("Shares", "Cost Split"...). */
 export async function openTab(page: Page, name: string) {
   await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
 }

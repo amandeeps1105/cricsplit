@@ -13,7 +13,7 @@ import { Fig, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Messages · Admin" };
+export const metadata: Metadata = { title: "Messages | Admin" };
 
 interface Row {
   id: number; created_at: string; template: keyof typeof WHAT;

@@ -212,6 +212,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   button is Remind; nothing owed, no button.
 - Pop-ups and sheets open with `openDialog` (`src/components/openDialog.ts`): the first line no longer gets the gold outline. The "…" menu has the logo,
   a large name and a line under it (`MoreMenu badge line`).
+- Match: the ground on its own line; the state's pill has an ⓘ with all four states (`matchStates`, this match's marked); "1 waived ⓘ" above the list
+  (`ListHeading`, shared with Team's stage line); photo, name and amount start on the same line; "Scorecard" is **Cost Split**; its link is "Understand the
+  Split Better".
+- Separator everywhere (website, PDF, app): " | ", never a middle dot. The dots that hide numbers and UPI IDs stay.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

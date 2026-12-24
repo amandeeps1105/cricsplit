@@ -10,7 +10,7 @@ import { UNDO_PICKS, WAIVE_PICKS } from "@shared/waiver-reasons";
 
 /**
  * "Waive match fee": the player's share of every Everyone cost (ground, balls, umpire), reason required; or undo it
- * (reason optional). Food, drinks and One player costs still count (owner, 10 Dec 2026).
+ * (reason optional). The button stands at the end of the player's row (which must be `relative`, and keep that room free). Food, drinks and One player costs still count (owner, 10 Dec 2026).
  */
 export function WaiverControl({ matchId, playerId, playerName, waived, effect }: {
   matchId: string; playerId: string; playerName: string; waived: boolean;
@@ -26,7 +26,7 @@ export function WaiverControl({ matchId, playerId, playerName, waived, effect }:
   if (!open) {
     return (
       <button type="button" onClick={() => { setReason(""); setOpen(true); }} aria-label={waived ? "Undo waiver" : "Waive match fee"}
-        className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition active:scale-95 ${waived ? "border-cta bg-cta text-cta-ink" : "border-line text-ink"}`}>
+        className={`absolute right-0 top-3.5 min-h-11 w-16 rounded-full border max-[359px]:static max-[359px]:ml-14 text-sm font-semibold transition active:scale-95 ${waived ? "border-cta bg-cta text-cta-ink" : "border-line text-ink"}`}>
         {waived ? "Undo" : "Waive"}
       </button>
     );

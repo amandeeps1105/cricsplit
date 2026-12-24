@@ -32,7 +32,7 @@ test.describe("Dues by match", () => {
     await expect(list.getByRole("listitem")).toHaveCount(1);
     await expect(list).toContainText(sam.name);
     await expect(list).toContainText("₹300");
-    await expect(cap.getByTestId("match-dues-summary")).toContainText("of ₹600 collected · 1 still to pay");
+    await expect(cap.getByTestId("match-dues-summary")).toContainText("of ₹600 collected | 1 still to pay");
     await chips.getByRole("link", { name: /^vs Newer XI/ }).click();
     await expect(cap.getByTestId("match-dues")).toContainText("Team owes them for this match");
     await expect(cap.getByTestId("match-dues")).toContainText("₹100");

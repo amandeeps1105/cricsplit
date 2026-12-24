@@ -7,8 +7,8 @@ describe("who's playing", () => {
   });
   it("counts answers; Maybe isn't In", () => {
     const c = countAnswers([{ answer: "in" }, { answer: "maybe" }, { answer: null }, { answer: null }, { answer: "out" }]);
-    expect(countsText(c)).toBe("1 In · 1 Out · 1 Maybe · 2 haven't replied");
-    expect(countsText({ in: 11, out: 0, maybe: 0, waiting: 1 })).toBe("11 In · 0 Out · 1 hasn't replied");
+    expect(countsText(c)).toBe("1 In | 1 Out | 1 Maybe | 2 haven't replied");
+    expect(countsText({ in: 11, out: 0, maybe: 0, waiting: 1 })).toBe("11 In | 0 Out | 1 hasn't replied");
     expect([neededText(9, 11), neededText(11, 11), neededText(13, 11)]).toEqual(["2 more needed for 11", "You have your 11", "2 more than the 11 needed"]);
   });
   it("reads and writes Indian time wherever it runs", () => {

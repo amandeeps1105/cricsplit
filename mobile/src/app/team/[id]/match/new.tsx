@@ -59,7 +59,7 @@ function Form({ teamId, data }: { teamId: string; data: NonNullable<Awaited<Retu
 
   return (
     <PavilionScreen tabBar={false} testID="new-match-screen">
-      <HeroHeader back eyebrow={`New match · ${team.name}`} title="Who played, and where?" tall={false} bell={<HeaderBell />} />
+      <HeroHeader back eyebrow={`New match | ${team.name}`} title="Who played, and where?" tall={false} bell={<HeaderBell />} />
       <Body style={{ gap: 18 }}>
         <Card style={{ padding: 16, gap: 16 }}>
           <View style={{ gap: 6 }}>

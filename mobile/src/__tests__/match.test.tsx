@@ -168,7 +168,7 @@ describe("Match", () => {
     mockLoadMatch.mockResolvedValue(d);
     await renderScreen(<MatchScreen />);
     expect(await screen.findByText("Match log")).toBeOnTheScreen();
-    expect(screen.getByText("12 entries · only captain, treasurer and admin")).toBeOnTheScreen();
+    expect(screen.getByText("12 entries | only captain, treasurer and admin")).toBeOnTheScreen();
     expect(screen.queryByText(/did thing 0/)).toBeNull();
     await user.press(screen.getByTestId("match-log-open"));
     expect(screen.getByText(/did thing 9/)).toBeOnTheScreen();
@@ -299,14 +299,14 @@ describe("Add a cost", () => {
     mockLoadMatch.mockResolvedValue({ ...d, expenses: [], shares: [] });
     await renderScreen(<NewCost />);
     for (const k of ["9", "0", "0"]) await user.press(await screen.findByTestId(`key-${k}`));
-    expect(screen.getByTestId("split-summary")).toHaveTextContent("Ground Fee · ₹900 split between 3 players");
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Ground Fee | ₹900 split between 3 players");
     await user.press(screen.getByTestId("cat-food"));
-    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food · ₹900 split between 3 players");
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food | ₹900 split between 3 players");
     expect(screen.getByTestId("split-selected")).toBeSelected();
     // Reduce fee / Waive only on Everyone.
     expect(screen.queryByLabelText("Fee for Rahul Sharma: Normal share")).toBeNull();
     await user.press(screen.getByTestId("split-single"));
-    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food · ₹900 charged to Amandeep Singh");
+    expect(screen.getByTestId("split-summary")).toHaveTextContent("Food | ₹900 charged to Amandeep Singh");
     expect(screen.getByTestId("self-paid")).toHaveTextContent("Amandeep Singh paid for it himself, so there's nothing to split. No need to add it.");
     await user.press(screen.getByTestId("save-cost"));
     expect(mockActions.saveExpense).not.toHaveBeenCalled();

@@ -16,7 +16,7 @@ import { TestErrorButtons } from "../TestErrorButtons";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "App switches · Admin" };
+export const metadata: Metadata = { title: "App switches | Admin" };
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 

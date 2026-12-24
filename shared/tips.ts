@@ -19,6 +19,15 @@ export const TIPS = {
     ],
     note: "Payments clear your oldest match first.",
   },
+  /** On the match itself: every state, with this match's own marked (owner, 24 Dec 2026). */
+  matchStates: {
+    terms: [
+      { term: "Draft", text: "costs are still being added. Nobody owes yet." },
+      { term: "Finalized", text: "costs are shared and players can pay. The captain can still reopen it." },
+      { term: "Match Locked", text: "14 days after finalizing. It can't be reopened; fixes are added as adjustments." },
+      { term: "Archived", text: "locked, and everyone has paid." },
+    ],
+  },
   writeOff: {
     terms: [
       { term: "Forgive", text: "the team lets them off; it doesn't count against their Form." },
@@ -33,8 +42,6 @@ export const TIPS = {
       { term: "Paid / Not paid", text: "whether that player has paid his share of this match. Payments clear each player's oldest match first." },
     ],
   },
-  archived: "Archived matches are locked for good and everyone has paid. Anything to fix is added as an adjustment, with a reason.",
-  locked: "This match is locked: 14 days have passed since it was finalized, so it can't be reopened and fixes are added as adjustments. Some players still owe; it shows Archived once everyone has paid.",
   adjustment: {
     terms: [
       { term: "Extra cost", text: "something the captain forgot to add. It's owed now, by the players it's for." },
@@ -51,6 +58,5 @@ export const TIPS = {
     ],
     note: "If it doesn't split evenly, the extra rupees go out ₹1 each, to the captain first (or the person who paid, if the captain isn't in it), then down the player list.",
   },
-  draft: "A draft is a match still being set up. Nobody owes anything until the captain or treasurer finalizes it.",
 } satisfies Record<string, TipContent>;
 export type TipKey = keyof typeof TIPS;

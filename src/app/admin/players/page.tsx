@@ -18,7 +18,7 @@ import { LIMITS } from "@shared/text-rules";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Players · Admin" };
+export const metadata: Metadata = { title: "Players | Admin" };
 
 type Params = { q?: string; filter?: string; grade?: string; sort?: string; page?: string; edit?: string; keep?: string; remove?: string; merged?: string; standing?: string };
 

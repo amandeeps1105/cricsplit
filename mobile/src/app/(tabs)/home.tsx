@@ -111,7 +111,7 @@ export default function Home() {
       <Body>
         <ObsCard testID="home-card">
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <LabelMono color={obs.muted}>{s.owe > 0 ? "You owe" : "You owe nothing"}{s.owing.length > 1 ? ` · ${s.owing.length} teams` : ""}</LabelMono>
+            <LabelMono color={obs.muted}>{s.owe > 0 ? "You owe" : "You owe nothing"}{s.owing.length > 1 ? ` | ${s.owing.length} teams` : ""}</LabelMono>
             <Pressable onPress={toggleHidden} accessibilityRole="button" accessibilityLabel={hidden ? "Show amounts" : "Hide amounts"} hitSlop={10}>
               {hidden ? <EyeOffIcon size={19} color={obs.muted} /> : <EyeIcon size={19} color={obs.muted} />}
             </Pressable>

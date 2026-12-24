@@ -87,7 +87,7 @@ describe("Money on the team screen (batch 1)", () => {
     await user.press(await screen.findByText("Dues"));
     expect(screen.getByTestId("dues-chip-all")).toBeOnTheScreen();
     await user.press(screen.getByTestId("dues-chip-m1"));
-    expect(screen.getByTestId("match-dues-summary")).toHaveTextContent("₹300 of ₹400 collected · 1 still to pay");
+    expect(screen.getByTestId("match-dues-summary")).toHaveTextContent("₹300 of ₹400 collected | 1 still to pay");
     expect(screen.getByTestId("payback-later")).toBeOnTheScreen();
   });
 });

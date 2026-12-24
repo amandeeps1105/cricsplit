@@ -77,7 +77,7 @@ export function matchView<E extends MatchExpense>(opts: {
   ]);
   const reducedSet = new Set(shares.filter((x) => x.adjustment === "fixed" && costIds.has(x.expense_id)).map((x) => x.player_id));
   const waiverSummary = waivedSet.size + reducedSet.size === 0 ? "Nobody waived"
-    : [waivedSet.size && `${waivedSet.size} waived`, reducedSet.size && `${reducedSet.size} reduced`].filter(Boolean).join(" · ");
+    : [waivedSet.size && `${waivedSet.size} waived`, reducedSet.size && `${reducedSet.size} reduced`].filter(Boolean).join(" | ");
   return { costs, total, perPlayer, reduced, myShare, paying, myLines, byCategory, splitLabel, waiverSummary };
 }
 
@@ -143,9 +143,9 @@ export interface WhoOwesRow {
    * "Reduced from ₹510 (Balls): Student / not earning". Old waivers without a reason: just "Waived".
    */
   notes: { text: string; gold: boolean }[];
-  /** "Paid 12 & 18 Nov · Google Pay" */
+  /** "Paid 12 & 18 Nov | Google Pay" */
   paidText: string | null;
-  /** "₹300 of ₹510 paid · ₹210 left" */
+  /** "₹300 of ₹510 paid | ₹210 left" */
   partText: string | null;
   /** "In Review since 14 Nov" */
   reviewText: string | null;
@@ -265,7 +265,7 @@ export function whoOwes(opts: {
       ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? `team owes ${id === me ? "you" : "him"} ${rupees(-net)}${id === me && collector && collector.id !== me ? `. ${collector.name.split(" ")[0]} will pay you back` : ""}` : "nothing to pay"}`
       : null;
     const isCollector = d?.status === "collector";
-    const methods = d?.methods?.length ? ` · ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
+    const methods = d?.methods?.length ? ` | ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
     return {
       player_id: id,
       name: name(id),
@@ -277,7 +277,7 @@ export function whoOwes(opts: {
       // Fully paid: the green "Paid" tag says it, so just the date(s) and how; part paid keeps the word.
       paidText: !isCollector && d?.paid_dates?.length ? `${d.status === "paid" ? "" : "Paid "}${fullDays(d.paid_dates)}${methods}` : null,
       partText: d && d.status !== "collector" && d.paid > 0 && d.paid < d.amt
-        ? `${rupees(d.paid)} of ${rupees(d.amt)} paid · ${rupees(d.amt - d.paid)} left` : null,
+        ? `${rupees(d.paid)} of ${rupees(d.amt)} paid | ${rupees(d.amt - d.paid)} left` : null,
       reviewText: d?.review_since && (d.status === "review" || d.status === "part" || d.status === "unpaid") ? `In Review since ${day(d.review_since)}` : null,
       extras,
       upfrontText,

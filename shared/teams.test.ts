@@ -134,7 +134,7 @@ describe("teams with the same name (W31)", () => {
   it("adds the team ID when the captain's name is the same too, or missing", () => {
     const list = [t("a", "Office XI", "p1"), t("b", "Office XI", "p2"), t("c", "Office XI", "p3")];
     const l = sameNameLabels(list, new Map([["a", "Rohit Sharma"], ["b", "rohit sharma"]]), "me");
-    expect([...l.values()].map((x) => x.text)).toEqual(["Captain Rohit Sharma · T-A", "Captain rohit sharma · T-B", "T-C"]);
+    expect([...l.values()].map((x) => x.text)).toEqual(["Captain Rohit Sharma | T-A", "Captain rohit sharma | T-B", "T-C"]);
   });
   it("doesn't mix up two pairs that happen to share a captain", () => {
     const list = [t("a", "Lions", "p1"), t("b", "Lions", "p2"), t("c", "Tigers", "p1"), t("d", "Tigers", "p2")];

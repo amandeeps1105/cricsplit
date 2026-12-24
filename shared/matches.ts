@@ -44,7 +44,7 @@ export function matchSettled(p: Pick<MatchProgress, "due_paise" | "paid_paise"> 
 
 /**
  * The "Archived" label (owner, 26 Nov 2026): only once the match is locked (isArchived) AND
- * everyone has paid. Locked but still collecting shows "Match Locked · Collecting".
+ * everyone has paid. Locked but still collecting shows "Match Locked | Collecting".
  * The lock itself (no reopen, fixes as adjustments) still starts at 14 days.
  */
 export function lockLabel(m: Pick<MatchLite, "status" | "archived_at" | "first_finalized_at" | "finalized_at">,

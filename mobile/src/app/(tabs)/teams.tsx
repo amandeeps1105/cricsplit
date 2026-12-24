@@ -50,7 +50,7 @@ export default function Teams() {
                     <TeamBadge name={featured.name} logoUrl={featured.logo_url} size={52} />
                     <View style={{ flex: 1 }}>
                       <T numberOfLines={1} style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.3 }}>{featured.name}</T>
-                      <T style={{ color: obs.muted, fontSize: 15 }}>{ROLE_LABEL[featured.role]} · {counts.get(featured.id) ?? 0} players</T>
+                      <T style={{ color: obs.muted, fontSize: 15 }}>{ROLE_LABEL[featured.role]} | {counts.get(featured.id) ?? 0} players</T>
                     </View>
                     <ChevronIcon size={18} color={obs.muted} />
                   </View>

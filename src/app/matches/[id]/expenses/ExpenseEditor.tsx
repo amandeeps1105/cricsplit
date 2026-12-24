@@ -134,15 +134,15 @@ export function ExpenseEditor({
     const what = CATEGORY_META[category].label;
     if (splitType === "single") {
       const who = byId.get(sharerIds[0] ?? "")?.name;
-      if (!who) return `${what} · pick the player`;
-      return amountPaise > 0 ? `${what} · ${formatRupees(amountPaise)} charged to ${who}` : `${what} · charged to ${who}`;
+      if (!who) return `${what} | pick the player`;
+      return amountPaise > 0 ? `${what} | ${formatRupees(amountPaise)} charged to ${who}` : `${what} | charged to ${who}`;
     }
-    if (sharerIds.length === 0) return `${what} · tick who shares it`;
+    if (sharerIds.length === 0) return `${what} | tick who shares it`;
     const reduced = sharerIds.filter((id) => modeOf(id) === "fixed").length;
     const waived = sharerIds.filter((id) => effective(id)?.type === "waived").length;
     const extra = [reduced ? `${reduced} reduced` : "", waived ? `${waived} waived` : ""].filter(Boolean).join(", ");
     const money = amountPaise > 0 ? `${formatRupees(amountPaise)} ` : "";
-    return `${what} · ${money}split between ${plural(sharerIds.length)}${extra ? ` (${extra})` : ""}`;
+    return `${what} | ${money}split between ${plural(sharerIds.length)}${extra ? ` (${extra})` : ""}`;
   })();
 
   function pickTab(value: SplitType) {
@@ -237,7 +237,7 @@ export function ExpenseEditor({
           <div className="min-w-0 flex-1">
             <p className="break-words font-semibold">{p.name}</p>
             {p.waivedForMatch && (
-              <p className="text-sm text-gold-ink">{splitType !== "all" ? "Match fee waived · pays this cost" : "Match fee waived"}</p>
+              <p className="text-sm text-gold-ink">{splitType !== "all" ? "Match fee waived | pays this cost" : "Match fee waived"}</p>
             )}
           </div>
           <span className={`numerals shrink-0 text-right text-lg font-semibold ${share === 0 ? "text-muted" : ""}`}>

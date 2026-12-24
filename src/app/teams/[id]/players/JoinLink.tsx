@@ -68,7 +68,7 @@ export function JoinRequests({ requests }: { requests: JoinRequest[] }) {
               <Avatar name={r.full_name} src={r.avatar_url} size={44} />
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold">{r.full_name}</p>
-                <p className="numerals mt-0.5 text-sm text-muted">{r.phone_masked}{r.played_before ? " · Was in this team before" : ""}</p>
+                <p className="numerals mt-0.5 text-sm text-muted">{r.phone_masked}{r.played_before ? " | Was in this team before" : ""}</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2 pl-14">

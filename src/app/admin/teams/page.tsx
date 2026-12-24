@@ -21,7 +21,7 @@ import { LIMITS } from "@shared/text-rules";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Teams · Admin" };
+export const metadata: Metadata = { title: "Teams | Admin" };
 
 type Params = { q?: string; filter?: string; team?: string; deleted?: string };
 const BUTTON = `${ui.buttonSmall} !px-0 !text-sm`;

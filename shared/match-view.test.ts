@@ -91,9 +91,9 @@ describe("who owes what", () => {
     expect(rows.map((r) => r.name)).toEqual(["Cap", "Player 4", "Player 2", "Player 3", "Player 10"]);
   });
   it("says when and how each paid", () => {
-    expect(row("Player 10").paidText).toBe("12 & 18 November, 2026 · Google Pay, Cash");
+    expect(row("Player 10").paidText).toBe("12 & 18 November, 2026 | Google Pay, Cash");
     expect(row("Player 2").paidText).toBe("Paid 12 November, 2026");
-    expect(row("Player 2").partText).toBe("₹300 of ₹560 paid · ₹260 left");
+    expect(row("Player 2").partText).toBe("₹300 of ₹560 paid | ₹260 left");
     expect(row("Player 3").reviewText).toBe("In Review since 14 Nov");
   });
   it("writes paid dates in full, across months and years", () => {
@@ -160,10 +160,10 @@ describe("amount card and ÷ N with waivers", () => {
     { expense_id: "g", player_id: "D", amount_paise: 0, adjustment: "none" },
   ];
   it("counts whole-match and per-cost waivers and reductions", () => {
-    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).waiverSummary).toBe("1 waived · 1 reduced");
+    expect(matchView({ expenses: ex, shares: sh, participants: ps, me: "A" }).waiverSummary).toBe("1 waived | 1 reduced");
     const perCost = sh.map((x) => (x.player_id === "B" ? { ...x, adjustment: "waived" as const, amount_paise: 0 } : x));
     expect(matchView({ expenses: ex, shares: perCost, participants: ps.map((p) => ({ ...p, waived: false })), me: "A" }).waiverSummary)
-      .toBe("1 waived · 1 reduced");
+      .toBe("1 waived | 1 reduced");
     expect(matchView({ expenses: ex, shares: sh.map((x) => ({ ...x, adjustment: "none" as const })), participants: ps.map((p) => ({ ...p, waived: false })), me: "A" }).waiverSummary)
       .toBe("Nobody waived");
   });

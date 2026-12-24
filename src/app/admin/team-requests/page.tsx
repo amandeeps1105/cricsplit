@@ -13,7 +13,7 @@ import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Team requests · Admin" };
+export const metadata: Metadata = { title: "Team requests | Admin" };
 
 interface Row {
   id: string; player_id: string; full_name: string; avatar_url: string | null; phone_masked: string | null; team_name: string; city: string;
@@ -72,7 +72,7 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                 <p className="text-sm">
                   <Link href={`/admin/players?q=${r.player_id}`} className={ui.link}>{r.full_name}</Link>{" "}
                   <span className="numerals text-muted">{r.phone_masked}</span>
-                  {r.asked_before > 0 && <span className="text-muted"> · asked {r.asked_before} time{r.asked_before === 1 ? "" : "s"} before</span>}
+                  {r.asked_before > 0 && <span className="text-muted"> | asked {r.asked_before} time{r.asked_before === 1 ? "" : "s"} before</span>}
                 </p>
                 {waiting && r.same_name.map((t) => (
                   <p key={t.team_id} className="rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm text-gold-ink">

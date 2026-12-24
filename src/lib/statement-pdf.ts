@@ -381,7 +381,7 @@ function header(page: PDFPage, w: Writer, logo: PDFImage, d: StatementData) {
 
   // "Sky Hawks vs Delhi Dominators": the team in ink, the rest in green.
   const y = top - bandH - 32;
-  const vs = d.opponent ? ` vs ${d.opponent}` : " · Match";
+  const vs = d.opponent ? ` vs ${d.opponent}` : " | Match";
   const team = w.fit(d.team_name, 20, (A4.w - 2 * M) * 0.6, "extraBold");
   w.draw(page, team, M, y, 20, { face: "extraBold" });
   w.draw(page, vs, M + w.width(team, 20, "extraBold"), y, 20, { face: "extraBold", color: C.pitch, max: A4.w - 2 * M - w.width(team, 20, "extraBold") });
@@ -416,6 +416,6 @@ function footer(page: PDFPage, w: Writer, qr: PDFImage, d: StatementData, checkU
   w.draw(page, "It shows whether this statement is genuine and whether the match's costs have changed since.", tx, y, 8.5, { color: C.muted, max: maxW });
   y -= 12;
   w.draw(page, "Amounts are in Indian rupees.", tx, y, 8.5, { color: C.muted, max: maxW });
-  w.draw(page, `CricSplit · ${d.ref}`, M, M, 8, { color: C.muted });
+  w.draw(page, `CricSplit | ${d.ref}`, M, M, 8, { color: C.muted });
   w.draw(page, `Page ${n} of ${of}`, A4.w - M, M, 8, { color: C.muted, align: "right" });
 }

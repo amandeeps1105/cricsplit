@@ -33,7 +33,7 @@ export function RemindButton({ teams, className, glass = false }: { teams: Remin
                   <TeamBadge name={t.name} logoUrl={t.logo_url} size={42} />
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold">{t.name}</span>
-                    <span className="block text-sm text-muted">{[t.label, players(t.owing)].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-sm text-muted">{[t.label, players(t.owing)].filter(Boolean).join(" | ")}</span>
                   </span>
                   <ChevronIcon size={18} className="shrink-0 text-muted" />
                 </Link>

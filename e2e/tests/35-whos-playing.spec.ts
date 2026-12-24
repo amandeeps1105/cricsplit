@@ -47,9 +47,9 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   await expect(rahul.getByRole("link", { name: "Create match" })).toHaveCount(0);
   await press(rahul, "Maybe");
   await expect(rahul.getByRole("button", { name: "Maybe", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(rahul.getByTestId("counts")).toHaveText("0 In · 0 Out · 1 Maybe · 3 haven't replied");
+  await expect(rahul.getByTestId("counts")).toHaveText("0 In | 0 Out | 1 Maybe | 3 haven't replied");
   await press(rahul, "In");
-  await expect(rahul.getByTestId("counts")).toHaveText("1 In · 0 Out · 3 haven't replied");
+  await expect(rahul.getByTestId("counts")).toHaveText("1 In | 0 Out | 3 haven't replied");
   await expect(rahul.getByText("10 more needed for 11")).toBeVisible();
   await rahul.goto("/dashboard");
   await expect(rahul.getByRole("list", { name: "Who's playing" }).getByRole("link", { name: new RegExp(name) })).toContainText("You: In");
@@ -60,7 +60,7 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   await press(captain, "In for Offline Ollie");
   await expect(captain.locator("li[data-answer=in]", { hasText: "Offline Ollie" })).toHaveCount(1);
   await press(captain, "Out for Neha Kapoor");
-  await expect(captain.getByTestId("counts")).toHaveText("2 In · 1 Out · 1 hasn't replied");
+  await expect(captain.getByTestId("counts")).toHaveText("2 In | 1 Out | 1 hasn't replied");
   expect(await captain.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
   const neha = await as("neha");
   await neha.goto(`/playing/${id}`);

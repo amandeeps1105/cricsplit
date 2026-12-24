@@ -9,7 +9,7 @@ import { font } from "@/theme/fonts";
  * A small ⓘ that opens a short answer right where the word appears (the website's Tip.tsx,
  * same words from shared/tips.ts). Tap it again or anywhere else to close.
  */
-export function InfoTip({ id, label }: { id: TipKey; label: string }) {
+export function InfoTip({ id, label, current }: { id: TipKey; label: string; /** In a list of terms: the one that applies here. */ current?: string }) {
   const c = useColors();
   const { width } = useWindowDimensions();
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
@@ -39,7 +39,7 @@ export function InfoTip({ id, label }: { id: TipKey; label: string }) {
             <View accessibilityRole="text" testID={`tip-note-${id}`} style={{ position: "absolute", left: at.x, top: at.y, width: boxW,
               borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, padding: 12,
               shadowColor: "#101828", shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
-              <TipBody content={TIPS[id]} />
+              <TipBody content={TIPS[id]} current={current} />
             </View>
           )}
         </Pressable>
@@ -49,7 +49,7 @@ export function InfoTip({ id, label }: { id: TipKey; label: string }) {
 }
 
 /** A paragraph, or one "Term: meaning" per line with the closing note set apart. */
-function TipBody({ content }: { content: TipContent }) {
+function TipBody({ content, current }: { content: TipContent; current?: string }) {
   const c = useColors();
   const text = { color: c.ink, fontFamily: font.regular, fontSize: 14, lineHeight: 19 } as const;
   if (typeof content === "string") return <Text style={text}>{content}</Text>;
@@ -57,7 +57,7 @@ function TipBody({ content }: { content: TipContent }) {
     <View>
       {content.terms.map((t, i) => (
         <Text key={t.term} style={[text, i ? { marginTop: 6 } : null]}>
-          <Text style={{ fontFamily: font.semibold }}>{t.term}:</Text> {t.text}
+          <Text style={{ fontFamily: font.semibold }}>{t.term}:</Text> {t.text}{t.term === current ? <Text style={{ fontFamily: font.semibold, color: c.pitch }}> This match</Text> : null}
         </Text>
       ))}
       {content.note ? (

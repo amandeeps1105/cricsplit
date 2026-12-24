@@ -32,12 +32,12 @@ export function clockTime(t: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
 
-/** "9 In · 3 Out · 1 Maybe · 4 haven't replied" (Maybe and the last part only when there are some). */
+/** "9 In | 3 Out | 1 Maybe | 4 haven't replied" (Maybe and the last part only when there are some). */
 export function countsText(c: { in: number; out: number; maybe: number; waiting: number }) {
   return [
     `${c.in} In`, `${c.out} Out`, c.maybe > 0 && `${c.maybe} Maybe`,
     c.waiting > 0 && `${c.waiting} ${c.waiting === 1 ? "hasn't" : "haven't"} replied`,
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).join(" | ");
 }
 
 /** Maybe doesn't count towards the players needed (owner, 19 Dec 2026). */

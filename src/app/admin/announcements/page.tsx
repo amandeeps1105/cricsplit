@@ -11,7 +11,7 @@ import { AnnouncementForm } from "./AnnouncementForm";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Announcements · Admin" };
+export const metadata: Metadata = { title: "Announcements | Admin" };
 
 interface Row {
   id: string; title: string; body: string; place: "both" | "landing" | "home";

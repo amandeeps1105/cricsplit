@@ -316,7 +316,7 @@ test.describe("Record a payment: For which match? (section T3, option A)", () =>
     const form = cap.locator("form", { has: cap.locator("button", { hasText: "Record payment" }) });
     const pick = form.getByLabel("For which match?");
     await expect(pick.locator("option")).toHaveText([
-      "Any match (clears the oldest first)", /^vs Proof FC, \d+ \w{3} · ₹300 left \(1 player\)$/, "vs Older FC, 20 Nov · ₹100 left (1 player)",
+      "Any match (clears the oldest first)", /^vs Proof FC, \d+ \w{3} | ₹300 left \(1 player\)$/, "vs Older FC, 20 Nov | ₹100 left (1 player)",
     ]);
     await pick.selectOption(newer);
     await form.getByLabel("Player", { exact: true }).selectOption(playerId);

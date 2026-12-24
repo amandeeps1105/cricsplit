@@ -53,19 +53,19 @@ function ActivityItem({ r, first, money }: { r: ActivityRow; first: boolean; mon
   const toMatch = () => router.push(r.match_id ? `/match/${r.match_id}` : `/team/${r.team_id}`);
   const v = {
     due: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: r.team_name, chip: null, color: c.owe, go: toMatch },
-    in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="gold">In Review</Chip>,
+    in_review: { icon: <ClockIcon size={20} />, title: "You paid", sub: `${r.team_name}${how ? ` | ${how}` : ""}`, chip: <Chip tone="gold">In Review</Chip>,
       color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
-    paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` · ${how}` : ""}`, chip: <Chip tone="green">Paid</Chip>,
+    paid: { icon: <CheckIcon size={20} />, title: "Payment approved", sub: `${r.team_name}${how ? ` | ${how}` : ""}`, chip: <Chip tone="green">Paid</Chip>,
       color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
-    not_received: { icon: <AlertIcon size={20} />, title: "Marked not received", sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+    not_received: { icon: <AlertIcon size={20} />, title: "Marked not received", sub: `${r.team_name}${how ? ` | ${how}` : ""}`,
       chip: <Chip tone="red">Not received</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/pay`) },
     paid_back: { icon: <ArrowDownLeftIcon size={20} />, title: "Paid back to you", sub: r.team_name, chip: <Chip tone="green">Received</Chip>,
       color: c.pitch, go: () => router.push(`/team/${r.team_id}/pay`) },
-    to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` · ${how}` : ""}`,
+    to_approve: { icon: <WalletIcon size={20} />, title: `${r.who ?? "A player"} paid`, sub: `${r.team_name}${how ? ` | ${how}` : ""}`,
       chip: <Chip tone="gold">To approve</Chip>, color: c.ink, go: () => router.push(`/team/${r.team_id}/payments`) },
-    waived: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · fee waived${r.note ? `: ${r.note}` : ""}`,
+    waived: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} | fee waived${r.note ? `: ${r.note}` : ""}`,
       chip: <Chip tone="gold">Waived</Chip>, color: c.muted, go: toMatch },
-    reduced: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} · fee reduced${r.note ? `: ${r.note}` : ""}`,
+    reduced: { icon: <BallIcon size={20} />, title: r.title ?? "Match", sub: `${r.team_name} | fee reduced${r.note ? `: ${r.note}` : ""}`,
       chip: <Chip tone="gold">Reduced</Chip>, color: c.muted, go: toMatch },
   }[r.kind];
   const showAmount = (r.kind !== "waived" && r.kind !== "reduced") || r.amount_paise > 0;

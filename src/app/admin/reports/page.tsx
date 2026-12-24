@@ -14,7 +14,7 @@ import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Reports · Admin" };
+export const metadata: Metadata = { title: "Reports | Admin" };
 
 interface AdminReport {
   id: string; kind: "report" | "dispute"; target_kind: ReportTarget; reason: string; note: string | null; status: ReportStatus;

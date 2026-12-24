@@ -101,15 +101,15 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
     const what = CATEGORY_META[category].label;
     if (splitType === "single") {
       const who = byId.get(sharerIds[0] ?? "")?.name;
-      if (!who) return `${what} · pick the player`;
-      return amountPaise > 0 ? `${what} · ${formatRupees(amountPaise)} charged to ${who}` : `${what} · charged to ${who}`;
+      if (!who) return `${what} | pick the player`;
+      return amountPaise > 0 ? `${what} | ${formatRupees(amountPaise)} charged to ${who}` : `${what} | charged to ${who}`;
     }
-    if (sharerIds.length === 0) return `${what} · tick who shares it`;
+    if (sharerIds.length === 0) return `${what} | tick who shares it`;
     const reduced = sharerIds.filter((id) => modeOf(id) === "fixed").length;
     const waived = sharerIds.filter((id) => effective(id)?.type === "waived").length;
     const extra = [reduced ? `${reduced} reduced` : "", waived ? `${waived} waived` : ""].filter(Boolean).join(", ");
     const money = amountPaise > 0 ? `${formatRupees(amountPaise)} ` : "";
-    return `${what} · ${money}split between ${plural(sharerIds.length)}${extra ? ` (${extra})` : ""}`;
+    return `${what} | ${money}split between ${plural(sharerIds.length)}${extra ? ` (${extra})` : ""}`;
   })();
 
   function pickTab(value: SplitType) {
@@ -303,7 +303,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text numberOfLines={1} style={{ color: c.ink, fontFamily: font.medium, fontSize: 15 }}>{p.name}</Text>
                   {p.waivedForMatch && (
-                    <Text style={{ color: c.goldInk, fontSize: 12 }}>{splitType !== "all" && included ? "Match fee waived · pays this cost" : "Match fee waived"}</Text>
+                    <Text style={{ color: c.goldInk, fontSize: 12 }}>{splitType !== "all" && included ? "Match fee waived | pays this cost" : "Match fee waived"}</Text>
                   )}
                 </View>
                 <Text style={{ width: 84, textAlign: "right", color: share === 0 ? c.muted : c.ink, fontFamily: font.bold, fontSize: 18 }}>

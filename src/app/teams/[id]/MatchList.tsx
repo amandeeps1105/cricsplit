@@ -7,6 +7,7 @@ import { matchTitle } from "@/lib/format";
 import { matchStage, type Stage } from "@shared/matches";
 import { Steady } from "@/components/Steady";
 import { Tip } from "@/components/Tip";
+import { ListHeading } from "@/components/kit";
 
 
 interface Row {
@@ -71,14 +72,11 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
   );
 }
 
-/** A group's name and a thin line. The first one also explains the stages (owner, 24 Dec 2026: it was under the list, too far down). */
+/** The first group also explains the stages (owner, 24 Dec 2026: it was under the list, too far down). */
 function StageHeading({ help, className = "", children }: { help: boolean; className?: string; children: React.ReactNode }) {
   return (
-    <div className={`flex min-h-6 items-center gap-2 px-1 text-sm text-muted ${className}`}>
-      <p className="font-semibold capitalize">{children}</p>
-      <span className="h-px flex-1 bg-line" aria-hidden />
-      {help && <p className="flex items-center text-[13px] font-medium" data-testid="stage-help">What each stage means<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></p>}
-    </div>
+    <ListHeading className={className} testId="stage-help"
+      side={help && <>What each stage means<Tip id="stages" label="Draft, Collecting, Settled and Archived" /></>}>{children}</ListHeading>
   );
 }
 

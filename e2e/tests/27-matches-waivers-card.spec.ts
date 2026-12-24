@@ -28,7 +28,7 @@ test.describe("Matches, waivers and the player card", () => {
     await rpc("amandeep", "save_expense", { p_expense: null, p_match: played, p_amount_paise: 90000, p_category: "ground", p_description: null, p_paid_by: cap, p_split_type: "all",
       p_sharers: [{ player_id: rahul, adjustment: "waived", reason: "Birthday" }, { player_id: kabir, adjustment: "fixed", fixed_paise: 20000, reason: "Student / not earning" }] });
     await captain.reload();
-    await expect(captain.getByText("1 waived · 1 reduced")).toBeVisible();
+    await expect(captain.getByText("1 waived | 1 reduced")).toBeVisible();
     // W4: amounts taken off (vs what the others pay), "Ground Fee", two-line cost card, short Match ID.
     await expect(captain.getByText("Waived (Ground Fee): Birthday", { exact: true })).toBeVisible();
     await expect(captain.getByText("Reduced ₹250 (Ground Fee): Student / not earning", { exact: true })).toBeVisible();

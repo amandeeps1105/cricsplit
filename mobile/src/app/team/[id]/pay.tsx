@@ -213,7 +213,7 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
   return (
     <View style={{ gap: 20 }}>
       <Card style={{ padding: 20 }}>
-        <LabelMono><Text style={{ color: c.ink }}>1</Text> · Pay {payee.name}</LabelMono>
+        <LabelMono><Text style={{ color: c.ink }}>1</Text> | Pay {payee.name}</LabelMono>
         <View accessibilityLabel="How much" style={{ flexDirection: "row", gap: 4, marginTop: 12, borderRadius: 16, backgroundColor: c.wash, padding: 4 }}>
           {[{ id: "full", label: `Full ${formatRupees(pos.toPay)}`, on: amount === full }, { id: "part", label: "Part of it", on: amount !== full }].map((o) => (
             <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: o.on }} testID={`amount-${o.id}`}
@@ -263,7 +263,7 @@ function PayPanel({ d, onSent }: { d: PayData; onSent: () => void }) {
       </Card>
 
       <Card style={{ padding: 20, gap: 16 }}>
-        <LabelMono><Text style={{ color: c.ink }}>2</Text> · Tell {first} you've paid</LabelMono>
+        <LabelMono><Text style={{ color: c.ink }}>2</Text> | Tell {first} you've paid</LabelMono>
         <View>
           <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize", marginBottom: 8 }}>How did you pay?</Text>
           <View accessibilityRole="radiogroup" accessibilityLabel="How did you pay?" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

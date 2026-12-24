@@ -129,7 +129,7 @@ export default function TeamScreen() {
               </View>
               <T style={{ color: obs.muted, fontSize: 13, marginTop: 6 }}>
                 {d.matches.length} match{d.matches.length === 1 ? "" : "es"}
-                {sum.inReviewPaise > 0 && manager ? <T style={{ color: obs.goldInk, fontSize: 13 }}> · {formatRupees(sum.inReviewPaise)} In Review</T> : null}
+                {sum.inReviewPaise > 0 && manager ? <T style={{ color: obs.goldInk, fontSize: 13 }}> | {formatRupees(sum.inReviewPaise)} In Review</T> : null}
               </T>
             </View>
           </View>
