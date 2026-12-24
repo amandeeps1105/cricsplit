@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
-import { ArrowIcon, ChevronIcon, ClockIcon } from "@/components/icons";
+import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon } from "@/components/icons";
 import { PhotoAmount } from "@/components/GroundHead";
 import { BrandMark } from "@/components/Brand";
 import { BendGlass } from "@/components/BendGlass";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { GroundPreload } from "@/components/GroundPreload";
-import { dateParts, Ticket, TicketStub } from "@/components/Ticket";
+import { dateParts, TeamMark, Ticket, TicketStub } from "@/components/Ticket";
 import { Notice } from "@/components/Notice";
 import { HeaderBell } from "@/components/HeaderBell";
 import { HideAmounts } from "@/components/HideAmounts";
@@ -25,7 +25,7 @@ import { InstallCard } from "@/components/InstallCard";
 import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
-import { shortDate, todayIST } from "@/lib/format";
+import { dayAndWeekday, shortDate, todayIST } from "@/lib/format";
 import { collectorOf, collectSummary, homeSummary, isScheduled, ROLE_LABEL, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
@@ -253,22 +253,23 @@ export default async function HomePage() {
     const team = teamById.get(m.team_id);
     const collects = !!team && collectorOf(team) === profile.id;
     const share = p?.my_share_paise ?? 0;
+    const played = (m.match_participants ?? []).length;
+    const paid = <span className="inline-flex items-center gap-1">Paid <span className="grid h-[15px] w-[15px] place-items-center rounded-full bg-white text-accent-2"><CheckIcon size={11} strokeWidth={3.2} /></span></span>;
     const status = m.status === "draft"
       ? isNext ? (runs ? "Draft, not shared yet" : "Costs come later.") : "Costs not finalized yet"
       : null;
     return (
       <Link href={`/matches/${m.id}`} className="block transition active:scale-[0.99]" data-testid={isNext ? "next-match" : "last-match"}>
-        <Ticket title={<>{team?.name ?? "Your team"} <span className="text-base text-muted">vs</span> {m.opponent ?? "Opponent"}</>}
+        <Ticket className={isNext ? "ticket-bat" : "ticket-team"} mark={!isNext && <TeamMark name={team?.name ?? "Your team"} logoUrl={team?.logo_url} />}
+          title={<>{team?.name ?? "Your team"} <span className="text-base text-muted">vs</span> {m.opponent ?? "Opponent"}</>}
           stub={!isNext && share > 0
             ? <TicketStub amount top="Your share" main={<span className="private">{formatRupees(share)}</span>}
-                bottom={collects ? `${p!.players_paid} of ${p!.players_due} paid` : (p!.my_left_paise ?? 0) <= 0 ? "Paid" : p!.my_in_review ? "In Review" : "Not paid"} />
+                bottom={collects ? `${p!.players_paid} of ${p!.players_due} paid` : (p!.my_left_paise ?? 0) <= 0 ? paid : p!.my_in_review ? "In Review" : "Not paid"} />
             : <TicketStub {...dateParts(m.match_date)} />}>
           {m.venue && <span className="block break-words">{m.venue}</span>}
-          <span className="block">
-            {isNext
-              ? `${whenText(daysTo(m))}${status ? `. ${status}` : ""}`
-              : `${dateParts(m.match_date).top} ${shortDate(m.match_date)}${(m.match_participants ?? []).length ? `, ${(m.match_participants ?? []).length} played` : ""}`}
-          </span>
+          <span className="block">{dayAndWeekday(m.match_date)}</span>
+          {isNext && <span className="block">{whenText(daysTo(m))}{status ? `. ${status}` : ""}</span>}
+          {!isNext && played > 0 && <span className="block">Players : {played}</span>}
           {!isNext && status && <span className="block">{status}</span>}
         </Ticket>
       </Link>

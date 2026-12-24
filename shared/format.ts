@@ -6,6 +6,15 @@ export function shortDate(isoDate: string) {
   return dateFmt.format(new Date(isoDate + "T12:00:00+05:30"));
 }
 
+const dayMonthFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+const weekdayFmt = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
+
+/** "24 December, Thursday" (Home's match tickets: owner, 25 Dec 2026). */
+export function dayAndWeekday(isoDate: string) {
+  const d = new Date(isoDate + "T12:00:00+05:30");
+  return `${dayMonthFmt.format(d)}, ${weekdayFmt.format(d)}`;
+}
+
 /** "Thu 12 Nov 2026" */
 export function longDate(isoDate: string) {
   const parts = Object.fromEntries(

@@ -1,20 +1,33 @@
+import { teamInitials } from "@/components/kit";
+
 /** A match as a ticket: teams, ground and status on the left; the date or an amount on the coloured stub. */
-export function Ticket({ title, children, stub, className = "" }: {
+export function Ticket({ title, mark, children, stub, className = "" }: {
   /** Leave it out when the left side is a picture (the QR code). */
   title?: React.ReactNode;
   children?: React.ReactNode;
   stub: React.ReactNode;
+  /** A picture behind the words (TeamMark), for the ticket-team look. */
+  mark?: React.ReactNode;
   className?: string;
 }) {
   return (
     <div className={`ticket ${className}`}>
       <div className="ticket-main">
+        {mark}
         {title && <p className="break-words text-[1.4375rem] font-[450] leading-[1.15] tracking-[-0.03em]">{title}</p>}
         {children && <div className={`text-sm text-muted ${title ? "mt-3" : ""}`}>{children}</div>}
       </div>
       <div className="ticket-stub">{stub}</div>
     </div>
   );
+}
+
+/** The team's logo, or its initials, large and faint behind the ticket's words. */
+export function TeamMark({ name, logoUrl }: { name: string; logoUrl?: string | null }) {
+  return logoUrl
+    // eslint-disable-next-line @next/next/no-img-element
+    ? <img src={logoUrl} alt="" width={132} height={132} loading="lazy" className="ticket-mark" />
+    : <span aria-hidden className="ticket-mark" data-mark={teamInitials(name)} />;
 }
 
 /** The stub's three lines: small, big, small ("Mon / 28 / Dec", or "Your share / ₹1,080 / Not paid"). */

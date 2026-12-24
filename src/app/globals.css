@@ -92,6 +92,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --card-shadow: 0 0 0 1px rgb(18 40 58 / 0.07), 0 10px 24px -16px rgb(18 40 58 / 0.35);
   --dock-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgb(20 35 52 / 0.11), 0 14px 34px -10px rgb(12 24 38 / 0.42);
   --ticket-edge: rgb(18 40 58 / 0.34);
+  --ticket-sky: #eaf1f7; --ticket-team-1: #eef6f3; --ticket-team-2: #c5e2d9; --ticket-mark: rgb(19 97 90 / 0.17);
   --fold-open: #e9eff5;
   /* Team initials without a logo: green by day, cobalt blue at night (owner, 23 Dec 2026). */
   --logo-1: #0b3e3f;
@@ -176,6 +177,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --logo-1: #27459a;
   --logo-2: #3a63c4;
   --ticket-paper: #2a3e55;
+  --ticket-sky: #1c2b3e; --ticket-team-1: #24374e; --ticket-team-2: #2c4f8c; --ticket-mark: rgb(170 200 255 / 0.16);
   --display-night: block;
   --display-day: none;
   /* Only the pictures of the mode in use are ever downloaded. */
@@ -255,6 +257,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --logo-1: #27459a;
   --logo-2: #3a63c4;
   --ticket-paper: #2a3e55;
+  --ticket-sky: #1c2b3e; --ticket-team-1: #24374e; --ticket-team-2: #2c4f8c; --ticket-mark: rgb(170 200 255 / 0.16);
   --display-night: block;
   --display-day: none;
   /* Only the pictures of the mode in use are ever downloaded. */
@@ -612,6 +615,21 @@ body {
   border-left: 2px dashed rgb(255 255 255 / 0.42);
   background: linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2));
 }
+/* Home's match tickets (owner, 25 Dec 2026): bat and stumps on Next Match, the team's logo or initials on Last Match. */
+.ticket-bat .ticket-main, .ticket-team .ticket-main { position: relative; isolation: isolate; overflow: hidden; }
+.ticket-bat .ticket-main { background: var(--ticket-sky); padding-right: min(2.5rem, 13%); }
+.ticket-bat .ticket-main::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 -40px 0 auto; width: 232px;
+  background: var(--ph-crease) 50% 67% / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #0000 3%, rgb(0 0 0 / 0.18) 27%, #000 66%);
+  mask-image: linear-gradient(90deg, #0000 3%, rgb(0 0 0 / 0.18) 27%, #000 66%);
+}
+/* Darker small words than on plain paper, so they read over the picture. */
+.ticket-bat .ticket-main .text-sm, .ticket-team .ticket-main .text-sm { color: color-mix(in srgb, var(--color-ink) 82%, transparent); }
+.ticket-team .ticket-main { background: linear-gradient(120deg, var(--ticket-team-1), var(--ticket-team-2)); }
+.ticket-mark { position: absolute; z-index: -1; right: -6px; bottom: -34px; font-size: 128px; line-height: 1; font-weight: 700; letter-spacing: -0.07em; color: var(--ticket-mark); pointer-events: none; }
+.ticket-mark::before { content: attr(data-mark); }
+img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; border-radius: 32%; object-fit: cover; opacity: 0.22; }
 /* The QR code's ticket (Pay): the code gets the room, the stub holds an amount. */
 .qr-ticket > * { padding: 1rem; }
 .qr-ticket > .ticket-main { display: grid; align-items: center; }

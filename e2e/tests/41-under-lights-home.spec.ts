@@ -44,6 +44,7 @@ test.describe("Under Lights: Home", () => {
     await expect(page.getByTestId("next-match")).toHaveAttribute("href", `/matches/${next}`);
     await expect(page.getByTestId("next-match")).toContainText("Costs come later.");
     await expect(page.getByTestId("last-match")).toContainText("Your share₹300Not paid");
+    await expect(page.getByTestId("last-match").locator(".ticket-stub svg")).toHaveCount(0);
     // The strip and the main button are on the first screen, above the bottom bar, even on a small phone.
     await page.setViewportSize({ width: 360, height: 640 });
     const pay = (await page.getByTestId("home-pay").boundingBox())!, bar = (await page.locator(".tabbar-body").boundingBox())!;
@@ -70,7 +71,9 @@ test.describe("Under Lights: Home", () => {
     await page.goto("/dashboard");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home, you owe nothing");
     await expect(page.getByText("All square. Nothing to pay.")).toBeVisible();
-    await expect(page.getByTestId("last-match")).toContainText("Paid");
+    await expect(page.getByTestId("last-match")).toContainText("Your share₹300Paid");
+    await expect(page.getByTestId("last-match").locator(".ticket-stub svg")).toHaveCount(1); // the tick: only when paid
+    await expect(page.getByTestId("last-match")).toContainText(/\d+ [A-Z][a-z]+, [A-Z][a-z]+dayPlayers : 2/);
     await expect(page.getByTestId("settled")).toContainText("₹300 of ₹300 settled100%");
   });
 

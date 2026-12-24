@@ -760,3 +760,8 @@ Still to do in the app: "Next match" (section 23), the ground on its own line on
 
 As on the website. `mobile/src/components/PlayerCard.tsx`, a teammate's card: one line about paying on time (`streakText` from 2 matches, else the
 percentage) and "Last played 24 Dec" (`lastPlayed` in `shared/teams.ts`). Match: no "Shared among 3 of 4" on a cost that opens (finalized).
+
+## 27. Home: the match tickets (owner, 25 Dec 2026) → next app build
+
+As on the website: teams, ground, "24 December, Thursday" (`dayAndWeekday` in `shared/format.ts`), "Players : 4" on Last match, a tick after "Paid", bat and
+stumps behind Next match, the team's logo or initials behind Last match.
