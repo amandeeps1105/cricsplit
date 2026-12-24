@@ -15,7 +15,10 @@ test.describe("Under Lights: Profile, Updates, Are You Playing", () => {
     const page = await as(me);
     await page.goto("/profile");
     await expect(page.getByTestId("profile-name")).toHaveText(me.name);
-    await expect(page.getByTestId("profile-form")).toContainText("new, no Form yet");
+    await expect(page.getByTestId("profile-form")).toContainText("New, no Form yet");
+    // The photo starts level with the name.
+    const pic = (await page.getByLabel("Add photo").locator("xpath=ancestor::div[1]").boundingBox())!, who = (await page.getByTestId("profile-name").boundingBox())!;
+    expect(Math.abs(pic.y - who.y)).toBeLessThan(6);
     await expect(page.getByRole("group", { name: "Your record" })).toContainText("Matches0");
     await expect(page.locator("details.fold[open]")).toHaveCount(0);
     await openFold(page, "Your Details");

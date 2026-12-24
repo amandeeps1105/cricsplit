@@ -18,7 +18,7 @@ import {
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
-import { GRADE_HINTS, GRADE_LABELS, GRADES, payTime, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
+import { GRADE_HINTS, GRADE_LABELS, GRADES, payTime, PROVISIONAL_BELOW, streakText, type Grade } from "@shared/money/payScore";
 import { playerTypesLabel } from "@shared/profile";
 import { signOut } from "../../dashboard/actions";
 import { saveProfile } from "../actions";
@@ -65,19 +65,21 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     <>
       <GroundPreload photo="rope" />
       <Ground photo="rope" height={92.31} room={80} top={<>
-        <GroundHead space={[60, 158]}>
+        <GroundHead space={[60, 181]}>
           <h1 className="sr-only">Profile</h1>
-          <div className="flex items-center gap-4 pt-3">
+          {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}
+          <div className="flex items-start gap-4 pt-3">
             <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
             <div className="min-w-0"><Steady>
               <p className="break-words font-display text-[2rem] font-medium leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
               {/* Your Form, as teammates see it when they tap your name. */}
-              <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`} data-testid="profile-form">
-                {types}, {grade ? `Form ${grade} ` : "new, no "}<span className="whitespace-nowrap">{grade ? GRADE_LABELS[grade] : "Form yet"}<Tip id="form" label="Form" /></span>
+              <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`}>{types}</p>
+              <p className={`${PHOTO_LINE} max-[374px]:!text-[15px]`} data-testid="profile-form">
+                {grade ? `Form ${grade} ` : "New, no "}<span className="whitespace-nowrap">{grade ? GRADE_LABELS[grade] : "Form yet"}<Tip id="form" label="Form" /></span>
               </p>
               {!grade ? <p className="text-sm text-ink/85">Rated after your first match</p>
                 : played < PROVISIONAL_BELOW && <p className="text-sm text-ink/85">Based on {played} match{played === 1 ? "" : "es"} so far</p>}
-              {streak >= 2 && <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold"><FlameIcon size={15} /> {streak} on time in a row</p>}
+              {streak >= 2 && <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold"><FlameIcon size={15} /> {streakText(streak)}</p>}
             </Steady></div>
           </div>
         </GroundHead>

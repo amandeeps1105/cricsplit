@@ -70,9 +70,9 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
       <CropDialog file={picked} title="Crop your photo" outputSize={400}
         onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
     )}
-    <div className="flex shrink-0 flex-col items-center gap-1">
+    <div className="mt-[3px] flex shrink-0 flex-col items-center gap-1">
       <div className={`relative ${busy ? "animate-pulse" : ""}`}>
-        <Avatar name={name} src={avatarUrl} size={72} />
+        <Avatar name={name} src={avatarUrl} size={79} />
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="profile-photo"
           onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
         <label htmlFor="profile-photo" aria-label={avatarUrl ? "Change photo" : "Add photo"}

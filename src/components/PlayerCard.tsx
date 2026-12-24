@@ -7,7 +7,7 @@ import { CloseIcon, FlameIcon } from "@/components/icons";
 import { openDialog } from "@/components/openDialog";
 import { Seal } from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
-import { GRADE_LABELS, payTime, PROVISIONAL_BELOW } from "@shared/money/payScore";
+import { GRADE_LABELS, payTime, PROVISIONAL_BELOW, streakText } from "@shared/money/payScore";
 import { playerTypesLabel } from "@shared/profile";
 
 interface FormCardData {
@@ -57,7 +57,7 @@ function CardBody({ p, role, verified }: { p: Card; role?: string; verified?: bo
                 : `${onTime}% paid on time across ${p.dues_count} matches`}
             </p>
             {streak >= 2 && (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold"><FlameIcon size={14} /> {streak} on time in a row</p>
+              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold"><FlameIcon size={14} /> {streakText(streak)}</p>
             )}
           </div>
         </div>

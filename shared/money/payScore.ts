@@ -215,3 +215,6 @@ export function computePayGrade(
     resolved,
   };
 }
+
+/** The flame's line on Profile and the player's card: his latest matches, each paid within 3 days (owner, 24 Dec 2026; was "23 on time in a row"). */
+export const streakText = (n: number) => `Last ${n} matches paid on time`;

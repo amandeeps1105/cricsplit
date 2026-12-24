@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, Text, View } from "react-native";
-import { GRADE_LABELS, PROVISIONAL_BELOW, type Grade } from "@shared/money/payScore";
+import { GRADE_LABELS, PROVISIONAL_BELOW, streakText, type Grade } from "@shared/money/payScore";
 import { playerTypesLabel } from "@shared/profile";
 import { loadPlayerCard, type PlayerCardData } from "@/lib/data";
 import { obs } from "@/theme/colors";
@@ -37,7 +37,7 @@ export function FormCardBody({ p, photo, you = true }: { p: FormCardData; photo:
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 22, minHeight: 28 }}>
         <LabelMono color={obs.muted}>Form</LabelMono>
-        {streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T maxFontSizeMultiplier={1.2} style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{streak} on time in a row</T></ObsChip>}
+        {streak >= 2 && <ObsChip><FlameIcon size={14} color="#ffc978" /><T maxFontSizeMultiplier={1.2} style={{ color: "#fff", fontFamily: font.semibold, fontSize: 12.5 }}>{streakText(streak)}</T></ObsChip>}
       </View>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 10, marginTop: 4 }}>
         {grade ? <Text maxFontSizeMultiplier={1.2} style={{ color: obs.ink, fontFamily: font.light, fontSize: 60, lineHeight: 64, letterSpacing: -2 }}>{grade}</Text> : null}
