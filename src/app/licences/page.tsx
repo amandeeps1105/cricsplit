@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Brand } from "@/components/Brand";
-import { TopBar } from "@/components/kit";
+import { PageNote, PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 
@@ -22,35 +21,25 @@ const PARTS: { name: string; what: string; licence: string; href: string }[] = [
 
 export default function LicencesPage() {
   return (
-    <>
-    <TopBar backTo="/" title="Open-source licences" />
-    <main className={ui.page}>
-      <div className="space-y-6">
-        <Brand />
-        <div className="space-y-1">
-          <h1 className={ui.h1}>Open-source licences</h1>
-          <p className={ui.hint}>
-            {APP.name} is built with free, open-source software and typefaces. Thank you to everyone who makes them.
-          </p>
-        </div>
-        <ul className={`${ui.card} divide-y divide-line`}>
-          {PARTS.map((p) => (
-            <li key={p.name} className="px-4 py-3">
+    <PlainPage backTo="/" line="Thank you to everyone who makes them" title="Open-Source Licences">
+      <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">{APP.name} is built with free, open-source software and typefaces.</p>
+      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+        {PARTS.map((p) => (
+          <li key={p.name} className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0">
               <p className="font-semibold">{p.name}</p>
-              <p className="text-sm text-muted">
-                For {p.what}.{" "}
-                <a href={p.href} target="_blank" rel="noopener noreferrer" className={`${ui.link} normal-case`}>{p.licence}</a>
-              </p>
-            </li>
-          ))}
-        </ul>
-        <p className="text-sm leading-relaxed text-muted">
-          These in turn use smaller packages under the MIT, ISC, BSD, Apache 2.0, MPL 2.0, 0BSD and Blue Oak licences.
-          Each licence lets anyone use the software, provided its copyright notice is kept. The {APP.name} name, logo and
-          app itself are not open source.
-        </p>
-      </div>
-    </main>
-    </>
+              <p className="text-sm text-muted">For {p.what}</p>
+            </div>
+            <a href={p.href} target="_blank" rel="noopener noreferrer" aria-label={`${p.name}: ${p.licence}`}
+              className={`${ui.link} inline-flex min-h-11 max-w-[45%] items-center text-right text-sm !normal-case`}>{p.licence}</a>
+          </li>
+        ))}
+      </ul>
+      <PageNote>
+        These in turn use smaller packages under the MIT, ISC, BSD, Apache 2.0, MPL 2.0, 0BSD and Blue Oak licences.
+        Each licence lets anyone use the software, provided its copyright notice is kept. The {APP.name} name, logo and
+        app itself are not open source.
+      </PageNote>
+    </PlainPage>
   );
 }

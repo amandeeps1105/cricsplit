@@ -18,9 +18,9 @@ export function ReportFields({ target, hasProof = false }: { target: ReportTarge
       <fieldset className="space-y-2">
         <legend className={ui.label}>What&apos;s wrong?</legend>
         {REPORT_REASONS[target].map((r) => (
-          <label key={r.value} className="flex items-start gap-2.5 rounded-2xl border border-line px-3.5 py-3">
+          <label key={r.value} className={`${ui.card} flex min-h-[3.25rem] cursor-pointer items-center gap-3 px-4 py-3 font-semibold normal-case`}>
             <input type="radio" name="reason" value={r.value} required checked={reason === r.value}
-              onChange={() => setReason(r.value)} className="mt-1 accent-[var(--color-outfield)]" />
+              onChange={() => setReason(r.value)} className="h-5 w-5 shrink-0 accent-[var(--color-cta)]" />
             <span>{r.label}</span>
           </label>
         ))}
@@ -32,8 +32,8 @@ export function ReportFields({ target, hasProof = false }: { target: ReportTarge
         <p className={`${ui.hint} mt-1`}>{HINTS.text}</p>
       </div>
       {hasProof && REPORT_REASONS[target].some((r) => r.value === reason && r.dispute) && (
-        <label className="flex items-start gap-2.5 rounded-2xl border border-line px-3.5 py-3" data-testid="share-proof">
-          <input type="checkbox" name="share_proof" className="mt-1 accent-[var(--color-outfield)]" />
+        <label className={`${ui.card} flex items-start gap-3 px-4 py-3.5 normal-case`} data-testid="share-proof">
+          <input type="checkbox" name="share_proof" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-cta)]" />
           <span>
             <span className="block font-semibold">{PROOF_TEXT.shareWithAdmin}</span>
             <span className={ui.hint}>{PROOF_TEXT.shareHint}</span>

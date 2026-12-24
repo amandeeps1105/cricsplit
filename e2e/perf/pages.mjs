@@ -28,6 +28,15 @@ if (process.env.WHO === "9") {
     Logins: "/admin/logins", Switches: "/admin/switches",
   });
 }
+// MORE=1: the smaller pages (account, legal, not found) instead.
+if (process.env.MORE) {
+  for (const k of Object.keys(PAGES)) delete PAGES[k];
+  Object.assign(PAGES, {
+    Welcome: "/welcome", Report: `/report?match=${match}`, "Your logins": "/profile/logins", "Your reports": "/profile/reports", "Delete account": "/profile/delete",
+    "Change number": "/profile/number", Terms: "/terms", Privacy: "/privacy", Licences: "/licences", "Join link": `/join/${"x".repeat(24)}`, "Check link": `/check/${"x".repeat(24)}`,
+    "Email confirmed": "/email-confirmed?status=confirmed", "Confirm number": "/account/confirm-change?t=x", "Not found": "/nothing-here",
+  });
+}
 const session = { access_token: sign({ sub, role: "authenticated", phone: `91900000000${process.env.WHO ?? 1}` }), refresh_token: "e2e", token_type: "bearer",
   expires_in: 31536000, expires_at: 4102444800, user: { id: sub, aud: "authenticated", role: "authenticated" } };
 const rounds = Number(process.env.ROUNDS ?? 5);

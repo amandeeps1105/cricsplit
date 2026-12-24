@@ -1,4 +1,4 @@
-import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid, openFold, openTab } from "./helpers";
+import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid, openFold, openTab, fits } from "./helpers";
 const newNumber = () => "98" + String(Date.now() + Math.floor(Math.random() * 1e5)).slice(-8);
 
 test.describe("Account safety: email and number changes (G2-G4)", () => {
@@ -62,6 +62,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await page.getByLabel("New mobile number").fill(target);
     await press(page, "Email me the link");
     await expect(page.getByText("Check your email")).toBeVisible();
+    await fits(page, "number-waiting");
     // Asking for the code before confirming the link: the database refuses it.
     expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is null`)).toBe("1");
 
@@ -74,8 +75,10 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(mailApp.getByText("Change your CricSplit number?")).toBeVisible();
     await expect(mailApp.getByText(target.slice(-4), { exact: true })).toBeVisible();
     expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("0");
+    await fits(mailApp, "confirm-waiting");
     await press(mailApp, "Yes, confirm the change");
     await expect(mailApp.getByRole("heading", { name: "Confirmed" })).toBeVisible();
+    await fits(mailApp, "confirm-done");
 
     // Back in the app: the page moves on by itself.
     await expect(page.getByText("Email confirmed.")).toBeVisible({ timeout: 15_000 });

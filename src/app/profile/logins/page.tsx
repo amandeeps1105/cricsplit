@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { HeroHeader } from "@/components/kit";
+import { LockIcon, PhoneIcon } from "@/components/icons";
+import { PageNote, PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { myLogins } from "@/lib/server/sessions";
@@ -23,33 +24,33 @@ export default async function LoginsPage() {
   const others = logins.filter((l) => !l.this_one);
 
   return (
-    <>
-      <HeroHeader back="/profile" eyebrow="Your account" title="Your logins" />
-      <main className={ui.pageHero}>
-        <ul className={`${ui.card} relative z-10 -mt-20 divide-y divide-line`}>
-          {logins.map((l, i) => (
-            <li key={i} className="px-4 py-3.5">
-              <p className="font-semibold">
+    <PlainPage back="/profile" line="Your account" title="Your Logins">
+      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+        {logins.map((l, i) => (
+          <li key={i} className="flex items-center gap-3 py-3.5">
+            <span className="icon-tile">{l.kind === "app" ? <PhoneIcon size={20} /> : <LockIcon size={20} />}</span>
+            <div className="min-w-0">
+              <p className="break-words font-semibold">
                 {l.kind === "app" ? "App" : l.kind === "web" ? "Browser" : "Login"}: {l.label}
                 {l.this_one && <span className="font-normal text-muted"> (this one)</span>}
               </p>
               <p className="text-sm text-muted">
                 Logged in {when.format(new Date(l.created_at))}. Last used {when.format(new Date(l.last_active_at))}.
               </p>
-            </li>
-          ))}
-          {logins.length === 0 && <li className="px-4 py-3.5 text-sm text-muted">No logins found.</li>}
-        </ul>
-        <p className={`${ui.hint} mt-4`}>
-          You can be logged in on one phone app and one browser at a time. Logging in somewhere new logs out the older one of the
-          same kind, and we let you know about every new login by email and in Notifications.
-        </p>
-        {others.length > 0 && (
-          <div className="mt-5">
-            <LogOutEverywhere others={others} />
-          </div>
-        )}
-      </main>
-    </>
+            </div>
+          </li>
+        ))}
+        {logins.length === 0 && <li className="py-4 text-[15px] text-muted">No logins found.</li>}
+      </ul>
+      <PageNote>
+        You can be logged in on one phone app and one browser at a time. Logging in somewhere new logs out the older one of the
+        same kind, and we let you know about every new login by email and in Notifications.
+      </PageNote>
+      {others.length > 0 && (
+        <div className="mt-5">
+          <LogOutEverywhere others={others} />
+        </div>
+      )}
+    </PlainPage>
   );
 }

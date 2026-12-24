@@ -14,12 +14,13 @@ export function WelcomeForm({ name, upi, addedByCaptain, next }: {
   const [state, action, pending] = useActionState<WelcomeState, FormData>(completeProfile, {});
 
   return (
-    <form action={action} className={`${ui.card} space-y-5 p-5`}>
+    <form action={action} className="space-y-5">
       <input type="hidden" name="next" value={next} />
       {addedByCaptain && (
-        <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch">
-          Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.
-        </p>
+        <div className={`${ui.card} p-[1.125rem]`}>
+          <p className="font-semibold">Your captain already added you.</p>
+          <p className="mt-0.5 text-sm text-muted">Check your name below. Any matches recorded so far are now linked to you.</p>
+        </div>
       )}
       <div>
         <label htmlFor="full_name" className={ui.label}>
@@ -39,13 +40,13 @@ export function WelcomeForm({ name, upi, addedByCaptain, next }: {
           Needed if you're a treasurer or captain, so teammates can pay you. Only your captain and treasurer see it.
         </p>
       </div>
-      <label className="flex gap-3 rounded-2xl border border-line p-3.5 normal-case">
-        <input type="checkbox" name="consent" className="mt-0.5 h-5 w-5 shrink-0 accent-outfield" required />
-        <span className="text-sm">
+      <label className={`${ui.card} flex gap-3 p-4 normal-case`}>
+        <input type="checkbox" name="consent" className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-cta)]" required />
+        <span className="text-sm leading-relaxed">
           I understand that my <strong>payment history is visible to captains and treasurers</strong> of teams I play
           for, and my <strong>Form rating is public</strong> to other CricSplit players. My phone number and UPI ID are
           never public.{" "}
-          <Link href="/privacy" className={ui.link} target="_blank">
+          <Link href="/privacy" className={`${ui.link} !normal-case`} target="_blank">
             Read the privacy notice
           </Link>
           .

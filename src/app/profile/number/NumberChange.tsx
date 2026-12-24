@@ -87,8 +87,8 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
       <ActionForm action={requestNumberChange} className="space-y-4">
         <div>
           <label htmlFor="new-phone" className={ui.label}>New mobile number</label>
-          <div className="flex gap-2">
-            <span className="flex items-center rounded-2xl border border-line bg-turf px-3 text-base text-muted">+91</span>
+          <div className="flex items-center gap-2.5">
+            <span className="font-semibold text-muted">+91</span>
             <input id="new-phone" name="phone" className={ui.input} type="tel" inputMode="tel" autoComplete="tel-national"
               placeholder="98765 43210" required />
           </div>
@@ -104,21 +104,21 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
   // 2. Waiting for the email link.
   if (!req.confirmed) {
     return (
-      <div className="space-y-3" role="status">
-        <p className="font-semibold">Check your email</p>
+      <div className={`${ui.card} space-y-3 p-[1.125rem]`} role="status">
+        <p className="text-lg font-[550]">Check your email</p>
         <p className="text-sm text-muted">
           We sent a link to <b className="normal-case text-ink">{state.email.email}</b> to change your number to{" "}
           <b className="text-ink">{formatPhone(req.target)}</b>. Open it and press Confirm (check spam too). This page moves on by itself.
         </p>
         <button type="button" onClick={() => router.refresh()} className={ui.buttonGhost}>I&apos;ve confirmed it</button>
-        <button type="button" onClick={cancel} disabled={busy} className="w-full text-sm font-semibold text-muted">Cancel the change</button>
+        <button type="button" onClick={cancel} disabled={busy} className="min-h-11 w-full text-[15px] font-semibold text-muted">Cancel the change</button>
       </div>
     );
   }
 
   // 3. Link confirmed: WhatsApp code to the new number.
   return (
-    <div className="space-y-3">
+    <div className={`${ui.card} space-y-3 p-[1.125rem]`}>
       <p className="rounded-2xl bg-turf px-3.5 py-2.5 text-sm text-pitch" role="status">Email confirmed.</p>
       {!sent ? (
         <>
@@ -128,7 +128,7 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
           </p>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={sendCode} disabled={busy} className={ui.button}>
-            {busy ? "Sending…" : "Send code on WhatsApp"}
+            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
         </>
       ) : (
@@ -147,7 +147,7 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
           </button>
         </div>
       )}
-      <button type="button" onClick={cancel} disabled={busy} className="w-full text-sm font-semibold text-muted">Cancel the change</button>
+      <button type="button" onClick={cancel} disabled={busy} className="min-h-11 w-full text-[15px] font-semibold text-muted">Cancel the change</button>
     </div>
   );
 }

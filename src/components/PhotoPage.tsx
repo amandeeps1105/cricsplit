@@ -9,25 +9,32 @@ const PHOTOS = {
   aerial: { height: 153.85, room: 108, space: [107, 141] },
   /** The same ground from above, cut shorter: for a longer form. */
   "aerial-short": { height: 153.85, room: 84, space: [83, 141] },
+  /** Shorter still: Welcome, number check, email check, join link. */
+  "aerial-low": { height: 153.85, room: 68, space: [66, 141] },
+  stumps: { height: 110.26, room: 100, space: [100, 141] },
+  rope: { height: 92.31, room: 72, space: [72, 141] },
 } as const;
 
-/** Headings are written as they show ("Start a Team"). A captain's form under a photo (New Match, Ask Who's Playing, Start a Team): back arrow, a line, the heading, the form. */
-export function PhotoPage({ photo, back, line, title, actions, children }: {
-  photo: keyof typeof PHOTOS; back: string; line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
+/**
+ * Headings are written as they show ("Start a Team"). A form or a short page under a photo (New Match, Ask Who's Playing, Start a Team,
+ * Welcome, Join Your Team, not found): back arrow if there is somewhere to go back to, a line, the heading, the rest. `grass` ends it on the grass.
+ */
+export function PhotoPage({ photo, back, line, title, actions, grass = false, children }: {
+  photo: keyof typeof PHOTOS; back?: string; line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
 }) {
   const p = PHOTOS[photo];
-  const picture = photo === "coin" ? "coin" : "aerial";
+  const picture = photo === "aerial-short" || photo === "aerial-low" ? "aerial" : photo;
   return (
     <>
       <GroundPreload photo={picture} />
-      <Ground photo={picture} height={p.height} room={p.room} top={
+      <Ground photo={picture} height={p.height} room={p.room} className={photo === "rope" ? "ground-soft" : ""} top={
         <GroundHead back={back} bell={false} actions={actions} space={[...p.space]}>
           {line && <p className={`${PHOTO_LINE} pt-3.5`}>{line}</p>}
           <h1 className={`${PHOTO_TITLE} ${line ? "" : "pt-3.5"}`}>{title}</h1>
         </GroundHead>
       }>
-        <GroundSheet>
-          <PageMain className={COLUMN}>{children}</PageMain>
+        <GroundSheet grass={grass}>
+          <PageMain className={`${COLUMN} ${grass ? "pb-14" : ""}`}>{children}</PageMain>
         </GroundSheet>
       </Ground>
     </>

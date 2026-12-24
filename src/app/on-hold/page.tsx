@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { HeroCard, HeroHeader } from "@/components/kit";
+import { PageNote, PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
@@ -20,28 +20,26 @@ export default async function OnHoldPage() {
   if (!hold) redirect("/dashboard");
 
   return (
-    <>
-      <HeroHeader eyebrow="Account on hold" title="You can't use CricSplit yet" />
-      <main className={ui.pageHero}>
-        <HeroCard>
-          <p className="text-sm text-muted">Unpaid, written off by {hold.teams ?? "a team"}</p>
-          <p className="amount-hero mt-2 text-[2.6rem] text-owe">{formatRupees(Number(hold.amount_paise))}</p>
-          <p className="mt-3 text-sm">
-            When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
-            <strong>{dateFmt.format(new Date(hold.on_hold_until))}</strong>.
-          </p>
-          <p className="mt-3 text-sm">
-            <strong>Want to use CricSplit sooner?</strong> Pay {hold.teams ?? "the team"} directly and ask the captain or treasurer to mark it as paid.
-            The hold lifts straight away.
-          </p>
-          <p className={`${ui.hint} mt-3`}>
-            Think this is a mistake? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>.
-          </p>
-          <form action={signOut} className="mt-5">
-            <button className={ui.buttonGhost}>Log out</button>
-          </form>
-        </HeroCard>
-      </main>
-    </>
+    <PlainPage line="Account on hold" title="You Can't Use CricSplit Yet">
+      <section className={`${ui.card} p-[1.125rem]`}>
+        <p className="text-sm text-muted">Unpaid, written off by {hold.teams ?? "a team"}</p>
+        <p className="amount-hero mt-1 text-[2.875rem] font-light text-owe">{formatRupees(Number(hold.amount_paise))}</p>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">
+          When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
+          <strong className="font-semibold text-ink">{dateFmt.format(new Date(hold.on_hold_until))}</strong>.
+        </p>
+        <p className="mt-4 font-semibold">Want to use CricSplit sooner?</p>
+        <p className="mt-0.5 text-[15px] leading-relaxed text-muted">
+          Pay {hold.teams ?? "the team"} directly and ask the captain or treasurer to mark it as paid.
+          The hold lifts straight away.
+        </p>
+      </section>
+      <PageNote>
+        Think this is a mistake? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>.
+      </PageNote>
+      <form action={signOut} className="mt-5">
+        <button className={ui.buttonGhost}>Log out</button>
+      </form>
+    </PlainPage>
   );
 }

@@ -31,8 +31,8 @@ export function LogOutEverywhere({ others }: { others: { kind: "app" | "web" | n
   }
 
   return (
-    <div className={`${ui.card} space-y-3 p-4`}>
-      <p className="font-bold">{button}</p>
+    <div className={`${ui.card} space-y-3 p-[1.125rem]`}>
+      <p className="font-semibold">{button}</p>
       <p className="text-sm text-muted">
         Ends {what}. You stay logged in here. Use it if you see a login you don&apos;t recognise, or a phone is lost, then email us.
       </p>
@@ -41,8 +41,8 @@ export function LogOutEverywhere({ others }: { others: { kind: "app" | "web" | n
         <button type="button" onClick={() => setSure(true)} className={ui.buttonGhost}>{button}</button>
       ) : (
         <div className="flex gap-2">
-          <button type="button" onClick={() => setSure(false)} disabled={busy} className={ui.buttonGhost}>Cancel</button>
-          <button type="button" onClick={go} disabled={busy} className={ui.buttonDanger}>
+          <button type="button" onClick={() => setSure(false)} disabled={busy} className={`${ui.buttonGhost} !w-auto`}>Cancel</button>
+          <button type="button" onClick={go} disabled={busy} className={`${ui.buttonDanger} min-h-14 flex-1`}>
             {busy ? "Logging out…" : `Yes, ${button.charAt(0).toLowerCase()}${button.slice(1)}`}
           </button>
         </div>

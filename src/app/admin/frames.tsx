@@ -1,6 +1,7 @@
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
+import { PlainPage } from "@/components/PlainPage";
 import { PageMain } from "@/components/Steady";
 
 /** On a computer, Players, Teams and Matches use more of the width (owner, 24 Dec 2026). On a phone it's the usual column. */
@@ -28,14 +29,5 @@ export function AdminGround({ line, strip, children }: { line: React.ReactNode; 
 
 /** Every other Admin screen: no photo, a back arrow to Admin, a short line and the name. */
 export function AdminPage({ line, title, wide = false, children }: { line: React.ReactNode; title: string; wide?: boolean; children: React.ReactNode }) {
-  const column = wide ? WIDE : COLUMN;
-  return (
-    <div className="min-h-dvh pb-36">
-      <GroundHead back="/admin" bell={false} column={column} space={[0, 0]}>
-        <p className={`${PHOTO_LINE} pt-3.5`}>{line}</p>
-        <h1 className={PHOTO_TITLE}>{title}</h1>
-      </GroundHead>
-      <PageMain className={`${column} pt-6`}>{children}</PageMain>
-    </div>
-  );
+  return <PlainPage back="/admin" line={line} title={title} column={wide ? WIDE : COLUMN}>{children}</PlainPage>;
 }

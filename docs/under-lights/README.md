@@ -55,9 +55,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       - [x] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
             On `beta` (`d1abd5e`), owner's OK 24 Dec 2026
 - [ ] **7. The last one**, in three parts (owner, 24 Dec 2026):
-      - [ ] **7a.** Admin: 11 pages (Overview, Players, Teams, Matches, Activity, Messages, Announcements, the inbox's three, App Switches)
-            and its lock screens. Built on `beta` 24 Dec 2026, waiting for the owner's OK
-      - [ ] **7b.** The pages not drawn yet (below), plus "email confirmed" and "confirm your new number": pictures first, then his OK, then build
+      - [x] **7a.** Admin: 11 pages (Overview, Players, Teams, Matches, Activity, Messages, Announcements, the inbox's three, App Switches)
+            and its lock screens. On `beta` (`1228de3`), owner's OK 24 Dec 2026
+      - [ ] **7b.** The pages not drawn yet (below), plus "email confirmed" and "confirm your new number": pictures approved, built on
+            `beta` 24 Dec 2026, waiting for the owner's OK
       - [ ] **7c.** A full check of the whole website, then remove what is left of the old look
 
 Beta looks mixed until group 7 is done. That is expected.
@@ -158,15 +159,26 @@ Beta looks mixed until group 7 is done. That is expected.
 - Extras the owner said yes to: "Owes Money" (`getPlayersWhoOwe`: reads the whole list, 100 at a time, no database change; needs a filter in
   `admin_players` if there are ever many hundreds of players) and the live preview (`AnnouncementBox`, the same box players see).
 - Owner's choices: small second lines in the tiles; masked number and Last seen in the row, email in the pop-up; players per team changes only on Save.
-- To do in 7b: an error page for a page that fails (Try Again, bottom bar stays). In 7c: the opening animation keeps its movement and gets the night
+- To do in 7c: the opening animation keeps its movement and gets the night
   colors; the new player's tour must stand above the bottom bar.
 - React #418: 0 in 220 opens of Admin. Seen once on a player's page in the privacy test (05), then 0 in about 660 more opens; page errors in tests now name the page.
   Look for it in 7c.
 - Speed, 4G, before → after (ms): Overview 328 → 372, Players 324 → 328, Teams 324 → 388, Matches 312 → 340, Activity 316 → 316, Messages 316 → 324,
   Announcements 324 → 328, Reports 312 → 336, Requests 316 → 324, Logins 312 → 324. App Switches 316 (new).
 
+**Built in group 7b (24 Dec 2026), use these:**
+- `PlainPage`: a calm page without a photo (`back`, `backTo`, `brand`, or nothing at the top); `PageNote` (a centered note); `Verdict` (how something turned out:
+  good, careful, bad). `PhotoPage` now also takes `aerial-low`, `stumps`, `rope`, no back arrow, and `grass`.
+- `src/app/error.tsx` is new: a page that fails keeps the bottom bar and offers Try Again (it reports to Sentry like `global-error.tsx`, which stays as the
+  last resort and now follows light and dark).
+- Terms and Privacy: one card per section, text unchanged (`shared/legal.ts` not touched). Delete Account: nothing hidden behind a tap. Bot check: left alone
+  (a see-through strip inside the phone app).
+- `fits(page, name)` in the tests: no sideways scrolling at 360, 390 and 768 px; with `SNAP=<folder>` it saves pictures, light and dark.
+- React #418: 0 in 280 opens. Speed, 4G, before → after (ms): Welcome 308 → 372, Join link 312 → 360, Not found 316 → 332, the rest within 12.
+  `MORE=1 WHO=3 node e2e/perf/pages.mjs`.
+
 **Left for the groups:** The old dark "obsidian" card, the painted sky,
-small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group (after group 7a: only the pages not drawn yet, the opening animation, the tour and "turn your phone upright").
+small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group (after group 7b: only the opening animation, the tour and "turn your phone upright", and unused code).
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

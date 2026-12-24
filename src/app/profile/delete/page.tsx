@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { TopBar } from "@/components/kit";
+import { PageNote, PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getDeletionCheck } from "@/lib/data";
@@ -26,35 +26,31 @@ export default async function DeleteAccountPage() {
   const blocked = check.captain_of.length > 0;
 
   return (
-    <>
-      <TopBar back="/profile" title="Delete account" />
-      <main className={ui.page}>
-        <h1 className={ui.h1}>Delete your account</h1>
-
-        <div className={`${ui.card} mt-5 space-y-3 p-4 text-sm`}>
-          <p className="font-bold capitalize">What gets erased</p>
+    <PlainPage back="/profile" line="Your account" title="Delete Your Account">
+        <div className={`${ui.card} p-[1.125rem] text-[15px] leading-relaxed [&>p:nth-child(even)]:mb-3.5 [&>p:last-child]:!mb-0`}>
+          <p className="font-semibold">What gets erased</p>
           <p className="text-muted">
             Your name, mobile number, UPI ID, photo and player types, and your login. You&apos;ll be removed from every team.
           </p>
-          <p className="font-bold capitalize">What stays</p>
+          <p className="font-semibold">What stays</p>
           <p className="text-muted">
             Past match amounts and payments stay, without your name (shown as &quot;Former player&quot;), so your teams&apos;
             totals still add up.
           </p>
-          <p className="font-bold capitalize">What we remember for 12 months</p>
+          <p className="font-semibold">What we remember for 12 months</p>
           <p className="text-muted">
             A scrambled fingerprint of your number, which can&apos;t be turned back into it. If a team gave up on money you owed
             and this number comes back within 12 months, that record and your Form come back with it, and the number can&apos;t
             do anything for 6 months unless you settle it. Otherwise it starts fresh; email us if you&apos;d like your history back.
           </p>
-          <p className="font-bold capitalize">Signing up again</p>
+          <p className="font-semibold">Signing up again</p>
           <p className="text-muted">
             This number can&apos;t sign up again for 30 days after you delete, and a number can be deleted at most twice in 12 months.
           </p>
         </div>
 
         {blocked && (
-          <div className="mt-4 rounded-2xl border border-gold-line bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+          <div className="mt-4 rounded-[1.625rem] bg-gold-soft p-[1.125rem] text-[15px] text-gold-ink">
             <p className="font-semibold">First hand over captaincy of:</p>
             <ul className="mt-1.5 space-y-1">
               {check.captain_of.map((t) => (
@@ -68,25 +64,25 @@ export default async function DeleteAccountPage() {
         )}
 
         {owes.length > 0 && (
-          <div className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-sm">
+          <div className="mt-4 rounded-[1.625rem] bg-gold-soft p-[1.125rem] text-[15px] text-gold-ink">
             <p className="font-semibold">Still open:</p>
-            <ul className="mt-1.5 space-y-1 text-muted">
+            <ul className="mt-1.5 space-y-1">
               {owes.map((t) => (
                 <li key={t.team_id}>
                   {t.held > 0 && t.balance <= 0
                     ? <>You hold {formatRupees(t.net)} of {t.name}&apos;s money. Hand it to the captain or treasurer.</>
-                    : <>You owe <Link href={`/teams/${t.team_id}/pay`} className={ui.link}>{t.name}</Link> {formatRupees(t.net)}.</>}
+                    : <>You owe <Link href={`/teams/${t.team_id}/pay`} className="font-semibold underline underline-offset-2">{t.name}</Link> {formatRupees(t.net)}.</>}
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-muted">
+            <p className="mt-2">
               Your account is deleted automatically once this is settled, or your captain writes it off.
             </p>
           </div>
         )}
 
         {owed.length > 0 && !check.requested_at && (
-          <div className="mt-4 rounded-2xl border border-ball/30 bg-ball-soft px-4 py-3 text-sm text-owe">
+          <div className="mt-4 rounded-[1.625rem] bg-ball-soft p-[1.125rem] text-[15px] text-owe">
             {owed.map((t) => (
               <p key={t.team_id}>{t.name} owes you {formatRupees(-t.net)}. Deleting your account gives this up.</p>
             ))}
@@ -94,28 +90,28 @@ export default async function DeleteAccountPage() {
         )}
 
         {check.requested_at ? (
-          <div className={`${ui.card} mt-6 p-4`}>
-            <p className="font-bold">Deletion requested on {shortDate(check.requested_at.slice(0, 10))}</p>
+          <div className={`${ui.card} mt-4 p-[1.125rem]`}>
+            <p className="font-semibold">Deletion requested on {shortDate(check.requested_at.slice(0, 10))}</p>
             <p className="mt-1 text-sm text-muted">
               Your photo has been removed. The rest is erased by itself once everything above is settled. Changed your mind? You can keep your account.
             </p>
             <ActionForm action={cancelDeletion} className="mt-3">
-              <SubmitButton className={ui.buttonSmall} pending="Working…">Keep my account</SubmitButton>
+              <SubmitButton className={ui.button} pending="Working…">Keep my account</SubmitButton>
             </ActionForm>
           </div>
         ) : (
           !blocked && !check.confirmed_until ? (
-            <div className="mt-6">
+            <div className="mt-4">
               <ConfirmItsYou phone={check.login_phone} title="1. Confirm it's you" next="/profile/delete"
                 codeLabel="Enter the code we just sent to confirm deleting your account" />
-              <p className={`${ui.card} mt-3 p-4 text-sm text-muted`}>
-                <span className="font-bold text-ink">2. Delete</span>
+              <p className={`${ui.card} mt-3 p-[1.125rem] text-sm text-muted opacity-70`}>
+                <span className="text-base font-semibold text-ink">2. Delete</span>
                 <br />
                 Available once you&apos;ve confirmed.
               </p>
             </div>
           ) : !blocked && (
-            <ActionForm action={deleteMyAccount} className={`${ui.card} mt-6 space-y-4 p-4`}>
+            <ActionForm action={deleteMyAccount} className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`}>
               <p className="flex items-center gap-2 text-sm font-semibold text-pitch">
                 <span aria-hidden>✓</span> Confirmed it&apos;s you. Finish within 10 minutes.
               </p>
@@ -125,18 +121,17 @@ export default async function DeleteAccountPage() {
                   I understand my account will be deleted{owes.length > 0 ? " once what's open is settled" : ""}, and this can&apos;t be undone.
                 </span>
               </label>
-              <SubmitButton className={`${ui.buttonDanger} w-full py-3 text-base`} pending="Deleting…">
+              <SubmitButton className={`${ui.buttonDanger} min-h-14 w-full !text-[17px]`} pending="Deleting…">
                 {owes.length > 0 ? "Request deletion" : "Delete my account"}
               </SubmitButton>
             </ActionForm>
           )
         )}
 
-        <p className={`${ui.hint} mt-6`}>
+        <PageNote>
           Can&apos;t use the app any more? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a> from
           anywhere and we&apos;ll do it for you.
-        </p>
-      </main>
-    </>
+        </PageNote>
+    </PlainPage>
   );
 }

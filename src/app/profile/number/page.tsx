@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { HeroHeader } from "@/components/kit";
-import { ui } from "@/components/ui";
+import { PageNote, PlainPage } from "@/components/PlainPage";
 import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/format";
 import { NumberChange, type NumberChangeState } from "./NumberChange";
@@ -40,24 +39,18 @@ export default async function ChangeNumberPage() {
   }
 
   return (
-    <>
-      <HeroHeader back="/profile" eyebrow="Your account" title="Change your number" />
-      <main className={ui.pageHero}>
-        <div className={`${ui.card} relative z-10 -mt-20 space-y-4 p-5`}>
-          <p className="text-sm text-muted">Now: <b className="text-ink">{formatPhone(user.phone)}</b></p>
-          {blocker ? (
-            <p className="rounded-2xl bg-gold-soft px-3.5 py-3 text-sm text-gold-ink" role="note">{blocker}</p>
-          ) : (
-            <NumberChange state={s} />
-          )}
-        </div>
-        <p className={`${ui.hint} mt-5`}>
-          For your safety, a number change is confirmed by your email as well as the new number. Afterwards we let your old and new
-          number and your email know, you&apos;re logged out everywhere else, and your old number can&apos;t be used on CricSplit for 7 days.
-          Lost access to your email? Email {""}
-          <a href="mailto:hello@cricsplit.com" className="font-semibold underline">hello@cricsplit.com</a>.
-        </p>
-      </main>
-    </>
+    <PlainPage back="/profile#login" line={<>Now <span className="numerals">{formatPhone(user.phone)}</span></>} title="Change Your Number">
+      {blocker ? (
+        <p className="rounded-[1.625rem] bg-gold-soft p-[1.125rem] text-[15px] leading-relaxed text-gold-ink" role="note">{blocker}</p>
+      ) : (
+        <NumberChange state={s} />
+      )}
+      <PageNote>
+        For your safety, a number change is confirmed by your email as well as the new number. Afterwards we let your old and new
+        number and your email know, you&apos;re logged out everywhere else, and your old number can&apos;t be used on CricSplit for 7 days.
+        Lost access to your email? Email {""}
+        <a href="mailto:hello@cricsplit.com" className="font-semibold underline">hello@cricsplit.com</a>.
+      </PageNote>
+    </PlainPage>
   );
 }

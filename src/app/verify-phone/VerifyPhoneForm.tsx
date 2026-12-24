@@ -82,8 +82,8 @@ export function VerifyPhoneForm({ next }: { next: string }) {
 
   if (step === "taken") {
     return (
-      <div className={`${ui.card} space-y-4 p-5`} role="alert">
-        <p className="font-display text-lg font-semibold">This number is already registered</p>
+      <div className={`${ui.card} space-y-4 p-[1.125rem]`} role="alert">
+        <p className="text-lg font-[550]">This number is already registered</p>
         <p className="text-sm text-muted">
           {phoneInput} already has a CricSplit account. Log in with that mobile number instead; the code comes on WhatsApp.
         </p>
@@ -98,20 +98,20 @@ export function VerifyPhoneForm({ next }: { next: string }) {
   }
 
   return (
-    <div className={`${ui.card} p-5`}>
+    <div>
       {step === "phone" ? (
         <form onSubmit={onPhoneSubmit} className="space-y-4" noValidate>
           <div>
             <label htmlFor="phone" className={ui.label}>Mobile number</label>
-            <div className="flex gap-2">
-              <span className="flex items-center rounded-2xl border border-line bg-turf px-3 text-base text-muted">+91</span>
+            <div className="flex items-center gap-2.5">
+              <span className="font-semibold text-muted">+91</span>
               <input id="phone" className={ui.input} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210"
                 value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} disabled={busy} />
             </div>
             <p className={`${ui.hint} mt-1.5`}>We&apos;ll send a 6-digit code to this number on WhatsApp.</p>
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button type="submit" className={ui.button} disabled={busy}>{busy ? "Sending…" : "Send code on WhatsApp"}</button>
+          <button type="submit" className={ui.button} disabled={busy}>{busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}</button>
         </form>
       ) : (
         <form onSubmit={onCodeSubmit} className="space-y-4" noValidate>
@@ -125,8 +125,8 @@ export function VerifyPhoneForm({ next }: { next: string }) {
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="submit" className={ui.button} disabled={busy}>{busy ? "Checking…" : "Verify"}</button>
           <div className="flex justify-between text-sm">
-            <button type="button" className="font-semibold text-muted" onClick={() => setStep("phone")}>Change number</button>
-            <button type="button" className="font-semibold text-pitch disabled:text-muted" disabled={resendIn > 0 || busy}
+            <button type="button" className={ui.link} onClick={() => setStep("phone")}>Change number</button>
+            <button type="button" className={`${ui.link} disabled:text-muted disabled:no-underline`} disabled={resendIn > 0 || busy}
               onClick={() => sendCode(phone)}>
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
             </button>

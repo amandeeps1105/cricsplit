@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import type { Page } from "@playwright/test";
-import { emailsTo, expect, lastEmailCode, makeTeam, newPerson, openFold, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { emailsTo, expect, lastEmailCode, makeTeam, newPerson, openFold, press, rpc, sql, sqlValue, test, uid, fits } from "./helpers";
 
 /** Someone who has used CricSplit for a while (alerts and checks skip brand-new sign-ups), with a confirmed email. */
 function regular(name: string) {
@@ -79,6 +79,7 @@ test.describe("Security round, group 2: account safety", () => {
     await logIn(page, me.phone);
     await expect(page).toHaveURL(/\/email-check/);
     await expect(page.getByText(/hasn't been used on CricSplit for over 6 months/)).toBeVisible();
+    await fits(page, "email-check");
     // Nothing else opens meanwhile.
     await page.goto("/teams");
     await expect(page).toHaveURL(/\/email-check/);

@@ -58,8 +58,8 @@ export function EmailCodeCheck({ email, title, intro, done }: {
   }
 
   return (
-    <div className={`${ui.card} space-y-3 p-4`}>
-      <p className="font-bold">{title}</p>
+    <div className={`${ui.card} space-y-3 p-[1.125rem]`}>
+      <p className="font-semibold">{title}</p>
       <p className="text-sm text-muted">{intro}</p>
       {!email ? (
         <p className={ui.error} role="alert">This account has no confirmed email. Email hello@cricsplit.com and we&apos;ll help.</p>
@@ -80,7 +80,7 @@ export function EmailCodeCheck({ email, title, intro, done }: {
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Confirm"}</button>
-          <button type="button" onClick={send} disabled={busy || resendIn > 0} className="w-full text-sm font-semibold text-pitch disabled:text-muted">
+          <button type="button" onClick={send} disabled={busy || resendIn > 0} className="min-h-11 w-full text-[15px] font-semibold text-ink disabled:text-muted">
             {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
           </button>
           <p className="text-xs text-muted">Not there? Check spam. The code works for 10 minutes.</p>

@@ -1,4 +1,4 @@
-import { confirm, expect, makeTeam, openFold, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, openFold, press, rpc, sql, sqlValue, test, uid, fits } from "./helpers";
 
 /** The address in the "Share join link" WhatsApp message. */
 const codeIn = (href: string | null) => decodeURIComponent(href ?? "").match(/\/join\/([A-Za-z0-9_-]{20,40})/)?.[1] ?? "";
@@ -86,6 +86,7 @@ test("join link: declined without a reason; switched off; a wrong link", async (
   for (const code of [token, "nosuchlinknosuchlink1234", "x"]) {
     await page.goto(`/join/${code}`);
     await expect(page.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+    await fits(page, "join-dead");
     await expect(page.getByText(name)).toHaveCount(0);
   }
 });

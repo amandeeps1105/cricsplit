@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { inline, type LegalDoc } from "@shared/legal";
-import { Brand } from "@/components/Brand";
+import { PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 
 /** A sentence from shared/legal.ts with its **bold** and [links]. */
@@ -16,25 +16,23 @@ function Line({ text }: { text: string }) {
   );
 }
 
-/** The Privacy notice / Terms page body (the app shows the same text: mobile/src/app/legal/). */
+/** The Privacy notice / Terms page (the app shows the same text: mobile/src/app/legal/). One card per section. */
 export function LegalText({ doc, also }: { doc: LegalDoc; also?: React.ReactNode }) {
   return (
-    <div className="space-y-6">
-      <Brand />
-      <div className="space-y-1">
-        <h1 className={ui.h1}>{doc.title}</h1>
-        <p className={ui.hint}>{doc.intro} Last updated {doc.updated}.{also}</p>
+    <PlainPage backTo="/" line={`Last updated ${doc.updated}`} title={doc.title.replace(/\b[a-z]{4,}/g, (w) => w[0].toUpperCase() + w.slice(1))}>
+      <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">{doc.intro}{also}</p>
+      <div className="space-y-3">
+        {doc.sections.map((s) => (
+          <section key={s.title} className={`${ui.card} space-y-2.5 p-[1.125rem] text-[15px] leading-relaxed`}>
+            <h2 className="text-lg font-[550] leading-snug tracking-[-0.02em]">{s.title}</h2>
+            {s.blocks.map((b, i) => "p" in b ? <p key={i}><Line text={b.p} /></p> : (
+              <ul key={i} className="list-disc space-y-1.5 pl-5">
+                {b.ul.map((t, j) => <li key={j}><Line text={t} /></li>)}
+              </ul>
+            ))}
+          </section>
+        ))}
       </div>
-      {doc.sections.map((s) => (
-        <section key={s.title} className="space-y-2 text-[15px] leading-relaxed">
-          <h2 className="text-lg font-semibold">{s.title}</h2>
-          {s.blocks.map((b, i) => "p" in b ? <p key={i}><Line text={b.p} /></p> : (
-            <ul key={i} className="list-disc space-y-1 pl-5">
-              {b.ul.map((t, j) => <li key={j}><Line text={t} /></li>)}
-            </ul>
-          ))}
-        </section>
-      ))}
-    </div>
+    </PlainPage>
   );
 }

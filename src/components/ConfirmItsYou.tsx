@@ -86,8 +86,8 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
 
   if (!phone) {
     return (
-      <div className={`${ui.card} space-y-3 p-4`}>
-        <p className="font-bold">{title}</p>
+      <div className={`${ui.card} space-y-3 p-[1.125rem]`}>
+        <p className="font-semibold">{title}</p>
         <p className="text-sm text-muted">Sign in with Google again to confirm. You&apos;ll come straight back here.</p>
         {error && <p className={ui.error} role="alert">{error}</p>}
         <button type="button" onClick={google} disabled={busy} className={ui.buttonGhost}>
@@ -98,8 +98,8 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
   }
 
   return (
-    <div className={`${ui.card} space-y-3 p-4`}>
-      <p className="font-bold">{title}</p>
+    <div className={`${ui.card} space-y-3 p-[1.125rem]`}>
+      <p className="font-semibold">{title}</p>
       {!sent ? (
         <>
           <p className="text-sm text-muted">
@@ -107,8 +107,8 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
             the same as when you log in.
           </p>
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button type="button" onClick={send} disabled={busy} className={ui.buttonGhost}>
-            {busy ? "Sending…" : "Send code on WhatsApp"}
+          <button type="button" onClick={send} disabled={busy} className={ui.button}>
+            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
         </>
       ) : (
@@ -122,7 +122,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Confirm"}</button>
-          <button type="button" onClick={send} disabled={busy || resendIn > 0} className="w-full text-sm font-semibold text-pitch disabled:text-muted">
+          <button type="button" onClick={send} disabled={busy || resendIn > 0} className="min-h-11 w-full text-[15px] font-semibold text-ink disabled:text-muted">
             {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
           </button>
         </div>

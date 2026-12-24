@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { HeroHeader, TeamBadge } from "@/components/kit";
+import { TeamBadge } from "@/components/kit";
+import { PhotoPage } from "@/components/PhotoPage";
+import { PageNote } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { askToJoin } from "@/lib/actions/join";
 import { longDate } from "@/lib/format";
@@ -50,10 +52,8 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   }
 
   return (
-    <>
-      <HeroHeader eyebrow="Team invite" title={info.found ? "Join your team" : "This link doesn't work"} />
-      <main className={ui.pageHero}>
-        <div className={`${ui.card} relative z-10 -mt-20 p-6 text-center`}>
+    <PhotoPage photo="aerial-low" line="Team invite" title={info.found ? "Join Your Team" : "This Link Doesn't Work"}>
+        <div className={`${ui.card} p-6 text-center`}>
           {!info.found ? (
             <>
               <p className="font-semibold">It has expired or was switched off.</p>
@@ -63,7 +63,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
           ) : (
             <>
               <div className="flex justify-center"><TeamBadge name={info.team_name} logoUrl={info.logo_url} size={84} /></div>
-              <p className="mt-4 break-words font-display text-2xl font-semibold" data-testid="join-team">{info.team_name}</p>
+              <p className="mt-4 break-words text-[1.75rem] font-light leading-tight tracking-[-0.04em]" data-testid="join-team">{info.team_name}</p>
               {info.state === "pending" ? (
                 <p className={`${ui.success} mt-5`} role="status">
                   Request sent. You&apos;ll get a notification here once the captain answers.
@@ -93,9 +93,8 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             </>
           )}
         </div>
-        <p className={`${ui.hint} mt-5 text-center`}>CricSplit splits a cricket team&apos;s match costs and keeps track of who has paid.</p>
-      </main>
-    </>
+        <PageNote>CricSplit splits a cricket team&apos;s match costs and keeps track of who has paid.</PageNote>
+    </PhotoPage>
   );
 }
 

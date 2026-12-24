@@ -200,3 +200,25 @@ export async function toStep2(page: Page) {
 export const submitButton = (page: Page) => page.getByRole("button", { name: /for review$|^Add Your Proof First$|^Choose How You Paid$|^Uploading…$/ }).last();
 
 export const rupees = (paise: number) => "₹" + (paise / 100).toLocaleString("en-IN");
+
+/**
+ * The open page fits: nothing scrolls sideways at 360, 390 and 768 px. With SNAP=<folder> it also saves pictures there,
+ * light and dark, to look at.
+ */
+export async function fits(page: Page, name: string) {
+  const before = page.viewportSize();
+  for (const width of [360, 390, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${name} at ${width} px`).toBeLessThanOrEqual(0);
+    if (!process.env.SNAP) continue;
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width, height: Math.max(844, height) });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: path.join(process.env.SNAP, `${name}-${width}-${colorScheme}.png`) });
+    }
+    await page.emulateMedia({ colorScheme: null, reducedMotion: null });
+  }
+  if (before) await page.setViewportSize(before);
+}

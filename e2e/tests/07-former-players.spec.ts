@@ -1,4 +1,4 @@
-import { confirm, expect, makeTeam, newPerson, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, newPerson, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid, fits } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 
@@ -41,6 +41,7 @@ test.describe("Former players", () => {
     await expect(page).toHaveURL(/\/on-hold$/);
     await expect(page.getByText("₹300")).toBeVisible();
     await expect(page.getByText(`Hold XI ${tag}`, { exact: false }).first()).toBeVisible();
+    await fits(page, "on-hold");
     await expect(rpc(back, "create_team", { p_name: "Sneaky XI" })).rejects.toThrow(/on hold/);
 
     // The captain marks it paid in cash: the hold lifts.

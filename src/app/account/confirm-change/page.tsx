@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Brand } from "@/components/Brand";
+import { AlertIcon, PaidSignalIcon } from "@/components/icons";
+import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { confirmChange } from "./actions";
@@ -20,43 +21,38 @@ export default async function ConfirmChangePage({ searchParams }: { searchParams
   const p = (data ?? { status: "invalid" }) as { status: "waiting" | "confirmed" | "used" | "expired" | "invalid"; target?: string };
   const status = done === "confirmed" || p.status === "confirmed" ? "confirmed" : p.status;
 
+  const title = status === "waiting" ? "Change Your CricSplit Number?" : status === "confirmed" ? "Confirmed"
+    : status === "used" ? "This Number Change Is Already Done" : status === "expired" ? "This Link Has Expired" : "This Link Didn't Work";
+
   return (
-    <main className={ui.page}>
-      <div className="space-y-6">
-        <Brand />
-        {status === "waiting" && (
-          <form action={confirmChange} className={`${ui.card} space-y-4 p-5`}>
+    <PlainPage brand line="Your login number" title={title}>
+      {status === "waiting" ? (
+        <>
+          <form action={confirmChange} className={`${ui.card} space-y-4 p-[1.125rem]`}>
             <input type="hidden" name="t" value={t} />
-            <h1 className="font-display text-xl font-semibold">Change your CricSplit number?</h1>
-            <p className="text-sm text-muted">
+            <p className="text-[15px] leading-relaxed text-muted">
               Someone asked to move your CricSplit login to the number ending <b className="text-ink">{p.target?.slice(-4)}</b>.
               Only confirm if that was you.
             </p>
             <button className={ui.button}>Yes, confirm the change</button>
-            <p className={ui.hint}>
-              Not you? Don&apos;t press anything, and email <a href="mailto:hello@cricsplit.com" className="font-semibold underline">hello@cricsplit.com</a>{" "}
-              straight away. Nothing changes without this confirmation.
-            </p>
           </form>
-        )}
-        {status === "confirmed" && (
-          <div className={ui.success} role="status">
-            <h1 className="text-lg font-semibold">Confirmed</h1>
-            <p className="mt-1">Go back to CricSplit where you asked for the change. Within 15 minutes, send the WhatsApp code to your new number and enter it there.</p>
-          </div>
-        )}
-        {status !== "waiting" && status !== "confirmed" && (
-          <div className={ui.error} role="alert">
-            <h1 className="text-lg font-semibold">
-              {status === "used" ? "This number change is already done" : status === "expired" ? "This link has expired" : "This link didn't work"}
-            </h1>
-            <p className="mt-1">
-              {status === "used" ? "Nothing more to do here." : "Links work for an hour, and only the newest one. Start the change again in CricSplit: Profile, Mobile number, Change."}
-            </p>
-          </div>
-        )}
-        <Link href="/profile" className={ui.buttonSmall}>Open CricSplit</Link>
-      </div>
-    </main>
+          <PageNote>
+            Not you? Don&apos;t press anything, and email <a href="mailto:hello@cricsplit.com" className="font-semibold underline">hello@cricsplit.com</a>{" "}
+            straight away. Nothing changes without this confirmation.
+          </PageNote>
+        </>
+      ) : status === "confirmed" ? (
+        <Verdict tone="good" icon={<PaidSignalIcon size={26} />}>
+          Go back to CricSplit where you asked for the change. Within 15 minutes, send the WhatsApp code to your new number and enter it there.
+        </Verdict>
+      ) : status === "used" ? (
+        <Verdict tone="good" icon={<PaidSignalIcon size={26} />}>Nothing more to do here.</Verdict>
+      ) : (
+        <Verdict tone="bad" icon={<AlertIcon size={26} />}>
+          Links work for an hour, and only the newest one. Start the change again in CricSplit: Profile, Mobile number, Change.
+        </Verdict>
+      )}
+      <Link href="/profile" className={`${status === "waiting" ? ui.buttonGhost : ui.button} mt-4`}>Open CricSplit</Link>
+    </PlainPage>
   );
 }

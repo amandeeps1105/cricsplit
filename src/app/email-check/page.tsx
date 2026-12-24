@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { HeroCard, HeroHeader } from "@/components/kit";
+import { PhotoPage } from "@/components/PhotoPage";
+import { PageNote } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { EmailCodeCheck } from "@/components/EmailCodeCheck";
@@ -21,27 +22,20 @@ export default async function EmailCheckPage() {
   if (check.needed !== "dormant") redirect("/dashboard");
 
   return (
-    <>
-      <HeroHeader eyebrow="Welcome back" title="Confirm it's you" />
-      <main className={ui.pageHero}>
-        <HeroCard>
-          <p className="text-sm">
-            This number hasn&apos;t been used on CricSplit for over 6 months. Mobile numbers are sometimes passed on to someone
-            new, so we&apos;re checking it&apos;s still you before showing your teams and money.
-          </p>
-        </HeroCard>
-        <div className="mt-5 space-y-3">
-          <EmailCodeCheck email={check.email ?? null} title="Check your email" done="/dashboard"
-            intro="Enter the code we send to the email saved on this account." />
-          <p className={ui.hint}>
-            Can&apos;t open that email, or got this number recently? Email{" "}
-            <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a> and we&apos;ll sort it out.
-          </p>
-          <form action={signOut}>
-            <button type="submit" className={ui.buttonGhost}>Log out</button>
-          </form>
-        </div>
-      </main>
-    </>
+    <PhotoPage photo="aerial-low" line="Welcome back" title="Confirm It's You">
+      <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">
+        This number hasn&apos;t been used on CricSplit for over 6 months. Mobile numbers are sometimes passed on to someone
+        new, so we&apos;re checking it&apos;s still you before showing your teams and money.
+      </p>
+      <EmailCodeCheck email={check.email ?? null} title="Check your email" done="/dashboard"
+        intro="Enter the code we send to the email saved on this account." />
+      <PageNote>
+        Can&apos;t open that email, or got this number recently? Email{" "}
+        <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a> and we&apos;ll sort it out.
+      </PageNote>
+      <form action={signOut} className="mt-5">
+        <button type="submit" className={ui.buttonGhost}>Log out</button>
+      </form>
+    </PhotoPage>
   );
 }

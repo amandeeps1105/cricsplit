@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Brand } from "@/components/Brand";
+import { AlertIcon, PaidSignalIcon } from "@/components/icons";
+import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
@@ -15,9 +16,9 @@ type Check =
       players: number; collected_paise: number; state: "same" | "changed" | "gone" };
 
 const VERDICT = {
-  same: { title: "Genuine CricSplit statement", tone: "bg-turf text-pitch", body: "It matches our records: the match's costs and who shares them haven't changed since it was made." },
-  changed: { title: "Genuine, but the match has changed since", tone: "bg-gold-soft text-gold-ink", body: "This statement was made by CricSplit, but the match's costs or players have been changed since. Ask the captain for a new one." },
-  gone: { title: "Genuine, but the match no longer exists", tone: "bg-gold-soft text-gold-ink", body: "This statement was made by CricSplit, but the match has since been deleted." },
+  same: { head: "Genuine", title: "Genuine CricSplit statement", tone: "good", body: "It matches our records: the match's costs and who shares them haven't changed since it was made." },
+  changed: { head: "Changed Since", title: "Genuine, but the match has changed since", tone: "careful", body: "This statement was made by CricSplit, but the match's costs or players have been changed since. Ask the captain for a new one." },
+  gone: { head: "Match Deleted", title: "Genuine, but the match no longer exists", tone: "careful", body: "This statement was made by CricSplit, but the match has since been deleted." },
 } as const;
 
 /**
@@ -31,48 +32,40 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
   const c = (data ?? { found: false }) as Check;
 
   return (
-    <main className={ui.page}>
-      <div className="space-y-6">
-        <Brand />
-        <h1 className={ui.h1}>Check a match statement</h1>
-        {!c.found ? (
-          <div className="rounded-2xl bg-owe/10 p-5 text-owe" role="status">
-            <p className="font-display text-lg font-semibold">Not a CricSplit statement</p>
-            <p className="mt-1 text-sm">
-              We couldn&apos;t find this statement. If you scanned it from a PDF, the PDF may not be genuine. Ask the team&apos;s captain.
-            </p>
-          </div>
-        ) : (
-          <>
-            <div className={`rounded-2xl p-5 ${VERDICT[c.state].tone}`} role="status">
-              <p className="font-display text-lg font-semibold">{VERDICT[c.state].title}</p>
-              <p className="mt-1 text-sm">{VERDICT[c.state].body}</p>
-            </div>
-            <dl className={`${ui.card} divide-y divide-line text-[15px]`}>
-              <Row label="Reference" value={c.ref} />
-              <Row label="Team" value={c.team_name} />
-              <Row label="Match" value={c.match_label} />
-              <Row label="Total cost" value={formatRupees(c.total_paise)} />
-              <Row label="Players" value={String(c.players)} />
-              <Row label="Collected when made" value={formatRupees(c.collected_paise)} />
-              <Row label="Made on" value={shortDateTime(c.issued_at)} />
-            </dl>
-            <p className={ui.hint}>
-              The reference number on the PDF should match the one above. Players&apos; names and payments aren&apos;t shown here;
-              they&apos;re in {APP.name} for the team.
-            </p>
-          </>
-        )}
-      </div>
-    </main>
+    <PlainPage brand line="Check a match statement" title={c.found ? VERDICT[c.state].head : "Not Found"}>
+      {!c.found ? (
+        <Verdict tone="bad" icon={<AlertIcon size={26} />} title="Not a CricSplit statement">
+          We couldn&apos;t find this statement. If you scanned it from a PDF, the PDF may not be genuine. Ask the team&apos;s captain.
+        </Verdict>
+      ) : (
+        <>
+          <Verdict tone={VERDICT[c.state].tone} icon={c.state === "same" ? <PaidSignalIcon size={26} /> : <AlertIcon size={26} />} title={VERDICT[c.state].title}>
+            {VERDICT[c.state].body}
+          </Verdict>
+          <dl className={`${ui.card} mt-3.5 divide-y divide-line px-[1.125rem] text-[15px]`}>
+            <Row label="Reference" value={c.ref} />
+            <Row label="Team" value={c.team_name} />
+            <Row label="Match" value={c.match_label} />
+            <Row label="Total cost" value={formatRupees(c.total_paise)} />
+            <Row label="Players" value={String(c.players)} />
+            <Row label="Collected when made" value={formatRupees(c.collected_paise)} />
+            <Row label="Made on" value={shortDateTime(c.issued_at)} />
+          </dl>
+          <PageNote>
+            The reference number on the PDF should match the one above. Players&apos; names and payments aren&apos;t shown here;
+            they&apos;re in {APP.name} for the team.
+          </PageNote>
+        </>
+      )}
+    </PlainPage>
   );
 }
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 px-4 py-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="numerals text-right font-semibold">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="shrink-0 text-muted">{label}</dt>
+      <dd className="numerals min-w-0 break-words text-right font-semibold">{value}</dd>
     </div>
   );
 }
