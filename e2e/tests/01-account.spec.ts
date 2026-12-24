@@ -422,6 +422,7 @@ test.describe("Login details: number and email", () => {
       // The admin sees it masked, with its Verified tick.
       if (who === "admin") {
         const row = page.locator("li[data-player]").filter({ hasText: "Neha Kapoor" }).first();
+        await row.getByRole("button", { name: "Manage Neha Kapoor" }).click();
         await expect(row.getByText("pr••••@example.com")).toBeVisible();
       }
     }

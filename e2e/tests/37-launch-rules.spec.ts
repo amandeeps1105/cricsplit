@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
 
 // W29 (20 Dec 2026): one team per person, 30 players a team, Give up behind a switch.
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
@@ -59,7 +59,7 @@ test.describe("Launch rules", () => {
   test("Admin: both switches, and the usual 30 players", async ({ as }) => {
     const { team } = await makeTeam("kabir", "Limit XI " + uid());
     const page = await as("admin");
-    await page.goto("/admin");
+    await page.goto("/admin/switches");
     const one = page.getByRole("switch", { name: "One team per captain or treasurer" });
     await expect(one).toHaveAttribute("aria-checked", "false");
     try {
@@ -72,6 +72,7 @@ test.describe("Launch rules", () => {
     await page.goto("/admin/activity");
     await expect(page.getByText("Admin switched on the one-team rule for captains and treasurers").first()).toBeVisible();
     await page.goto(`/admin/teams?team=${team}&filter=all`);
+    await openFold(page, "Set Player Limit");
     await expect(page.locator(`#t-${team}`).getByText(/Usually 30\./)).toBeVisible();
   });
 });

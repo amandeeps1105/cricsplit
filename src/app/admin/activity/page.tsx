@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { shortDateTime } from "@/lib/format";
 import { dedupeActivity, getAdminActivity } from "@/lib/admin";
 import { describeActivity } from "@/lib/admin-activity";
-import { PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
+import { AdminPage } from "../frames";
+import { OnlyTeam, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Activity · Admin" };
@@ -29,48 +30,38 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
   const teamName = team ? items[0]?.teamName ?? "This team" : null;
 
   return (
-    <>
-      <h2 className="sr-only">Activity</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={ui.hint}>Every change anyone made, newest first.</p>
-        {teamName && (
-          <Link href="/admin/activity" aria-label={`Show every team, not just ${teamName}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1.5 text-sm font-semibold text-gold-ink">
-            {teamName}
-            <span aria-hidden className="text-base leading-none">×</span>
-          </Link>
-        )}
-      </div>
+    <AdminPage line="Every change, newest first" title="Activity">
+      {teamName && <div className="mb-4"><OnlyTeam name={teamName} href="/admin/activity" /></div>}
 
       {items.length === 0 ? (
-        <div className="mt-4"><EmptyState title="Nothing yet">Changes to teams, matches and payments show up here.</EmptyState></div>
+        <EmptyState title="Nothing yet">Changes to teams, matches and payments show up here.</EmptyState>
       ) : (
         <>
-          <ol className={`${ui.card} mt-3 divide-y divide-line`} aria-label="Activity">
+          <ol className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Activity">
             {items.map((a) => (
-              <li key={a.id} className="flex gap-3 px-4 py-3">
-                <span aria-hidden className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${DOT[a.tone]}`} />
+              <li key={a.id} className="flex gap-3 py-3.5">
+                <span aria-hidden className={`mt-[0.4375rem] h-2.5 w-2.5 shrink-0 rounded-full ${DOT[a.tone]}`} />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{a.text}</p>
-                  <p className="truncate text-xs text-muted">
+                  <p className="break-words font-semibold">{a.text}</p>
+                  <p className="break-words text-sm text-muted">
                     {a.who}
                     {a.teamName && !team && (
                       <>
                         {" in "}
-                        <Link href={withParams("/admin/activity", {}, { team: a.teamId ?? undefined })} className="font-semibold text-pitch hover:underline">
+                        <Link href={withParams("/admin/activity", {}, { team: a.teamId ?? undefined })} className="font-semibold text-ink underline decoration-ink/25 underline-offset-4">
                           {a.teamName}
                         </Link>
                       </>
                     )}
                   </p>
                 </div>
-                <time dateTime={a.at} title={shortDateTime(a.at)} className="shrink-0 text-xs text-muted">{ago(a.at)}</time>
+                <time dateTime={a.at} title={shortDateTime(a.at)} className="shrink-0 pt-0.5 text-[13px] text-muted">{ago(a.at)}</time>
               </li>
             ))}
           </ol>
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => withParams("/admin/activity", keep, { page: n > 1 ? String(n) : undefined })} />
         </>
       )}
-    </>
+    </AdminPage>
   );
 }

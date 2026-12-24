@@ -28,17 +28,27 @@ export function Announcement({ data, className = "" }: { data: AnnouncementData 
   }
 
   return (
-    <aside aria-label="Announcement"
-      className={`relative flex gap-3 rounded-3xl border border-gold-line bg-gold-soft p-4 pr-12 text-gold-ink ${className}`}>
+    <aside aria-label="Announcement" className={className}>
+      <AnnouncementBox title={data.title} body={data.body}>
+        <button type="button" onClick={close} aria-label="Close announcement"
+          className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full transition hover:bg-black/5">
+          <CloseIcon size={17} />
+        </button>
+      </AnnouncementBox>
+    </aside>
+  );
+}
+
+/** The gold box itself. Admin's preview uses it too, so it looks exactly as players will see it. */
+export function AnnouncementBox({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
+  return (
+    <div className="relative flex gap-3 rounded-3xl border border-gold-line bg-gold-soft p-4 pr-12 text-gold-ink">
       <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-card/70"><MegaphoneIcon size={19} /></span>
       <div className="min-w-0">
-        <p className="font-semibold">{data.title}</p>
-        <p className="mt-0.5 whitespace-pre-line text-sm leading-relaxed">{data.body}</p>
+        <p className="break-words font-semibold">{title}</p>
+        <p className="mt-0.5 whitespace-pre-line break-words text-sm leading-relaxed">{body}</p>
       </div>
-      <button type="button" onClick={close} aria-label="Close announcement"
-        className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full transition hover:bg-black/5">
-        <CloseIcon size={17} />
-      </button>
-    </aside>
+      {children}
+    </div>
   );
 }

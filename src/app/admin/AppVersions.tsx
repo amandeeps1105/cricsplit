@@ -20,13 +20,13 @@ const NAME = { android: "Android", ios: "iPhone" } as const;
  */
 export function AppVersions({ rows }: { rows: AppVersionRow[] }) {
   return (
-    <ul className={`${ui.card} divide-y divide-line`} aria-label="Mobile app versions">
+    <ul className="divide-y divide-line" aria-label="Mobile app versions">
       {(["android", "ios"] as const).map((platform) => {
         const r = rows.find((x) => x.platform === platform);
         const id = (k: string) => `appv-${platform}-${k}`;
         return (
           <li key={platform}>
-            <ActionForm action={adminSetAppVersion} className="space-y-3 px-4 py-3.5" success="Saved. Apps check this when they start.">
+            <ActionForm action={adminSetAppVersion} className="space-y-3 py-4" success="Saved. Apps check this when they start.">
               <input type="hidden" name="platform" value={platform} />
               <p className="font-semibold">{NAME[platform]}</p>
               <div className="grid grid-cols-2 gap-3">
@@ -52,7 +52,7 @@ export function AppVersions({ rows }: { rows: AppVersionRow[] }) {
                   placeholder={platform === "android" ? "https://expo.dev/… (latest APK, later the Play link)" : "https://apps.apple.com/…"}
                   className={ui.input} />
               </div>
-              <SubmitButton className={ui.buttonSmall} pending="Saving…">Save {NAME[platform]}</SubmitButton>
+              <SubmitButton className={ui.buttonGhost} pending="Saving…">Save {NAME[platform]}</SubmitButton>
             </ActionForm>
           </li>
         );

@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { shortDateTime } from "@/lib/format";
 import { DECLINE_REASONS, TEAM_REQUEST_LIMITS, heardLabel } from "@shared/team-requests";
 import { FilterPills } from "../kit";
+import { InboxFrame } from "../InboxFrame";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team requests · Admin" };
@@ -21,8 +22,8 @@ interface Row {
 }
 
 const FILTERS = [
-  { value: "open", label: "To answer" },
-  { value: "list", label: "Not yet" },
+  { value: "open", label: "To Answer" },
+  { value: "list", label: "Not Yet" },
   { value: "answered", label: "Answered" },
 ];
 const STATUS = {
@@ -46,7 +47,7 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
   const rows = (data ?? []) as Row[];
 
   return (
-    <>
+    <InboxFrame tab="team-requests">
       <h2 className="sr-only">Team requests</h2>
       <FilterPills label="Team requests" options={FILTERS} active={filter}
         hrefFor={(v) => (v === "open" ? "/admin/team-requests" : `/admin/team-requests?filter=${v}`)} />
@@ -55,15 +56,15 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
       ) : rows.length === 0 ? (
         <div className="mt-4"><EmptyState title={EMPTY[filter]}>People asking to start a team show up here while &ldquo;Anyone can start a team&rdquo; is off.</EmptyState></div>
       ) : (
-        <ul className="mt-4 space-y-3" aria-label="Team requests">
+        <ul className="mt-4 space-y-3.5" aria-label="Team requests">
           {rows.map((r) => {
             const waiting = r.status === "pending" || r.status === "waitlisted";
             return (
-              <li key={r.id} className={`${ui.card} space-y-2 p-4`} data-team-request={r.id}>
+              <li key={r.id} className={`${ui.card} space-y-2.5 p-[1.125rem]`} data-team-request={r.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Chip>
                   {r.status === "approved" && <Chip>{r.used_at ? "Team started" : "Not started yet"}</Chip>}
-                  <span className="text-xs text-muted">{shortDateTime(r.asked_at)}</span>
+                  <span className="text-[13px] text-muted">{shortDateTime(r.asked_at)}</span>
                 </div>
                 <p className="break-words font-display text-lg font-semibold">{r.team_name}</p>
                 <p className="text-sm text-muted">{r.city}, about {r.players} players. Heard from: {heardLabel(r.heard)}.</p>
@@ -89,7 +90,7 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                 {r.reason && <p className="break-words text-sm"><span className="font-semibold">Reason sent:</span> {r.reason}</p>}
                 {waiting && (
                   <div className="space-y-3 border-t border-line pt-3">
-                    <div className="flex flex-wrap items-start gap-2">
+                    <div className="flex flex-wrap items-start gap-2 [&>details[open]]:w-full">
                       <ActionForm action={adminAnswerTeamRequest} className="space-y-2" success="Approved. They've been told." floating>
                         <input type="hidden" name="request" value={r.id} />
                         <input type="hidden" name="answer" value="approve" />
@@ -102,14 +103,13 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                           <SubmitButton className={ui.buttonSmall} pending="Saving…">Not yet</SubmitButton>
                         </ActionForm>
                       )}
-                    </div>
                     <details>
-                      <summary className="min-h-10 cursor-pointer py-2 text-sm font-semibold text-owe">Decline…</summary>
+                      <summary className={`${ui.buttonSmall} w-fit cursor-pointer list-none !text-owe [&::-webkit-details-marker]:hidden`}>Decline…</summary>
                       <ActionForm action={adminAnswerTeamRequest} className="space-y-2 pt-1" success="Declined. They've been told why." floating keep>
                         <input type="hidden" name="request" value={r.id} />
                         <input type="hidden" name="answer" value="decline" />
                         <label htmlFor={`reason-${r.id}`} className={ui.label}>Reason (the player sees it)</label>
-                        <select id={`reason-${r.id}`} name="reason" className={ui.input} defaultValue="" required>
+                        <select id={`reason-${r.id}`} name="reason" className={ui.select} defaultValue="" required>
                           <option value="" disabled>Choose one</option>
                           {DECLINE_REASONS.map((d) => <option key={d.value} value={d.value}>{d.text}</option>)}
                           <option value="other">Other (write it below)</option>
@@ -119,6 +119,7 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                         <SubmitButton className={ui.buttonDanger} pending="Saving…">Decline</SubmitButton>
                       </ActionForm>
                     </details>
+                    </div>
                   </div>
                 )}
               </li>
@@ -126,6 +127,6 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
           })}
         </ul>
       )}
-    </>
+    </InboxFrame>
   );
 }

@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
-import { adminSetDefaultTeamMax, adminSetSwitch } from "@/lib/actions/admin";
+import { adminSetSwitch } from "@/lib/actions/admin";
 
 const SWITCHES = [
   { key: "teams_open", title: "Anyone can start a team", hint: "Off: people ask, and you approve each one under Team requests." },
@@ -38,17 +38,17 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
     reverse_open: reverseOpen, availability_open: availabilityOpen, one_team_only: oneTeamOnly, give_up_open: giveUpOpen,
   };
   return (
-    <ul className={`${ui.card} divide-y divide-line`} aria-label="App switches">
+    <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="App switches">
       {SWITCHES.map((s) => {
         const on = value[s.key];
         return (
           <li key={s.key}>
-            <ActionForm action={adminSetSwitch} className="flex items-center gap-3 px-4 py-3.5">
+            <ActionForm action={adminSetSwitch} className="flex items-center gap-4 py-3.5">
               <input type="hidden" name="key" value={s.key} />
               <input type="hidden" name="on" value={on ? "0" : "1"} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{s.title}</p>
-                <p className="text-xs text-muted">{on ? (ON_TEXT[s.key] ?? "On: everyone can.") : s.hint}</p>
+                <p className="text-sm text-muted">{on ? (ON_TEXT[s.key] ?? "On: everyone can.") : s.hint}</p>
               </div>
               <SubmitButton role="switch" aria-checked={on} aria-label={s.title} pending="Saving…"
                 className={`relative inline-flex h-[1.875rem] w-[3.125rem] shrink-0 items-center rounded-full transition disabled:opacity-60 ${on ? "bg-[#1f8a57]" : "bg-muted/55"}`}>
@@ -59,21 +59,5 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
         );
       })}
     </ul>
-  );
-}
-
-/** Players allowed per team (owner, 20 Dec 2026): the usual limit, for every team without its own. */
-export function TeamLimit({ max }: { max: number }) {
-  return (
-    <ActionForm key={max} action={adminSetDefaultTeamMax} className={`${ui.card} mt-3 space-y-2 px-4 py-3.5`} success="Limit saved." floating>
-      <label htmlFor="team-max" className="block font-semibold">Players allowed per team</label>
-      <div className="flex gap-2">
-        <input id="team-max" name="max" inputMode="numeric" maxLength={3} defaultValue={max} className={ui.input} required />
-        <SubmitButton className={`${ui.buttonSmall} shrink-0 px-4`} pending="Saving…">Save</SubmitButton>
-      </div>
-      <p className="text-xs text-muted">
-        For every team without its own limit, and for requests to start a team. Lower it and nobody is removed: bigger teams just can&apos;t add more.
-      </p>
-    </ActionForm>
   );
 }

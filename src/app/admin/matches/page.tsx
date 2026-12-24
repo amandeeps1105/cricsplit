@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, EmptyState } from "@/components/kit";
-import { ui } from "@/components/ui";
+import { Ticket, TicketStub, dateParts } from "@/components/Ticket";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
-import { shortDate } from "@/lib/format";
 import { getAdminMatches } from "@/lib/admin";
-import { FilterPills, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
+import { AdminPage } from "../frames";
+import { FilterPills, OnlyTeam, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Matches · Admin" };
@@ -16,7 +16,7 @@ const STATUS = [
   { value: "all", label: "All" },
   { value: "finalized", label: "Completed" },
   { value: "draft", label: "Drafts" },
-  { value: "old_drafts", label: "Old drafts" },
+  { value: "old_drafts", label: "Old Drafts" },
 ];
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -36,18 +36,11 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
   ]);
 
   return (
-    <>
-      <h2 className="sr-only">Matches</h2>
-      <SearchBox action="/admin/matches" value={q} placeholder="Search by team, opponent or ID (M-… / T-…)" keep={keep} />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+    <AdminPage line={`${total} ${q || team || status !== "all" ? "found" : "in total"}`} title="Matches" wide>
+      <SearchBox action="/admin/matches" value={q} placeholder="Search team, opponent or ID" keep={keep} />
+      <div className="mt-3 space-y-3">
         <FilterPills label="Status" options={STATUS} active={status} hrefFor={(v) => link({ status: v === "all" ? undefined : v, page: undefined })} />
-        {teamName && (
-          <Link href={link({ team: undefined, page: undefined })} aria-label={`Show every team, not just ${teamName}`}
-            className="inline-flex items-center gap-1.5 rounded-full bg-gold-soft px-3 py-1.5 text-sm font-semibold text-gold-ink">
-            {teamName}
-            <span aria-hidden className="text-base leading-none">×</span>
-          </Link>
-        )}
+        {teamName && <OnlyTeam name={teamName} href={link({ team: undefined, page: undefined })} />}
       </div>
 
       {rows.length === 0 ? (
@@ -56,26 +49,22 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <>
-          <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="Matches">
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Matches">
             {rows.map((m) => (
               <li key={m.match_id}>
-                <Link href={`/matches/${m.match_id}`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-wash">
-                  <div className="w-12 shrink-0 text-center">
-                    <p className="numerals font-display text-lg font-semibold leading-none">{shortDate(m.match_date).split(" ")[0]}</p>
-                    <p className="text-xs font-semibold text-muted">{shortDate(m.match_date).split(" ").slice(1).join(" ")}</p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{m.team_name} vs {m.opponent || "TBD"}</p>
-                    <p className="truncate text-xs text-muted">
-                      {m.short_id ? `${m.short_id} · ` : ""}{m.players} player{m.players === 1 ? "" : "s"}
+                <Link href={`/matches/${m.match_id}`} className="block transition active:scale-[0.99] [&>.ticket]:h-full">
+                  <Ticket title={<>{m.team_name} <span className="text-base text-muted">vs</span> {m.opponent || "TBD"}</>}
+                    stub={<TicketStub {...dateParts(m.match_date)} />}>
+                    <p className="break-words">
+                      {m.short_id ? `${m.short_id}, ` : ""}{m.players} player{m.players === 1 ? "" : "s"}
                       {m.waived ? `, ${m.waived} free` : ""}, {m.costs} cost{m.costs === 1 ? "" : "s"}
-                      {m.venue ? `. ${m.venue}` : ""}
+                      {m.venue ? `, ${m.venue}` : ""}
                     </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="numerals text-sm font-semibold">{formatRupees(m.total_paise)}</span>
-                    {m.status === "finalized" ? <Chip tone="green">Completed</Chip> : <Chip tone={m.old_draft ? "gold" : "neutral"}>{m.old_draft ? "Old draft" : "Draft"}</Chip>}
-                  </div>
+                    <p className="mt-1.5 flex flex-wrap items-center gap-2">
+                      {m.old_draft ? <Chip tone="gold">Old draft</Chip> : <span>{m.status === "finalized" ? "Completed" : "Draft"}</span>}
+                      <span className="numerals text-[15px] font-semibold text-ink">{formatRupees(m.total_paise)}</span>
+                    </p>
+                  </Ticket>
                 </Link>
               </li>
             ))}
@@ -83,6 +72,6 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
       )}
-    </>
+    </AdminPage>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, tokenFor, uid } from "./helpers";
+import { expect, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, tokenFor, uid, openFold } from "./helpers";
 import { ANON_KEY } from "../stack/keys.mjs";
 
 // The mobile app's API (M1a): /api/v1 routes take the app's Supabase login as
@@ -117,7 +117,8 @@ test.describe("mobile app API", () => {
 
   test("admin sets the app versions; anyone can read them", async ({ as, request }) => {
     const admin = await as("admin");
-    await admin.goto("/admin");
+    await admin.goto("/admin/switches");
+    await openFold(admin, "Mobile App Versions");
     const android = admin.getByRole("list", { name: "Mobile app versions" }).getByRole("listitem").first();
     await android.getByLabel("Oldest allowed").fill("2.0.0");
     await android.getByLabel("Latest").fill("1.0.0");

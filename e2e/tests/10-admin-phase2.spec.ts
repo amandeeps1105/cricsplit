@@ -1,4 +1,4 @@
-import { expect, lastEmailCode, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, lastEmailCode, makeTeam, newPerson, PEOPLE, rpc, sql, sqlValue, test, uid, openFold } from "./helpers";
 
 const admin = PEOPLE.admin;
 
@@ -12,7 +12,7 @@ test.describe("Admin panel, phase 2", () => {
     await page.goto("/admin");
     await expect(page.getByText("Locked. Confirm it's you to open it.")).toBeVisible();
     await expect(page.getByRole("navigation", { name: /admin/i })).toHaveCount(0);
-    await expect(page.getByText("Players verified")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Admin sections" })).toHaveCount(0);
     // The database refuses admin data too, whatever the page shows.
     await expect(rpc("admin", "admin_overview")).rejects.toThrow(/admins only/i);
 
@@ -21,14 +21,14 @@ test.describe("Admin panel, phase 2", () => {
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     // A new admin login also needs a code sent to the admin's email (security round, group 2).
     await expect(page.getByText("One more step: your email")).toBeVisible();
-    await expect(page.getByText("Players verified")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Admin sections" })).toHaveCount(0);
     await page.getByRole("button", { name: "Email me a code" }).click();
     await page.getByLabel(/Enter the code we emailed/).fill("000000");
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText("That code didn't work.")).toBeVisible();
     await page.getByLabel(/Enter the code we emailed/).fill(await lastEmailCode(admin.email));
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
-    await expect(page.getByText("Players verified")).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Admin sections" })).toBeVisible();
     await expect(page.getByText(/Unlocked until/)).toBeVisible();
   });
 
@@ -38,6 +38,7 @@ test.describe("Admin panel, phase 2", () => {
     const page = await as("admin");
     await page.goto(`/admin/teams?team=${team}&filter=all`);
     const panel = page.locator(`#t-${team}`);
+    await openFold(page, "Add a Player");
     await panel.getByLabel("Player's name").fill("Late Joiner");
     const phone = "98" + String(Date.now()).slice(-8);
     await panel.getByLabel("Player's mobile number").fill(phone);
@@ -55,6 +56,7 @@ test.describe("Admin panel, phase 2", () => {
     await rpc("kabir", "finalize_match", { p_match: match });
 
     await page.goto(`/admin/teams?team=${team}&filter=all`);
+    await openFold(page, "Remove a Player");
     await panel.getByLabel("Remove a player").selectOption({ label: "Late Joiner" });
     await panel.getByRole("button", { name: "Remove from team" }).click();
     await page.getByRole("button", { name: "Remove", exact: true }).click();
@@ -76,7 +78,7 @@ test.describe("Admin panel, phase 2", () => {
       const row = page.locator("li[data-player]", { hasText: person.name });
       const manage = async (button: string) => {
         const b = row.getByRole("button", { name: button });
-        if (!(await b.isVisible())) await row.getByText("Manage", { exact: true }).click();
+        if (!(await b.isVisible())) await row.getByRole("button", { name: /^Manage / }).click();
         await b.click();
       };
       await manage("Stop starting teams");
@@ -101,7 +103,7 @@ test.describe("Admin panel, phase 2", () => {
     const addedPhone = sqlValue(`select phone from profiles where id = '${ids["Added Earlier"]}'`);
     try {
       const adm = await as("admin");
-      await adm.goto("/admin");
+      await adm.goto("/admin/switches");
       const sw = adm.getByRole("switch", { name: "New players can sign up" });
       await expect(sw).toHaveAttribute("aria-checked", "true");
       await sw.click();

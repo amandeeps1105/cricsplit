@@ -112,7 +112,7 @@ test.describe("Team requests", () => {
 
     const admin = await as("admin");
     try {
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       await admin.getByLabel("Players allowed per team").fill("36");
       await admin.getByRole("button", { name: "Save", exact: true }).click();
       await expect.poll(() => sqlValue("select value from app_numbers")).toBe("36");
@@ -120,7 +120,7 @@ test.describe("Team requests", () => {
       await expect(page.getByText("Request sent")).toBeVisible();
 
       // Lowered while it waits: the admin sees that it's over.
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       await expect(admin.getByLabel("Players allowed per team")).toHaveValue("36");
       await admin.getByLabel("Players allowed per team").fill("30");
       await admin.getByRole("button", { name: "Save", exact: true }).click();

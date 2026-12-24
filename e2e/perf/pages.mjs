@@ -18,7 +18,17 @@ const PAGES = {
   Notifications: "/notifications", Activity: "/activity", "New match": `/teams/${team}/matches/new`, "New team": "/teams/new", Split: `/matches/${match}/split`,
   "Add cost": `/matches/${draft}/expenses/new`, "Edit match": `/matches/${draft}/edit`, Ask: `/teams/${team}/playing/new`,
 };
-const session = { access_token: sign({ sub, role: "authenticated", phone: "919000000001" }), refresh_token: "e2e", token_type: "bearer",
+// WHO=9 is the admin: his own pages instead (counted as just logged in, or they'd ask for a code).
+if (process.env.WHO === "9") {
+  sql(`update auth.users set last_sign_in_at = now() where id = '${sub}'`);
+  for (const k of Object.keys(PAGES)) delete PAGES[k];
+  Object.assign(PAGES, {
+    Admin: "/admin", Players: "/admin/players", "Admin teams": "/admin/teams", "Admin matches": "/admin/matches", "Admin activity": "/admin/activity",
+    Messages: "/admin/messages", Announcement: "/admin/announcements", Reports: "/admin/reports", Requests: "/admin/team-requests",
+    Logins: "/admin/logins", Switches: "/admin/switches",
+  });
+}
+const session = { access_token: sign({ sub, role: "authenticated", phone: `91900000000${process.env.WHO ?? 1}` }), refresh_token: "e2e", token_type: "bearer",
   expires_in: 31536000, expires_at: 4102444800, user: { id: sub, aud: "authenticated", role: "authenticated" } };
 const rounds = Number(process.env.ROUNDS ?? 5);
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];

@@ -1,4 +1,4 @@
-import { expect, sql, sqlValue, test } from "./helpers";
+import { expect, sql, sqlValue, test, openFold } from "./helpers";
 
 test.describe("Speed", () => {
   test("the admin's taps are timed (kind of screen only) and shown on the admin page; players' aren't", async ({ as }) => {
@@ -16,8 +16,9 @@ test.describe("Speed", () => {
     await admin.locator("nav[aria-label='Main']").getByRole("link", { name: "Teams", exact: true }).click();
     await expect(admin).toHaveURL(/\/teams$/);
     await expect.poll(() => sqlValue("select route from nav_timings order by id desc limit 1")).toBe("/teams");
-    await admin.goto("/admin");
-    const speed = admin.getByRole("region", { name: "Speed on your phone" });
+    await admin.goto("/admin/switches");
+    await openFold(admin, "Speed on Your Phone");
+    const speed = admin.locator("#speed");
     await expect(speed).toContainText("Teams");
     await expect(speed).toContainText(/\d\.\d s/);
   });

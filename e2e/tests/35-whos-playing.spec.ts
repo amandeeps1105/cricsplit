@@ -143,7 +143,7 @@ test("who's playing: the admin's switch hides it and brings it all back", async 
   const admin = await as("admin");
   const captain = await as("amandeep");
   try {
-    await admin.goto("/admin");
+    await admin.goto("/admin/switches");
     const sw = admin.getByRole("switch", { name: "Captains can ask who's playing" });
     await expect(sw).toHaveAttribute("aria-checked", "true"); // the test stack switches everything on
     await sw.click();

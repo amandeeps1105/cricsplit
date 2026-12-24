@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, newPerson, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, newPerson, openFold, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** Everything the browser received for a page: the HTML and the app data inside it. */
 async function everythingSent(page: Page, path: string) {
@@ -80,17 +80,19 @@ test.describe("Admin", () => {
     await page.goto(`/admin/teams?team=${team}#t-${team}`);
     const card = page.locator(`#t-${team}`);
     const name = "Renamed " + uid();
+    await openFold(page, "Change Team Name");
     await card.getByLabel("Team name").fill(name);
     await card.getByRole("button", { name: "Save" }).click();
     await expect(card.getByText("Team renamed.")).toBeVisible();
     const nehaId = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.neha.auth}'`);
-    await card.getByLabel("Captain").selectOption(nehaId);
+    await openFold(page, "Pick a New Captain");
+    await card.getByLabel("Captain", { exact: true }).selectOption(nehaId);
     await press(page, "Change");
     await expect(card.getByText("Captain changed.")).toBeVisible();
     expect(sqlValue(`select name || '|' || (captain_id = '${nehaId}') from teams where id = '${team}'`)).toBe(`${name}|true`);
 
     await page.goto(`/admin/players?q=Typo+Nmae`);
-    await page.getByText("Manage", { exact: true }).first().click();
+    await page.getByRole("button", { name: /^Manage / }).first().click();
     await page.getByRole("link", { name: "Fix details" }).first().click();
     await page.getByLabel("Name", { exact: true }).fill("Typo Name");
     await press(page, "Save");
@@ -107,9 +109,9 @@ test.describe("Admin", () => {
     await page.goto(`/admin/players?q=Merge+Person+${tag}`);
     const rows = () => page.locator("li[data-player]").filter({ hasText: "Merge Person " + tag });
     const keepRow = rows().filter({ hasNotText: "Not verified" }).first();
-    await keepRow.getByText("Manage", { exact: true }).click();
-    await keepRow.getByRole("link", { name: "Keep this one" }).click();
-    // Once a pick is made, every row's menu is open; the second pick must build on the first.
+    await keepRow.getByRole("button", { name: /^Manage / }).click();
+    await keepRow.getByRole("link", { name: "Merge: Keep This One" }).click();
+    // Once a pick is made, every other row shows its button; the second pick must build on the first.
     await expect(page).toHaveURL(/keep=/);
     const dupRow = rows().filter({ hasText: "Not verified" }).first();
     await dupRow.getByRole("link", { name: "Merge this one" }).click();
@@ -126,11 +128,12 @@ test.describe("Admin", () => {
     const { team } = await makeTeam("kabir", "Junk Team " + tag);
     const page = await as("admin");
     await page.goto(`/admin/players?q=Email+Leaver+${tag}`);
-    await page.getByText("Manage", { exact: true }).first().click();
-    await confirm(page, "Delete account", "Delete");
+    await page.getByRole("button", { name: /^Manage / }).first().click();
+    await confirm(page, "Delete Account", "Delete");
     await expect.poll(() => sqlValue(`select count(*) from auth.users where id = '${leaver.auth}'`)).toBe("0");
 
     await page.goto(`/admin/teams?team=${team}#t-${team}`);
+    await openFold(page, "Delete Team");
     await confirm(page, "Delete this team", "Delete for good");
     await expect(page).toHaveURL(/\/admin\/teams\?deleted=1/);
     await expect(page.getByText("Team deleted.")).toBeVisible();
@@ -144,13 +147,17 @@ test.describe("Admin dashboard", () => {
     await page.goto("/admin");
     const card = (label: string) => page.locator("main").locator("a, div").filter({ has: page.getByText(label, { exact: true }) }).last();
     const registered = sqlValue("select count(*) from profiles where auth_user_id is not null and deleted_at is null");
+    const everyone = sqlValue("select count(*) from profiles where deleted_at is null");
     const teams = sqlValue("select count(*) from teams where closed_at is null");
-    const done = sqlValue("select count(*) from matches where status = 'finalized'");
-    await expect(card("Players verified")).toContainText(registered);
+    const matches = sqlValue("select count(*) from matches");
+    const drafts = sqlValue("select count(*) from matches where status = 'draft'");
+    await expect(card("Players")).toContainText(everyone);
+    await expect(card("Players")).toContainText(`${registered} verified`);
     await expect(card("Teams")).toContainText(teams);
-    await expect(card("Matches completed")).toContainText(done);
+    await expect(card("Matches")).toContainText(matches);
+    await expect(card("Matches")).toContainText(new RegExp(`${drafts} drafts?,`));
     await expect(page.getByRole("heading", { name: "Money" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^(Needs Attention|All Clear)$/ })).toBeVisible();
   });
 
   test("an old draft shows in Needs attention and under Old drafts", async ({ as }) => {
@@ -182,9 +189,9 @@ test.describe("Admin dashboard", () => {
     await expect(page).toHaveURL(/filter=not_registered/);
     const rows = page.locator("li[data-player]");
     await expect(rows.first()).toBeVisible();
-    expect(await rows.filter({ hasNotText: "Not verified" }).count()).toBe(0);
+    await expect(rows.filter({ hasNotText: "Not verified" })).toHaveCount(0);
 
-    await page.getByRole("group", { name: "Form" }).getByRole("link", { name: "New, no history" }).click();
+    await page.getByLabel("Form", { exact: true }).selectOption("New, no history");
     await expect(page).toHaveURL(/filter=not_registered/);
     await expect(page).toHaveURL(/grade=unrated/);
 
@@ -211,7 +218,7 @@ test.describe("App switches", () => {
     const { team } = await makeTeam("kabir", "Switch Team " + uid());
     try {
       const admin = await as("admin");
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       for (const name of ["Anyone can start a team", "Captains can add matches"]) {
         const sw = admin.getByRole("switch", { name });
         await expect(sw).toHaveAttribute("aria-checked", "true");
@@ -240,7 +247,7 @@ test.describe("App switches", () => {
       await expect(admin.getByLabel("Team name")).toBeVisible();
 
       // Switch back on from the admin page.
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       for (const name of ["Anyone can start a team", "Captains can add matches"]) await admin.getByRole("switch", { name }).click();
       await expect(admin.getByRole("switch", { name: "Captains can add matches" })).toHaveAttribute("aria-checked", "true");
       await kabir.goto("/teams/new");
@@ -254,7 +261,7 @@ test.describe("App switches", () => {
     const player = Object.values(ids)[0];
     try {
       const admin = await as("admin");
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       await expect(admin.getByRole("switch", { name: "Captains can reverse payments" })).toBeVisible();
       const sw = admin.getByRole("switch", { name: "Players can pay in advance" });
       await expect(sw).toHaveAttribute("aria-checked", "true"); // the test stack switches everything on

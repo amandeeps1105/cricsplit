@@ -8,7 +8,8 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { adminRunReminders } from "@/lib/actions/admin";
 import { failReason } from "@/lib/whatsapp-webhook";
-import { PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
+import { AdminPage } from "../frames";
+import { Fig, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Messages · Admin" };
@@ -55,43 +56,44 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const total = Number(rows[0]?.total ?? 0);
 
   return (
-    <>
-      <h2 className="sr-only">WhatsApp messages</h2>
-      <ActionForm action={adminRunReminders} className={`${ui.card} flex flex-col items-start gap-3 p-4`} success="Done. Any reminders that were due are listed below.">
-        <p className="text-sm text-muted">
-          Reminders go out by themselves at about 11 am on cricsplit.com: 2 and 5 days after a match is finalized, then weekly up to
-          3 more. Send any that are due right now:
-        </p>
-        <SubmitButton className={ui.buttonSmall} pending="Sending…">Send due reminders now</SubmitButton>
-      </ActionForm>
-
+    <AdminPage line="Last 30 days" title="Messages">
       {totals && (
-        <section aria-label="Last 30 days" className={`${ui.card} mt-4 p-4`}>
-          <p className="font-semibold" data-testid="message-totals">
-            Last 30 days: {totals.sent} sent, {totals.delivered} delivered, {totals.read} read
-            {totals.failed > 0 ? <span className="text-owe">, {totals.failed} failed</span> : null}
-          </p>
-          <p className="mt-1 text-xs text-muted">
+        <section aria-label="Last 30 days" className={`${ui.card} p-[1.125rem]`}>
+          <dl className={`grid gap-2 ${totals.failed > 0 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="message-totals">
+            <Fig label="Sent" value={totals.sent} />
+            <Fig label="Delivered" value={totals.delivered} />
+            <Fig label="Read" value={totals.read} />
+            {totals.failed > 0 && <Fig label="Failed" value={totals.failed} tone="owe" />}
+          </dl>
+          <p className="mt-3 text-sm text-muted">
             WhatsApp only. Delivered includes read. &ldquo;Read&rdquo; shows only for players with read receipts on; messages sent
             before 3 Dec 2026 stay &ldquo;Sent&rdquo;.
           </p>
         </section>
       )}
 
+      <ActionForm action={adminRunReminders} className="mt-4 space-y-3" success="Done. Any reminders that were due are listed below.">
+        <p className="px-2 text-center text-sm text-muted">
+          Reminders go out by themselves at about 11 am on cricsplit.com: 2 and 5 days after a match is finalized, then weekly up to
+          3 more. Send any that are due right now:
+        </p>
+        <SubmitButton pending="Sending…">Send due reminders now</SubmitButton>
+      </ActionForm>
+
       {rows.length === 0 ? (
-        <div className="mt-4"><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></div>
+        <div className="mt-5"><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></div>
       ) : (
         <>
-          <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="WhatsApp messages">
+          <ul className={`${ui.card} mt-5 divide-y divide-line px-[1.125rem]`} aria-label="WhatsApp messages">
             {rows.map((r) => (
-              <li key={r.id} className="flex items-start gap-3 px-4 py-3">
+              <li key={r.id} className="flex items-start gap-3 py-3.5">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold">
+                  <p className="break-words font-semibold">
                     {WHAT[r.template]}
                     {r.template === "dues_reminder" && r.stage ? `, ${STAGE[r.stage] ?? ""}` : ""}
                     <span className="font-normal text-muted"> to {r.player_name}</span>
                   </p>
-                  <p className="truncate text-xs text-muted">
+                  <p className="break-words text-sm text-muted">
                     {r.template.startsWith("account_changed") ? "Account safety notice" : r.team_name ?? "Team deleted"}
                     {r.amount_paise ? `, ${formatRupees(Number(r.amount_paise))}` : ""}
                     {r.detail ? `. ${r.status === "failed" ? failReason(r.detail) : r.detail}` : ""}
@@ -107,7 +109,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                       </span>
                     );
                   })()}
-                  <time dateTime={r.created_at} title={shortDateTime(r.created_at)} className="text-xs text-muted">{ago(r.created_at)}</time>
+                  <time dateTime={r.created_at} title={shortDateTime(r.created_at)} className="text-[13px] text-muted">{ago(r.created_at)}</time>
                 </div>
               </li>
             ))}
@@ -115,6 +117,6 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => withParams("/admin/messages", {}, { page: n > 1 ? String(n) : undefined })} />
         </>
       )}
-    </>
+    </AdminPage>
   );
 }

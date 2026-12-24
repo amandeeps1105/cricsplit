@@ -9,7 +9,7 @@ export function TestErrorButtons() {
   const [sent, setSent] = useState<string | null>(null);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" className={ui.buttonSmall}
+      <button type="button" className={`${ui.buttonSmall} flex-1`}
         onClick={() => {
           setSent("Browser test error sent. Check Sentry in a minute.");
           setTimeout(() => {
@@ -18,7 +18,7 @@ export function TestErrorButtons() {
         }}>
         Test from browser
       </button>
-      <button type="button" className={ui.buttonSmall}
+      <button type="button" className={`${ui.buttonSmall} flex-1`}
         onClick={async () => {
           setSent("Server test error sent. Check Sentry in a minute.");
           try { await adminTestError(); } catch {}

@@ -113,7 +113,7 @@ async function openAs(browser: Browser, who: Who | null): Promise<{ context: Bro
   }
   const page = await context.newPage();
   const problems: string[] = [];
-  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("pageerror", (e) => problems.push(`page error on ${new URL(page.url()).pathname}: ${e.message}`));
   page.on("console", (m) => {
     // A refused sign-up is a 500 from the login service, as with Supabase; the app explains it.
     const refusedSignup = m.location().url.includes("/auth/v1/otp") && / 500 /.test(m.text());

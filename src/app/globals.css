@@ -60,6 +60,7 @@
   --color-av4-ink: #1f3a66;
   --color-accent-1: #13615a;
   --color-accent-2: #0c403d;
+  --line-1: #257de0; --line-2: #f47230; /* Admin's chart: collected, new dues */
   --color-field: #ffffff;
   --color-stub: #e4ebf2;
   --color-card-1: #ffffff;
@@ -155,6 +156,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --color-av4-ink: #b8cff2;
   --color-accent-1: #3a63c4;
   --color-accent-2: #27459a;
+  --line-1: #338ced; --line-2: #e76624;
   --color-field: #0f1925;
   --color-stub: #3b526c;
   --color-card-1: #2b4059;
@@ -232,6 +234,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --color-av4-ink: #b8cff2;
   --color-accent-1: #3a63c4;
   --color-accent-2: #27459a;
+  --line-1: #338ced; --line-2: #e76624;
   --color-field: #0f1925;
   --color-stub: #3b526c;
   --color-card-1: #2b4059;

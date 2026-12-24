@@ -6,9 +6,13 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams, adminSetStanding } from "@/lib/actions/admin";
-import { getAdminPlayers, type AdminPlayer } from "@/lib/admin";
+import { getAdminPlayers, getPlayersWhoOwe, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
+import { FilterSelect } from "../FilterSelect";
+import { AdminPage } from "../frames";
 import { FilterPills, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
+import { PlayerSheet } from "./PlayerSheet";
+import { ChevronIcon } from "@/components/icons";
 import { PLAYER_SORTS, lastSeenText, type PlayerSort } from "@shared/admin";
 import { LIMITS } from "@shared/text-rules";
 
@@ -37,11 +41,12 @@ interface DupRow { group_name: string; player_id: string; full_name: string; pho
 const STATUS = [
   { value: "all", label: "All" },
   { value: "registered", label: "Verified" },
-  { value: "not_registered", label: "Not verified" },
-  { value: "deletion_pending", label: "Deletion pending" },
+  { value: "not_registered", label: "Not Verified" },
+  { value: "owes", label: "Owes Money" },
+  { value: "duplicates", label: "Possible Duplicates" },
+  { value: "standing", label: "Warned, Held, Banned or Flagged" },
+  { value: "deletion_pending", label: "Deletion Pending" },
   { value: "deleted", label: "Deleted" },
-  { value: "duplicates", label: "Possible duplicates" },
-  { value: "standing", label: "Warned, held, banned or flagged" },
 ];
 const GRADES = ["any", "A+", "A", "B", "C", "D", "E", "unrated"];
 const STATUS_CHIP: Record<AdminPlayer["status"], { text: string; tone: "green" | "neutral" | "gold" | "red" }> = {
@@ -68,7 +73,8 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const dupMode = filter === "duplicates";
   const standingMode = filter === "standing";
   const [list, dupRes, edit, keep, remove, blockedRes, standingRes, standingFor, historyRes] = await Promise.all([
-    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE, sort }),
+    dupMode || standingMode ? Promise.resolve({ rows: [] as AdminPlayer[], total: 0 }) : filter === "owes"
+      ? getPlayersWhoOwe(supabase, { q, grade, page, perPage: PER_PAGE, sort }) : getAdminPlayers(supabase, { q, filter, grade, page, perPage: PER_PAGE, sort }),
     dupMode ? supabase.rpc("admin_possible_duplicates") : Promise.resolve({ data: [] }),
     one(params.edit),
     one(params.keep),
@@ -85,31 +91,34 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const dups = (dupRes.data ?? []) as DupRow[];
   const dupGroups = [...new Set(dups.map((d) => d.group_name))].map((g) => dups.filter((d) => d.group_name === g));
 
+  const listMode = !dupMode && !standingMode;
+  const line = dupMode ? "Same name, maybe the same person" : standingMode ? `${standings.length} on record` : filter === "owes" ? `${list.total} owe money`
+    : `${list.total} ${q || grade || filter !== "all" ? "found" : "on CricSplit"}`;
+
   return (
-    <>
-      <h2 className="sr-only">Players</h2>
+    <AdminPage line={line} title="Players" wide>
       <SearchBox action="/admin/players" value={q} placeholder="Search by name or number" keep={keepParams} />
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 space-y-3">
         <FilterPills label="Status" options={STATUS} active={filter} hrefFor={(v) => link({ filter: v === "all" ? undefined : v, page: undefined })} />
-        {!dupMode && (
-          <FilterPills label="Form" active={grade ?? "any"}
-            options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))}
-            hrefFor={(v) => link({ grade: v === "any" ? undefined : v, page: undefined })} />
-        )}
-        {!dupMode && !standingMode && (
-          <FilterPills label="Sort" active={sort} options={[...PLAYER_SORTS]}
-            hrefFor={(v) => link({ sort: v === "recent" ? undefined : v, page: undefined })} />
+        {listMode && (
+          <div className="grid grid-cols-2 gap-2.5 sm:max-w-lg">
+            <FilterSelect label="Form" active={grade ?? "any"} options={GRADES.map((g) => ({
+              value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : `Form ${g}`,
+              href: link({ grade: g === "any" ? undefined : g, page: undefined }) }))} />
+            <FilterSelect label="Sort" active={sort} options={PLAYER_SORTS.map((o) => ({
+              ...o, href: link({ sort: o.value === "recent" ? undefined : o.value, page: undefined }) }))} />
+          </div>
         )}
       </div>
 
       {params.merged && <p className={`${ui.success} mt-3`} role="status">Merged. Everything is now on this player.</p>}
 
       {edit && (
-        <ActionForm action={adminFixPlayer} className={`${ui.card} mt-4 space-y-3 p-4`} success="Saved.">
+        <ActionForm action={adminFixPlayer} className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`} success="Saved.">
           <input type="hidden" name="player" value={edit.player_id} />
           <div className="flex items-center justify-between">
-            <p className="font-semibold capitalize">Fix player details</p>
-            <AdminLink href={link({ edit: undefined })} change={{ edit: null }} className="text-sm font-semibold capitalize text-muted">Close</AdminLink>
+            <h2 className={ui.h2}>Fix Player Details</h2>
+            <AdminLink href={link({ edit: undefined })} change={{ edit: null }} className="inline-flex min-h-11 items-center px-1 text-[15px] font-semibold text-muted">Close</AdminLink>
           </div>
           <div>
             <label htmlFor="fix-name" className={ui.label}>Name</label>
@@ -130,9 +139,9 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
       )}
 
       {(keep || remove) && (
-        <section className={`${ui.card} mt-4 space-y-3 border-gold-line p-4`}>
-          <p className="font-semibold capitalize">Merge duplicate accounts</p>
-          <div className="grid gap-2 sm:grid-cols-2">
+        <section className={`${ui.card} mt-4 space-y-3 p-[1.125rem]`}>
+          <h2 className={ui.h2}>Merge Duplicate Accounts</h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <MergeSlot label="Keep" player={keep} clearKey="keep" clear={link({ keep: undefined })} />
             <MergeSlot label="Merge into it, then delete" player={remove} clearKey="remove" clear={link({ remove: undefined })} />
           </div>
@@ -144,7 +153,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
                 {remove.full_name}&apos;s teams, matches, payments and history move to {keep.full_name}, then {remove.full_name}&apos;s account is deleted.
                 This can&apos;t be undone.
               </p>
-              <ConfirmSubmit label="Merge accounts" confirmLabel="Merge" question="Sure?" className={ui.buttonSmallPrimary} />
+              <ConfirmSubmit label="Merge accounts" confirmLabel="Merge" question="Sure?" className={ui.button} />
             </ActionForm>
           ) : (
             <p className="text-sm text-muted">Pick the {keep ? "duplicate" : "account to keep"} from the list below.</p>
@@ -159,13 +168,13 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
 
       {standingMode ? (
         <>
-          <SectionTitle>Warned, held, banned or flagged</SectionTitle>
+          <SectionTitle>Warned, Held, Banned or Flagged</SectionTitle>
           {standings.length === 0 ? (
             <EmptyState title="Nobody here">Players with a warning, hold or ban in the last 12 months, or a flag, show up here.</EmptyState>
           ) : (
-            <ul className={`${ui.card} divide-y divide-line`} aria-label="Standing">
+            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Standing">
               {standings.map((s) => (
-                <li key={s.player_id} className="flex items-start gap-3 px-4 py-3.5" data-standing={s.player_id}>
+                <li key={s.player_id} className="flex items-start gap-3 py-3.5" data-standing={s.player_id}>
                   <Avatar name={s.full_name} src={s.avatar_url} size={40} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -185,13 +194,12 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         </>
       ) : dupMode ? (
         <>
-          <SectionTitle>Same name, maybe the same person</SectionTitle>
           {dupGroups.length === 0 ? (
             <EmptyState title="None found">Players with the same name show up here.</EmptyState>
           ) : (
-            <div className="space-y-2.5">
+            <div className="mt-4 space-y-2.5">
               {dupGroups.map((g) => (
-                <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line`}>
+                <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
                   {g.map((d) => (
                     <PlayerRow key={d.player_id} params={params} link={link} blocked={blocked.has(d.player_id)} standing={standingOf.get(d.player_id)} p={{
                       player_id: d.player_id, full_name: d.full_name, avatar_url: null, phone: d.phone, phone_verified: d.login === "phone",
@@ -210,13 +218,13 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <>
-          <ul className={`${ui.card} mt-4 divide-y divide-line`} aria-label="Players">
+          <ul className={`${ui.card} mt-4 divide-y divide-line overflow-hidden px-[1.125rem]`} aria-label="Players">
             {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} blocked={blocked.has(p.player_id)} standing={standingOf.get(p.player_id)} />)}
           </ul>
           <Pager total={list.total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
       )}
-    </>
+    </AdminPage>
   );
 }
 
@@ -228,69 +236,80 @@ function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; param
   const isRemove = params.remove === p.player_id;
   const chip = STATUS_CHIP[p.status];
   const gone = p.status === "deleted";
-  return (
-    <li className={`px-4 py-3.5 ${isKeep || isRemove ? "bg-gold-soft" : ""}`} data-player={p.player_id}>
-      <div className="flex items-start gap-3">
-        <Avatar name={p.full_name} src={p.avatar_url} size={40} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <p className="truncate font-semibold">{p.full_name}</p>
-            <Chip tone={chip.tone}>{chip.text}</Chip>
-            {blocked && !gone && <Chip tone="red">Can&apos;t start teams</Chip>}
-            {standing && !gone && <StandingChips row={standing} />}
+  const picking = Boolean(params.keep || params.remove);
+  const row = (
+    <div className="flex items-center gap-3 py-3.5">
+      <Avatar name={p.full_name} src={p.avatar_url} size={44} />
+      <div className="min-w-0 flex-1">
+        <p className="break-words font-semibold">{p.full_name}</p>
+        <p className="line-clamp-2 break-words text-sm text-muted">{chip.text}, {p.teams || "No teams"}</p>
+        <p className="text-[13px] text-muted">
+          <span className="numerals">{p.phone ?? "No number"}</span>
+          {p.rated && p.status !== "not_registered" && <>. {lastSeenText(p.last_active)}</>}
+        </p>
+        {!gone && (blocked || standing || p.status === "deletion_pending") && (
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {p.status === "deletion_pending" && <Chip tone="gold">Deletion pending</Chip>}
+            {blocked && <Chip tone="red">Can&apos;t start teams</Chip>}
+            {standing && <StandingChips row={standing} />}
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
-            <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
-            {p.email && <Contact value={p.email} verified={p.email_verified} />}
-          </div>
-          <p className="mt-0.5 truncate text-xs text-muted">
-            {p.teams || "No teams"}
-            {p.rated && p.status !== "not_registered" && <>. {lastSeenText(p.last_active)}</>}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          {p.rated && <GradeBadge grade={p.pay_grade} size={30} />}
-          {p.owes_paise > 0 && <span className="numerals text-xs font-semibold text-owe">Owes {formatRupees(p.owes_paise)}</span>}
-        </div>
+        )}
       </div>
-      {!gone && (
-        <details className="group mt-1.5 pl-[3.25rem]" open={Boolean(params.keep || params.remove) || params.edit === p.player_id}>
-          <summary aria-label={`Manage ${p.full_name}`}
-            className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md py-1 text-sm font-semibold capitalize text-pitch hover:underline [&::-webkit-details-marker]:hidden">
-            Manage
-            <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="transition group-open:rotate-180"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          </summary>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          <AdminLink href={link({ edit: p.player_id })} change={{ edit: p.player_id }} className={ui.buttonSmall}>Fix details</AdminLink>
-          <AdminLink href={link({ standing: p.player_id })} change={{ standing: p.player_id }} className={ui.buttonSmall}>Warn, hold or ban</AdminLink>
-          {!isRemove && (
-            <AdminLink href={link({ keep: p.player_id })} change={{ keep: p.player_id }} className={ui.buttonSmall}>{isKeep ? "Keeping" : "Keep this one"}</AdminLink>
-          )}
-          {!isKeep && (
-            <AdminLink href={link({ remove: p.player_id })} change={{ remove: p.player_id }} className={ui.buttonSmall}>{isRemove ? "Merging" : "Merge this one"}</AdminLink>
-          )}
-          <ActionForm action={adminSetCanCreateTeams} className="contents" floating
+      <div className="flex shrink-0 items-center gap-2.5">
+        {p.owes_paise > 0 && <span className="numerals font-semibold text-owe"><span className="sr-only">Owes </span>{formatRupees(p.owes_paise)}</span>}
+        {p.rated && <GradeBadge grade={p.pay_grade} size={34} />}
+        {!p.rated && !gone && <ChevronIcon size={18} className="text-muted" />}
+      </div>
+    </div>
+  );
+  if (gone) return <li data-player={p.player_id}>{row}</li>;
+  return (
+    <li className={isKeep || isRemove ? "-mx-[1.125rem] bg-gold-soft px-[1.125rem]" : ""} data-player={p.player_id}>
+      <div className="relative">
+        <PlayerSheet name={p.full_name} row={row}>
+          <div className="flex items-center gap-3 px-1.5 pb-3">
+            <Avatar name={p.full_name} src={p.avatar_url} size={52} />
+            <div className="min-w-0">
+              <p className="break-words text-xl font-[550] tracking-[-0.02em]">{p.full_name}</p>
+              <div className="mt-0.5 flex flex-col text-sm text-muted">
+                <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
+                {p.email && <Contact value={p.email} verified={p.email_verified} />}
+                {p.teams && <span className="break-words">{p.teams}</span>}
+              </div>
+            </div>
+          </div>
+          <AdminLink href={link({ edit: p.player_id })} change={{ edit: p.player_id }} className={ui.moreItem}>Fix Details</AdminLink>
+          <AdminLink href={link({ standing: p.player_id })} change={{ standing: p.player_id }} className={ui.moreItem}>Warn, Hold or Ban</AdminLink>
+          {!isRemove && <AdminLink href={link({ keep: p.player_id })} change={{ keep: p.player_id }} className={ui.moreItem}>Merge: Keep This One</AdminLink>}
+          {!isKeep && <AdminLink href={link({ remove: p.player_id })} change={{ remove: p.player_id }} className={ui.moreItem}>Merge: This Is the Duplicate</AdminLink>}
+          <ActionForm action={adminSetCanCreateTeams} className="" floating
             success={blocked ? "They can start teams again." : "They can't start new teams now."}>
             <input type="hidden" name="player" value={p.player_id} />
             <input type="hidden" name="on" value={blocked ? "1" : "0"} />
-            <SubmitButton className={ui.buttonSmall} pending="Saving…">{blocked ? "Allow starting teams" : "Stop starting teams"}</SubmitButton>
+            <SubmitButton className={`${ui.moreItem} !border-t`} pending="Saving…">{blocked ? "Allow Starting Teams" : "Stop Starting Teams"}</SubmitButton>
           </ActionForm>
-          <ActionForm action={adminClearEmailCheck} className="contents" floating success="Let in. He can use CricSplit now.">
+          <ActionForm action={adminClearEmailCheck} className="border-t border-line" floating success="Let in. He can use CricSplit now.">
             <input type="hidden" name="player" value={p.player_id} />
-            <ConfirmSubmit label="Let in without email code" confirmLabel="Let in"
+            <ConfirmSubmit label="Let In Without Email Code" confirmLabel="Let in" className={ui.moreItem}
               question="Only for a player whose number was unused for 6 months and who can't open his old email. Check it's really him first (call him, ask his captain)." />
           </ActionForm>
           {p.status !== "deletion_pending" && (
-            <ActionForm action={adminDeletePlayer} className="contents" success="Deleted.">
+            <ActionForm action={adminDeletePlayer} className="border-t border-line" floating success="Deleted.">
               <input type="hidden" name="player" value={p.player_id} />
               <input type="hidden" name="avatar" value={p.avatar_url ?? ""} />
-              <ConfirmSubmit label="Delete account" confirmLabel="Delete"
+              <ConfirmSubmit label="Delete Account" confirmLabel="Delete" className={`${ui.moreItem} text-owe`}
                 question="Erases their details and login. If they owe money, it waits until that's settled." />
             </ActionForm>
           )}
+        </PlayerSheet>
+      </div>
+      {picking && !isKeep && !isRemove && (
+        <div className="flex flex-wrap gap-2 pb-3.5 pl-14">
+          {!params.keep && <AdminLink href={link({ keep: p.player_id })} change={{ keep: p.player_id }} className={ui.buttonSmall}>Keep this one</AdminLink>}
+          {!params.remove && <AdminLink href={link({ remove: p.player_id })} change={{ remove: p.player_id }} className={ui.buttonSmall}>Merge this one</AdminLink>}
         </div>
-        </details>
       )}
+      {(isKeep || isRemove) && <p className="pb-3.5 pl-14 text-sm font-semibold text-gold-ink">{isKeep ? "Keeping this one" : "Merging this one"}</p>}
     </li>
   );
 }
@@ -315,8 +334,8 @@ function Contact({ value, verified, empty }: { value: string | null; verified: b
 
 function MergeSlot({ label, player, clear, clearKey }: { label: string; player: FoundPlayer | null; clear: string; clearKey: "keep" | "remove" }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-3">
-      <p className="text-xs font-semibold capitalize text-muted">{label}</p>
+    <div className="min-w-0 rounded-[1.125rem] bg-wash px-3.5 py-3">
+      <p className="text-[13px] text-muted">{label}</p>
       {player ? (
         <div className="mt-1 flex items-center gap-2">
           <Avatar name={player.full_name} src={player.avatar_url} size={30} />
@@ -324,7 +343,7 @@ function MergeSlot({ label, player, clear, clearKey }: { label: string; player: 
             <p className="truncate font-semibold">{player.full_name}</p>
             <p className="truncate text-xs text-muted">{player.login === "none" ? "Not verified" : "Verified"}{player.teams ? `. ${player.teams}` : ""}</p>
           </div>
-          <AdminLink href={clear} change={{ [clearKey]: null }} className="text-xs font-semibold capitalize text-muted">Change</AdminLink>
+          <AdminLink href={clear} change={{ [clearKey]: null }} className="inline-flex min-h-11 items-center px-1 text-sm font-semibold text-muted">Change</AdminLink>
         </div>
       ) : (
         <p className="mt-1 text-sm text-muted">Not picked yet</p>
@@ -351,25 +370,25 @@ function StandingChips({ row }: { row: StandingRow }) {
 function StandingPanel({ player, row, history, close }: { player: FoundPlayer; row: StandingRow | null; history: StandingEvent[]; close: string }) {
   const state = row?.state ?? "ok";
   return (
-    <section className={`${ui.card} mt-4 space-y-3 p-4`} aria-label="Warn, hold or ban" data-testid="standing-panel">
+    <section className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`} aria-label="Warn, hold or ban" data-testid="standing-panel">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Avatar name={player.full_name} src={player.avatar_url} size={30} />
           <p className="truncate font-semibold">{player.full_name}</p>
           {row && <StandingChips row={row} />}
         </div>
-        <AdminLink href={close} change={{ standing: null }} className="text-sm font-semibold capitalize text-muted">Close</AdminLink>
+        <AdminLink href={close} change={{ standing: null }} className="inline-flex min-h-11 items-center px-1 text-[15px] font-semibold text-muted">Close</AdminLink>
       </div>
       {(row?.flags ?? []).length > 0 && (
         <p className="text-sm text-gold-ink">Flags (nothing happens by itself): {(row?.flags ?? []).join(". ")}.</p>
       )}
 
       {state === "ok" ? (
-        <ActionForm key={`decide-${history.length}`} action={adminSetStanding} className="space-y-2" success="Saved. He's been emailed." floating>
+        <ActionForm key={`decide-${history.length}`} action={adminSetStanding} className="space-y-3.5" success="Saved. He's been emailed." floating>
           <input type="hidden" name="player" value={player.player_id} />
           <div>
             <label htmlFor="standing-what" className={ui.label}>What</label>
-            <select id="standing-what" name="what" className={ui.input} defaultValue="warn">
+            <select id="standing-what" name="what" className={ui.select} defaultValue="warn">
               <option value="warn">Warning (nothing else changes)</option>
               <option value="hold">Hold for 14 days (can see and pay, nothing else)</option>
               <option value="ban">Ban (logged out, can&apos;t log in again)</option>
@@ -382,10 +401,10 @@ function StandingPanel({ player, row, history, close }: { player: FoundPlayer; r
           <p className="text-xs text-muted">
             A held or banned captain&apos;s treasurer takes over the team; with no treasurer, pick a captain in Teams. His dues stay as they are.
           </p>
-          <ConfirmSubmit label="Continue" confirmLabel="Yes, do it" question="He'll be emailed straight away." className={ui.buttonSmallPrimary} />
+          <ConfirmSubmit label="Continue" confirmLabel="Yes, do it" question="He'll be emailed straight away." className={ui.button} />
         </ActionForm>
       ) : (
-        <ActionForm key={`lift-${history.length}`} action={adminSetStanding} className="space-y-2" success="Saved. He's been emailed." floating>
+        <ActionForm key={`lift-${history.length}`} action={adminSetStanding} className="space-y-3.5" success="Saved. He's been emailed." floating>
           <input type="hidden" name="player" value={player.player_id} />
           <input type="hidden" name="what" value="lift" />
           <div>
@@ -394,13 +413,13 @@ function StandingPanel({ player, row, history, close }: { player: FoundPlayer; r
               placeholder="e.g. Appeal by email accepted" />
           </div>
           <ConfirmSubmit label={state === "banned" ? "Lift the ban" : "Lift the hold"} confirmLabel="Lift"
-            question={state === "banned" ? "He can log in again." : "He can use everything again."} className={ui.buttonSmallPrimary}
+            question={state === "banned" ? "He can log in again." : "He can use everything again."} className={ui.button}
             confirmClassName={ui.buttonSmallPrimary} />
         </ActionForm>
       )}
 
       <div>
-        <p className="text-xs font-semibold capitalize text-muted">History (kept 12 months)</p>
+        <p className="text-sm font-semibold">History (kept 12 months)</p>
         {history.length === 0 ? (
           <p className="mt-1 text-sm text-muted">Nothing on record.</p>
         ) : (

@@ -37,7 +37,7 @@ test.describe("Last seen", () => {
 
       // The admin switches it on.
       const admin = await as("admin");
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       const sw = admin.getByRole("switch", { name: "Captains and treasurers can see Last seen" });
       await expect(sw).toHaveAttribute("aria-checked", "false");
       await sw.click();
@@ -54,11 +54,11 @@ test.describe("Last seen", () => {
       // Admin → Players: last seen per player, and the sort.
       await admin.goto(`/admin/players?q=${encodeURIComponent(player.name)}`);
       await expect(admin.getByRole("listitem").filter({ hasText: player.name }).getByText(/Last seen 3 days ago/)).toBeVisible();
-      await admin.getByRole("link", { name: "Longest away" }).click();
+      await admin.getByLabel("Sort").selectOption("away");
       await expect(admin).toHaveURL(/sort=away/);
 
       // Off again: gone.
-      await admin.goto("/admin");
+      await admin.goto("/admin/switches");
       await sw.click();
       await expect(sw).toHaveAttribute("aria-checked", "false");
       await c.goto(`/teams/${team}/players`);
@@ -92,7 +92,7 @@ test.describe("Delivery ticks", () => {
 
     const admin = await as("admin");
     await admin.goto("/admin/messages");
-    await expect(admin.getByTestId("message-totals")).toContainText(/Last 30 days: \d+ sent, \d+ delivered, \d+ read/);
+    await expect(admin.getByTestId("message-totals")).toContainText(/Sent\d+Delivered\d+Read\d+/);
     const list = admin.getByRole("list", { name: "WhatsApp messages" });
     await expect(list.getByText("Read", { exact: true }).first()).toBeVisible();
     await expect(list.getByText("Delivered", { exact: true }).first()).toBeVisible();
