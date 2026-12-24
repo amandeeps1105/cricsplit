@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, myTeamPosition, roleOf,
+  closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, isScheduled, myTeamPosition, roleOf,
   sameNameLabels, teamsListMoney, teamsSharingAName, toDuesRows, toMyDues,
 } from "./teams";
 import { inviteText, reminderText, waLink } from "./share";
@@ -131,4 +131,10 @@ describe("teams with the same name (W31)", () => {
     const l = sameNameLabels(list, new Map([["a", "Ali"], ["b", "Ben"], ["c", "Ali"], ["d", "Ben"]]), "me");
     expect([...l.values()].every((x) => x.shortId === null)).toBe(true);
   });
+});
+
+it("isScheduled: later days always; today until the costs are shared; never a past day", () => {
+  const on = (match_date: string, status: string) => isScheduled({ match_date, status }, "2026-12-24");
+  expect([on("2026-12-25", "draft"), on("2026-12-25", "finalized"), on("2026-12-24", "draft")]).toEqual([true, true, true]);
+  expect([on("2026-12-24", "finalized"), on("2026-12-23", "draft"), on("2026-12-23", "finalized")]).toEqual([false, false, false]);
 });

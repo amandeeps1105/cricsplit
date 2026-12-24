@@ -27,7 +27,7 @@ import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { shortDate, todayIST } from "@/lib/format";
-import { collectorOf, collectSummary, homeSummary, ROLE_LABEL, toMyDues } from "@shared/teams";
+import { collectorOf, collectSummary, homeSummary, isScheduled, ROLE_LABEL, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home" };
@@ -43,13 +43,8 @@ const initialsOf = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** "Today", "In 5 days", "Yesterday", "3 days ago". */
-function whenText(days: number) {
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
-  return days > 0 ? `In ${days} days` : `${-days} days ago`;
-}
+/** "Today", "Tomorrow", "In 5 days". */
+const whenText = (days: number) => (days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`);
 
 const MAIN_BUTTON = ui.photoButton;
 const GLASS_BUTTON = ui.photoGlass;
@@ -60,8 +55,11 @@ export default async function HomePage() {
   // Everything starts at once; what depends on my teams or my last match follows on its own, without holding up the rest.
   const teamsAsked = getMyTeams(supabase);
   const duesAsked = (async () => (await supabase.rpc("player_dues")).data)();
-  const recentAsked = (async () => (await supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lt("match_date", today)
-    .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10)).data)();
+  const recentAsked = (async () => {
+    const { data } = await supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lte("match_date", today)
+      .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10);
+    return ((data ?? []) as WithPlayers[]).filter((m) => !isScheduled(m, today));
+  })();
   // Team by team: how much of each match is paid (asked once per team).
   const progressAsked = new Map<string, Promise<Map<string, MatchProgress>>>();
   const progressOf = (teamId: string) => {
@@ -161,14 +159,14 @@ export default async function HomePage() {
   /** Something to collect: Home opens on what his players owe. Otherwise on his own position. */
   const captainView = toCollect > 0;
 
-  const next = mineOnly(upcoming, profile.id, managedIds)[0];
+  const next = mineOnly(upcoming, profile.id, managedIds).find((m) => isScheduled(m, today));
   const last = mineOnly(recent, profile.id, managedIds)[0];
   const daysTo = (m: Match) => Math.round((Date.parse(m.match_date) - Date.parse(today)) / 86400000);
   const firstName = profile.full_name.split(" ")[0];
 
   // Which match(es) the debt is for, when it's one team: "Office XI, for the Infosys match".
   const unpaidIn = (teamId: string) => [...(owingProgress.get(teamId) ?? [])].filter(([, p]) => (p.my_left_paise ?? 0) > 0).map(([id]) => id);
-  const matchOf = (id: string) => ((recent ?? []) as unknown as Match[]).find((m) => m.id === id);
+  const matchOf = (id: string) => recent.find((m) => m.id === id);
   const owedMatches = owing.length === 1 ? unpaidIn(owing[0].team_id) : [];
   const owedMatch = owedMatches.length === 1 ? matchOf(owedMatches[0]) : undefined;
   const owedFor = (teamId: string) => {
@@ -189,10 +187,9 @@ export default async function HomePage() {
               : `${named(owing[0].team_id, owing[0].team_name)}${owedMatch?.opponent ? `, for the ${owedMatch.opponent} match` : owedMatches.length > 1 ? `, for ${owedMatches.length} matches` : ""}` }
         : { hi: `${firstName}, you owe nothing`, amount: 0, sub: "All square. Nothing to pay." };
 
-  // The scoreboard strip: up to three facts.
+  // The scoreboard strip: up to three facts. Nothing scheduled: no match there (owner, 24 Dec 2026).
   const form = { label: "Your Form", value: profile.pay_grade ?? "New", href: "/profile" };
-  const nextFact = next ? { label: "Next Match", value: whenText(daysTo(next)), href: `/matches/${next.id}` }
-    : last ? { label: "Last Match", value: whenText(daysTo(last)), href: `/matches/${last.id}` } : null;
+  const nextFact = next ? { label: "Next Match", value: whenText(daysTo(next)), href: `/matches/${next.id}` } : null;
   const facts = (captainView
     ? [
         { label: "To Approve", value: inReviewTotal > 0 ? plural(inReviewTotal, "payment") : "None", href: reviewHref },

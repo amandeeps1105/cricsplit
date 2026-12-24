@@ -739,3 +739,9 @@ the 15 Dec round (`overrides` in `mobile/package.json`), then rebuild.
 
 `mobile/src/app/team/[id]/pay.tsx`: when the team owes the person who collects, it says he will pay himself back. As on the website:
 "The team owes you ₹2,000. You collect the payments, so keep it from what players pay." Everyone else keeps "... will pay you back."
+
+## 23. Home: "Next match" only for a match still to be played (owner, 24 Dec 2026) → next app build
+
+As on the website: `isScheduled()` in `shared/teams.ts` (later days always; today only until the costs are shared). In `loadHomeRaw`
+(`mobile/src/lib/data.ts`) pick `next` from the upcoming matches that are scheduled, and ask for `recent` up to and including today, without the
+scheduled ones, so a match shared today shows as "Last match".

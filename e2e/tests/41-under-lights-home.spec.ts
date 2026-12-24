@@ -98,6 +98,33 @@ test.describe("Under Lights: Home", () => {
     await expect(p.getByTestId("home-money")).toContainText(`You owe ${a}vs Lions, `);
   });
 
+  test("Next Match: only what's still to be played; a match shared today is the Last Match", async ({ as }) => {
+    const cap = ready("Next Cap " + uid()), player = ready("Next Player " + uid());
+    const { team } = await makeTeam(cap, "Next XI " + uid(), [player]);
+    const todayIST = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const today = await rpc<string>(cap, "create_match", { p_team: team, p_match_date: todayIST, p_opponent: "Hawks", p_venue: "Test Ground", p_players: [idOf(cap), idOf(player)] });
+    const page = await as(player);
+    const strip = page.getByRole("navigation", { name: "At a glance" });
+
+    // Today, costs not shared yet: still to be played.
+    await page.goto("/dashboard");
+    await expect(strip).toContainText("Next MatchToday");
+    await expect(page.getByTestId("next-match")).toHaveAttribute("href", `/matches/${today}`);
+    await expect(page.getByTestId("last-match")).toHaveCount(0);
+
+    // Shared the same day: played. "Next Match" goes from the strip and from below.
+    await rpc(cap, "save_expense", { p_expense: null, p_match: today, p_amount_paise: 60000, p_category: "ground", p_description: null, p_paid_by: idOf(cap), p_split_type: "all", p_sharers: [] });
+    await rpc(cap, "finalize_match", { p_match: today });
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("last-match")).toHaveAttribute("href", `/matches/${today}`);
+    await expect(page.getByTestId("last-match")).toContainText("Your share₹300Not paid");
+    await expect(page.getByText("Next Match")).toHaveCount(0);
+    await expect(page.getByTestId("next-match")).toHaveCount(0);
+    await expect(strip.getByRole("link")).toHaveCount(2);
+    await expect(strip).toContainText("vs Hawks0 of 1 paid");
+    await expect(page.getByText(/, for the Hawks match$/)).toBeVisible();
+  });
+
   test("the photo and sky follow light and dark; Reduce motion stops the sky; the grass waits for a scroll", async ({ as }) => {
     const page = await as("rahul");
     const asked: string[] = [];

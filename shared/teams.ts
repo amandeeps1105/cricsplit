@@ -278,3 +278,11 @@ export function sameNameLabels(teams: NamedTeam[], captains: Map<string, string>
     return [team.id, { captain, shortId, text: [who, shortId].filter(Boolean).join(" · ") }];
   }));
 }
+
+/**
+ * Still to be played, for Home's "Next Match" (owner, 24 Dec 2026): any match on a later day, and today's match until its
+ * costs are shared (then it counts as played, and is the "Last Match").
+ */
+export function isScheduled(m: { match_date: string; status: string }, today: string) {
+  return m.match_date > today || (m.match_date === today && m.status !== "finalized");
+}
