@@ -4,7 +4,8 @@
  * Stops React error #418 (the page redrawn once while it opens). When a block's contents are still on their way from the
  * server, React waits, then starts that block again; for a plain tag such as <main> it then looks for the tag a second time,
  * doesn't find it, and redraws the whole page. With this in between, the wait happens here, where starting again is
- * harmless. Put it just inside a tag that holds a page's contents. (Found and measured 23 Dec 2026: Teams 28 in 120 opens.)
+ * harmless. Put it just inside every tag on a server page that holds a list or several blocks: <ul>, <section>, a card of rows.
+ * (Measured 24 Dec 2026 with pages delivered in slow pieces, as on a weak signal: 15 in 153 opens before, 3 in 255 after.)
  */
 export function Steady({ children }: { children: React.ReactNode }) {
   return children;

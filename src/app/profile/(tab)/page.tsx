@@ -9,7 +9,7 @@ import { Fold, OpenFromLink } from "@/components/Fold";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { Board, COLUMN, GroundHead, PHOTO_LINE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import {
   AlertIcon, ChartIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, PhoneIcon, ShieldIcon, SunIcon,
@@ -69,7 +69,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <h1 className="sr-only">Profile</h1>
           <div className="flex items-center gap-4 pt-3">
             <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
-            <div className="min-w-0">
+            <div className="min-w-0"><Steady>
               <p className="break-words font-display text-[2rem] font-light leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
               {/* Your Form, as teammates see it when they tap your name. */}
               <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`} data-testid="profile-form">
@@ -78,7 +78,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               {!grade ? <p className="text-sm text-ink/85">Rated after your first match</p>
                 : played < PROVISIONAL_BELOW && <p className="text-sm text-ink/85">Based on {played} match{played === 1 ? "" : "es"} so far</p>}
               {streak >= 2 && <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold"><FlameIcon size={15} /> {streak} on time in a row</p>}
-            </div>
+            </Steady></div>
           </div>
         </GroundHead>
         <div className={`${COLUMN} pb-4`}>
@@ -92,7 +92,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <GroundSheet>
           <PageMain className={COLUMN}>
             <OpenFromLink />
-            <div className={`${ui.card} divide-y divide-line`}>
+            <div className={`${ui.card} divide-y divide-line`}><Steady>
               <Fold id="details" group="profile" icon={<UserIcon size={20} />} title="Your Details" hint="Name, player type, UPI ID">
                 <ActionForm action={saveProfile} className="space-y-4" success="Saved.">
                   <div>
@@ -163,7 +163,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               </Fold>
 
               <Fold id="form" group="profile" icon={<ChartIcon size={20} />} title="What Form Means" hint="How quickly you pay" bodyClassName="px-2 pb-4 pt-2">
-                <ul className="divide-y divide-line" data-testid="form-list">
+                <ul className="divide-y divide-line" data-testid="form-list"><Steady>
                   {GRADES.map((g) => (
                     <li key={g} className={`flex min-h-14 items-center gap-3 px-2.5 py-2.5 ${g === grade ? "rounded-2xl !border-transparent bg-ink/[0.06]" : ""}`}>
                       <GradeBadge grade={g} size={34} />
@@ -173,13 +173,13 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                       </span>
                     </li>
                   ))}
-                </ul>
+                </Steady></ul>
                 <p className={`${ui.hint} px-2.5 pt-3`}>Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it&apos;s In Review. A payment marked &quot;not received&quot; counts as late. Recent matches count most, so you can always improve.</p>
               </Fold>
-            </div>
+            </Steady></div>
 
             <SectionTitle>Help &amp; account</SectionTitle>
-            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
               <Row href="/help" icon={<HelpIcon size={20} />} title="Help & FAQs" />
               <Row href={`mailto:${APP.supportEmail}?subject=${encodeURIComponent("CricSplit help")}`} icon={<MailIcon size={20} />} title="Support" hint={APP.supportEmail} />
               <Row href="/privacy" icon={<ShieldIcon size={20} />} title="Privacy Notice" />
@@ -187,7 +187,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <Row href="/profile/logins" icon={<PhoneIcon size={20} />} title="Your Logins" hint="Where you're logged in, and logging out the others" />
               <Row href="/profile/reports" icon={<AlertIcon size={20} />} title="Your Reports" hint="Problems you reported, and what came of them" />
               {isAdmin && <Row href="/admin" icon={<GridIcon size={20} />} title="Admin" hint="All teams and players" />}
-            </ul>
+            </Steady></ul>
 
             <div className="mt-[1.125rem] flex flex-wrap gap-2.5">
               <form action={signOut} className="flex-1">

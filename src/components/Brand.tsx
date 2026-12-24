@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useId } from "react";
 import { APP } from "@/config/app";
 import { HALVES, SEAMS } from "@/config/brand.mjs";
+import { Steady } from "./Steady";
 
 /**
  * The CricSplit mark: a cricket ball split cleanly in two (drawing in src/config/brand.mjs).
@@ -25,7 +26,7 @@ export function BrandMark({ size = 28, className = "", variant = "tile" }: {
   ];
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" aria-hidden className={className}>
-      <defs>
+      <defs><Steady>
         <radialGradient id={`bg${id}`} cx="0" cy="0" r="1.35"><stop offset="0" stopColor="#222c3c" /><stop offset=".62" stopColor="#0c1016" /></radialGradient>
         {glow.map(([c, x, y, r, o], i) => (
           <radialGradient key={c} id={`g${i}${id}`} cx={x} cy={y} r={r}>
@@ -33,7 +34,7 @@ export function BrandMark({ size = 28, className = "", variant = "tile" }: {
           </radialGradient>
         ))}
         <clipPath id={`t${id}`}><rect width="512" height="512" rx="116" /></clipPath>
-      </defs>
+      </Steady></defs>
       <g clipPath={`url(#t${id})`}>
         <rect width="512" height="512" fill={`url(#bg${id})`} />
         {glow.map((g, i) => <rect key={g[0]} width="512" height="512" fill={`url(#g${i}${id})`} />)}

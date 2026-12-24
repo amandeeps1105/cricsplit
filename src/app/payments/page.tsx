@@ -6,7 +6,7 @@ import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/Ground
 import { GroundPreload } from "@/components/GroundPreload";
 import { ChevronIcon, ReceiptIcon } from "@/components/icons";
 import { PaymentRow } from "@/components/PaymentRow";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { proofLinks } from "@/lib/server/payment-proof";
@@ -33,12 +33,12 @@ function WaiverRow({ w, sameName }: { w: Waiver; sameName?: SameName }) {
     <li>
       <Link href={`/matches/${w.match_id}`} className="flex items-start gap-3 px-[1.125rem] py-4 transition active:opacity-70" data-testid="waiver-row">
         <ReceiptIcon size={24} className="mt-0.5 shrink-0 text-muted" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1"><Steady>
           <p className="break-words font-semibold">{w.team_name}</p>
           <SameNameLine label={sameName} />
           <p className="mt-0.5 break-words text-[13px] text-muted">{w.kind === "waived" ? "Fee waived" : "Fee reduced"}, {w.title}, {shortDate(w.match_date)}</p>
           {w.reason && <p className="mt-0.5 break-words text-[13px] text-muted">Reason: {w.reason}</p>}
-        </div>
+        </Steady></div>
         <div className="shrink-0 text-right">
           {Number(w.saved_paise) > 0 && (
             <p className="numerals text-[17px] font-semibold text-muted" title="Your even share of what was waived">
@@ -108,7 +108,7 @@ export default async function PaymentsTab() {
             {owing.length > 0 && (
               <>
                 <SectionTitle>To pay</SectionTitle>
-                <ul className={`${ui.card} divide-y divide-line`}>
+                <ul className={`${ui.card} divide-y divide-line`}><Steady>
                   {owing.map((r) => (
                     <li key={r.team_id}>
                       <Link href={`/teams/${r.team_id}/pay`} className="flex min-h-[5rem] items-center gap-3 px-[1.125rem] py-3.5 transition active:opacity-70">
@@ -127,14 +127,14 @@ export default async function PaymentsTab() {
                       </Link>
                     </li>
                   ))}
-                </ul>
+                </Steady></ul>
               </>
             )}
 
             {managed.length > 0 && (
               <>
                 <SectionTitle>Teams you collect for</SectionTitle>
-                <ul className={`${ui.card} divide-y divide-line`}>
+                <ul className={`${ui.card} divide-y divide-line`}><Steady>
                   {managed.map((t) => (
                     <li key={t.id}>
                       <Link href={`/teams/${t.id}/payments`} className="flex min-h-[5rem] items-center gap-3 px-[1.125rem] py-3.5 transition active:opacity-70">
@@ -151,7 +151,7 @@ export default async function PaymentsTab() {
                       </Link>
                     </li>
                   ))}
-                </ul>
+                </Steady></ul>
               </>
             )}
 
@@ -159,7 +159,7 @@ export default async function PaymentsTab() {
             {mine.length === 0 && waivers.length === 0 ? (
               <EmptyState title="No payments yet">When you pay your team, it shows up here.</EmptyState>
             ) : (
-              <ul className={`${ui.card} divide-y divide-line`}>
+              <ul className={`${ui.card} divide-y divide-line`}><Steady>
                 {[...mine.map((p) => ({ at: p.paid_at, p, w: null })), ...waivers.map((w) => ({ at: w.at, p: null, w }))]
                   .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
                   .map(({ p, w }) => w ? <WaiverRow key={`w-${w.match_id}`} w={w} sameName={sameName.get(w.team_id)} /> : p && (
@@ -168,7 +168,7 @@ export default async function PaymentsTab() {
                       {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {paidWhen(p.paid_at)}
                     </PaymentRow>
                   ))}
-              </ul>
+              </Steady></ul>
             )}
           </PageMain>
         </GroundSheet>

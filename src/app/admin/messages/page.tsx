@@ -10,6 +10,7 @@ import { adminRunReminders } from "@/lib/actions/admin";
 import { failReason } from "@/lib/whatsapp-webhook";
 import { AdminPage } from "../frames";
 import { Fig, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Messages · Admin" };
@@ -58,18 +59,18 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   return (
     <AdminPage line="Last 30 days" title="Messages">
       {totals && (
-        <section aria-label="Last 30 days" className={`${ui.card} p-[1.125rem]`}>
-          <dl className={`grid gap-2 ${totals.failed > 0 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="message-totals">
+        <section aria-label="Last 30 days" className={`${ui.card} p-[1.125rem]`}><Steady>
+          <dl className={`grid gap-2 ${totals.failed > 0 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="message-totals"><Steady>
             <Fig label="Sent" value={totals.sent} />
             <Fig label="Delivered" value={totals.delivered} />
             <Fig label="Read" value={totals.read} />
             {totals.failed > 0 && <Fig label="Failed" value={totals.failed} tone="owe" />}
-          </dl>
+          </Steady></dl>
           <p className="mt-3 text-sm text-muted">
             WhatsApp only. Delivered includes read. &ldquo;Read&rdquo; shows only for players with read receipts on; messages sent
             before 3 Dec 2026 stay &ldquo;Sent&rdquo;.
           </p>
-        </section>
+        </Steady></section>
       )}
 
       <ActionForm action={adminRunReminders} className="mt-4 space-y-3" success="Done. Any reminders that were due are listed below.">
@@ -84,7 +85,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
         <div className="mt-5"><EmptyState title="No messages yet">Approvals, invites and reminders sent on WhatsApp show up here.</EmptyState></div>
       ) : (
         <>
-          <ul className={`${ui.card} mt-5 divide-y divide-line px-[1.125rem]`} aria-label="WhatsApp messages">
+          <ul className={`${ui.card} mt-5 divide-y divide-line px-[1.125rem]`} aria-label="WhatsApp messages"><Steady>
             {rows.map((r) => (
               <li key={r.id} className="flex items-start gap-3 py-3.5">
                 <div className="min-w-0 flex-1">
@@ -113,7 +114,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
                 </div>
               </li>
             ))}
-          </ul>
+          </Steady></ul>
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => withParams("/admin/messages", {}, { page: n > 1 ? String(n) : undefined })} />
         </>
       )}

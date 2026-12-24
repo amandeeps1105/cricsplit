@@ -270,7 +270,7 @@ export default async function TeamPage({ params, searchParams }: {
                   collectorHolding={collectorHolding} progress={progress.get(duesMatch)} />
               ) : (
               <>
-              <ul className={`${ui.card} divide-y divide-line overflow-hidden`}>
+              <ul className={`${ui.card} divide-y divide-line overflow-hidden`}><Steady>
                 {dues
                   .filter((d) => d.net_paise !== 0 || d.pending_claims_paise > 0)
                   // Who owes the most comes first.
@@ -286,7 +286,7 @@ export default async function TeamPage({ params, searchParams }: {
                       : null;
                     return (
                       <SwipeRow key={d.player_id} action={remind ? { href: remind, label: "Remind", icon: <WhatsAppIcon size={18} /> } : undefined}>
-                      <div className="flex min-h-[4.5rem] items-center gap-3 px-[1.125rem] py-3">
+                      <div className="flex min-h-[4.5rem] items-center gap-3 px-[1.125rem] py-3"><Steady>
                         <Avatar name={d.full_name} src={byId.get(d.player_id)?.avatar_url} size={44} />
                         <div className="min-w-0 flex-1">
                           <p className="break-words font-semibold">{d.full_name}</p>
@@ -338,11 +338,11 @@ export default async function TeamPage({ params, searchParams }: {
                             </Link>
                           )
                         )}
-                      </div>
+                      </Steady></div>
                       </SwipeRow>
                     );
                   })}
-              </ul>
+              </Steady></ul>
               {owing.length > 0 && <p className="mt-2 px-1.5 text-center text-[15px] text-muted">Tip: swipe a player left to remind them on WhatsApp</p>}
               </>
               )}

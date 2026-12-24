@@ -2,6 +2,7 @@ import { BendGlass } from "./BendGlass";
 import { BackLink } from "./BackButton";
 import { CountUp } from "./CountUp";
 import { HeaderBell } from "./HeaderBell";
+import { Steady } from "./Steady";
 import Link from "next/link";
 
 /** The page's column: same width as the cards and the bottom bar. */
@@ -30,9 +31,9 @@ export function GroundHead({ back, start, actions, bell = true, space, column = 
       <header className={`${column} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
         <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
           {start ?? (back ? <BackLink href={back} className="sky-btn" /> : <span />)}
-          <span className="flex shrink-0 items-center gap-2.5">{bell && <HeaderBell />}{actions}</span>
+          <span className="flex shrink-0 items-center gap-2.5">{bell && <HeaderBell />}<Steady>{actions}</Steady></span>
         </div>
-        <div className="px-1.5">{children}</div>
+        <div className="px-1.5"><Steady>{children}</Steady></div>
       </header>
       <div aria-hidden className="shrink-0" style={{ height: `calc(var(--u) * ${space[0]} - ${space[1]}px)` }} />
     </>
@@ -59,7 +60,7 @@ export interface BoardFact { label: string; value: React.ReactNode; href?: strin
 /** The scoreboard strip: two or three facts, each a link if it leads somewhere. */
 export function Board({ facts, label = "At a glance" }: { facts: BoardFact[]; label?: string }) {
   return (
-    <div role="group" aria-label={label} className="board">
+    <div role="group" aria-label={label} className="board"><Steady>
       <BendGlass className="glass-strong rounded-[1.5rem]" />
       {facts.map((f) => {
         const body = <><small>{f.label}</small><b className="numerals">{f.value}</b></>;
@@ -67,6 +68,6 @@ export function Board({ facts, label = "At a glance" }: { facts: BoardFact[]; la
           : f.href.startsWith("#") ? <a key={f.label} href={f.href}>{body}</a>
           : <Link key={f.label} href={f.href}>{body}</Link>;
       })}
-    </div>
+    </Steady></div>
   );
 }

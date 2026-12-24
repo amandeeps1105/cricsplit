@@ -8,6 +8,7 @@ import type { CollectingMatch, MatchDueRow } from "@shared/dues-by-match";
 import { owesLine } from "@shared/dues-by-match";
 import { payBackReady } from "@shared/payback";
 import type { MatchProgress } from "@shared/matches";
+import { Steady } from "@/components/Steady";
 
 /**
  * Dues by match (owner, 11 Dec 2026): the chips to pick a match, and that match's list. Links keep
@@ -17,7 +18,7 @@ export function DuesMatchChips({ teamId, matches, selected }: { teamId: string; 
   const chip = (on: boolean) =>
     `pill text-[15px] ${on ? "pill-on" : ""}`;
   return (
-    <nav aria-label="Dues for which match" className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Dues for which match" className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1"><Steady>
       <Link href={`/teams/${teamId}#dues`} scroll={false} replace aria-current={!selected ? "page" : undefined} className={chip(!selected)}>
         All matches
       </Link>
@@ -27,7 +28,7 @@ export function DuesMatchChips({ teamId, matches, selected }: { teamId: string; 
           {m.label}
         </Link>
       ))}
-    </nav>
+    </Steady></nav>
   );
 }
 
@@ -53,7 +54,7 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
       {rows.length === 0 ? (
         <p className={`${ui.card} p-4 text-sm text-muted`}>Nothing left to collect or pay back for this match.</p>
       ) : (
-        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="match-dues">
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="match-dues"><Steady>
           {rows.map((r) => {
             const p = people.get(r.player_id);
             const name = p?.full_name ?? "Former player";
@@ -88,7 +89,7 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
               </li>
             );
           })}
-        </ul>
+        </Steady></ul>
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data";
@@ -44,17 +44,17 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
           <div className="overflow-x-auto overscroll-x-contain py-1" tabIndex={0} role="region" aria-label="Every player's split, swipe sideways">
             <table className="w-full min-w-max border-collapse text-sm">
               <thead>
-                <tr className="text-muted">
+                <tr className="text-muted"><Steady>
                   <th scope="col" className={`${side} !font-[550]`}>Player</th>
                   {table.columns.map((c) => <th key={c.id} scope="col" className={`${cell} font-[550]`}>{c.label}</th>)}
                   <th scope="col" className={`${cell} font-[550]`}>Share</th>
                   <th scope="col" className={`${cell} font-[550]`}>Paid upfront</th>
                   <th scope="col" className={`${cell} pr-[1.125rem] font-[550]`}>Owes / owed</th>
-                </tr>
+                </Steady></tr>
               </thead>
-              <tbody>
+              <tbody><Steady>
                 {table.rows.map((r) => (
-                  <tr key={r.player_id} className="border-t border-line">
+                  <tr key={r.player_id} className="border-t border-line"><Steady>
                     <th scope="row" className={side}>{r.name}{r.you && <span className="font-normal text-muted"> (you)</span>}</th>
                     {r.cells.map((c, i) => (
                       <td key={table.columns[i].id} className={cell}>
@@ -67,16 +67,16 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
                     <td className={`${cell} pr-[1.125rem] ${r.net < 0 ? "text-pitch" : ""}`}>
                       {r.net > 0 ? `owes ${formatRupees(r.net)}` : r.net < 0 ? `owed ${formatRupees(-r.net)}` : <span className="text-muted">–</span>}
                     </td>
-                  </tr>
+                  </Steady></tr>
                 ))}
-                <tr className="border-t-2 border-line font-[650]">
+                <tr className="border-t-2 border-line font-[650]"><Steady>
                   <th scope="row" className={side}>Total</th>
                   {table.totals.cells.map((t, i) => <td key={table.columns[i].id} className={cell}>{formatRupees(t)}</td>)}
                   <td className={cell}>{formatRupees(table.totals.share)}</td>
                   <td className={cell}>{formatRupees(table.totals.upfront)}</td>
                   <td />
-                </tr>
-              </tbody>
+                </Steady></tr>
+              </Steady></tbody>
             </table>
           </div>
         </div>

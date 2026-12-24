@@ -4,6 +4,7 @@ import { longDate, shortDateTime } from "@/lib/format";
 import { Chip } from "./kit";
 import { ChevronIcon } from "./icons";
 import { ui } from "./ui";
+import { Steady } from "./Steady";
 
 export const ANSWER_TONE: Record<Answer, "green" | "gold" | "neutral"> = { in: "green", maybe: "gold", out: "neutral" };
 
@@ -11,7 +12,7 @@ export const ANSWER_TONE: Record<Answer, "green" | "gold" | "neutral"> = { in: "
 export function AvailabilityCards({ rows, showTeam = false }: { rows: AvailabilityRow[]; showTeam?: boolean }) {
   if (rows.length === 0) return null;
   return (
-    <ul className="space-y-3" aria-label="Who's playing">
+    <ul className="space-y-3" aria-label="Who's playing"><Steady>
       {rows.map((q) => {
         const open = Date.now() <= new Date(q.reply_by).getTime();
         return (
@@ -37,6 +38,6 @@ export function AvailabilityCards({ rows, showTeam = false }: { rows: Availabili
           </li>
         );
       })}
-    </ul>
+    </Steady></ul>
   );
 }

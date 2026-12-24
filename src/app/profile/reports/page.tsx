@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { withdrawReport } from "@/lib/actions/reports";
 import { shortDateTime } from "@/lib/format";
 import { REPORT_SENT, REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your reports" };
@@ -33,7 +34,7 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
       {reports.length === 0 ? (
         <EmptyState title="Nothing reported">To report a problem, open the payment, match or player and tap Report a problem.</EmptyState>
       ) : (
-        <ul className="space-y-3" aria-label="Your reports">
+        <ul className="space-y-3" aria-label="Your reports"><Steady>
           {reports.map((r) => {
             const s = REPORT_STATUS[r.status];
             return (
@@ -52,7 +53,7 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
               </li>
             );
           })}
-        </ul>
+        </Steady></ul>
       )}
       <PageNote>
         A money problem (a dispute) never changes any amount by itself. If something needs fixing, the captain fixes it with an adjustment.

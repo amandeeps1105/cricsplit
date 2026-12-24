@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { adminSetSwitch } from "@/lib/actions/admin";
+import { Steady } from "@/components/Steady";
 
 const SWITCHES = [
   { key: "teams_open", title: "Anyone can start a team", hint: "Off: people ask, and you approve each one under Team requests." },
@@ -38,7 +39,7 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
     reverse_open: reverseOpen, availability_open: availabilityOpen, one_team_only: oneTeamOnly, give_up_open: giveUpOpen,
   };
   return (
-    <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="App switches">
+    <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="App switches"><Steady>
       {SWITCHES.map((s) => {
         const on = value[s.key];
         return (
@@ -58,6 +59,6 @@ export function AppSwitches({ teamsOpen, matchesOpen, signupsOpen, lastSeenCapta
           </li>
         );
       })}
-    </ul>
+    </Steady></ul>
   );
 }

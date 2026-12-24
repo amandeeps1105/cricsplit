@@ -11,6 +11,7 @@ import { adminCheck } from "./check";
 import { AdminGround } from "./frames";
 import { Fig, LinkRow, Tile, ago } from "./kit";
 import { WeeklyChart, type WeekRow } from "./WeeklyChart";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -74,20 +75,20 @@ export default async function AdminOverviewPage() {
       ]} />
     }>
       {attention.length === 0 ? (
-        <section aria-label="Needs attention" className={`${ui.card} flex items-center gap-3.5 p-[1.125rem]`}>
+        <section aria-label="Needs attention" className={`${ui.card} flex items-center gap-3.5 p-[1.125rem]`}><Steady>
           <PaidSignalIcon size={26} className="shrink-0 text-pitch" />
           <div>
             <h2 className="font-semibold">All Clear</h2>
             <p className="text-sm text-muted">Nothing needs you right now. Old payments, old drafts, team requests, captains who can&apos;t log in and deletions show up here.</p>
           </div>
-        </section>
+        </Steady></section>
       ) : (
-        <section>
+        <section><Steady>
           <div className="mb-[0.6875rem] flex items-baseline justify-between gap-3">
             <h2 className={ui.h2}>Needs Attention</h2>
             <Chip tone="gold">{attention.length}</Chip>
           </div>
-          <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+          <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
             {attention.map((a) => {
               const k = KIND[a.kind];
               return (
@@ -104,8 +105,8 @@ export default async function AdminOverviewPage() {
                 </li>
               );
             })}
-          </ul>
-        </section>
+          </Steady></ul>
+        </Steady></section>
       )}
 
       <nav aria-label="Admin sections" className="mt-3.5 grid grid-cols-3 gap-2.5">
@@ -120,23 +121,23 @@ export default async function AdminOverviewPage() {
       </nav>
 
       <SectionTitle>Money</SectionTitle>
-      <section aria-label="Money" className={`${ui.card} p-[1.125rem]`}>
-        <dl className={`mb-4 grid gap-x-2 gap-y-3 ${o.in_review > 0 ? "grid-cols-2" : "grid-cols-3"}`}>
+      <section aria-label="Money" className={`${ui.card} p-[1.125rem]`}><Steady>
+        <dl className={`mb-4 grid gap-x-2 gap-y-3 ${o.in_review > 0 ? "grid-cols-2" : "grid-cols-3"}`}><Steady>
           <Fig label="Match Costs" value={formatRupees(o.costs_paise)} />
           <Fig label="Collected" value={formatRupees(o.collected_paise)} sub={`${collectedShare}% of costs`} />
           <Fig label="Still Owed" value={formatRupees(o.outstanding_paise)} tone={o.outstanding_paise > 0 ? "owe" : undefined} />
           {o.in_review > 0 && <Fig label="In Review" value={formatRupees(o.in_review_paise)} sub={`${o.in_review} payment${o.in_review === 1 ? "" : "s"}`} tone="gold" />}
-        </dl>
+        </Steady></dl>
         <WeeklyChart rows={weeks} />
-      </section>
+      </Steady></section>
 
       <SectionTitle><span className="normal-case">Run the App</span></SectionTitle>
-      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
         <LinkRow href="/admin/switches" title="App Switches" hint="Switches, player limit, app versions, speed and tools" />
         <LinkRow href="/admin/announcements" title="Announcements" hint={showing ? `Showing: ${showing.title}` : "None showing"} />
         <LinkRow href="/admin/messages" title="WhatsApp Messages" hint={`${sent} sent in 30 days`} />
         <LinkRow href="/admin/activity" title="Activity" hint="Every change, newest first" />
-      </ul>
+      </Steady></ul>
     </AdminGround>
   );
 }

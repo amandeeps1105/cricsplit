@@ -5,11 +5,7 @@ const INPUT =
 /** Shared class names so every screen looks consistent. */
 export const ui = {
   page: "mx-auto w-full max-w-lg px-4 pb-32 pt-4 sm:px-6 sm:pt-8",
-  /** For screens that start with a HeroHeader + HeroCard; leaves room for the tab bar. */
-  pageHero: "mx-auto w-full max-w-lg px-4 pb-36 sm:px-6",
-  shell: "",
   card: "card-surface",
-  h1: "font-display text-[2.125rem] font-light leading-[1.08] !tracking-[-0.045em]",
   h2: "font-display text-xl font-[550] tracking-[-0.02em]",
   label: "capitalize mb-1.5 block text-[15px] font-semibold text-ink",
   hint: "text-sm text-muted",
@@ -32,10 +28,6 @@ export const ui = {
   buttonDanger:
     "capitalize inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-ball px-4 py-2 text-[15px] font-semibold text-white " +
     "transition active:scale-[0.97] hover:brightness-95 disabled:opacity-60",
-  /** Green WhatsApp button (white text in both themes). */
-  buttonWhatsApp:
-    "capitalize inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#0a7a4d] px-5 py-3 text-[17px] " +
-    "font-[650] text-white transition duration-200 ease-[var(--ease-spring)] active:scale-95 hover:bg-[#086b43]",
   /** On a photo of the ground: the one main button, and the quieter glass one beside it (put a BendGlass inside). */
   photoButton:
     "inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-cta px-5 text-[17px] font-[650] capitalize " +
@@ -52,7 +44,5 @@ export const ui = {
     "flex min-h-[3.25rem] w-full items-center gap-3 border-t border-line px-1.5 py-2 text-left font-semibold first:border-t-0 active:opacity-70",
   error: "rounded-2xl bg-ball-soft px-4 py-3 text-sm font-medium text-owe",
   success: "rounded-2xl bg-turf px-4 py-3 text-sm font-medium text-pitch",
-  /** Short labels, buttons and tags read in Capitalised Words; sentences stay as written. */
-  cap: "capitalize",
   link: "font-semibold capitalize text-ink underline decoration-ink/25 underline-offset-4 hover:decoration-ink",
 };

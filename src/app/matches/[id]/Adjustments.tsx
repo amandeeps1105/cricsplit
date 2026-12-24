@@ -4,6 +4,7 @@ import { formatRupees } from "@/lib/money/split";
 import type { Adjustment } from "@/lib/data";
 import { answerQuestion, closeAdjustment, questionAdjustment, settleAdjustment, withdrawQuestion } from "@/lib/actions/adjustments";
 import { NoteAction } from "./NoteAction";
+import { Steady } from "@/components/Steady";
 
 const day = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
@@ -15,9 +16,9 @@ export function AdjustmentList({ items, matchId, captain, admin }: {
   items: Adjustment[]; matchId: string; captain: boolean; admin: boolean;
 }) {
   return (
-    <ul className={`${ui.card} divide-y divide-line`} aria-label="Adjustments">
+    <ul className={`${ui.card} divide-y divide-line`} aria-label="Adjustments"><Steady>
       {items.map((a) => <Row key={a.id} a={a} matchId={matchId} captain={captain} admin={admin} />)}
-    </ul>
+    </Steady></ul>
   );
 }
 
@@ -35,7 +36,7 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
       <div className="flex items-start gap-3">
         <span aria-hidden className={`grid h-9 w-9 shrink-0 place-items-center rounded-2xl text-lg font-semibold ${
           a.kind === "extra" ? "bg-owe/10 text-owe" : "bg-turf text-pitch"}`}>{sign}</span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1"><Steady>
           <p className={`font-semibold ${gone ? "text-muted line-through" : ""}`}>{a.reason}</p>
           <p className="text-sm text-muted">
             {what} {formatRupees(a.amount_paise)}, shared by {a.players}. {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name}. Added {day(a.created_at)}.
@@ -43,27 +44,27 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
           {a.my_part !== null && !gone && (
             <p className="text-sm font-semibold">Your part: {sign}{formatRupees(a.my_part)}</p>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5"><Steady>
             {a.status === "pending" && (waiting
               ? <Chip tone="gold">Pending, counts from {dayTime(a.counts_from)}</Chip>
               : <Chip tone="gold">Counting now</Chip>)}
             {a.status === "questioned" && <Chip tone="red">Questioned, paused</Chip>}
             {a.status === "cancelled" && <Chip>Cancelled</Chip>}
             {a.status === "corrected" && <Chip>Taken back</Chip>}
-          </div>
+          </Steady></div>
           {gone && a.closed_note && <p className="mt-1 text-sm text-muted">{a.closed_note}</p>}
 
           {a.shares && !gone && (
             <details className="mt-1.5 text-sm">
               <summary className="cursor-pointer font-semibold text-pitch">Who shares it</summary>
-              <ul className="mt-1 space-y-0.5 text-muted">
+              <ul className="mt-1 space-y-0.5 text-muted"><Steady>
                 {a.shares.map((s) => <li key={s.name} className="flex justify-between"><span>{s.name}</span><span className="numerals">{sign}{formatRupees(s.amount_paise)}</span></li>)}
-              </ul>
+              </Steady></ul>
             </details>
           )}
 
           {a.questions.length > 0 && (
-            <ul className="mt-2 space-y-2 border-l-2 border-line pl-3 text-sm">
+            <ul className="mt-2 space-y-2 border-l-2 border-line pl-3 text-sm"><Steady>
               {a.questions.map((q) => (
                 <li key={q.id}>
                   <p className={q.withdrawn ? "text-muted" : ""}>
@@ -83,10 +84,10 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
                   </div>
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
           )}
 
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1"><Steady>
             {a.my_part !== null && !myOpenQuestion && (waiting || a.status === "questioned") && (
               <NoteAction action={questionAdjustment} fields={base} label="Question this"
                 prompt="What looks wrong? (your captain sees this)" placeholder="We never bought new kit" submit="Send question"
@@ -106,8 +107,8 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
                 prompt="Your note for the team" submit="Settle" done="Settled."
                 choices={[{ value: "count", label: "Count it" }, { value: "cancel", label: "Cancel it" }]} />
             )}
-          </div>
-        </div>
+          </Steady></div>
+        </Steady></div>
       </div>
     </li>
   );

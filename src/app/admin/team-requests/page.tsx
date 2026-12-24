@@ -10,6 +10,7 @@ import { shortDateTime } from "@/lib/format";
 import { DECLINE_REASONS, TEAM_REQUEST_LIMITS, heardLabel } from "@shared/team-requests";
 import { FilterPills } from "../kit";
 import { InboxFrame } from "../InboxFrame";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team requests · Admin" };
@@ -56,11 +57,11 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
       ) : rows.length === 0 ? (
         <div className="mt-4"><EmptyState title={EMPTY[filter]}>People asking to start a team show up here while &ldquo;Anyone can start a team&rdquo; is off.</EmptyState></div>
       ) : (
-        <ul className="mt-4 space-y-3.5" aria-label="Team requests">
+        <ul className="mt-4 space-y-3.5" aria-label="Team requests"><Steady>
           {rows.map((r) => {
             const waiting = r.status === "pending" || r.status === "waitlisted";
             return (
-              <li key={r.id} className={`${ui.card} space-y-2.5 p-[1.125rem]`} data-team-request={r.id}>
+              <li key={r.id} className={`${ui.card} space-y-2.5 p-[1.125rem]`} data-team-request={r.id}><Steady>
                 <div className="flex flex-wrap items-center gap-2">
                   <Chip tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Chip>
                   {r.status === "approved" && <Chip>{r.used_at ? "Team started" : "Not started yet"}</Chip>}
@@ -122,10 +123,10 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
                     </div>
                   </div>
                 )}
-              </li>
+              </Steady></li>
             );
           })}
-        </ul>
+        </Steady></ul>
       )}
     </InboxFrame>
   );

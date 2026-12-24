@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageNote, PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
+import { Steady } from "@/components/Steady";
 
 export const metadata: Metadata = { title: "Open-source licences" };
 
@@ -15,7 +16,6 @@ const PARTS: { name: string; what: string; licence: string; href: string }[] = [
   { name: "pdf-lib and @pdf-lib/fontkit", what: "match PDFs", licence: "MIT", href: "https://github.com/Hopding/pdf-lib/blob/master/LICENSE.md" },
   { name: "node-qrcode", what: "QR codes on match PDFs", licence: "MIT", href: "https://github.com/soldair/node-qrcode/blob/master/license" },
   { name: "Urbanist", what: "the main typeface", licence: "SIL Open Font License 1.1", href: "https://github.com/coreyhu/Urbanist/blob/main/OFL.txt" },
-  { name: "IBM Plex Mono", what: "small labels, dates and UTRs", licence: "SIL Open Font License 1.1", href: "https://github.com/IBM/plex/blob/master/LICENSE.txt" },
   { name: "Plus Jakarta Sans", what: "the typeface on match PDFs", licence: "SIL Open Font License 1.1", href: "https://github.com/tokotype/PlusJakartaSans/blob/master/OFL.txt" },
 ];
 
@@ -23,7 +23,7 @@ export default function LicencesPage() {
   return (
     <PlainPage backTo="/" line="Thank you to everyone who makes them" title="Open-Source Licences">
       <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">{APP.name} is built with free, open-source software and typefaces.</p>
-      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
         {PARTS.map((p) => (
           <li key={p.name} className="flex items-center justify-between gap-4 py-3">
             <div className="min-w-0">
@@ -34,7 +34,7 @@ export default function LicencesPage() {
               className={`${ui.link} inline-flex min-h-11 max-w-[45%] items-center text-right text-sm !normal-case`}>{p.licence}</a>
           </li>
         ))}
-      </ul>
+      </Steady></ul>
       <PageNote>
         These in turn use smaller packages under the MIT, ISC, BSD, Apache 2.0, MPL 2.0, 0BSD and Blue Oak licences.
         Each licence lets anyone use the software, provided its copyright notice is kept. The {APP.name} name, logo and

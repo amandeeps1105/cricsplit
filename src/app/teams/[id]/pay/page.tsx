@@ -5,7 +5,7 @@ import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { PaymentRow } from "@/components/PaymentRow";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import Link from "next/link";
 import { ReviewSignalIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
@@ -90,7 +90,7 @@ export default async function PayPage({
   const history = mine.length > 0 && (
     <>
       <SectionTitle>Your payments</SectionTitle>
-      <ul className={`${ui.card} divide-y divide-line`}>
+      <ul className={`${ui.card} divide-y divide-line`}><Steady>
         {mine.map((p) => (
           <PaymentRow key={p.id} p={p} teamId={id} proofUrl={myProofs.get(p.id) ?? null} paidFor={paidForLabel(p, paidFor.get(p.id))}
             title={p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}>
@@ -100,7 +100,7 @@ export default async function PayPage({
             {p.status === "rejected" && p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </PaymentRow>
         ))}
-      </ul>
+      </Steady></ul>
     </>
   );
 
@@ -131,7 +131,7 @@ export default async function PayPage({
                 <Link href="/dashboard" className={`${ui.buttonGhost} !w-auto shrink-0 !px-7`}>Done</Link>
               </div>
               <SectionTitle>Receipt</SectionTitle>
-              <dl className={`${ui.card} px-5 py-3 text-[15px]`}>
+              <dl className={`${ui.card} px-5 py-3 text-[15px]`}><Steady>
                 {[
                   ["To", payee.name],
                   ["Team", team.name],
@@ -148,7 +148,7 @@ export default async function PayPage({
                     <dd className="numerals min-w-0 break-words text-right font-semibold">{v}</dd>
                   </div>
                 ))}
-              </dl>
+              </Steady></dl>
               {toPay > 0 && !iCollect && (
                 <div className={`${ui.card} mt-3 flex items-center justify-between gap-3 px-5 py-3.5`} data-testid="still-owe">
                   <span className="text-muted">You still owe <span className="numerals ml-1 text-xl font-medium text-ink">{formatRupees(toPay)}</span></span>
@@ -216,9 +216,9 @@ export default async function PayPage({
                 </p>
               )}
               {passOn > 0 && (
-                <div className="mb-3 [&>*:first-child]:mt-0">
+                <div className="mb-3 [&>*:first-child]:mt-0"><Steady>
                   <SectionTitle>Team money you&apos;re holding</SectionTitle>
-                  <div className={`${ui.card} p-5`}>
+                  <div className={`${ui.card} p-5`}><Steady>
                     <p className="numerals text-3xl font-medium">{formatRupees(passOn)}</p>
                     <p className="mt-1 text-sm text-muted">
                       You collected this for the team. Pay back players the team owes from it, then hand the rest to{" "}
@@ -233,7 +233,7 @@ export default async function PayPage({
                       </div>
                     )}
                     <p className="mt-2 text-xs text-muted">{first} records it as received on their Payments screen.</p>
-                  </div>
+                  </Steady></div>
                   {owedToOthers.length > 0 && (
                     <>
                       <p className={`${ui.hint} mb-2 mt-4`}>Players the team owes:</p>
@@ -241,7 +241,7 @@ export default async function PayPage({
                     </>
                   )}
                   {paying && <SectionTitle>Your dues</SectionTitle>}
-                </div>
+                </Steady></div>
               )}
             </OnFirstStep>
             {paying && <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} openMatches={openMatches} />}

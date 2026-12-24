@@ -8,6 +8,7 @@ import { shortDateTime } from "@/lib/format";
 import { adminUndoContactChange } from "@/lib/actions/admin";
 import { ago } from "../kit";
 import { InboxFrame } from "../InboxFrame";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Login changes · Admin" };
@@ -37,7 +38,7 @@ export default async function AdminLoginsPage() {
       {rows.length === 0 ? (
         <EmptyState title="No login changes">Number and email changes show up here.</EmptyState>
       ) : (
-        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Login changes">
+        <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Login changes"><Steady>
           {rows.map((r) => (
             <li key={r.id} className="space-y-2.5 py-3.5">
               <div className="flex items-start gap-3">
@@ -68,7 +69,7 @@ export default async function AdminLoginsPage() {
               )}
             </li>
           ))}
-        </ul>
+        </Steady></ul>
       )}
     </InboxFrame>
   );

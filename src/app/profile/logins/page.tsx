@@ -6,6 +6,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { myLogins } from "@/lib/server/sessions";
 import { LogOutEverywhere } from "./LogOutEverywhere";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your logins" };
@@ -25,7 +26,7 @@ export default async function LoginsPage() {
 
   return (
     <PlainPage back="/profile" line="Your account" title="Your Logins">
-      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+      <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
         {logins.map((l, i) => (
           <li key={i} className="flex items-center gap-3 py-3.5">
             <span className="icon-tile">{l.kind === "app" ? <PhoneIcon size={20} /> : <LockIcon size={20} />}</span>
@@ -41,7 +42,7 @@ export default async function LoginsPage() {
           </li>
         ))}
         {logins.length === 0 && <li className="py-4 text-[15px] text-muted">No logins found.</li>}
-      </ul>
+      </Steady></ul>
       <PageNote>
         You can be logged in on one phone app and one browser at a time. Logging in somewhere new logs out the older one of the
         same kind, and we let you know about every new login by email and in Notifications.

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ui } from "./ui";
 
 const KEY = "cs-tour-done";
 const SLIDES = [
@@ -32,31 +34,33 @@ export function WelcomeTour() {
   if (step === null) return null;
   const s = SLIDES[step];
   const last = step === SLIDES.length - 1;
-  return (
-    <div className="fixed inset-0 z-[60] grid place-items-end bg-black/45 p-3 sm:place-items-center" role="presentation">
+  // On <body>, so it stands above the bottom bar.
+  return createPortal(
+    <div className="fixed inset-0 z-[90] grid place-items-end bg-black/50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:place-items-center" role="presentation">
       <div role="dialog" aria-modal="true" aria-labelledby="tour-title"
-        className="w-full max-w-sm overflow-hidden rounded-[1.75rem] bg-card shadow-2xl">
-        <div className="sky px-5 pt-5">
+        className="w-full max-w-sm overflow-hidden rounded-[2.125rem] border border-line bg-card text-ink shadow-[0_24px_60px_-12px_rgb(8_16_28/0.6)]">
+        <div className="bg-wash px-5 pt-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={s.img} alt="" width={380} height={300} className="mx-auto max-h-60 w-auto rounded-t-xl border border-b-0 border-line object-cover object-top" />
         </div>
         <div className="p-5">
-          <p className="text-xs font-semibold text-muted">{step + 1} of {SLIDES.length}</p>
-          <h2 id="tour-title" className="mt-1 font-display text-xl font-semibold">{s.title}</h2>
-          <p className="mt-1.5 text-sm text-muted">{s.text}</p>
+          <p className="text-sm text-muted">{step + 1} of {SLIDES.length}</p>
+          <h2 id="tour-title" className="mt-0.5 font-display text-[1.375rem] font-[550] leading-tight tracking-[-0.02em]">{s.title}</h2>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{s.text}</p>
           <div className="mt-5 flex items-center justify-between gap-3">
             {last ? <span /> : (
-              <button type="button" onClick={done} className="min-h-11 rounded-full px-3 py-2 text-sm font-semibold capitalize text-muted hover:text-ink">
+              <button type="button" onClick={done} className="min-h-12 px-3 text-[15px] font-semibold text-muted">
                 Skip
               </button>
             )}
             <button ref={first} type="button" onClick={() => (last ? done() : setStep(step + 1))}
-              className="min-h-11 rounded-full bg-cta px-5 py-2.5 text-sm font-semibold capitalize text-cta-ink transition hover:opacity-90">
+              className={`${ui.button} !min-h-12 !w-auto px-8`}>
               {last ? "Got it" : "Next"}
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

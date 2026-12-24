@@ -7,6 +7,7 @@ import { formatRupees } from "@/lib/money/split";
 import { getAdminMatches } from "@/lib/admin";
 import { AdminPage } from "../frames";
 import { FilterPills, OnlyTeam, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Matches · Admin" };
@@ -49,7 +50,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <>
-          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Matches">
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Matches"><Steady>
             {rows.map((m) => (
               <li key={m.match_id}>
                 <Link href={`/matches/${m.match_id}`} className="block transition active:scale-[0.99] [&>.ticket]:h-full">
@@ -68,7 +69,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
                 </Link>
               </li>
             ))}
-          </ul>
+          </Steady></ul>
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
       )}

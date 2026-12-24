@@ -11,6 +11,7 @@ import { LoginLegal } from "./login/LoginLegal";
 import { FormInfo } from "@/components/FormInfo";
 import { Announcement } from "@/components/Announcement";
 import { landingAnnouncement } from "@/lib/announcement";
+import { Steady } from "@/components/Steady";
 
 const points = [
   { title: "Split in seconds", body: "Tick who played and add the costs. Everyone's share is worked out, even with waivers and reduced fees." },
@@ -36,11 +37,11 @@ export default async function Landing() {
       <div aria-hidden className="h-[calc(var(--u)*108-190px)] shrink-0" />
       </>}>
       <GroundSheet grass>
-        <main className="mx-auto w-full max-w-lg px-4 pb-8 sm:px-6">
+        <main className="mx-auto w-full max-w-lg px-4 pb-8 sm:px-6"><Steady>
           {/* Log in right here: phone + WhatsApp code, or Google */}
-          <section id="login" aria-label="Log in">
+          <section id="login" aria-label="Log in"><Steady>
             <LoginForm next="/dashboard" googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
-          </section>
+          </Steady></section>
           <Announcement data={announcement} className="mt-6" />
 
           <SectionTitle><span className="normal-case">How a Match Looks</span></SectionTitle>
@@ -49,7 +50,7 @@ export default async function Landing() {
             11 played. Split automatically.
           </Ticket>
 
-          <ul className={`${ui.card} mt-3 divide-y divide-line px-[1.125rem]`}>
+          <ul className={`${ui.card} mt-3 divide-y divide-line px-[1.125rem]`}><Steady>
             {points.map((p) => (
               <li key={p.title} className="py-3.5">
                 <p className="font-semibold">{p.title}</p>
@@ -57,14 +58,14 @@ export default async function Landing() {
                 {p.title.startsWith("See who pays") && <FormInfo />}
               </li>
             ))}
-          </ul>
+          </Steady></ul>
 
           <LoginLegal />
           <nav className="mt-3 flex justify-center gap-6 text-sm text-muted">
             <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">Privacy</Link>
             <a href={`mailto:${APP.supportEmail}`} className="inline-flex min-h-11 items-center hover:text-ink">Contact</a>
           </nav>
-        </main>
+        </Steady></main>
       </GroundSheet>
     </Ground>
     </>

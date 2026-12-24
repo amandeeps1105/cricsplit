@@ -10,6 +10,7 @@ import { shortDateTime } from "@/lib/format";
 import { markAllRead } from "@/lib/actions/notifications";
 import { SeenAnnouncements } from "./SeenAnnouncements";
 import { UpdatesFrame } from "./UpdatesFrame";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Notifications" };
@@ -48,7 +49,7 @@ function look(kind: string): { icon: React.ReactNode; tone: string } {
  */
 function List({ items, label }: { items: (Item | Announcement)[]; label: string }) {
   return (
-    <ul className={`${ui.card} divide-y divide-line overflow-hidden`} aria-label={label}>
+    <ul className={`${ui.card} divide-y divide-line overflow-hidden`} aria-label={label}><Steady>
       {items.map((n) => {
         if (!("kind" in n)) return <AnnouncementRow key={n.id} a={n} />;
         const read = !!n.read_at;
@@ -73,7 +74,7 @@ function List({ items, label }: { items: (Item | Announcement)[]; label: string 
           </li>
         );
       })}
-    </ul>
+    </Steady></ul>
   );
 }
 
@@ -127,29 +128,29 @@ export default async function NotificationsPage() {
             Payments, match costs and team news show up here. Kept for 90 days.
           </EmptyState>
         ) : (
-          <div className="[&>section:first-child>div]:mt-0">
+          <div className="[&>section:first-child>div]:mt-0"><Steady>
             {pinned.length > 0 && (
-              <section aria-labelledby="news-title">
+              <section aria-labelledby="news-title"><Steady>
                 <SectionTitle><span id="news-title">From CricSplit</span></SectionTitle>
                 <List items={pinned} label="New from CricSplit" />
-              </section>
+              </Steady></section>
             )}
             {fresh.length > 0 && (
-              <section aria-labelledby="new-title">
+              <section aria-labelledby="new-title"><Steady>
                 <SectionTitle><span id="new-title">New</span></SectionTitle>
                 <List items={fresh} label="New notifications" />
-              </section>
+              </Steady></section>
             )}
             {earlier.length > 0 && (
-              <section aria-labelledby="earlier-title">
+              <section aria-labelledby="earlier-title"><Steady>
                 <SectionTitle><span id="earlier-title">Earlier</span></SectionTitle>
                 <List items={earlier} label="Earlier notifications" />
-              </section>
+              </Steady></section>
             )}
             <p className="mx-auto mt-5 max-w-[19rem] text-center text-sm text-muted">
               Kept for 90 days. WhatsApp messages only for the important ones.
             </p>
-          </div>
+          </Steady></div>
         )}
     </UpdatesFrame>
   );

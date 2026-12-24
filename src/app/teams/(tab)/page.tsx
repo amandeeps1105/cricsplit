@@ -8,7 +8,7 @@ import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
 import { Fold } from "@/components/Fold";
 import { ChevronIcon, PlusIcon } from "@/components/icons";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
@@ -66,7 +66,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             {rest.length > 0 && (open.length > 5 ? (
               <TeamFilter items={rest.map((t) => ({ id: t.id, name: t.name, also: sameName.get(t.id)?.text, card: card(t) }))} />
             ) : (
-              <ul className="space-y-3">{rest.map((t) => <li key={t.id}>{card(t)}</li>)}</ul>
+              <ul className="space-y-3"><Steady>{rest.map((t) => <li key={t.id}>{card(t)}</li>)}</Steady></ul>
             ))}
             {(access.canCreateTeam || access.canAskForTeam) && (
               <Link href="/teams/new" className={`${ui.buttonGhost} mt-3.5 !normal-case`}>
@@ -76,7 +76,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             {closed.length > 0 && (
               <div className={`${ui.card} mt-6`}>
                 <Fold title="Closed Teams" hint={`${closed.length} closed`} bodyClassName="p-3">
-                  <ul className="space-y-3">{closed.map((t) => <li key={t.id}>{card(t)}</li>)}</ul>
+                  <ul className="space-y-3"><Steady>{closed.map((t) => <li key={t.id}>{card(t)}</li>)}</Steady></ul>
                 </Fold>
               </div>
             )}

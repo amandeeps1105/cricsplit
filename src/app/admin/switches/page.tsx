@@ -13,6 +13,7 @@ import { AppVersions, type AppVersionRow } from "../AppVersions";
 import { AdminPage } from "../frames";
 import { TeamLimit } from "../TeamLimit";
 import { TestErrorButtons } from "../TestErrorButtons";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "App switches · Admin" };
@@ -40,7 +41,7 @@ export default async function AdminSwitchesPage() {
       <TeamLimit key={max} max={max} />
 
       <SectionTitle>More</SectionTitle>
-      <div className={`${ui.card} divide-y divide-line`}>
+      <div className={`${ui.card} divide-y divide-line`}><Steady>
         <Fold id="versions" group="run" title="Mobile App Versions" hint="Android and iPhone" bodyClassName="px-4 pb-4 pt-1">
           <AppVersions rows={(versionRows ?? []) as AppVersionRow[]} />
         </Fold>
@@ -61,7 +62,7 @@ export default async function AdminSwitchesPage() {
                   <th className="pb-1.5 pl-3 text-right font-semibold">Slowest 1&nbsp;in&nbsp;10</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line border-t border-line">
+              <tbody className="divide-y divide-line border-t border-line"><Steady>
                 {speed.map((r) => (
                   <tr key={r.route}>
                     <td className="py-1.5 pr-2">{SPEED_SCREENS[r.route] ?? r.route}</td>
@@ -70,7 +71,7 @@ export default async function AdminSwitchesPage() {
                     <td className="numerals py-1.5 text-right text-muted">{seconds(r.slow_ms)}</td>
                   </tr>
                 ))}
-              </tbody>
+              </Steady></tbody>
             </table>
           )}
         </Fold>
@@ -84,7 +85,7 @@ export default async function AdminSwitchesPage() {
             <TestErrorButtons />
           </div>
         </Fold>
-      </div>
+      </Steady></div>
     </AdminPage>
   );
 }

@@ -12,6 +12,7 @@ import { shortDate } from "@/lib/format";
 import { APP } from "@/config/app";
 import { cancelDeletion, deleteMyAccount } from "./actions";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Delete account" };
@@ -27,7 +28,7 @@ export default async function DeleteAccountPage() {
 
   return (
     <PlainPage back="/profile" line="Your account" title="Delete Your Account">
-        <div className={`${ui.card} p-[1.125rem] text-[15px] leading-relaxed [&>p:nth-child(even)]:mb-3.5 [&>p:last-child]:!mb-0`}>
+        <div className={`${ui.card} p-[1.125rem] text-[15px] leading-relaxed [&>p:nth-child(even)]:mb-3.5 [&>p:last-child]:!mb-0`}><Steady>
           <p className="font-semibold">What gets erased</p>
           <p className="text-muted">
             Your name, mobile number, UPI ID, photo and player types, and your login. You&apos;ll be removed from every team.
@@ -47,26 +48,26 @@ export default async function DeleteAccountPage() {
           <p className="text-muted">
             This number can&apos;t sign up again for 30 days after you delete, and a number can be deleted at most twice in 12 months.
           </p>
-        </div>
+        </Steady></div>
 
         {blocked && (
           <div className="mt-4 rounded-[1.625rem] bg-gold-soft p-[1.125rem] text-[15px] text-gold-ink">
             <p className="font-semibold">First hand over captaincy of:</p>
-            <ul className="mt-1.5 space-y-1">
+            <ul className="mt-1.5 space-y-1"><Steady>
               {check.captain_of.map((t) => (
                 <li key={t.team_id}>
                   <Link href={`/teams/${t.team_id}/players`} className="font-semibold underline underline-offset-2">{t.name}</Link>
                   {" "}(open the team, then &quot;Make captain&quot; on another player)
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
           </div>
         )}
 
         {owes.length > 0 && (
           <div className="mt-4 rounded-[1.625rem] bg-gold-soft p-[1.125rem] text-[15px] text-gold-ink">
             <p className="font-semibold">Still open:</p>
-            <ul className="mt-1.5 space-y-1">
+            <ul className="mt-1.5 space-y-1"><Steady>
               {owes.map((t) => (
                 <li key={t.team_id}>
                   {t.held > 0 && t.balance <= 0
@@ -74,7 +75,7 @@ export default async function DeleteAccountPage() {
                     : <>You owe <Link href={`/teams/${t.team_id}/pay`} className="font-semibold underline underline-offset-2">{t.name}</Link> {formatRupees(t.net)}.</>}
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
             <p className="mt-2">
               Your account is deleted automatically once this is settled, or your captain writes it off.
             </p>
@@ -82,11 +83,11 @@ export default async function DeleteAccountPage() {
         )}
 
         {owed.length > 0 && !check.requested_at && (
-          <div className="mt-4 rounded-[1.625rem] bg-ball-soft p-[1.125rem] text-[15px] text-owe">
+          <div className="mt-4 rounded-[1.625rem] bg-ball-soft p-[1.125rem] text-[15px] text-owe"><Steady>
             {owed.map((t) => (
               <p key={t.team_id}>{t.name} owes you {formatRupees(-t.net)}. Deleting your account gives this up.</p>
             ))}
-          </div>
+          </Steady></div>
         )}
 
         {check.requested_at ? (

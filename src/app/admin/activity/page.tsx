@@ -8,6 +8,7 @@ import { dedupeActivity, getAdminActivity } from "@/lib/admin";
 import { describeActivity } from "@/lib/admin-activity";
 import { AdminPage } from "../frames";
 import { OnlyTeam, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Activity · Admin" };
@@ -37,7 +38,7 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
         <EmptyState title="Nothing yet">Changes to teams, matches and payments show up here.</EmptyState>
       ) : (
         <>
-          <ol className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Activity">
+          <ol className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Activity"><Steady>
             {items.map((a) => (
               <li key={a.id} className="flex gap-3 py-3.5">
                 <span aria-hidden className={`mt-[0.4375rem] h-2.5 w-2.5 shrink-0 rounded-full ${DOT[a.tone]}`} />
@@ -58,7 +59,7 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
                 <time dateTime={a.at} title={shortDateTime(a.at)} className="shrink-0 pt-0.5 text-[13px] text-muted">{ago(a.at)}</time>
               </li>
             ))}
-          </ol>
+          </Steady></ol>
           <Pager total={total} page={page} perPage={PER_PAGE} hrefFor={(n) => withParams("/admin/activity", keep, { page: n > 1 ? String(n) : undefined })} />
         </>
       )}

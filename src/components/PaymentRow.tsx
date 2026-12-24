@@ -7,6 +7,7 @@ import type { Payment } from "@/lib/data";
 import { formatRupees } from "@/lib/money/split";
 import { paymentStatus } from "@shared/payments";
 import { proofStatus } from "@shared/proof";
+import { Steady } from "./Steady";
 
 /**
  * One of a player's own payments (Pay and Payments): the umpire's signal, what it was, the amount and its status, and what
@@ -28,7 +29,7 @@ export function PaymentRow({ p, teamId, title, under, paidFor, proofUrl, childre
         {p.status === "claimed" ? <ReviewSignalIcon size={24} /> : p.status === "confirmed" ? <PaidSignalIcon size={24} />
           : p.not_received ? <NotReceivedSignalIcon size={24} /> : <ReceiptIcon size={24} />}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1"><Steady>
         <p className="break-words font-semibold">{title}</p>
         {under}
         <p className="mt-0.5 break-words text-[13px] text-muted">{children}</p>
@@ -41,7 +42,7 @@ export function PaymentRow({ p, teamId, title, under, paidFor, proofUrl, childre
         {p.direction === "in" && p.method !== "write_off" && (
           <Link href={`/report?payment=${p.id}`} prefetch={false} className="mt-1 inline-block text-[13px] font-semibold text-muted underline underline-offset-2">Report a problem</Link>
         )}
-      </div>
+      </Steady></div>
       <div className="shrink-0 text-right">
         <p className="numerals text-[17px] font-semibold">{formatRupees(p.amount_paise)}</p>
         <Chip tone={status.tone}>{status.label}</Chip>

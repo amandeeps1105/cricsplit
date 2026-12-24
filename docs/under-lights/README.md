@@ -1,7 +1,7 @@
 # Under Lights: the approved new look for CricSplit
 
 Approved by the owner (Amandeep) on 23 Dec 2026. **This is a new look only.** Every function, money rule, privacy rule
-and database rule stays exactly as it is. Nothing here is built yet: tick the groups below as they ship to beta.
+and database rule stays exactly as it is. All seven groups are on `beta`; Live gets them together when the owner says "ship it".
 
 ## What is in this folder
 
@@ -57,11 +57,9 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [ ] **7. The last one**, in three parts (owner, 24 Dec 2026):
       - [x] **7a.** Admin: 11 pages (Overview, Players, Teams, Matches, Activity, Messages, Announcements, the inbox's three, App Switches)
             and its lock screens. On `beta` (`1228de3`), owner's OK 24 Dec 2026
-      - [ ] **7b.** The pages not drawn yet (below), plus "email confirmed" and "confirm your new number": pictures approved, built on
-            `beta` 24 Dec 2026, waiting for the owner's OK
-      - [ ] **7c.** A full check of the whole website, then remove what is left of the old look
-
-Beta looks mixed until group 7 is done. That is expected.
+      - [x] **7b.** The pages not drawn yet (below), plus "email confirmed" and "confirm your new number": on `beta`
+            (`10bc39e`), owner's OK 24 Dec 2026
+      - [ ] **7c.** A full check of the whole website, and what was left of the old look removed. Built on `beta` 24 Dec 2026, waiting for the owner's OK
 
 **Built in group 1 (23 Dec 2026, owner's OK the same day), use these:**
 - Colors: tokens in `src/app/globals.css` (`accent-1/2` = green by day, cobalt at night; `field`; `stub`). The two dark blocks must stay the same.
@@ -177,8 +175,19 @@ Beta looks mixed until group 7 is done. That is expected.
 - React #418: 0 in 280 opens. Speed, 4G, before → after (ms): Welcome 308 → 372, Join link 312 → 360, Not found 316 → 332, the rest within 12.
   `MORE=1 WHO=3 node e2e/perf/pages.mjs`.
 
-**Left for the groups:** The old dark "obsidian" card, the painted sky,
-small typewriter labels (`label-mono`) and the green WhatsApp buttons stay until their screen's group (after group 7b: only the opening animation, the tour and "turn your phone upright", and unused code).
+**Group 7c (24 Dec 2026):**
+- Removed: the obsidian card, the painted sky, `label-mono` and its font (IBM Plex Mono), `TopBar`, `HeroHeader`, `HeroCard`, and the colors only they used.
+- The opening animation, the Home Screen opening (`public/start.html` and the iPhone launch pictures, made by `scripts/launch-images.mjs`) and "Turn your phone upright"
+  have the night sky (`.night-sky`); their movement is unchanged. The offline page and the phone's own bar color match the new sky.
+- The new player's tour is drawn on `<body>`, above the bottom bar.
+- Checked, as visitor, player, captain and admin, light and dark (102 opens): no sideways scrolling at 320 to 1280 px, no page errors, no text with too little contrast
+  (axe, WCAG AA; words standing on a photo can't be measured by it and were looked at).
+- React #418 (the page redrawn once while it opens): cause found. When a page arrives in slow pieces, any plain tag on a server page whose contents
+  come in a later piece trips React, not only `<main>`. `Steady` now stands inside every list, section and block of rows on server pages.
+  Measured with deliberately slow delivery: 15 in 153 opens before, 0 in 102 after. **Never put `Steady` in a file that draws a picture**
+  (`src/app/api/qr`): it breaks the QR image (test 08 catches it). New server pages: use `PageMain`, and `Steady` inside lists.
+- Speed: same as before 7c on the same data (Home 548 → 540 ms, Match 516 → 508, Payments 500 → 504, Teams 364 → 352).
+- Help pictures: all already show the new look, none retaken.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

@@ -39,7 +39,7 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 - Privacy: phone numbers and UPI IDs always masked (admin too); emails visible only to the player; never ask him to paste secrets.
 - Notifications (section H, `20261123200000_notifications.sql`): the bell. Items are written only by `notify()`, called
   from triggers on the event tables (same transaction), never for the person who acted (account changes excepted), only
-  for registered players, kept 90 days. `HeaderBell` sits in `TopBar`/`HeroHeader` (plus Home, match and admin headers);
+  for registered players, kept 90 days. `HeaderBell` sits in `GroundHead` (and Home's own header);
   list at `/notifications`, tap-through `/notifications/<id>` marks read. New event → add it to a trigger and a test in
   `supabase/tests/notifications_test.sql`. WhatsApp only for high-priority events.
 - Account safety (section G, live 23 Nov 2026; rules in `docs/SECURITY.md` §8): triggers on `auth.users`

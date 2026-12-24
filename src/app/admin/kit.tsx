@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronIcon, CloseIcon, SearchIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { ShowPicked } from "./ShowPicked";
+import { Steady } from "@/components/Steady";
 
 /** Shared pieces for the admin screens. */
 
@@ -63,11 +64,11 @@ export function FilterPills({ label, options, active, hrefFor }: {
   return (
     <div role="group" aria-label={label} className="relative -mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
       <ShowPicked picked={active} />
-      <div className="flex w-max gap-2">
+      <div className="flex w-max gap-2"><Steady>
         {options.map((o) => (
           <Link key={o.value} href={hrefFor(o.value)} aria-current={o.value === active ? "true" : undefined} className="pill text-[15px]">{o.label}</Link>
         ))}
-      </div>
+      </Steady></div>
     </div>
   );
 }
@@ -88,7 +89,7 @@ export function SearchBox({ action, name = "q", value, placeholder, keep }: {
   action: string; name?: string; value?: string; placeholder: string; keep: Record<string, string | undefined>;
 }) {
   return (
-    <form action={action} className="relative" role="search">
+    <form action={action} className="relative" role="search"><Steady>
       {Object.entries(keep).filter(([k, v]) => v && k !== name && k !== "page").map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -97,7 +98,7 @@ export function SearchBox({ action, name = "q", value, placeholder, keep }: {
       </button>
       <input name={name} defaultValue={value} placeholder={placeholder} aria-label={placeholder} type="search" enterKeyHint="search"
         className={`${ui.input} !rounded-full !pl-[3.125rem]`} />
-    </form>
+    </Steady></form>
   );
 }
 

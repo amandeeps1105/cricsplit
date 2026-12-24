@@ -4,6 +4,7 @@ import { AlertIcon, ArrowDownLeftIcon, CATEGORY_META, CheckIcon, ClockIcon, Wall
 import { ui } from "@/components/ui";
 import { formatRupees } from "@/lib/money/split";
 import { paymentMethodLabel } from "@/lib/upi";
+import { Steady } from "@/components/Steady";
 
 export interface ActivityRow {
   kind: "due" | "in_review" | "paid" | "not_received" | "paid_back" | "to_approve" | "waived" | "reduced";
@@ -87,16 +88,16 @@ export function ActivityList({ rows }: { rows: ActivityRow[] }) {
     else groups.push({ key, rows: [r] });
   }
   return (
-    <div className={`${ui.card} px-4`}>
+    <div className={`${ui.card} px-4`}><Steady>
       {groups.map((g, i) => (
         <div key={g.key} className={i ? "border-t border-line" : ""}>
           <p className="pb-1 pt-3.5 text-sm font-semibold text-muted">{dayLabel(g.key, today, yesterday)}</p>
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line"><Steady>
             {g.rows.map((r, j) => <Row key={`${r.kind}-${r.at}-${j}`} r={r} />)}
-          </ul>
+          </Steady></ul>
         </div>
       ))}
-    </div>
+    </Steady></div>
   );
 }
 
@@ -104,12 +105,12 @@ export function ActivityList({ rows }: { rows: ActivityRow[] }) {
 export function Activity({ rows }: { rows: ActivityRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <section aria-labelledby="activity-title">
+    <section aria-labelledby="activity-title"><Steady>
       <div className="mb-[0.6875rem] mt-[1.625rem] flex items-baseline justify-between gap-3">
         <h2 id="activity-title" className="font-display text-xl font-[550] tracking-[-0.02em]">Activity</h2>
         <Link href="/activity" className="text-[15px] font-[550] text-muted">See All</Link>
       </div>
       <ActivityList rows={rows} />
-    </section>
+    </Steady></section>
   );
 }

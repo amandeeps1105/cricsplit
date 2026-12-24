@@ -130,8 +130,8 @@ test.describe("Payments page, bottom bar, saved choices", () => {
     await expect(html).toHaveAttribute("data-hide", "1");
     // The status bar colour follows the choice, not the dark phone.
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].map((m) => m.content)))
-      .toEqual(expect.arrayContaining(["#c7dcea"]));
-    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].every((m) => m.content === "#c7dcea"))).toBe(true);
+      .toEqual(expect.arrayContaining(["#aecbe4"]));
+    expect(await page.evaluate(() => [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].every((m) => m.content === "#aecbe4"))).toBe(true);
 
     // Choosing Auto on Profile really goes back to following the phone (the watcher doesn't fight it).
     await page.goto("/profile");

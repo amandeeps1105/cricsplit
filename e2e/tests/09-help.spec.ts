@@ -106,6 +106,9 @@ test.describe("Help", () => {
     await page.reload();
     const dialog = page.getByRole("dialog", { name: "This is what you owe" });
     await expect(dialog).toBeVisible();
+    // It stands above the bottom bar: where the bar is, the tour is what a finger would touch.
+    const bar = (await page.locator("[data-tabbar]").boundingBox())!;
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-tabbar]"), [bar.x + 40, bar.y + 20])).toBe(false);
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByRole("dialog", { name: "Tap Pay, save the QR code" })).toBeVisible();
     await page.getByRole("button", { name: "Next" }).click();

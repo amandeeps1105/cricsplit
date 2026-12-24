@@ -3,7 +3,7 @@ import { KeepChoices } from "@/components/KeepChoices";
 import { NavProgress } from "@/components/NavProgress";
 import { Toaster } from "@/components/Toaster";
 import type { Metadata, Viewport } from "next";
-import { plexMono, rupee, urbanist } from "./fonts";
+import { rupee, urbanist } from "./fonts";
 import { APP, IS_BETA } from "@/config/app";
 import { LAUNCH_SCREENS } from "@/config/launch.mjs";
 import { RotateNotice } from "@/components/RotateNotice";
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // The phone's status bar matches the sky at the top of each screen.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#c7dcea" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d1a30" },
+    { media: "(prefers-color-scheme: light)", color: "#aecbe4" },
+    { media: "(prefers-color-scheme: dark)", color: "#090f19" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -48,7 +48,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en-IN" suppressHydrationWarning className={`${urbanist.variable} ${plexMono.variable} ${rupee.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${urbanist.variable} ${rupee.variable}`}>
       <head>
         {/* Before first paint: skip the splash once it has been shown on this phone, and apply the
             Light/Dark choice and "hide amounts" saved on this device (Auto follows the phone). Also set up "Add to Home Screen". */}

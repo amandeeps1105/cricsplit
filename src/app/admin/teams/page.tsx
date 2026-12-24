@@ -18,6 +18,7 @@ import { AdminPage } from "../frames";
 import { FilterTabs } from "../FilterTabs";
 import { Fig, SearchBox, ago, withParams } from "../kit";
 import { LIMITS } from "@shared/text-rules";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams · Admin" };
@@ -61,11 +62,11 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
       {shown.length === 0 ? (
         <div className="mt-4"><EmptyState title={q ? "No teams found" : filter === "closed" ? "No closed teams" : "No teams yet"} /></div>
       ) : (
-        <ul className="mt-4 grid grid-cols-1 items-start gap-3.5 md:grid-cols-2" id="teams">
+        <ul className="mt-4 grid grid-cols-1 items-start gap-3.5 md:grid-cols-2" id="teams"><Steady>
           {shown.map((t) => {
             const open = openTeam?.team_id === t.team_id;
             return (
-              <li key={t.team_id} id={`t-${t.team_id}`} className={`${ui.card} scroll-mt-4 p-[1.125rem] ${open ? "md:col-span-2" : ""}`}>
+              <li key={t.team_id} id={`t-${t.team_id}`} className={`${ui.card} scroll-mt-4 p-[1.125rem] ${open ? "md:col-span-2" : ""}`}><Steady>
                 <Link href={`/teams/${t.team_id}`} aria-label={`Open ${t.name}`} className="flex items-center gap-3 transition active:opacity-70">
                   <TeamBadge name={t.name} logoUrl={t.logo_url} size={46} />
                   <span className="min-w-0 flex-1">
@@ -77,22 +78,22 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                   <ChevronIcon size={18} className="shrink-0 text-muted" />
                 </Link>
                 {(t.closed_at || !t.captain_can_login || t.captain_standing || t.in_review > 0) && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5"><Steady>
                     {t.closed_at && <Chip>Closed</Chip>}
                     {!t.captain_can_login && !t.closed_at && <Chip tone="red">Captain can&apos;t log in</Chip>}
                     {t.captain_standing && !t.closed_at && <Chip tone="red">Needs a captain</Chip>}
                     {t.in_review > 0 && <Chip tone="gold">{t.in_review} In Review</Chip>}
-                  </div>
+                  </Steady></div>
                 )}
 
-                <dl className="mt-3.5 grid grid-cols-[repeat(4,auto)] justify-between gap-2">
+                <dl className="mt-3.5 grid grid-cols-[repeat(4,auto)] justify-between gap-2"><Steady>
                   <Fig small label="Players" value={t.players} sub={t.unregistered ? <>{t.unregistered} not<br />verified</> : undefined} />
                   <Fig small label="Matches" value={t.finalized} sub={t.drafts ? `${t.drafts} draft${t.drafts === 1 ? "" : "s"}` : undefined} />
                   <Fig small label="Costs" value={formatRupees(t.costs_paise)} />
                   <Fig small label="Owed" value={formatRupees(t.outstanding_paise)} tone={t.outstanding_paise > 0 ? "owe" : undefined} />
-                </dl>
+                </Steady></dl>
 
-                <div className="mt-3.5 grid grid-cols-4 gap-1.5">
+                <div className="mt-3.5 grid grid-cols-4 gap-1.5"><Steady>
                   <Link href={`/teams/${t.team_id}/payments`} className={BUTTON}>Payments</Link>
                   <Link href={`/admin/matches?team=${t.team_id}`} className={BUTTON}>Matches</Link>
                   <Link href={`/admin/activity?team=${t.team_id}`} className={BUTTON}>Activity</Link>
@@ -100,13 +101,13 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                     hash={open ? "" : `#t-${t.team_id}`} className={`${open ? ui.buttonSmallPrimary : ui.buttonSmall} !px-0 !text-sm`}>
                     {open ? "Close" : "Fix"}
                   </AdminLink>
-                </div>
+                </Steady></div>
                 <p className="mt-2.5 text-[13px] text-muted">
                   Since {shortDate(t.created_at.slice(0, 10))}. Last activity {ago(t.last_activity).toLowerCase()}.
                 </p>
 
                 {open && (
-                  <div className="-mx-[1.125rem] -mb-[1.125rem] mt-4 divide-y divide-line border-t border-line">
+                  <div className="-mx-[1.125rem] -mb-[1.125rem] mt-4 divide-y divide-line border-t border-line"><Steady>
                     <Fold group={`fix-${t.team_id}`} title="Change Team Name">
                       <ActionForm action={adminRenameTeam} className="space-y-2" success="Team renamed.">
                         <input type="hidden" name="team" value={t.team_id} />
@@ -185,12 +186,12 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
                         <ConfirmSubmit label="Delete this team" confirmLabel="Delete for good" question={`Delete ${t.name}?`} />
                       </ActionForm>
                     </Fold>
-                  </div>
+                  </Steady></div>
                 )}
-              </li>
+              </Steady></li>
             );
           })}
-        </ul>
+        </Steady></ul>
       )}
     </AdminPage>
   );

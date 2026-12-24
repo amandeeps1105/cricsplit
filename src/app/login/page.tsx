@@ -1,3 +1,4 @@
+import { Steady } from "@/components/Steady";
 import type { Metadata } from "next";
 import { BackLink } from "@/components/BackButton";
 import { Ground, GroundSheet } from "@/components/Ground";
@@ -46,7 +47,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div aria-hidden className="h-[calc(var(--u)*92-190px)] shrink-0" />
       </>}>
       <GroundSheet grass>
-        <main className="mx-auto w-full max-w-lg px-4 pb-14 sm:px-6">
+        <main className="mx-auto w-full max-w-lg px-4 pb-14 sm:px-6"><Steady>
           {googleFailed && <p className={`${ui.error} mb-5`} role="alert">{googleFailed}</p>}
           {ended && (
             <p className={`${ui.success} mb-5`} role="status">
@@ -61,7 +62,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
           <LoginForm next={safeNext(next)} googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
           <LoginLegal />
-        </main>
+        </Steady></main>
       </GroundSheet>
     </Ground>
     </>

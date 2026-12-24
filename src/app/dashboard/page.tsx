@@ -317,13 +317,13 @@ export default async function HomePage() {
         </header>
         <div aria-hidden className="h-[calc(var(--u)*90-190px)] shrink-0" />
         <div className="mx-auto w-full max-w-lg px-4 pb-[1.125rem] sm:px-6">
-          <nav aria-label="At a glance" className="board">
+          <nav aria-label="At a glance" className="board"><Steady>
             <BendGlass className="glass-strong rounded-[1.5rem]" />
             {facts.map((f) => (
               <Link key={f.label} href={f.href}><small>{f.label}</small><b className={`numerals ${f.money ? "private" : ""}`}>{f.value}</b></Link>
             ))}
-          </nav>
-          {buttons && <div className="mt-3 flex gap-2.5" data-testid="home-actions">{buttons}</div>}
+          </Steady></nav>
+          {buttons && <div className="mt-3 flex gap-2.5" data-testid="home-actions"><Steady>{buttons}</Steady></div>}
         </div>
       </>}>
       <GroundSheet grass>
@@ -359,7 +359,7 @@ export default async function HomePage() {
             {moneyRows.length > 0 && (
               <>
                 <SectionTitle><span className="normal-case">{moneyTitle}</span></SectionTitle>
-                <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="home-money">
+                <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} data-testid="home-money"><Steady>
                   {moneyRows.map((r) => (
                     <li key={r.id}>
                       <Link href={r.href} className="flex min-h-[4.25rem] items-center gap-3 py-3.5 transition active:opacity-70">
@@ -375,7 +375,7 @@ export default async function HomePage() {
                       </Link>
                     </li>
                   ))}
-                </ul>
+                </Steady></ul>
               </>
             )}
 
@@ -400,7 +400,7 @@ export default async function HomePage() {
               My teams
             </SectionTitle>
             {asked.length > 0 && (
-              <ul className={`${ui.card} mb-3 divide-y divide-line px-[1.125rem]`} aria-label="Waiting to join">
+              <ul className={`${ui.card} mb-3 divide-y divide-line px-[1.125rem]`} aria-label="Waiting to join"><Steady>
                 {asked.map((a, i) => (
                   <li key={i} className="flex min-h-[4.25rem] items-center gap-3 py-3.5">
                     <TeamBadge name={a.team_name} size={46} logoUrl={a.logo_url} />
@@ -410,7 +410,7 @@ export default async function HomePage() {
                     </span>
                   </li>
                 ))}
-              </ul>
+              </Steady></ul>
             )}
             {active.length === 0 && asked.length > 0 ? null : active.length === 0 ? (
               <EmptyState title="No teams yet">

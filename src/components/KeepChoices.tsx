@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-const THEME_COLOR = { light: "#c7dcea", dark: "#0d1a30" } as const;
+const THEME_COLOR = { light: "#aecbe4", dark: "#090f19" } as const;
 
 /** Puts this device's saved choices back on the page. Safe to call any time; storage is the truth. */
 export function applySavedChoices(root: HTMLElement = document.documentElement) {

@@ -109,7 +109,7 @@ export default async function PlayersPage({
         {join && <JoinRequests requests={join.requests} />}
 
         {captain && (
-          <div className={`${ui.card} divide-y divide-line`} data-testid="team-sections">
+          <div className={`${ui.card} divide-y divide-line`} data-testid="team-sections"><Steady>
             {!team.closed_at && (
               // Open for a team just made, closed otherwise, so the squad is on the first screen (owner, 24 Dec 2026).
               <Fold group="team" icon={<AddPersonIcon size={20} />} title="Add a Player" open={!!isNew} id="add-player"
@@ -177,7 +177,7 @@ export default async function PlayersPage({
                 <SubmitButton>Save</SubmitButton>
               </ActionForm>
             </Fold>
-          </div>
+          </Steady></div>
         )}
 
         <SectionTitle action={<span className="numerals text-lg text-muted">{active.length}</span>}>Players</SectionTitle>
@@ -197,7 +197,7 @@ export default async function PlayersPage({
           <div className={`${ui.card} mt-3`}>
             <Fold icon={<PeopleIcon size={20} />} bodyClassName=""
               title={<>Former players <span className="numerals">({former.length})</span></>} hint="Left the team, with their history">
-            <ul className="divide-y divide-line" aria-label="Former players">
+            <ul className="divide-y divide-line" aria-label="Former players"><Steady>
               {former.map((f) => (
                 <li key={f.player_id} className="flex items-center gap-3 px-3.5 py-3">
                   <Avatar name={f.full_name} src={null} size={40} />
@@ -213,7 +213,7 @@ export default async function PlayersPage({
                     : <Chip>Settled</Chip>}
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
             </Fold>
           </div>
         )}
@@ -277,7 +277,7 @@ function PlayerRow({
     <li className="py-3.5" data-testid="player-row">
       <div className="flex items-start gap-3">
         <Avatar name={r.full_name} src={r.avatar_url} size={46} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1"><Steady>
           <p className="relative flex min-w-0 items-center font-semibold">
             <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} />
             {r.verified && <VerifiedBadge />}
@@ -289,7 +289,7 @@ function PlayerRow({
           </p>
           {details && <p className="numerals text-sm text-muted">{details}</p>}
           {chips && (
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-1.5 flex flex-wrap gap-1.5"><Steady>
               {r.whatsapp_ok === false && <Chip tone="red">Not on WhatsApp</Chip>}
               {holdsToPass && <Chip tone="gold">Holds {formatRupees(passOn)} team money to pass on</Chip>}
               {leaving && (
@@ -298,9 +298,9 @@ function PlayerRow({
                 </Chip>
               )}
               {notReceived > 0 && <Chip tone="red">{notReceived} payment{notReceived === 1 ? "" : "s"} not received</Chip>}
-            </div>
+            </Steady></div>
           )}
-        </div>
+        </Steady></div>
         <div className="flex shrink-0 flex-col items-end gap-1">
         <div className="flex items-center gap-1">
           {r.pay_grade ? <GradeBadge grade={r.pay_grade} size={34} />

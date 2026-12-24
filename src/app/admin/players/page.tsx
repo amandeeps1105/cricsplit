@@ -15,6 +15,7 @@ import { PlayerSheet } from "./PlayerSheet";
 import { ChevronIcon } from "@/components/icons";
 import { PLAYER_SORTS, lastSeenText, type PlayerSort } from "@shared/admin";
 import { LIMITS } from "@shared/text-rules";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players · Admin" };
@@ -139,7 +140,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
       )}
 
       {(keep || remove) && (
-        <section className={`${ui.card} mt-4 space-y-3 p-[1.125rem]`}>
+        <section className={`${ui.card} mt-4 space-y-3 p-[1.125rem]`}><Steady>
           <h2 className={ui.h2}>Merge Duplicate Accounts</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <MergeSlot label="Keep" player={keep} clearKey="keep" clear={link({ keep: undefined })} />
@@ -158,7 +159,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           ) : (
             <p className="text-sm text-muted">Pick the {keep ? "duplicate" : "account to keep"} from the list below.</p>
           )}
-        </section>
+        </Steady></section>
       )}
 
       {standingFor && (
@@ -172,7 +173,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           {standings.length === 0 ? (
             <EmptyState title="Nobody here">Players with a warning, hold or ban in the last 12 months, or a flag, show up here.</EmptyState>
           ) : (
-            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Standing">
+            <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`} aria-label="Standing"><Steady>
               {standings.map((s) => (
                 <li key={s.player_id} className="flex items-start gap-3 py-3.5" data-standing={s.player_id}>
                   <Avatar name={s.full_name} src={s.avatar_url} size={40} />
@@ -189,7 +190,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
                   <AdminLink href={link({ standing: s.player_id })} change={{ standing: s.player_id }} className={ui.buttonSmall}>Open</AdminLink>
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
           )}
         </>
       ) : dupMode ? (
@@ -197,9 +198,9 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           {dupGroups.length === 0 ? (
             <EmptyState title="None found">Players with the same name show up here.</EmptyState>
           ) : (
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-4 space-y-2.5"><Steady>
               {dupGroups.map((g) => (
-                <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+                <ul key={g[0].group_name} className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
                   {g.map((d) => (
                     <PlayerRow key={d.player_id} params={params} link={link} blocked={blocked.has(d.player_id)} standing={standingOf.get(d.player_id)} p={{
                       player_id: d.player_id, full_name: d.full_name, avatar_url: null, phone: d.phone, phone_verified: d.login === "phone",
@@ -207,9 +208,9 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
                       pay_grade: null, owes_paise: 0, last_active: null, rated: false,
                     }} />
                   ))}
-                </ul>
+                </Steady></ul>
               ))}
-            </div>
+            </Steady></div>
           )}
         </>
       ) : list.rows.length === 0 ? (
@@ -218,9 +219,9 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
         </div>
       ) : (
         <>
-          <ul className={`${ui.card} mt-4 divide-y divide-line overflow-hidden px-[1.125rem]`} aria-label="Players">
+          <ul className={`${ui.card} mt-4 divide-y divide-line overflow-hidden px-[1.125rem]`} aria-label="Players"><Steady>
             {list.rows.map((p) => <PlayerRow key={p.player_id} p={{ ...p, rated: true }} params={params} link={link} blocked={blocked.has(p.player_id)} standing={standingOf.get(p.player_id)} />)}
-          </ul>
+          </Steady></ul>
           <Pager total={list.total} page={page} perPage={PER_PAGE} hrefFor={(n) => link({ page: n > 1 ? String(n) : undefined })} />
         </>
       )}
@@ -240,7 +241,7 @@ function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; param
   const row = (
     <div className="flex items-center gap-3 py-3.5">
       <Avatar name={p.full_name} src={p.avatar_url} size={44} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1"><Steady>
         <p className="break-words font-semibold">{p.full_name}</p>
         <p className="line-clamp-2 break-words text-sm text-muted">{chip.text}, {p.teams || "No teams"}</p>
         <p className="text-[13px] text-muted">
@@ -254,7 +255,7 @@ function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; param
             {standing && <StandingChips row={standing} />}
           </div>
         )}
-      </div>
+      </Steady></div>
       <div className="flex shrink-0 items-center gap-2.5">
         {p.owes_paise > 0 && <span className="numerals font-semibold text-owe"><span className="sr-only">Owes </span>{formatRupees(p.owes_paise)}</span>}
         {p.rated && <GradeBadge grade={p.pay_grade} size={34} />}
@@ -370,7 +371,7 @@ function StandingChips({ row }: { row: StandingRow }) {
 function StandingPanel({ player, row, history, close }: { player: FoundPlayer; row: StandingRow | null; history: StandingEvent[]; close: string }) {
   const state = row?.state ?? "ok";
   return (
-    <section className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`} aria-label="Warn, hold or ban" data-testid="standing-panel">
+    <section className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`} aria-label="Warn, hold or ban" data-testid="standing-panel"><Steady>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <Avatar name={player.full_name} src={player.avatar_url} size={30} />
@@ -423,7 +424,7 @@ function StandingPanel({ player, row, history, close }: { player: FoundPlayer; r
         {history.length === 0 ? (
           <p className="mt-1 text-sm text-muted">Nothing on record.</p>
         ) : (
-          <ul className="mt-1 space-y-1.5 text-sm" aria-label="History">
+          <ul className="mt-1 space-y-1.5 text-sm" aria-label="History"><Steady>
             {history.map((h, i) => (
               <li key={i}>
                 <span className="font-semibold">{EVENT[h.kind]}</span>, {day(h.created_at)}
@@ -431,9 +432,9 @@ function StandingPanel({ player, row, history, close }: { player: FoundPlayer; r
                 {h.by_name ? `, by ${h.by_name}` : ""}: <span className="text-muted">{h.reason}</span>
               </li>
             ))}
-          </ul>
+          </Steady></ul>
         )}
       </div>
-    </section>
+    </Steady></section>
   );
 }

@@ -38,7 +38,7 @@ export function Splash() {
 
   if (gone) return null;
   return (
-    <div className="splash matchday fixed inset-0 z-[100] flex flex-col items-center justify-center text-white" role="presentation">
+    <div className="splash night-sky fixed inset-0 z-[100] flex flex-col items-center justify-center text-white" role="presentation">
       <svg width="132" height="132" viewBox="0 0 512 512" aria-hidden className="splash-mark">
         {/* The two halves start joined and slide apart along the cut, then the seam line draws in. */}
         {(halves(0) as string[]).map((d, i) => (

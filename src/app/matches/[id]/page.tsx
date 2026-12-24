@@ -204,7 +204,7 @@ export default async function MatchPage({
         <EmptyState title="No costs added yet">{manager ? "Start with the ground fee." : "The treasurer hasn't added costs yet."}</EmptyState>
       ) : (
         <div className={`${ui.card} px-[1.125rem]`}>
-          <ul className="divide-y divide-line" data-testid={explained.length ? "split-explained" : undefined}>
+          <ul className="divide-y divide-line" data-testid={explained.length ? "split-explained" : undefined}><Steady>
             {costs.map((e) => {
               const x = explained.find((c) => c.id === e.id);
               const meta = CATEGORY_META[e.category];
@@ -230,10 +230,10 @@ export default async function MatchPage({
                         {row}
                         <ChevronDownIcon size={16} className="shrink-0 text-muted transition-transform duration-300 group-open:rotate-180" />
                       </summary>
-                      <div className="space-y-2 pb-4 text-[15px] text-muted">
+                      <div className="space-y-2 pb-4 text-[15px] text-muted"><Steady>
                         <p>{x.paidBy} paid {formatRupees(x.amount)} for it, so the team pays him back.</p>
                         {x.sentences.map((t) => <p key={t}>{t}</p>)}
-                        <ul className="divide-y divide-line rounded-2xl border border-line text-ink">
+                        <ul className="divide-y divide-line rounded-2xl border border-line text-ink"><Steady>
                           {x.people.map((person) => (
                             <li key={person.player_id} className="flex items-start justify-between gap-3 px-3 py-2">
                               <span className="min-w-0">
@@ -243,8 +243,8 @@ export default async function MatchPage({
                               <b className="numerals shrink-0 font-semibold">{formatRupees(person.amount)}</b>
                             </li>
                           ))}
-                        </ul>
-                      </div>
+                        </Steady></ul>
+                      </Steady></div>
                     </details>
                   ) : editable ? (
                     <Link href={`/matches/${id}/expenses/${e.id}`} className={`${line} transition active:opacity-70`}>
@@ -255,22 +255,22 @@ export default async function MatchPage({
                 </li>
               );
             })}
-          </ul>
+          </Steady></ul>
           <TotalLine label="Match total" paise={total} />
           {byCategory.length > 1 && (
             // Where the money went, largest first.
             <div className="border-t border-line pb-4 pt-3.5">
-              <div className="flex h-[5px] gap-1" aria-hidden>
+              <div className="flex h-[5px] gap-1" aria-hidden><Steady>
                 {byCategory.map(([c, v], i) => <i key={c} className="rounded-full" style={{ flex: v, background: COST_COLOURS[i % COST_COLOURS.length] }} />)}
-              </div>
-              <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
+              </Steady></div>
+              <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted"><Steady>
                 {byCategory.map(([c, v], i) => (
                   <li key={c} className="flex items-center gap-1.5">
                     <i aria-hidden className="h-2 w-2 rounded-full" style={{ background: COST_COLOURS[i % COST_COLOURS.length] }} />
                     {CATEGORY_META[c as keyof typeof CATEGORY_META].label} {Math.round((100 * v) / total)}%
                   </li>
                 ))}
-              </ul>
+              </Steady></ul>
             </div>
           )}
         </div>
@@ -296,7 +296,7 @@ export default async function MatchPage({
       }).map((r) => (
         <li key={r.player_id} className="flex min-h-[4.5rem] flex-wrap items-center gap-3 py-3" data-testid={`owes-${r.player_id}`}>
           <Avatar name={r.name} src={photos.get(r.player_id)} size={44} />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1"><Steady>
             <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 font-semibold">
               {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
               {r.name === "Former player" ? <span className="truncate">{r.name}</span>
@@ -310,7 +310,7 @@ export default async function MatchPage({
                 <ProofView url={url} variant="link" label={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} />
               </p>
             ))}
-          </div>
+          </Steady></div>
           <div className="shrink-0 text-right">
             {r.amount !== undefined && <span className="numerals text-[19px] font-medium">{formatRupees(r.amount)}</span>}
             {r.status && <PaidSignal status={r.status} />}
@@ -321,10 +321,10 @@ export default async function MatchPage({
           )}
           {/* The longer lines get the row's full width. */}
           {(r.extras.length > 0 || r.upfrontText || r.netText) && (
-            <div className="-mt-2 w-full pl-14 text-sm">
+            <div className="-mt-2 w-full pl-14 text-sm"><Steady>
               {[...r.extras, r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-muted">{t}</p>)}
               {r.netText && <p className="font-semibold" data-testid="net-line">{r.netText}</p>}
-            </div>
+            </Steady></div>
           )}
         </li>
       ))}
@@ -389,7 +389,7 @@ export default async function MatchPage({
   const shareTab = (
     <>
       <div className={`${ui.card} px-[1.125rem]`} data-testid="my-share">
-        <ul className="divide-y divide-line">
+        <ul className="divide-y divide-line"><Steady>
           {myLines.map((l) => (
             <li key={l.id} className="flex min-h-[4.5rem] items-center gap-3 py-3.5">
               <span className="min-w-0 flex-1">
@@ -410,7 +410,7 @@ export default async function MatchPage({
               <span className="numerals shrink-0 text-[19px] font-medium">{added < 0 ? "−" : ""}{formatRupees(Math.abs(added))}</span>
             </li>
           )}
-        </ul>
+        </Steady></ul>
         <TotalLine label="Your share" paise={share} />
       </div>
       {mine && mine.upfront > 0 && !draft && <p className={`${ui.card} mt-3 px-[1.125rem] py-3.5 text-[15px] font-semibold`} data-testid="my-sum">{mine.text}</p>}
@@ -470,7 +470,7 @@ export default async function MatchPage({
               { label: "Paid", value: p && p.players_due > 0 ? `${p.players_paid} of ${p.players_due}` : "–" },
               { label: "In Review", value: inReview > 0 ? inReview : "None", href: `/teams/${team.id}/payments` },
             ]} />
-            <div className="mt-3 flex gap-2.5" data-testid="match-actions">
+            <div className="mt-3 flex gap-2.5" data-testid="match-actions"><Steady>
               {reminderText ? (
                 <>
                   <a href={waLink(reminderText)} target="_blank" rel="noopener noreferrer" className={ui.photoButton}
@@ -486,7 +486,7 @@ export default async function MatchPage({
                   <WhatsAppIcon size={20} /> Share dues
                 </a>
               )}
-            </div>
+            </Steady></div>
           </div>
         </>}>
           <GroundSheet>

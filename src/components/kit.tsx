@@ -1,93 +1,3 @@
-import { BackButton, BackLink } from "./BackButton";
-import { HeaderBell } from "./HeaderBell";
-
-/** Sticky top bar with an optional back link and a right-hand action. */
-export function TopBar({
-  back,
-  backTo,
-  title,
-  action,
-}: {
-  back?: string;
-  /** Go back to the previous screen, or to this page if there isn't one. */
-  backTo?: string;
-  title?: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <>
-    {/* The morning sky behind the top of the page; the bar keeps a hint of it as you scroll. */}
-    <div aria-hidden className="sky pointer-events-none absolute inset-x-0 top-0 -z-10 h-72" />
-    <header className="sticky top-0 z-20 bg-sky-1/70 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 w-full max-w-lg items-center gap-2 px-2 sm:px-4">
-        {backTo ? (
-          <BackButton fallback={backTo} />
-        ) : back ? (
-          <BackLink href={back} className="sky-btn" />
-        ) : (
-          <span className="w-2" />
-        )}
-        <p className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold capitalize">{title}</p>
-        <HeaderBell />
-        {action}
-      </div>
-    </header>
-    </>
-  );
-}
-
-/**
- * The obsidian card: the one dark object on a screen, for the number that matters.
- * Text inside it is light automatically (see `.obs` in globals.css).
- */
-export function Scoreboard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`obs ${className}`}>
-      <div className="p-5 sm:p-6">{children}</div>
-    </section>
-  );
-}
-
-/** A labelled figure inside the obsidian card. */
-export function BoardFigure({
-  label,
-  value,
-  tone = "white",
-  size = "lg",
-}: {
-  label: string;
-  value: React.ReactNode;
-  tone?: "white" | "bail" | "ball";
-  size?: "lg" | "md";
-}) {
-  const color = tone === "bail" ? "text-gold-ink" : tone === "ball" ? "text-owe" : "text-ink";
-  return (
-    <div className="min-w-0">
-      <p className="label-mono text-muted">{label}</p>
-      <p className={`amount-hero mt-2 ${color} ${size === "lg" ? "text-[2.9rem]" : "text-[1.85rem]"}`}>{value}</p>
-    </div>
-  );
-}
-
-/**
- * A rupee amount in the hero style: light digits, small ₹, faded paise.
- * `paise` shows ".00" (or the real paise) after the rupees.
- */
-export function HeroAmount({ paise, className = "", decimals = true }: { paise: number; className?: string; decimals?: boolean }) {
-  const neg = paise < 0;
-  const abs = Math.abs(Math.round(paise));
-  const rupees = Math.floor(abs / 100).toLocaleString("en-IN");
-  const rest = String(abs % 100).padStart(2, "0");
-  return (
-    <span className={`amount-hero ${className}`}>
-      {neg && "−"}
-      <span className="rs">₹</span>
-      {rupees}
-      {decimals && <span className="paise">.{rest}</span>}
-    </span>
-  );
-}
-
 const AVATAR_TONES = ["bg-av1 text-av1-ink", "bg-av2 text-av2-ink", "bg-av3 text-av3-ink", "bg-av4 text-av4-ink"];
 
 export function Avatar({ name, size = 40, src }: { name: string; size?: number; src?: string | null }) {
@@ -148,59 +58,6 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 /** Primary action pinned just above the tab bar. */
 export { BottomAction } from "./BottomAction";
 
-/* ---------------------------------------------------------------------------
- * Pavilion design: a morning sky at the top with the obsidian card overlapping it.
- * ------------------------------------------------------------------------- */
-
-export function HeroHeader({
-  back,
-  eyebrow,
-  title,
-  action,
-  tall = true,
-}: {
-  back?: string;
-  eyebrow?: React.ReactNode;
-  title: React.ReactNode;
-  action?: React.ReactNode;
-  tall?: boolean;
-}) {
-  return (
-    <header className={`sky ${tall ? "pb-24" : "pb-6"}`}>
-      <div className="relative z-10 mx-auto w-full max-w-lg px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="flex min-h-12 items-center justify-between gap-3">
-          {back ? (
-            <BackLink href={back} className="sky-btn -ml-1" />
-          ) : <span />}
-          <span className="flex items-center gap-2">
-            <HeaderBell />
-            {action}
-          </span>
-        </div>
-        <div className="mt-2">
-          {eyebrow && <p className="label-mono text-ink/70">{eyebrow}</p>}
-          <h1 className="mt-1 break-words font-display text-[2.375rem] font-light leading-[1.08] !tracking-[-0.045em]">{title}</h1>
-        </div>
-      </div>
-    </header>
-  );
-}
-
-/** The obsidian card that sits over the bottom of the HeroHeader. `live` lets its glow drift slowly. */
-export function HeroCard({ children, className = "", flush = false, live = false }: {
-  children: React.ReactNode; className?: string; flush?: boolean; live?: boolean;
-}) {
-  return (
-    <section className={`obs animate-rise z-10 -mt-20 ${live ? "obs-live" : ""} ${flush ? "" : "p-5"} ${className}`}>
-      {children}
-    </section>
-  );
-}
-
-/** A frosted pill for actions in the sky header (Edit, Team profile). */
-export const skyPill =
-  "glass glass-strong inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[15px] font-semibold capitalize text-ink transition active:scale-95";
-
 const GRADE_STYLE: Record<string, string> = {
   "A+": "bg-[#e2ae34] text-[#2e2003]",
   A: "bg-[#0a7a4d] text-white",
@@ -225,7 +82,7 @@ export function GradeBadge({
   const disc = (
     <span className={`grid shrink-0 place-items-center rounded-full font-display font-bold ${grade ? GRADE_STYLE[grade] : "bg-wash text-muted"}`}
       style={{ width: size, height: size, fontSize: size * (!grade ? 0.3 : grade === "A+" ? 0.38 : 0.48) }}
-      title={grade ? undefined : "New, no history yet"} aria-label={grade ? `Form ${grade}` : "New, no history yet"}>
+      role="img" title={grade ? undefined : "New, no history yet"} aria-label={grade ? `Form ${grade}` : "New, no history yet"}>
       {grade ?? "New"}
     </span>
   );

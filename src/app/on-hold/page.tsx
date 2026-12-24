@@ -6,6 +6,7 @@ import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { signOut } from "../dashboard/actions";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Account on hold" };
@@ -21,7 +22,7 @@ export default async function OnHoldPage() {
 
   return (
     <PlainPage line="Account on hold" title="You Can't Use CricSplit Yet">
-      <section className={`${ui.card} p-[1.125rem]`}>
+      <section className={`${ui.card} p-[1.125rem]`}><Steady>
         <p className="text-sm text-muted">Unpaid, written off by {hold.teams ?? "a team"}</p>
         <p className="amount-hero mt-1 text-[2.875rem] font-light text-owe">{formatRupees(Number(hold.amount_paise))}</p>
         <p className="mt-3 text-[15px] leading-relaxed text-muted">
@@ -33,7 +34,7 @@ export default async function OnHoldPage() {
           Pay {hold.teams ?? "the team"} directly and ask the captain or treasurer to mark it as paid.
           The hold lifts straight away.
         </p>
-      </section>
+      </Steady></section>
       <PageNote>
         Think this is a mistake? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>.
       </PageNote>

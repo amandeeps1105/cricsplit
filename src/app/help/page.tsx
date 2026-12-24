@@ -5,7 +5,7 @@ import { APP } from "@/config/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
 import { Fold } from "@/components/Fold";
 import { COLUMN, GroundHead, PHOTO_TITLE } from "@/components/GroundHead";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { Tabs } from "@/components/Tabs";
 
 export const metadata: Metadata = { title: "Help" };
@@ -13,21 +13,21 @@ export const metadata: Metadata = { title: "Help" };
 /** Topics with their steps and a picture; the picture is downloaded only when its topic is opened. */
 function Topics({ topics, group }: { topics: GuideTopic[]; group: string }) {
   return (
-    <div className={`${ui.card} under-topbar divide-y divide-line`}>
+    <div className={`${ui.card} under-topbar divide-y divide-line`}><Steady>
       {topics.map((t) => (
         <Fold key={t.id} id={t.id} group={group} title={<span className="capitalize">{t.title}</span>}>
-          <ol className="space-y-2 text-[15px] text-muted">
+          <ol className="space-y-2 text-[15px] text-muted"><Steady>
             {t.steps.map((step, i) => (
               <li key={i} className="flex gap-2"><span className="numerals w-5 shrink-0 text-right">{i + 1}.</span><span>{step}</span></li>
             ))}
-          </ol>
+          </Steady></ol>
           {/* Taken automatically from the test copy with made-up players. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/guide/${t.id}.webp`} alt="" loading="lazy" width={380} height={300}
             className="mx-auto mt-4 h-auto w-full max-w-[19rem] rounded-2xl border border-line" />
         </Fold>
       ))}
-    </div>
+    </Steady></div>
   );
 }
 
@@ -44,7 +44,7 @@ export default function HelpPage() {
           { id: "faqs", label: "FAQs", content: (
             <>
               <h2 className="sr-only">Questions and answers</h2>
-              <div className={`${ui.card} under-topbar divide-y divide-line`}>
+              <div className={`${ui.card} under-topbar divide-y divide-line`}><Steady>
                 {FAQS.map((f) => (
                   <Fold key={f.q} id={f.id} group="faq" title={f.q}>
                     <p className="text-[15px] leading-relaxed text-muted">{f.a}</p>
@@ -55,7 +55,7 @@ export default function HelpPage() {
                     )}
                   </Fold>
                 ))}
-              </div>
+              </Steady></div>
             </>
           ) },
         ]} />

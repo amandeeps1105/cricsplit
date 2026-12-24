@@ -2,6 +2,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { adminSetAppVersion } from "@/lib/actions/admin";
+import { Steady } from "@/components/Steady";
 
 export interface AppVersionRow {
   platform: "android" | "ios";
@@ -20,7 +21,7 @@ const NAME = { android: "Android", ios: "iPhone" } as const;
  */
 export function AppVersions({ rows }: { rows: AppVersionRow[] }) {
   return (
-    <ul className="divide-y divide-line" aria-label="Mobile app versions">
+    <ul className="divide-y divide-line" aria-label="Mobile app versions"><Steady>
       {(["android", "ios"] as const).map((platform) => {
         const r = rows.find((x) => x.platform === platform);
         const id = (k: string) => `appv-${platform}-${k}`;
@@ -57,6 +58,6 @@ export function AppVersions({ rows }: { rows: AppVersionRow[] }) {
           </li>
         );
       })}
-    </ul>
+    </Steady></ul>
   );
 }

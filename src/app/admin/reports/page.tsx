@@ -11,6 +11,7 @@ import { shortDateTime } from "@/lib/format";
 import { REPORT_LIMITS, REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { FilterPills } from "../kit";
 import { InboxFrame } from "../InboxFrame";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Reports · Admin" };
@@ -47,7 +48,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
       {reports.length === 0 ? (
         <div className="mt-4"><EmptyState title={filter === "open" ? "Nothing to look at" : "None"}>Reports and disputes from players show up here.</EmptyState></div>
       ) : (
-        <ul className="mt-4 space-y-3.5" aria-label="Reports">
+        <ul className="mt-4 space-y-3.5" aria-label="Reports"><Steady>
           {reports.map((r) => {
             const open = r.status === "open" || r.status === "looking";
             return (
@@ -96,7 +97,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
               </li>
             );
           })}
-        </ul>
+        </Steady></ul>
       )}
     </InboxFrame>
   );

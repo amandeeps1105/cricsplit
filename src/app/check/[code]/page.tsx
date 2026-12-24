@@ -6,6 +6,7 @@ import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Check a match statement", robots: { index: false, follow: false } };
@@ -42,7 +43,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
           <Verdict tone={VERDICT[c.state].tone} icon={c.state === "same" ? <PaidSignalIcon size={26} /> : <AlertIcon size={26} />} title={VERDICT[c.state].title}>
             {VERDICT[c.state].body}
           </Verdict>
-          <dl className={`${ui.card} mt-3.5 divide-y divide-line px-[1.125rem] text-[15px]`}>
+          <dl className={`${ui.card} mt-3.5 divide-y divide-line px-[1.125rem] text-[15px]`}><Steady>
             <Row label="Reference" value={c.ref} />
             <Row label="Team" value={c.team_name} />
             <Row label="Match" value={c.match_label} />
@@ -50,7 +51,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
             <Row label="Players" value={String(c.players)} />
             <Row label="Collected when made" value={formatRupees(c.collected_paise)} />
             <Row label="Made on" value={shortDateTime(c.issued_at)} />
-          </dl>
+          </Steady></dl>
           <PageNote>
             The reference number on the PDF should match the one above. Players&apos; names and payments aren&apos;t shown here;
             they&apos;re in {APP.name} for the team.

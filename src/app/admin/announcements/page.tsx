@@ -8,6 +8,7 @@ import { shortDateTime, todayIST } from "@/lib/format";
 import { adminEndAnnouncement } from "@/lib/actions/admin";
 import { AdminPage } from "../frames";
 import { AnnouncementForm } from "./AnnouncementForm";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Announcements · Admin" };
@@ -29,7 +30,7 @@ export default async function AdminAnnouncementsPage() {
   return (
     <AdminPage line={current ? "One showing now" : "None showing"} title="Announcements">
       {current ? (
-        <section className={`${ui.card} p-[1.125rem]`} aria-label="Showing now">
+        <section className={`${ui.card} p-[1.125rem]`} aria-label="Showing now"><Steady>
           <div className="flex items-center justify-between gap-3">
             <Chip tone="green">Showing now</Chip>
             <span className="text-[13px] text-muted">{WHERE[current.place]}{current.ends_at ? `, until ${shortDateTime(current.ends_at)}` : ""}</span>
@@ -40,7 +41,7 @@ export default async function AdminAnnouncementsPage() {
             <input type="hidden" name="id" value={current.id} />
             <SubmitButton className={`${ui.buttonGhost} !text-owe`} pending="Taking down…">Take down</SubmitButton>
           </ActionForm>
-        </section>
+        </Steady></section>
       ) : (
         <p className={`${ui.card} p-[1.125rem] text-[15px] text-muted`}>No announcement is showing.</p>
       )}
@@ -51,7 +52,7 @@ export default async function AdminAnnouncementsPage() {
       {past.length > 0 && (
         <>
           <SectionTitle>Earlier</SectionTitle>
-          <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
+          <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
             {past.map((r) => (
               <li key={r.id} className="py-3.5">
                 <p className="font-semibold">{r.title}</p>
@@ -62,7 +63,7 @@ export default async function AdminAnnouncementsPage() {
                 </p>
               </li>
             ))}
-          </ul>
+          </Steady></ul>
         </>
       )}
     </AdminPage>

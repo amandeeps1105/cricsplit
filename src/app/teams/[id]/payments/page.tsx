@@ -9,7 +9,7 @@ import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { CalendarIcon, PaidSignalIcon } from "@/components/icons";
-import { PageMain } from "@/components/Steady";
+import { PageMain, Steady } from "@/components/Steady";
 import { Tabs } from "@/components/Tabs";
 import { Ticket } from "@/components/Ticket";
 import { ui } from "@/components/ui";
@@ -121,18 +121,18 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             {pending.length > 1 ? "Swipe for the next payment" : "Check it arrived, then approve"} <Tip id="inReview" label="In Review" />
           </p>
           {/* One payment at a time: tickets side by side, swiped like a deck. All of them stay on the page. */}
-          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6" aria-label="Payments to check">
+          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6" aria-label="Payments to check"><Steady>
             {pending.map((p, i) => (
               <li key={p.id} id={`review-${p.id}`} className={`shrink-0 scroll-mt-24 snap-center ${pending.length === 1 ? "w-full" : "w-[93%]"}`}>
                 <Ticket stub={
-                  <div className="flex w-full flex-col items-center gap-2.5 text-[13px]" data-testid={p.method === "upi" ? "proof-row" : undefined}>
+                  <div className="flex w-full flex-col items-center gap-2.5 text-[13px]" data-testid={p.method === "upi" ? "proof-row" : undefined}><Steady>
                     <b className="break-words text-[15px] font-semibold">{paymentMethodLabel(p)}</b>
                     {p.utr && <span className="text-white/85">UTR <b className="numerals block font-semibold text-white">{p.utr.replace(/(\d{6})(?=\d)/g, "$1 ").split(" ").map((part, k) => <span key={k}>{k > 0 && <wbr />}{part}</span>)}</b></span>}
                     {p.pay_ref && <span className="text-white/85" data-testid="pay-ref">Note <b className="numerals block font-semibold text-white">{p.pay_ref}</b></span>}
                     {p.method === "upi" && (proofs.get(p.id)
                       ? <ProofView url={proofs.get(p.id)} label={`Payment screenshot from ${name.get(p.player_id) ?? "the player"}`} />
                       : <span className="text-white/85" data-testid="no-proof">{PROOF_TEXT.none}</span>)}
-                  </div>
+                  </Steady></div>
                 }>
                   <p>Look for this in your bank</p>
                   <p className="numerals mt-1.5 text-4xl font-light leading-none tracking-[-0.04em] text-ink">{formatRupees(p.amount_paise)}</p>
@@ -196,14 +196,14 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 )}
               </li>
             ))}
-          </ul>
+          </Steady></ul>
         </>
       )}
 
         {disputes.length > 0 && (
           <>
             <SectionTitle>Disputes</SectionTitle>
-            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes">
+            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes"><Steady>
               {disputes.map((d) => (
                 <li key={d.id} className="space-y-1 px-[1.125rem] py-3.5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -215,7 +215,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   {d.resolution && <p className="text-sm"><span className="font-semibold">CricSplit:</span> {d.resolution}</p>}
                 </li>
               ))}
-            </ul>
+            </Steady></ul>
             <p className={`${ui.hint} mt-3 text-center text-balance`}>
               CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.
             </p>
@@ -236,7 +236,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         {holders.length > 0 && (
           <>
             <SectionTitle>Team Money Held by Others</SectionTitle>
-            <div id="handover" className="scroll-mt-20 space-y-2.5">
+            <div id="handover" className="scroll-mt-20 space-y-2.5"><Steady>
               <p className={`${ui.hint} px-1.5`}>
                 Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back.
                 When you receive it, record it here.
@@ -276,7 +276,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   </details>
                 </div>
               ))}
-            </div>
+            </Steady></div>
           </>
         )}
 
@@ -316,7 +316,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         {/* Owner, 13 Dec 2026: with "Players can pay in advance" off, only players who owe are listed,
             and with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
         {waitingReview.length > 0 && (
-          <ul className={`${ui.card} mb-4 divide-y divide-line px-[1.125rem]`} aria-label="Already In Review" data-testid="record-in-review">
+          <ul className={`${ui.card} mb-4 divide-y divide-line px-[1.125rem]`} aria-label="Already In Review" data-testid="record-in-review"><Steady>
             {waitingReview.map((d) => (
               <li key={d.player_id} className="flex flex-wrap items-center gap-3 py-3.5">
                 <Avatar name={d.full_name} src={photo.get(d.player_id)} size={46} />
@@ -327,7 +327,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                 <a href={`#review-${inReviewBy.get(d.player_id)!.first}`} className={`${ui.buttonSmall} min-h-11 shrink-0`}>Approve it instead</a>
               </li>
             ))}
-          </ul>
+          </Steady></ul>
         )}
         {!access.advanceOpen && recordFrom.length === 0 ? (
           waitingReview.length > 0 ? null : (
@@ -362,7 +362,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               <li key={p.id} className="px-[1.125rem] py-3.5" data-testid="history-item">
                 <div className={`flex items-start gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
                   <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={46} />
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1"><Steady>
                     <p className="flex min-w-0 flex-wrap font-semibold">
                       {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
                       {name.get(p.player_id)
@@ -385,7 +385,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     ) : proofStatus(p) === "deleted" ? (
                       <p className="text-sm text-faint">{PROOF_TEXT.deleted}</p>
                     ) : null}
-                  </div>
+                  </Steady></div>
                   <div className="shrink-0 text-right">
                     <p className={`numerals text-lg font-medium ${p.status === "rejected" ? "line-through" : ""}`}>
                       {p.direction === "out" ? "−" : ""}

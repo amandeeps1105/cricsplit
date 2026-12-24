@@ -5,6 +5,7 @@ import { lockLabel } from "@shared/matches";
 import { formatRupees } from "@/lib/money/split";
 import { matchTitle } from "@/lib/format";
 import { matchStage, type Stage } from "@shared/matches";
+import { Steady } from "@/components/Steady";
 
 
 interface Row {
@@ -41,9 +42,9 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
   return (
     <div className="space-y-3">
       {open.length > 0 && (
-        <ul className="space-y-3" aria-label={manager ? "Open matches" : "Matches to pay for"}>
+        <ul className="space-y-3" aria-label={manager ? "Open matches" : "Matches to pay for"}><Steady>
           {open.map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-        </ul>
+        </Steady></ul>
       )}
       {done.length > 0 && (
         <>
@@ -51,18 +52,18 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
             {manager ? "Settled" : "Paid & done"}
             <span className="h-px flex-1 bg-line" aria-hidden />
           </p>
-          <ul className="space-y-3" aria-label={manager ? "Settled matches" : "Paid matches"}>
+          <ul className="space-y-3" aria-label={manager ? "Settled matches" : "Paid matches"}><Steady>
             {done.slice(0, SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-          </ul>
+          </Steady></ul>
           {done.length > SHOW_SETTLED && (
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-2xl px-1 text-[15px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
                 <span className="group-open:hidden">Show {done.length - SHOW_SETTLED} more {manager ? "settled" : "paid"} match{done.length - SHOW_SETTLED === 1 ? "" : "es"}</span>
                 <span className="hidden group-open:inline">Show fewer</span>
               </summary>
-              <ul className="space-y-3">
+              <ul className="space-y-3"><Steady>
                 {done.slice(SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-              </ul>
+              </Steady></ul>
             </details>
           )}
         </>

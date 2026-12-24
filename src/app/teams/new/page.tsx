@@ -10,6 +10,7 @@ import { getCreationAccess } from "@/lib/data";
 import type { TeamStart } from "@shared/team-requests";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { RequestTeam } from "./RequestTeam";
+import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New team" };
@@ -25,7 +26,7 @@ export default async function NewTeamPage() {
     <PhotoPage photo={asks ? "aerial-short" : "aerial"} back="/dashboard" title="Start a Team">
       {canCreateTeam ? (
         <ActionForm action={createTeam} className="space-y-5">
-          <div>
+          <div><Steady>
             <label htmlFor="name" className={ui.label}>Team name</label>
             <input id="name" name="name" className={ui.input} placeholder="Office XI" maxLength={LIMITS.teamName} autoFocus required
               defaultValue={start?.state === "approved" ? start.team_name : undefined} />
@@ -33,7 +34,7 @@ export default async function NewTeamPage() {
             <p className={`${ui.hint} mt-2`}>
               {start?.state === "approved" && "Your request was approved. "}You&apos;ll be the captain. Next, you&apos;ll add your squad by mobile number.
             </p>
-          </div>
+          </Steady></div>
           <SubmitButton pending="Creating…">Create team</SubmitButton>
         </ActionForm>
       ) : asks ? <RequestTeam start={start} maxPlayers={(max as number | null) ?? 30} />
