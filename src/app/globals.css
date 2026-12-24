@@ -603,8 +603,8 @@ body {
 }
 
 /* Pictures of the ground (components/Ground.tsx). */
-/* --u is 1% of the screen's width, up to a large phone's. On wider screens the photo stops growing in height and shows
-   its middle part, clear of the text, so the scoreboard strip and the main button stay on the first screen. */
+/* --u is 1% of the screen's width, up to a large phone's: the photo stops growing in height there, so the scoreboard
+   strip and the main button stay on the first screen. */
 .ground { --u: min(1cqw, 4.7px); position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; min-height: 100dvh; }
 .ground-top { position: relative; isolation: isolate; flex: none; background: var(--ph-sky); }
 .ground-photo { position: absolute; z-index: -1; inset: 0 0 auto; overflow: hidden; pointer-events: none; background-color: var(--ph-sky); background-size: cover; background-position: 50% 40%; }
@@ -627,11 +627,9 @@ body {
 /* Glass tabs standing on the photo (Tabs onPhoto): they stick for the whole page, as they are a child of .ground. */
 .ground-tabs { flex: none; width: calc(100% - 2rem); max-width: 30rem; margin: -4.375rem auto 1.125rem; }
 @media (min-width: 40rem) { .ground-tabs { width: calc(100% - 3rem); max-width: 29rem; } }
-/* Wide screens show only a slice of the photo: keep the bails (Payments) and the coin (Are You Playing) in it. */
-@media (min-width: 40rem) {
-  .ground-photo[data-ground="bails"] { background-position: 50% 60%; }
-  .ground-photo[data-ground="coin"] { background-position: 50% 72%; }
-}
+/* Tablets and computers: the phone's layout in the middle, plain space on both sides (owner, 24 Dec 2026). The photos are
+   780 px wide phone pictures, so across a whole computer screen they were blurred and pushed everything down. */
+@media (min-width: 40rem) { .ground { width: 100%; max-width: 32rem; margin-inline: auto; } }
 /* "Payment sent": the ball stands clear of the words, and the wall behind it goes on above the photo. */
 .ground-ball .ground-top { background: var(--ball-wall); }
 .ground-ball .ground-photo { background-color: var(--ball-wall); background-position: 50% 55%; }

@@ -153,3 +153,19 @@ test.describe("Under Lights: front page and Log in", () => {
     await expect(page.getByText(/You were logged out here/)).toBeInViewport();
   });
 });
+
+test("tablets and computers: the phone's layout in the middle, plain space on both sides", async ({ as }) => {
+  for (const [who, paths] of [[null, ["/", "/login"]], ["amandeep", ["/dashboard", "/teams", "/payments", "/profile"]]] as const) {
+    const page = await as(who);
+    for (const width of [768, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of paths) {
+        await page.goto(path);
+        const box = (await page.locator(".ground").first().boundingBox())!;
+        expect(box.width, `${path} at ${width}`).toBe(512);
+        expect(box.x, `${path} at ${width}`).toBe((width - 512) / 2);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+      }
+    }
+  }
+});

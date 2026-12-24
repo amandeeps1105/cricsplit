@@ -189,6 +189,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Speed: same as before 7c on the same data (Home 548 → 540 ms, Match 516 → 508, Payments 500 → 504, Teams 364 → 352).
 - Help pictures: all already show the new look, none retaken.
 
+**Polish, screen by screen (from 24 Dec 2026, `beta` only; a picture first, then the owner's GO; all ships together):**
+- Tablets and computers (640 px and wider): the phone's layout in the middle, 512 px wide as in the look before, with plain space on both
+  sides. One rule on `.ground` in `globals.css`, so every screen with a photo has it. The owner said no to a computer layout with a photo
+  panel, side menu and two columns. Phones are unchanged; Admin's wide lists stay wide.
+
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team
 initials are green by day and cobalt blue at night; the bottom bar keeps showing on inner pages and still slims while scrolling.
