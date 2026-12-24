@@ -27,7 +27,7 @@ export default async function DeleteAccountPage() {
   const blocked = check.captain_of.length > 0;
 
   return (
-    <PlainPage back="/profile" line="Your account" title="Delete Your Account">
+    <PlainPage back="/profile" label="Your account" title="Delete Your Account">
         <div className={`${ui.card} p-[1.125rem] text-[15px] leading-relaxed [&>p:nth-child(even)]:mb-3.5 [&>p:last-child]:!mb-0`}><Steady>
           <p className="font-semibold">What gets erased</p>
           <p className="text-muted">

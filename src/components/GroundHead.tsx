@@ -7,9 +7,12 @@ import Link from "next/link";
 
 /** The page's column: same width as the cards and the bottom bar. */
 export const COLUMN = "mx-auto w-full max-w-lg px-4 sm:px-6";
-/** A screen's name on the photo: large and thin. */
-export const PHOTO_TITLE = "min-w-0 break-words font-display text-[2.625rem] font-light leading-[1.08] !tracking-[-0.045em]";
+/** A screen's name: large, medium weight (owner, 24 Dec 2026; it was thin). */
+export const PHOTO_TITLE = "min-w-0 break-words font-display text-[2.625rem] font-medium leading-[1.08] !tracking-[-0.045em]";
 export const PHOTO_LINE = "break-words text-[17px] font-medium leading-snug text-ink/85";
+/** The same line when it's a short label ("Your squads", "Left to pay"): capitals (owner, 24 Dec 2026). Names, dates, counts and
+    sentences keep PHOTO_LINE. Both take the same height. */
+export const PHOTO_LABEL = "break-words text-[13px] font-[650] uppercase leading-[1.46rem] tracking-[0.08em] text-ink/85";
 
 /**
  * What stands on the photo at the top of a screen: back arrow, bell and the screen's own buttons, then its name.

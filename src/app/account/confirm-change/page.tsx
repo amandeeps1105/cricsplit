@@ -25,7 +25,7 @@ export default async function ConfirmChangePage({ searchParams }: { searchParams
     : status === "used" ? "This Number Change Is Already Done" : status === "expired" ? "This Link Has Expired" : "This Link Didn't Work";
 
   return (
-    <PlainPage brand line="Your login number" title={title}>
+    <PlainPage brand label="Your login number" title={title}>
       {status === "waiting" ? (
         <>
           <form action={confirmChange} className={`${ui.card} space-y-4 p-[1.125rem]`}>

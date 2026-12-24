@@ -22,7 +22,7 @@ export default async function EmailCheckPage() {
   if (check.needed !== "dormant") redirect("/dashboard");
 
   return (
-    <PhotoPage photo="aerial-low" line="Welcome back" title="Confirm It's You">
+    <PhotoPage photo="aerial-low" label="Welcome back" title="Confirm It's You">
       <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">
         This number hasn&apos;t been used on CricSplit for over 6 months. Mobile numbers are sometimes passed on to someone
         new, so we&apos;re checking it&apos;s still you before showing your teams and money.

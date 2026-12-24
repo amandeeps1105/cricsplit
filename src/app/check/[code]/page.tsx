@@ -33,7 +33,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
   const c = (data ?? { found: false }) as Check;
 
   return (
-    <PlainPage brand line="Check a match statement" title={c.found ? VERDICT[c.state].head : "Not Found"}>
+    <PlainPage brand label="Check a match statement" title={c.found ? VERDICT[c.state].head : "Not Found"}>
       {!c.found ? (
         <Verdict tone="bad" icon={<AlertIcon size={26} />} title="Not a CricSplit statement">
           We couldn&apos;t find this statement. If you scanned it from a PDF, the PDF may not be genuine. Ask the team&apos;s captain.

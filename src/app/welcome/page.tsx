@@ -23,7 +23,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const addedByCaptain = Array.isArray(teams) && teams.length > 0;
 
   return (
-    <PhotoPage photo="aerial-low" line="One quick step" title="Welcome to CricSplit" grass>
+    <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit" grass>
       <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} next={safeNext(next)} />
     </PhotoPage>
   );

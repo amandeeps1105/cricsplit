@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/BackButton";
 import { GlassTabs } from "@/components/GlassTabs";
-import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_TITLE } from "@/components/GroundHead";
 import { PageMain, Steady } from "@/components/Steady";
 
 const TABS = [{ id: "reports", label: "Reports" }, { id: "team-requests", label: "Requests" }, { id: "logins", label: "Logins" }];
@@ -17,7 +17,7 @@ export function InboxFrame({ tab, children }: { tab: "reports" | "team-requests"
   return (
     <div className="min-h-dvh pb-36">
       <GroundHead start={<BackLink href="/admin" className="sky-btn" />} bell={false} space={[0, 0]}>
-        <p className={`${PHOTO_LINE} pt-3.5`}>Things to answer</p>
+        <p className={`${PHOTO_LABEL} pt-3.5`}>Things to answer</p>
         <h1 className={PHOTO_TITLE}>Inbox</h1>
       </GroundHead>
       <PageMain className={`${COLUMN} pt-4`}>

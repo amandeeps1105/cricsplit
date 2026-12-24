@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, EmptyState, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
-import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PhotoAmount } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { ChevronIcon, ReceiptIcon } from "@/components/icons";
 import { PaymentRow } from "@/components/PaymentRow";
@@ -99,7 +99,7 @@ export default async function PaymentsTab() {
       <Ground photo="bails" height={92.31} room={85} top={
         <GroundHead space={[82, 173]}>
           <h1 className="sr-only">Payments</h1>
-          <p className={`${PHOTO_LINE} pt-3.5`}>{owe > 0 ? "Left to pay" : "You're all paid up"}</p>
+          <p className={`${PHOTO_LABEL} pt-3.5`}>{owe > 0 ? "Left to pay" : "You're all paid up"}</p>
           <PhotoAmount paise={owe} />
         </GroundHead>
       }>

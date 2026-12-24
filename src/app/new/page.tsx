@@ -75,7 +75,7 @@ function Choose({ title, teams, sameName, to, children }: {
   title: string; teams: { id: string; name: string; logo_url: string | null }[]; sameName?: Map<string, SameName>; to: (id: string) => string; children: React.ReactNode;
 }) {
   return (
-    <PhotoPage photo="coin" back="/dashboard" line="New Match" title={title}>
+    <PhotoPage photo="coin" back="/dashboard" label="New Match" title={title}>
       {teams.length === 0 ? children : (
         <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
           {teams.map((t) => (

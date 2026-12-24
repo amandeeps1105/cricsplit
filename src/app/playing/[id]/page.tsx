@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmit } from "@/components/forms";
 import { Ground, GroundSheet } from "@/components/Ground";
-import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { WhatsAppIcon } from "@/components/icons";
 import { PageMain } from "@/components/Steady";
@@ -38,7 +38,7 @@ export default async function PlayingPage({ params }: { params: Promise<{ id: st
         <GroundPreload photo="coin" />
         <Ground photo="coin" height={92.31} room={86} top={
           <GroundHead back="/dashboard" space={[85, 178]}>
-            <p className={`${PHOTO_LINE} pt-3.5`}>Who&apos;s playing</p>
+            <p className={`${PHOTO_LABEL} pt-3.5`}>Who&apos;s playing</p>
             <h1 className={PHOTO_TITLE}>Nothing to see here</h1>
           </GroundHead>
         }>

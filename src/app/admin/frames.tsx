@@ -28,6 +28,6 @@ export function AdminGround({ line, strip, children }: { line: React.ReactNode; 
 }
 
 /** Every other Admin screen: no photo, a back arrow to Admin, a short line and the name. */
-export function AdminPage({ line, title, wide = false, children }: { line: React.ReactNode; title: string; wide?: boolean; children: React.ReactNode }) {
-  return <PlainPage back="/admin" line={line} title={title} column={wide ? WIDE : COLUMN}>{children}</PlainPage>;
+export function AdminPage({ label, line, title, wide = false, children }: { label?: string; line?: React.ReactNode; title: string; wide?: boolean; children: React.ReactNode }) {
+  return <PlainPage back="/admin" label={label} line={line} title={title} column={wide ? WIDE : COLUMN}>{children}</PlainPage>;
 }

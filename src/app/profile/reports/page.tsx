@@ -29,7 +29,7 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
   const reports = (data ?? []) as MyReport[];
 
   return (
-    <PlainPage back="/profile" line="Your account" title="Your Reports">
+    <PlainPage back="/profile" label="Your account" title="Your Reports">
       {sent && <p className={`${ui.success} mb-4`} role="status">{REPORT_SENT}</p>}
       {reports.length === 0 ? (
         <EmptyState title="Nothing reported">To report a problem, open the payment, match or player and tap Report a problem.</EmptyState>

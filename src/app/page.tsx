@@ -30,7 +30,7 @@ export default async function Landing() {
         <div className="flex min-h-[2.875rem] items-center gap-[7px] font-display text-lg font-[650] !tracking-[-0.02em]">
           <BrandMark size={36} variant="glyph" className="-m-1.5 shrink-0" /> {APP.name}
         </div>
-        <h1 className="px-1.5 pt-3.5 font-display text-[min(3.25rem,14cqw)] font-light leading-[1.02] !tracking-[-0.05em]">
+        <h1 className="px-1.5 pt-3.5 font-display text-[min(3.25rem,14cqw)] font-medium leading-[1.02] !tracking-[-0.05em]">
           Match costs,<br />settled.
         </h1>
       </header>

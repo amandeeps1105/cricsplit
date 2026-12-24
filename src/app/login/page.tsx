@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <header className="mx-auto w-full max-w-lg px-4 pt-[max(1.125rem,env(safe-area-inset-top))] sm:px-6">
         <div className="flex min-h-[2.875rem] items-center"><BackLink href="/" className="sky-btn" /></div>
         <div className="px-1.5 pt-3.5">
-          <h1 className="break-words font-display text-[min(2.625rem,11.5cqw)] font-light leading-[1.08] !tracking-[-0.045em]">{why ?? "Log In"}</h1>
+          <h1 className="break-words font-display text-[min(2.625rem,11.5cqw)] font-medium leading-[1.08] !tracking-[-0.045em]">{why ?? "Log In"}</h1>
           <p className="mt-1.5 text-[17px] font-medium leading-snug text-ink/85">{why ? "No password needed. You'll go straight back to it." : "No password needed."}</p>
         </div>
       </header>

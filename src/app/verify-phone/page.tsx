@@ -18,7 +18,7 @@ export default async function VerifyPhonePage({ searchParams }: { searchParams: 
   if (data.claims.phone) redirect(change ? "/profile/number" : safeNext(next));
 
   return (
-    <PhotoPage photo="aerial-low" line="One quick check" title="Verify Your Mobile Number">
+    <PhotoPage photo="aerial-low" label="One quick check" title="Verify Your Mobile Number">
       <VerifyPhoneForm next={safeNext(next)} />
       <PageNote>
         Each player has one CricSplit account, tied to their mobile number. If your captain already added you, this links

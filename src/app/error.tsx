@@ -13,7 +13,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
   const [trying, start] = useTransition();
   useEffect(() => { Sentry.captureException(error); }, [error]);
   return (
-    <PhotoPage photo="rope" line="Sorry about that" title="Something Went Wrong">
+    <PhotoPage photo="rope" label="Sorry about that" title="Something Went Wrong">
       <div role="alert">
         <p className="mb-5 mt-1 text-balance px-3.5 text-center text-base leading-relaxed text-muted">
           We&apos;ve been told about it. Try again, or go back to Home.

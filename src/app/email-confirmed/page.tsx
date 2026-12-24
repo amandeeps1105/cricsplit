@@ -43,7 +43,7 @@ export default async function EmailConfirmedPage({ searchParams }: { searchParam
   const { status } = await searchParams;
   const t = TEXT[status ?? ""] ?? TEXT.failed;
   return (
-    <PlainPage brand line="Email confirmation" title={t.title}>
+    <PlainPage brand label="Email confirmation" title={t.title}>
       <Verdict tone={t.ok ? "good" : "bad"} icon={t.ok ? <PaidSignalIcon size={26} /> : <AlertIcon size={26} />}>
         {t.body}
       </Verdict>

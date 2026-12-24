@@ -52,7 +52,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   }
 
   return (
-    <PhotoPage photo="aerial-low" line="Team invite" title={info.found ? "Join Your Team" : "This Link Doesn't Work"}>
+    <PhotoPage photo="aerial-low" label="Team invite" title={info.found ? "Join Your Team" : "This Link Doesn't Work"}>
         <div className={`${ui.card} p-6 text-center`}>
           {!info.found ? (
             <>

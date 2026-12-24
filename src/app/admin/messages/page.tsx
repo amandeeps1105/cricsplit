@@ -57,7 +57,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const total = Number(rows[0]?.total ?? 0);
 
   return (
-    <AdminPage line="Last 30 days" title="Messages">
+    <AdminPage label="Last 30 days" title="Messages">
       {totals && (
         <section aria-label="Last 30 days" className={`${ui.card} p-[1.125rem]`}><Steady>
           <dl className={`grid gap-2 ${totals.failed > 0 ? "grid-cols-4" : "grid-cols-3"}`} data-testid="message-totals"><Steady>

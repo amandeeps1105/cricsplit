@@ -198,6 +198,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   the Last Match at once.
 - Home's settled line: "₹1,044 of ₹1,044 settled" and "100%". It was worked out from payments alone (money paid upfront was missed); now it is
   the player's share minus what's left to pay (`homeSummary` in `shared/teams.ts`, so the app has it too). Never 100% while anything is left.
+- Headings, every screen: the name is medium weight, not thin (`PHOTO_TITLE`; big amounts stay thin). A short label above it is in capitals
+  (`PHOTO_LABEL`, or `label` on `PhotoPage`, `PlainPage`, `AdminPage`); names, dates, counts and sentences stay as written (`PHOTO_LINE`, `line`).
+- Teams: a card says "12 Players", then the role in a grey pill (`Chip tone="plain"`).
+- Help's pictures still show the thin headings: retake them once, when the polish is done.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team

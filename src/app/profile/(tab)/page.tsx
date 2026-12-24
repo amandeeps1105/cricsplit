@@ -70,7 +70,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           <div className="flex items-center gap-4 pt-3">
             <ProfilePhoto playerId={profile.id} name={profile.full_name} avatarUrl={profile.avatar_url} />
             <div className="min-w-0"><Steady>
-              <p className="break-words font-display text-[2rem] font-light leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
+              <p className="break-words font-display text-[2rem] font-medium leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
               {/* Your Form, as teammates see it when they tap your name. */}
               <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`} data-testid="profile-form">
                 {types}, {grade ? `Form ${grade} ` : "new, no "}<span className="whitespace-nowrap">{grade ? GRADE_LABELS[grade] : "Form yet"}<Tip id="form" label="Form" /></span>

@@ -28,7 +28,7 @@ export default async function AdminAnnouncementsPage() {
   const past = rows.filter((r) => r !== current);
 
   return (
-    <AdminPage line={current ? "One showing now" : "None showing"} title="Announcements">
+    <AdminPage label={current ? "One showing now" : "None showing"} title="Announcements">
       {current ? (
         <section className={`${ui.card} p-[1.125rem]`} aria-label="Showing now"><Steady>
           <div className="flex items-center justify-between gap-3">

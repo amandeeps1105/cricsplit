@@ -92,6 +92,7 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     const page = await as(player);
     await page.goto("/teams");
     await expect(page.getByTestId("team-card")).toContainText("You owe ₹400");
+    await expect(page.getByTestId("team-card")).toContainText("2 Players Player");
     await expect(page.getByRole("link", { name: `Pay, ${name}` })).toHaveAttribute("href", `/teams/${team}/pay`);
     await page.goto(`/teams/${team}`);
     await expect(strip(page)).toContainText("You Owe₹400");

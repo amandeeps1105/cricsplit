@@ -1,19 +1,19 @@
 import { BackButton } from "./BackButton";
 import { Brand } from "./Brand";
-import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
 import { PageMain } from "./Steady";
 
 /**
  * A calm page without a photo: a short line, the name, the contents. At the top: `back` (an arrow to a fixed screen), `backTo` (to the
  * screen before, or here if there isn't one), `brand` (for people who may not be logged in), or nothing.
  */
-export function PlainPage({ back, backTo, brand = false, line, title, column = COLUMN, children }: {
-  back?: string; backTo?: string; brand?: boolean; line: React.ReactNode; title: React.ReactNode; column?: string; children: React.ReactNode;
+export function PlainPage({ back, backTo, brand = false, label, line, title, column = COLUMN, children }: {
+  back?: string; backTo?: string; brand?: boolean; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; column?: string; children: React.ReactNode;
 }) {
   return (
     <div className="min-h-dvh pb-36">
       <GroundHead back={back} start={backTo ? <BackButton fallback={backTo} /> : brand ? <Brand /> : undefined} bell={false} column={column} space={[0, 0]}>
-        <p className={`${PHOTO_LINE} pt-3.5`}>{line}</p>
+        <p className={`${label ? PHOTO_LABEL : PHOTO_LINE} pt-3.5`}>{label ?? line}</p>
         <h1 className={PHOTO_TITLE}>{title}</h1>
       </GroundHead>
       <PageMain className={`${column} pt-6`}>{children}</PageMain>

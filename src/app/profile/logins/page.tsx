@@ -25,7 +25,7 @@ export default async function LoginsPage() {
   const others = logins.filter((l) => !l.this_one);
 
   return (
-    <PlainPage back="/profile" line="Your account" title="Your Logins">
+    <PlainPage back="/profile" label="Your account" title="Your Logins">
       <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>
         {logins.map((l, i) => (
           <li key={i} className="flex items-center gap-3 py-3.5">

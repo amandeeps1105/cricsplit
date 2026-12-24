@@ -1,5 +1,5 @@
 import { Ground, GroundSheet } from "./Ground";
-import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
 import { GroundPreload } from "./GroundPreload";
 import { PageMain } from "./Steady";
 
@@ -19,8 +19,8 @@ const PHOTOS = {
  * Headings are written as they show ("Start a Team"). A form or a short page under a photo (New Match, Ask Who's Playing, Start a Team,
  * Welcome, Join Your Team, not found): back arrow if there is somewhere to go back to, a line, the heading, the rest. `grass` ends it on the grass.
  */
-export function PhotoPage({ photo, back, line, title, actions, grass = false, children }: {
-  photo: keyof typeof PHOTOS; back?: string; line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
+export function PhotoPage({ photo, back, label, line, title, actions, grass = false, children }: {
+  photo: keyof typeof PHOTOS; back?: string; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
 }) {
   const p = PHOTOS[photo];
   const picture = photo === "aerial-short" || photo === "aerial-low" ? "aerial" : photo;
@@ -29,8 +29,8 @@ export function PhotoPage({ photo, back, line, title, actions, grass = false, ch
       <GroundPreload photo={picture} />
       <Ground photo={picture} height={p.height} room={p.room} className={photo === "rope" ? "ground-soft" : ""} top={
         <GroundHead back={back} bell={false} actions={actions} space={[...p.space]}>
-          {line && <p className={`${PHOTO_LINE} pt-3.5`}>{line}</p>}
-          <h1 className={`${PHOTO_TITLE} ${line ? "" : "pt-3.5"}`}>{title}</h1>
+          {(label || line) && <p className={`${label ? PHOTO_LABEL : PHOTO_LINE} pt-3.5`}>{label ?? line}</p>}
+          <h1 className={`${PHOTO_TITLE} ${label || line ? "" : "pt-3.5"}`}>{title}</h1>
         </GroundHead>
       }>
         <GroundSheet grass={grass}>

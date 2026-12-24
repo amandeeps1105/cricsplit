@@ -1,5 +1,5 @@
 import { Ground, GroundSheet } from "./Ground";
-import { COLUMN, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
+import { COLUMN, PHOTO_LABEL, PHOTO_TITLE } from "./GroundHead";
 
 /*
  * The outline of a main tab, shown the moment it's tapped while its data loads: the real photo and grey shapes where the
@@ -42,7 +42,7 @@ export function TeamsSkeleton() {
       <Ground photo="rope" height={92.31} room={80} top={<>
         <div className={`${COLUMN} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
           <div className="min-h-[2.875rem]" />
-          <p className={`${PHOTO_LINE} px-1.5 pt-3.5`}>Your squads</p>
+          <p className={`${PHOTO_LABEL} px-1.5 pt-3.5`}>Your squads</p>
           <h1 className={`${PHOTO_TITLE} px-1.5`}>Teams</h1>
         </div>
         <div aria-hidden className="h-[calc(var(--u)*81-148px)]" />

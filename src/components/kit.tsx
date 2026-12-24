@@ -24,12 +24,14 @@ export function Avatar({ name, size = 40, src }: { name: string; size?: number; 
 }
 
 export function Chip({ children, tone = "neutral", asWritten = false }: {
-  children: React.ReactNode; tone?: "neutral" | "green" | "gold" | "red";
+  children: React.ReactNode; tone?: "neutral" | "plain" | "green" | "gold" | "red";
   /** Keep the text's own capitals (reasons people typed): "Player of the match", not "Player Of The Match". */
   asWritten?: boolean;
 }) {
   const tones = {
     neutral: "bg-wash text-muted",
+    /** Grey, and clear on a card at night too (your role in a team). */
+    plain: "bg-ink/[0.09] text-ink/80",
     green: "bg-turf text-pitch",
     gold: "bg-gold-soft text-gold-ink",
     red: "bg-ball-soft text-owe",

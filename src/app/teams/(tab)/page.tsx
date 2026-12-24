@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Chip, EmptyState, SameNameLine, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
-import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
+import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_TITLE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
 import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
@@ -52,7 +52,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       <GroundPreload photo="rope" />
       <Ground photo="rope" height={92.31} room={80} top={
         <GroundHead space={[81, 148]}>
-          <p className={`${PHOTO_LINE} pt-3.5`}>Your squads</p>
+          <p className={`${PHOTO_LABEL} pt-3.5`}>Your squads</p>
           <h1 className={PHOTO_TITLE}>Teams</h1>
         </GroundHead>
       }>
@@ -89,7 +89,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
 
 const ROLE: Record<string, string> = { captain: "Captain", treasurer: "Treasurer", player: "Player" };
 
-/** One team: badge, name, role and players; under a line, what you owe (with Pay), hold, or are owed there. */
+/** One team: badge, name, players and your role (a pill); under a line, what you owe (with Pay), hold, or are owed there. */
 function TeamCard({ team: t, sameName, players, money, closed = false }: {
   team: { id: string; name: string; logo_url: string | null; role: string };
   sameName?: SameName;
@@ -109,7 +109,7 @@ function TeamCard({ team: t, sameName, players, money, closed = false }: {
         <span className="min-w-0 flex-1">
           <span className="block break-words font-semibold">{t.name}</span>
           <SameNameLine label={sameName} />
-          <span className="block text-sm text-muted">{ROLE[t.role] ?? "Player"}, {players} player{players === 1 ? "" : "s"}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">{players} {players === 1 ? "Player" : "Players"} <Chip tone="plain">{ROLE[t.role] ?? "Player"}</Chip></span>
         </span>
         {/* The team's status when there's no money to show (owner, 9 Dec 2026): Active or Closed. */}
         {closed ? <Chip>Closed</Chip> : !row && <Chip tone="green">Active</Chip>}
