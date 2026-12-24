@@ -755,3 +755,8 @@ phone with a player who paid a match cost upfront and owes nothing: it must say 
 
 Done in the code: " | " as the separator everywhere, and the ⓘ on a match's status (now on Finalized too) lists all four states with this match's marked.
 Still to do in the app: "Next match" (section 23), the ground on its own line on Match, "1 waived ⓘ" above the list.
+
+## 26. Player's card and Match costs (owner, 24 Dec 2026) → next app build
+
+As on the website. `mobile/src/components/PlayerCard.tsx`, a teammate's card: one line about paying on time (`streakText` from 2 matches, else the
+percentage) and "Last played 24 Dec" (`lastPlayed` in `shared/teams.ts`). Match: no "Shared among 3 of 4" on a cost that opens (finalized).

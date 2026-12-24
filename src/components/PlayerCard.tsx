@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar, GradeBadge } from "@/components/kit";
-import { CloseIcon, FlameIcon } from "@/components/icons";
+import { CloseIcon } from "@/components/icons";
 import { openDialog } from "@/components/openDialog";
 import { Seal } from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
 import { GRADE_LABELS, payTime, PROVISIONAL_BELOW, streakText } from "@shared/money/payScore";
+import { shortDate, todayIST } from "@shared/format";
 import { playerTypesLabel } from "@shared/profile";
+import { lastPlayed } from "@shared/teams";
 
 interface FormCardData {
   full_name: string;
@@ -24,9 +26,9 @@ const ROLES: Record<string, string> = { captain: "Captain", treasurer: "Treasure
 
 /**
  * A teammate's card, opened by tapping his name in the squad, on a match or on Payments (owner, 7 Dec 2026): the ground, his photo,
- * name, player type and Form (new look 24 Dec 2026). Nothing private: no phone, UPI ID or email.
+ * name, player type and Form (new look 24 Dec 2026), and when he last played for this team. Nothing private: no phone, UPI ID or email.
  */
-function CardBody({ p, role, verified }: { p: Card; role?: string; verified?: boolean }) {
+function CardBody({ p, last, role, verified }: { p: Card; last: string | null; role?: string; verified?: boolean }) {
   const grade = p.pay_grade as keyof typeof GRADE_LABELS | null;
   const streak = p.streak ?? 0;
   const onTime = p.on_time_pct ?? 0;
@@ -53,12 +55,10 @@ function CardBody({ p, role, verified }: { p: Card; role?: string; verified?: bo
             <p className="text-sm text-white/90">
               {!grade ? "No history yet. Rated after their first match"
                 : p.dues_count < PROVISIONAL_BELOW ? `Based on ${p.dues_count} match${p.dues_count === 1 ? "" : "es"} so far`
-                : onTime === 100 ? `Paid on time in all ${p.dues_count} matches`
+                : streak >= 2 ? streakText(streak)
                 : `${onTime}% paid on time across ${p.dues_count} matches`}
             </p>
-            {streak >= 2 && (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold"><FlameIcon size={14} /> {streakText(streak)}</p>
-            )}
+            {last && <p className="mt-1.5 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[13px] font-semibold">Last played {shortDate(last)}</p>}
           </div>
         </div>
         {p.dues_count > 0 && (
@@ -88,6 +88,7 @@ export function PlayerName({ teamId, playerId, name, role, verified, className =
   // The pop-up is added to the page only once it's opened (and outside the name's paragraph).
   const [shown, setShown] = useState(false);
   const [card, setCard] = useState<Card | null>(null);
+  const [last, setLast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { if (shown) openDialog(dialog.current); }, [shown]);
 
@@ -96,7 +97,15 @@ export function PlayerName({ teamId, playerId, name, role, verified, className =
     if (shown) openDialog(dialog.current);
     else setShown(true);
     if (card) return;
-    const { data, error: e } = await createClient().rpc("player_card", { p_team: teamId, p_player: playerId });
+    const supabase = createClient();
+    const [{ data, error: e }, { data: played }] = await Promise.all([
+      supabase.rpc("player_card", { p_team: teamId, p_player: playerId }),
+      // This team's matches only (the database shows them to teammates). A few rows: today's may not be played yet.
+      supabase.from("matches").select("match_date, status, match_participants!inner(player_id)")
+        .eq("team_id", teamId).eq("match_participants.player_id", playerId).lte("match_date", todayIST())
+        .order("match_date", { ascending: false }).limit(5),
+    ]);
+    setLast(lastPlayed(played ?? [], todayIST()));
     const row = ((data ?? []) as Card[])[0];
     if (e || !row) setError("Couldn't load the card. Please try again.");
     else setCard(row);
@@ -114,7 +123,7 @@ export function PlayerName({ teamId, playerId, name, role, verified, className =
         <section className="relative overflow-hidden rounded-[2.125rem] bg-[linear-gradient(var(--sheet-1),var(--color-card-2)_60%)] text-ink shadow-[0_0_0_1px_var(--color-line),0_24px_60px_-12px_rgb(8_16_28/0.6)]" data-testid="player-card">
           <div className="max-h-[90dvh] overflow-y-auto">
             {card ? (
-              <CardBody p={card} role={role} verified={verified} />
+              <CardBody p={card} last={last} role={role} verified={verified} />
             ) : (
               <p className="px-14 py-10 text-center text-sm text-muted" role={error ? "alert" : "status"}>{error ?? "Loading…"}</p>
             )}

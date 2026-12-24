@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, isScheduled, myTeamPosition, roleOf,
+  closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, isScheduled, lastPlayed, myTeamPosition, roleOf,
   sameNameLabels, teamsListMoney, teamsSharingAName, toDuesRows, toMyDues,
 } from "./teams";
 import { inviteText, reminderText, waLink } from "./share";
@@ -141,6 +141,13 @@ describe("teams with the same name (W31)", () => {
     const l = sameNameLabels(list, new Map([["a", "Ali"], ["b", "Ben"], ["c", "Ali"], ["d", "Ben"]]), "me");
     expect([...l.values()].every((x) => x.shortId === null)).toBe(true);
   });
+});
+
+it("lastPlayed: the latest day played; not today's match before its costs are shared", () => {
+  const m = (match_date: string, status: string) => ({ match_date, status });
+  expect(lastPlayed([m("2026-12-20", "finalized"), m("2026-12-24", "draft"), m("2026-12-22", "draft")], "2026-12-24")).toBe("2026-12-22");
+  expect(lastPlayed([m("2026-12-22", "finalized"), m("2026-12-24", "finalized")], "2026-12-24")).toBe("2026-12-24");
+  expect(lastPlayed([m("2026-12-25", "draft")], "2026-12-24")).toBeNull();
 });
 
 it("isScheduled: later days always; today until the costs are shared; never a past day", () => {

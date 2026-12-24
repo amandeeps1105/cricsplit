@@ -304,12 +304,23 @@ test.describe("Payments", () => {
     await rahul.goto(`/matches/${match}`);
     await rahul.getByRole("tab", { name: "Squad" }).click();
     await expect(rahul.getByRole("heading", { name: /Who pays what/ })).toBeVisible();
+    // How many have paid and who collects, on their own lines; the (i) sits beside the waived line (owner, 24 Dec 2026).
+    await expect(rahul.getByTestId("squad-paid")).toHaveText("1 of 2 players have paidAmandeep collects the money for this match");
+    await expect(rahul.getByTestId("waived-line").getByRole("button")).toBeVisible();
     // Who pays what rows (the cost list can now open to show names too).
     const row = (who: string) => rahul.getByTestId("who-owes").getByRole("listitem").filter({ hasText: who });
     await expect(row("Neha Kapoor")).toContainText("₹300");
     await expect(row("Neha Kapoor")).toContainText("Paid");
     await expect(row("Rahul Sharma")).toContainText("Not paid");
     await expect(row("Amandeep Singh").last()).toContainText("Collects");
+    // A finalized cost opens to say who shared it, so its row doesn't.
+    await rahul.getByRole("tab", { name: "Cost Split" }).click();
+    await expect(rahul.getByTestId("split-explained")).toContainText("Paid by Amandeep Singh");
+    await expect(rahul.getByTestId("split-explained").getByText(/^Shared among/)).toHaveCount(0);
+    // A teammate's card: when he last played for this team.
+    await rahul.getByRole("tab", { name: "Squad" }).click();
+    await row("Neha Kapoor").getByRole("button", { name: "Neha Kapoor" }).click();
+    await expect(rahul.getByTestId("player-card")).toContainText(/Last played \d+ \w+/);
   });
 
   test("treasurer collects, pays the captain back, and the team is All square; a hand-over after removal", async ({ as }) => {

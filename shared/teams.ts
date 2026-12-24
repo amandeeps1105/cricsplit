@@ -288,3 +288,8 @@ export function sameNameLabels(teams: NamedTeam[], captains: Map<string, string>
 export function isScheduled(m: { match_date: string; status: string }, today: string) {
   return m.match_date > today || (m.match_date === today && m.status !== "finalized");
 }
+
+/** The day of the latest match already played, for "Last played 24 Dec" on a player's card (owner, 24 Dec 2026). */
+export function lastPlayed(matches: { match_date: string; status: string }[], today: string) {
+  return matches.filter((m) => !isScheduled(m, today)).reduce<string | null>((d, m) => (!d || m.match_date > d ? m.match_date : d), null);
+}

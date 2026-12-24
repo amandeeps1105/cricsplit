@@ -219,7 +219,8 @@ export default async function MatchPage({
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold">{e.description || meta.label}</span>
                     <span className="block break-words text-sm text-muted">Paid by {name(e.paid_by)}</span>
-                    <span className="block break-words text-sm text-muted">{splitLabel(e)}</span>
+                    {/* Finalized: opening the cost says who shared it, so not twice (owner, 24 Dec 2026). */}
+                    {!x && <span className="block break-words text-sm text-muted">{splitLabel(e)}</span>}
                   </span>
                   <span className="numerals shrink-0 text-[19px] font-medium">{formatRupees(e.amount_paise)}</span>
                 </>
@@ -337,6 +338,12 @@ export default async function MatchPage({
   );
   const sharesTip = <Tip id="shares" label="waived, reduced and paid" />;
   const waivers = waiverSummary === "Nobody waived" ? null : waiverSummary;
+  // Above the list of players, for everyone: "11 Players" and "1 waived (i)".
+  const waivedHeading = (
+    <ListHeading className="mb-2.5" testId="waived-line" side={<>{waivers ?? "Waived, reduced and paid"}{sharesTip}</>}>
+      {participants.length} {participants.length === 1 ? "Player" : "Players"}
+    </ListHeading>
+  );
 
   const adjusted = (archived || adjustments.length > 0) && (
     <>
@@ -426,14 +433,19 @@ export default async function MatchPage({
 
   const squadTab = (
     <>
-      <p className="mx-1.5 mb-3.5 flex flex-wrap items-baseline gap-x-2 text-muted">
-        {!draft && p && p.players_due > 0
-          ? <><b className="numerals text-[2rem] font-light leading-none tracking-[-0.04em] text-ink">{p.players_paid} of {p.players_due}</b> paid. {collectorFirst} collects.</>
-          : <><b className="numerals text-[2rem] font-light leading-none tracking-[-0.04em] text-ink">{participants.length}</b> played.</>}
-        <span className="self-center">{sharesTip}</span>
-      </p>
+      {!draft && p && p.players_due > 0 && (
+        <div className="mx-1.5 mb-4" data-testid="squad-paid">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-[17px] font-medium">
+            <b className="numerals text-[2rem] font-light leading-none tracking-[-0.04em]">
+              {p.players_due > 1 && p.players_paid === p.players_due ? `All ${p.players_due}` : `${p.players_paid} of ${p.players_due}`}
+            </b>
+            {p.players_due === 1 ? " player has paid" : " players have paid"}
+          </p>
+          <p className="mt-1.5 text-[15px] text-muted">{collectorFirst} collects the money for this match</p>
+        </div>
+      )}
       <h2 className="sr-only">Who pays what</h2>
-      {waivers && <p className="mx-1.5 mb-3 text-muted">{waivers}</p>}
+      {waivedHeading}
       {people}
     </>
   );
@@ -504,9 +516,7 @@ export default async function MatchPage({
                 { id: "owes", label: "Who Owes", content: (
                   <>
                     <h2 className="sr-only">Who owes what</h2>
-                    <ListHeading className="mb-2.5" testId="waived-line" side={<>{waivers ?? "Waived, reduced and paid"}{sharesTip}</>}>
-                      {participants.length} {participants.length === 1 ? "Player" : "Players"}
-                    </ListHeading>
+                    {waivedHeading}
                     {people}
                   </>
                 ) },

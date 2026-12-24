@@ -218,6 +218,9 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Separator everywhere (website, PDF, app): " | ", never a middle dot. The dots that hide numbers and UPI IDs stay.
 - Profile: player type and Form on their own lines, the photo 79 px and level with the name. The flame says "Last 23 matches paid on time" (`streakText`,
   shared with the player's card and the app).
+- Player's card: one line about paying on time (`streakText`, else the percentage) and "Last played 24 Dec" (`lastPlayed`, this team's matches only).
+- Match: "Shared among 3 of 4" only on costs that don't open (drafts); Squad says "2 of 10 players have paid", then who collects, then the same
+  "11 Players ... 1 waived ⓘ" heading as Who Owes.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
