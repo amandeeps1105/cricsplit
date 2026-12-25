@@ -124,9 +124,30 @@ export const PAY_OPTIONS: { value: PayApp | "cash"; label: string }[] = [
 /** Labels for every app a payment can name, including BHIM (no longer offered, but on old payments). */
 export const PAY_APP_LABEL: Record<string, string> = { ...Object.fromEntries(PAY_OPTIONS.map((o) => [o.value, o.label])), bhim: "BHIM" };
 
+const NOTE_APP: [RegExp, string][] = [
+  [/^(google\s*pay|g\s*pay)/i, "Google Pay"], [/^phone\s*pe/i, "PhonePe"], [/^paytm/i, "Paytm"], [/^cred/i, "CRED"], [/^bhim/i, "BHIM"],
+];
+
+/**
+ * A payment the captain records has no app of its own: he types it as "UPI details" ("Google Pay", "GPay 412345678901").
+ * When that's all he typed, the app is how it was paid, and only what's left is a note (owner, 25 Dec 2026: it said
+ * "UPI ... Google Pay"). Anything longer stays a note, word for word.
+ */
+export function recordedApp(p: { method: string; pay_app?: string | null; note?: string | null }): { app: string | null; note: string | null } {
+  const note = p.note?.trim() || null;
+  if (p.method !== "upi" || p.pay_app || !note) return { app: null, note };
+  for (const [name, app] of NOTE_APP) {
+    const m = note.match(name);
+    if (!m) continue;
+    const rest = note.slice(m[0].length).match(/^(?:$|[\s,.:;#-]+(?:(?:utr|ref|upi)\b[\s.:#-]*)?(\d{6,})?$)/i);
+    if (rest) return { app, note: rest[1] ? `${isValidUtr(rest[1]) ? "UTR" : "Ref"} ${rest[1]}` : null };
+  }
+  return { app: null, note };
+}
+
 /** "Google Pay", "Cash", "UPI", "Forgiven", "Given up" for a payment row. */
-export function paymentMethodLabel(p: { method: string; pay_app?: string | null; write_off_kind?: string | null }) {
-  if (p.method === "upi") return p.pay_app ? PAY_APP_LABEL[p.pay_app] ?? "UPI" : "UPI";
+export function paymentMethodLabel(p: { method: string; pay_app?: string | null; write_off_kind?: string | null; note?: string | null }) {
+  if (p.method === "upi") return p.pay_app ? PAY_APP_LABEL[p.pay_app] ?? "UPI" : recordedApp(p).app ?? "UPI";
   if (p.method === "cash") return "Cash";
   if (p.write_off_kind === "forgive") return "Forgiven";
   if (p.write_off_kind === "give_up") return "Given up";

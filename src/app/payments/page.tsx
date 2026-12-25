@@ -16,7 +16,7 @@ import { formatRupees } from "@/lib/money/split";
 import { shortDate } from "@/lib/format";
 import { leftToPay, paidForLabel, paidWhen } from "@shared/payments";
 import type { SameName } from "@shared/teams";
-import type { OpenMatch } from "@shared/upi";
+import { paymentMethodLabel, type OpenMatch } from "@shared/upi";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -66,7 +66,7 @@ export default async function PaymentsTab() {
     supabase.rpc("player_dues"),
     supabase
       .from("payments")
-      .select("id, team_id, player_id, amount_paise, direction, method, utr, note, status, paid_at, rejected_reason, claimed_by_player, not_received, reject_kind, proof_added_at, proof_changes, proof_deleted_at")
+      .select("id, team_id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, claimed_by_player, not_received, reject_kind, proof_added_at, proof_changes, proof_deleted_at")
       .order("paid_at", { ascending: false })
       .limit(60),
     getMyPaymentMatches(supabase),
@@ -165,7 +165,7 @@ export default async function PaymentsTab() {
                   .map(({ p, w }) => w ? <WaiverRow key={`w-${w.match_id}`} w={w} sameName={sameName.get(w.team_id)} /> : p && (
                     <PaymentRow key={p.id} p={p} teamId={p.team_id} title={name.get(p.team_id) ?? "Team"} under={<SameNameLine label={sameName.get(p.team_id)} />}
                       proofUrl={myProofs.get(p.id) ?? null} paidFor={paidForLabel(p, paidFor.get(p.id))}>
-                      {p.direction === "out" ? "Paid back to you" : p.method === "cash" ? "Cash" : p.method === "write_off" ? "Written off" : "UPI"}, {paidWhen(p.paid_at)}
+                      {p.direction === "out" ? "Paid back to you" : p.method === "write_off" ? "Written off" : paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
                     </PaymentRow>
                   ))}
               </Steady></ul>

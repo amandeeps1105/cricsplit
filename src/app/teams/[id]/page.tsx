@@ -99,8 +99,8 @@ export default async function TeamPage({ params, searchParams }: {
     && playing.filter((q) => q.match_date >= todayIST()).length < 3;
   const firstName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name.split(" ")[0];
   const line = team.closed_at ? "Closed team"
-    : myRole === "captain" ? (team.treasurer_id ? "You're captain" : "You're captain & treasurer")
-    : myRole === "treasurer" ? "You're treasurer"
+    : myRole === "captain" ? (team.treasurer_id ? "You're Captain" : "You're Captain & Treasurer")
+    : myRole === "treasurer" ? "You're Treasurer"
     : collector !== team.captain_id && firstName(collector) ? `Captain ${firstName(team.captain_id) ?? ""}, ${firstName(collector)} collects`
     : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
   // The scoreboard strip: the captain's money to collect, or the player's own.
@@ -143,8 +143,9 @@ export default async function TeamPage({ params, searchParams }: {
             {myRole === "captain" && !team.closed_at && <Link href={`/teams/${id}/players#join-link-title`} className={ui.moreItem}>Share the Join Link</Link>}
           </MoreMenu>
         }>
-          <div className="flex items-center gap-3.5 pt-3">
-            <TeamBadge name={team.name} logoUrl={team.logo_url} size={60} />
+          {/* The logo starts level with the name's first line, however many lines the name takes (owner, 25 Dec 2026). */}
+          <div className="flex items-start gap-3.5 pt-3">
+            <span className="mt-[7px] shrink-0"><TeamBadge name={team.name} logoUrl={team.logo_url} size={60} /></span>
             <div className="min-w-0">
               <h1 className={PHOTO_TITLE}>{team.name}</h1>
               <p className={PHOTO_LINE}>{line}</p>

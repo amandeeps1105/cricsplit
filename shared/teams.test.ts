@@ -4,7 +4,8 @@ import {
   sameNameLabels, teamsListMoney, teamsSharingAName, toDuesRows, toMyDues,
 } from "./teams";
 import { inviteText, reminderText, waLink } from "./share";
-import { paymentMethodLabel } from "./upi";
+import { homeGreeting } from "./format";
+import { paymentMethodLabel, recordedApp } from "./upi";
 
 const team = (id: string, captain: string, treasurer: string | null = null, closed: string | null = null) =>
   ({ id, captain_id: captain, treasurer_id: treasurer, closed_at: closed });
@@ -154,4 +155,31 @@ it("isScheduled: later days always; today until the costs are shared; never a pa
   const on = (match_date: string, status: string) => isScheduled({ match_date, status }, "2026-12-24");
   expect([on("2026-12-25", "draft"), on("2026-12-25", "finalized"), on("2026-12-24", "draft")]).toEqual([true, true, true]);
   expect([on("2026-12-24", "finalized"), on("2026-12-23", "draft"), on("2026-12-23", "finalized")]).toEqual([false, false, false]);
+});
+
+describe("recordedApp: the app a captain typed when he recorded a UPI payment", () => {
+  const upi = (note: string | null, pay_app: string | null = null) => ({ method: "upi", pay_app, note });
+  it("names the app once, and keeps a number as the UTR", () => {
+    expect(paymentMethodLabel(upi("Google Pay"))).toBe("Google Pay");
+    expect(recordedApp(upi("Google Pay"))).toEqual({ app: "Google Pay", note: null });
+    expect(recordedApp(upi("GPay 412345678901"))).toEqual({ app: "Google Pay", note: "UTR 412345678901" });
+    expect(recordedApp(upi("phonepe, UTR: 412345678901"))).toEqual({ app: "PhonePe", note: "UTR 412345678901" });
+    expect(paymentMethodLabel(upi("CRED"))).toBe("CRED");
+  });
+  it("leaves anything else word for word", () => {
+    expect(recordedApp(upi("Paytm failed, sent by PhonePe"))).toEqual({ app: null, note: "Paytm failed, sent by PhonePe" });
+    expect(paymentMethodLabel(upi("credit to my account"))).toBe("UPI");
+    expect(paymentMethodLabel(upi(null))).toBe("UPI");
+    expect(recordedApp(upi("Google Pay", "phonepe"))).toEqual({ app: null, note: "Google Pay" });
+    expect(recordedApp({ method: "cash", note: "Google Pay" })).toEqual({ app: null, note: "Google Pay" });
+  });
+});
+
+describe("homeGreeting, India time", () => {
+  it("changes through the day, whatever the server's own time zone", () => {
+    expect(homeGreeting(new Date("2026-12-25T03:00:00Z"))).toEqual({ date: "Friday, 25 December", hello: "Good Morning" });
+    expect(homeGreeting(new Date("2026-12-25T06:30:00Z")).hello).toBe("Good Afternoon");
+    expect(homeGreeting(new Date("2026-12-25T11:30:00Z")).hello).toBe("Good Evening");
+    expect(homeGreeting(new Date("2026-12-25T20:00:00Z"))).toEqual({ date: "Saturday, 26 December", hello: "Good Evening" });
+  });
 });

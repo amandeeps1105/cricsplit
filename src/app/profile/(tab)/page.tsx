@@ -94,7 +94,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <GroundSheet>
           <PageMain className={COLUMN}>
             <OpenFromLink />
-            <div className={`${ui.card} folds-black divide-y divide-line`}><Steady>
+            <div className={`${ui.card} divide-y divide-line`}><Steady>
               <Fold id="details" group="profile" icon={<UserIcon size={20} />} title="Your Details" hint="Name, player type, UPI ID">
                 <ActionForm action={saveProfile} className="space-y-4" success="Saved.">
                   <div>

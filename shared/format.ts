@@ -60,3 +60,13 @@ const timeFmt = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-d
 export function clockTime(iso: string) {
   return timeFmt.format(new Date(iso));
 }
+
+const barDateFmt = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+const hourFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Asia/Kolkata" });
+
+/** Home's top line, India time: "Friday, 25 December" and "Good Morning" (4 am to noon), "Good Afternoon" (to 5 pm), "Good Evening". */
+export function homeGreeting(now = new Date()) {
+  const p = Object.fromEntries(barDateFmt.formatToParts(now).map((x) => [x.type, x.value]));
+  const h = Number(hourFmt.format(now));
+  return { date: `${p.weekday}, ${p.day} ${p.month}`, hello: h >= 4 && h < 12 ? "Good Morning" : h >= 12 && h < 17 ? "Good Afternoon" : "Good Evening" };
+}

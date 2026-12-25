@@ -22,8 +22,8 @@ const SHOW_SETTLED = 3;
 
 /**
  * Matches in three stages, so open ones can't be mistaken for finished ones:
- * Draft (costs still going in), Collecting (someone still owes) and Settled
- * (shown as Archived once it's locked and everyone has paid).
+ * Draft (costs still going in), Collecting (someone still owes) and Settled,
+ * then Archived (locked, and everyone has paid) in a section of its own.
  * Captains see the team's progress; players see their own share.
  */
 export function MatchList({ matches, manager, totals, progress, mine }: {
@@ -39,7 +39,10 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
     return { m, stage, total: totals.get(m.id) ?? 0, p, share: mine.get(m.id) };
   });
   const open = rows.filter((r) => r.stage !== "settled");
-  const done = rows.filter((r) => r.stage === "settled");
+  // Archived matches have their own section (owner, 25 Dec 2026): locked, and everyone has paid.
+  const isOld = (r: Row) => lockLabel(r.m, r.p) === "archived";
+  const done = rows.filter((r) => r.stage === "settled" && !isOld(r));
+  const archived = rows.filter((r) => r.stage === "settled" && isOld(r));
 
   return (
     <div className="space-y-3">
@@ -50,25 +53,40 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
         </Steady></ul>
       )}
       {done.length > 0 && (
-        <>
-          <StageHeading help={open.length === 0} className={open.length ? "pt-2" : ""}>{manager ? "Settled" : "Paid & done"}</StageHeading>
-          <ul className="space-y-3" aria-label={manager ? "Settled matches" : "Paid matches"}><Steady>
-            {done.slice(0, SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-          </Steady></ul>
-          {done.length > SHOW_SETTLED && (
-            <details className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-2xl px-1 text-[15px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
-                <span className="group-open:hidden">Show {done.length - SHOW_SETTLED} more {manager ? "settled" : "paid"} match{done.length - SHOW_SETTLED === 1 ? "" : "es"}</span>
-                <span className="hidden group-open:inline">Show fewer</span>
-              </summary>
-              <ul className="space-y-3"><Steady>
-                {done.slice(SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-              </Steady></ul>
-            </details>
-          )}
-        </>
+        <DoneMatches rows={done} manager={manager} heading={manager ? "Settled" : "Paid & done"} kind={manager ? "settled" : "paid"}
+          help={open.length === 0} first={open.length === 0} />
+      )}
+      {archived.length > 0 && (
+        <DoneMatches rows={archived} manager={manager} heading="Archived" kind="archived"
+          help={open.length + done.length === 0} first={open.length + done.length === 0} />
       )}
     </div>
+  );
+}
+
+/** Finished matches under their heading: the latest 3, the rest behind "Show 4 more archived matches". */
+function DoneMatches({ rows, manager, heading, kind, help, first }: {
+  rows: Row[]; manager: boolean; heading: string; kind: "settled" | "paid" | "archived"; help: boolean; first: boolean;
+}) {
+  const more = rows.length - SHOW_SETTLED;
+  return (
+    <>
+      <StageHeading help={help} className={first ? "" : "pt-2"}>{heading}</StageHeading>
+      <ul className="space-y-3" aria-label={`${kind[0].toUpperCase()}${kind.slice(1)} matches`}><Steady>
+        {rows.slice(0, SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
+      </Steady></ul>
+      {more > 0 && (
+        <details className="group">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-2xl px-1 text-[15px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
+            <span className="group-open:hidden">Show {more} more {kind} match{more === 1 ? "" : "es"}</span>
+            <span className="hidden group-open:inline">Show fewer</span>
+          </summary>
+          <ul className="space-y-3"><Steady>
+            {rows.slice(SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
+          </Steady></ul>
+        </details>
+      )}
+    </>
   );
 }
 

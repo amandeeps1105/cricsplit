@@ -28,6 +28,30 @@ const setUp = async () => {
 };
 
 test.describe("Under Lights: Teams, Team, Match", () => {
+  test("archived matches have their own section: 3, then the rest; a long name keeps the logo level with its first line", async ({ as }) => {
+    const { cap, player, team, match } = await setUp();
+    const pid = idOf(player);
+    sql(`insert into matches (team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at)
+      select '${team}', current_date - 30 - n, 'Old ' || n, 'Test Ground', 'finalized', now() - interval '30 days', now() - interval '30 days', now() - interval '15 days'
+      from generate_series(1, 5) n`);
+    sql(`insert into match_participants (match_id, player_id) select id, '${pid}' from matches where team_id = '${team}' and opponent like 'Old %'`);
+    sql(`update teams set name = 'Delhi Dominators Cricket Club' where id = '${team}'`);
+    for (const who of [cap, player]) {
+      const page = await as(who);
+      await page.goto(`/teams/${team}`);
+      const list = page.getByRole("list", { name: "Archived matches" });
+      await expect(list.locator("a[data-stage]")).toHaveCount(3);
+      await expect(list.getByRole("link", { name: /vs Old 1/ })).toBeVisible();
+      await page.getByText("Show 2 more archived matches").click();
+      await expect(page.getByRole("link", { name: /vs Old 5/ })).toBeVisible();
+      await expect(page.getByRole("list", { name: /^(Settled|Paid) matches$/ })).toHaveCount(0);
+      const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!, logo = (await page.locator(".ground-top").getByText("DD", { exact: true }).last().boundingBox())!;
+      expect(title.height).toBeGreaterThan(80);
+      expect(logo.y - title.y).toBeLessThan(30);
+    }
+    void match;
+  });
+
   test("captain: sliding with a finger shares the dues, with no question after it", async ({ as }) => {
     const { cap, match } = await setUp();
     const page = await as(cap);

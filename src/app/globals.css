@@ -9,7 +9,7 @@
  * chalk: page background            card / wash: raised surfaces and their soft tinted variant
  * ink / muted / faint: text, from strongest to weakest (all pass 4.5:1 on a card)
  * cta / cta-ink: the main button (black in light mode, white in dark)
- * accent-1 / accent-2: ticket sides and open section headings (charcoal by day, steel at night), white text.
+ * accent-1 / accent-2: ticket sides (charcoal by day, steel at night; opened headings too, at night), white text.
  *   Green only ever means paid (owner, 25 Dec 2026: the first design's black and white came back; they were green and cobalt)
  * field: inside of a text box        stub: progress tracks and quiet round buttons
  * pitch: paid / positive            owe: money owed            gold-*: In Review / attention
@@ -95,7 +95,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ticket-edge: rgb(18 40 58 / 0.34);
   --ticket-sky: #eef1f4; --ticket-team-1: #f3f5f7; --ticket-team-2: #d5dde6; --ticket-mark: rgb(12 16 22 / 0.13);
   --fold-open: #eef1f4;
-  --fold-black: #0b0f14; /* Profile's opened headings; none at night (steel, like everywhere) */
+  --fold-black: #0b0f14; /* opened headings; none at night (steel) */
   /* Team initials without a logo: black by day, steel at night (owner, 25 Dec 2026). */
   --logo-1: #0c1016;
   --logo-2: #2f3b4d;
@@ -562,9 +562,8 @@ body {
   color: var(--color-ink);
 }
 .fold[open] { margin: 0.5rem; border-radius: 1.25rem; background: var(--fold-open); overflow: hidden; border-color: transparent; }
-.fold[open] > summary { background: linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2)); color: #fff; padding-inline: 0.875rem 0.625rem; }
-/* Profile: black by day (owner, 25 Dec 2026). */
-.folds-black .fold[open] > summary { background: var(--fold-black, linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2))); }
+/* Black by day, steel at night, on every page (owner, 25 Dec 2026). */
+.fold[open] > summary { background: var(--fold-black, linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2))); color: #fff; padding-inline: 0.875rem 0.625rem; }
 .fold[open] > summary .fold-hint { color: rgb(255 255 255 / 0.82); }
 .fold[open] > summary .icon-tile { background: rgb(255 255 255 / 0.18); color: #fff; }
 .fold[open] + .fold { border-color: transparent; }
@@ -652,6 +651,8 @@ img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; bord
 .ground-photo { position: absolute; z-index: -1; inset: 0 0 auto; overflow: hidden; pointer-events: none; background-color: var(--ph-sky); background-size: cover; background-position: 50% 40%; }
 /* The big amount at the top of Home: thin digits with a small raised ₹, and small enough for a long amount to fit. */
 .ground-amount { font-size: min(4.625rem, var(--fit, 100cqw)); line-height: 1; }
+/* Home also greets by name: a little smaller, so the last line stays above the floodlights (owner, 25 Dec 2026). */
+.home-hero .ground-amount { font-size: min(3.875rem, var(--fit, 100cqw)); margin-top: 0; }
 .ground-amount .amount-hero { font-weight: 250; letter-spacing: -0.055em; }
 .ground-amount .rs { font-size: 0.5em; font-weight: 300; vertical-align: 0.52em; margin-right: 0.06em; }
 .ground-sheet {

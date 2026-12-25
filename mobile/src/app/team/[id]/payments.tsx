@@ -14,7 +14,7 @@ import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
-import { paymentMethodLabel } from "@shared/upi";
+import { paymentMethodLabel, recordedApp } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
 import { DateField } from "@/components/match-kit";
 import { PayBackList } from "@/components/PayBackList";
@@ -692,7 +692,7 @@ function HistoryRow({ p, first, name, known, teamId, now, admin, canReverse, unt
             {p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}
           </View>
           <T style={{ color: c.muted, fontSize: 12 }}>
-            {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{p.note ? `. ${p.note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+            {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{recordedApp(p).note ? `. ${recordedApp(p).note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
           {forText ? <T style={{ fontSize: 12, fontFamily: font.semibold }} testID="history-for">{forText}</T> : null}
           {proofStatus(p) === "kept" ? <ProofView paymentId={p.id} testID={`history-proof-${p.id}`} />

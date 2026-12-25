@@ -773,6 +773,11 @@ Still to do, as on the website: "What was it for?" above the amount in Add a Cos
 (`matchesInReview`, `reviewMatchesText`); 3 payments in History first; Sent / In Review / Paid and the ball after paying; the In Review bar with the amount on
 the right.
 
+## 30. Home greeting, Archived matches, the app's name (owner, 25 Dec 2026) → next app build
+
+In the code already: "Google Pay" once for a payment the captain recorded, "You're Captain & Treasurer". Still to do: the date and greeting on Home
+(`homeGreeting` in `shared/format.ts`), the logo level with the team name's first line, the Archived section (3, then the rest).
+
 ## 29. Colors: black and white, near-black night (owner, 25 Dec 2026) → next app build
 
 Copy the tokens from `src/app/globals.css` to `mobile/src/theme/colors.ts`: charcoal and steel instead of green and cobalt, near-black night surfaces.

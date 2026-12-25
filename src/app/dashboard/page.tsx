@@ -25,7 +25,7 @@ import { InstallCard } from "@/components/InstallCard";
 import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
-import { dayAndWeekday, shortDate, todayIST } from "@/lib/format";
+import { dayAndWeekday, homeGreeting, shortDate, todayIST } from "@/lib/format";
 import { collectorOf, collectSummary, homeSummary, isScheduled, ROLE_LABEL, toMyDues } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
@@ -162,6 +162,7 @@ export default async function HomePage() {
   const last = mineOnly(recent, profile.id, managedIds)[0];
   const daysTo = (m: Match) => Math.round((Date.parse(m.match_date) - Date.parse(today)) / 86400000);
   const firstName = profile.full_name.split(" ")[0];
+  const greeting = homeGreeting();
 
   // Which match(es) the debt is for, when it's one team: "Office XI, for the Infosys match".
   const unpaidIn = (teamId: string) => [...(owingProgress.get(teamId) ?? [])].filter(([, p]) => (p.my_left_paise ?? 0) > 0).map(([id]) => id);
@@ -176,15 +177,15 @@ export default async function HomePage() {
   const whyHref = owing.length > 1 ? "/payments" : owedMatches.length === 1 ? `/matches/${owedMatches[0]}` : owing.length === 1 ? `/teams/${owing[0].team_id}` : "/payments";
 
   const hero = captainView
-    ? { hi: `${firstName}, your players owe`, amount: toCollect,
+    ? { label: "Your players owe", amount: toCollect,
         sub: `${toRemind.length === 1 ? named(toRemind[0].team.id, toRemind[0].team.name) : plural(toRemind.length, "team")}, ${plural(yetToPay, "player")} yet to pay` }
     : allInReview
-      ? { hi: `${firstName}, your payment is In Review`, amount: owe, sub: "Your payment time is locked." }
+      ? { label: "Your payment is In Review", amount: owe, sub: "Your payment time is locked." }
       : owe > 0
-        ? { hi: `${firstName}, you owe`, amount: owe,
+        ? { label: "You owe", amount: owe,
             sub: owing.length > 1 ? `${owing.length} teams`
               : `${named(owing[0].team_id, owing[0].team_name)}${owedMatch?.opponent ? `, for the ${owedMatch.opponent} match` : owedMatches.length > 1 ? `, for ${owedMatches.length} matches` : ""}` }
-        : { hi: `${firstName}, you owe nothing`, amount: 0, sub: "All square. Nothing to pay." };
+        : { label: "You owe nothing", amount: 0, sub: "All square. Nothing to pay." };
 
   // The scoreboard strip: up to three facts. Nothing scheduled: no match there (owner, 24 Dec 2026).
   const form = { label: "Your Form", value: profile.pay_grade ?? "New", href: "/profile" };
@@ -283,12 +284,17 @@ export default async function HomePage() {
     <>
       {isNew && <WelcomeTour />}
       <GroundPreload photo="stadium" />
-      <Ground photo="stadium" height={141.54} room={132} sky top={<>
+      <Ground photo="stadium" height={141.54} room={132} sky className="ground-soft" top={<>
         <header className="mx-auto w-full max-w-lg px-4 pt-[max(1.125rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
             {/* At very large text the wordmark gives way, so the bell and profile button never push the page sideways. */}
             <span className="flex min-w-0 items-center gap-[7px] font-display text-lg font-[650] !tracking-[-0.02em]">
-              <BrandMark size={36} variant="glyph" className="-m-1.5 shrink-0" /> <span className="truncate">CricSplit</span>
+              <BrandMark size={36} variant="glyph" className="-m-1.5 shrink-0" />
+              {/* The date sits under the name, in a row that's there anyway, so it takes nothing from the ground (owner, 25 Dec 2026). */}
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate">CricSplit</span>
+                <span className="block truncate font-sans text-[13px] font-medium !tracking-normal text-ink/80" data-testid="home-date">{greeting.date}</span>
+              </span>
             </span>
             <span className="flex shrink-0 items-center gap-2.5">
               <HeaderBell />
@@ -302,13 +308,18 @@ export default async function HomePage() {
               </Link>
             </span>
           </div>
-          <div className="px-1.5 pt-3">
-            <div className="flex items-center gap-0.5">
-              <h1 className="min-w-0 break-words text-[17px] font-medium leading-snug text-ink/85">{hero.hi}</h1>
+          <div className="home-hero px-1.5 pt-1.5">
+            {/* The photo slides down with the extra line, so the floodlights stay clear (`ground-soft` fades its top edge). */}
+            <h1 className="min-w-0 break-words font-display text-lg font-light leading-tight !tracking-[-0.02em]">
+              {greeting.hello}, <span className="mb-0.5 block text-[29px] font-[650] leading-[1.12] !tracking-[-0.035em]">{firstName}</span>
+            </h1>
+            {/* Above the amount, which would otherwise cover the lower half of the eye button. */}
+            <div className="relative z-10 -mb-1.5 flex items-center gap-0.5">
+              <p className="min-w-0 break-words text-[15px] font-medium leading-snug text-ink/80" data-testid="home-label">{hero.label}</p>
               <HideAmounts />
             </div>
             <PhotoAmount paise={hero.amount} className="private" testId="home-amount" />
-            <p className="mt-1.5 break-words text-[17px] font-medium leading-snug text-ink/85">{hero.sub}</p>
+            <p className="mt-0.5 break-words text-base font-medium leading-snug text-ink/85">{hero.sub}</p>
           </div>
         </header>
         <div aria-hidden className="h-[calc(var(--u)*90-190px)] shrink-0" />

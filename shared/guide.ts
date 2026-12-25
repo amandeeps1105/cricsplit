@@ -16,7 +16,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     steps: [
       "Open your team from Home or Teams.",
       "The amount at the top is what you owe in total; each match shows your share.",
-      "Matches you still owe for come first. Paid ones move down under Paid & done.",
+      "Matches you still owe for come first. Paid ones move down under Paid & done, and later to Archived.",
     ],
   },
   {

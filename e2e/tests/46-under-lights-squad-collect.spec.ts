@@ -114,6 +114,14 @@ test.describe("Under Lights: Team Profile and Collect", () => {
     await page.goto(`/teams/${team}/payments#history`);
     await expect(page.getByRole("tab", { name: /^Review/ })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByTestId("history-item")).toBeVisible();
+    // A UPI payment he records himself, with the app typed as its details: "Google Pay" once, no "UPI".
+    await rpc(cap, "record_payment", { p_team: team, p_player: sqlValue(`select id from profiles where auth_user_id = '${player.auth}'`), p_amount_paise: 100,
+      p_direction: "in", p_method: "upi", p_paid_at: new Date().toISOString(), p_note: "Google Pay" });
+    await page.reload();
+    const recorded = page.getByTestId("history-item").filter({ hasText: "₹1" }).first();
+    await expect(recorded).toContainText(/Google Pay, \d/);
+    await expect(recorded).not.toContainText("UPI");
+    await expect(recorded).not.toContainText(". Google Pay");
   });
 
   test("paying back: the QR code on screen scans to exactly the right payment, at every size, light and dark", async ({ as }) => {

@@ -16,7 +16,7 @@ import { ui } from "@/components/ui";
 import { PlayerName } from "@/components/PlayerCard";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getTakenBackCounts, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
-import { paymentMethodLabel } from "@/lib/upi";
+import { paymentMethodLabel, recordedApp } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
@@ -138,7 +138,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
                       {p.utr ? `, UTR ${p.utr}` : ""}
                       {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
-                      {p.note ? `. ${p.note}` : ""}
+                      {recordedApp(p).note ? `. ${recordedApp(p).note}` : ""}
                       {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
                     </p>
                     {forMatchesText(paidFor.get(p.id) ?? []) && (

@@ -32,7 +32,9 @@ test.describe("Under Lights: Home", () => {
 
     const page = await as(player);
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Home, you owe$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (Morning|Afternoon|Evening), Home$/);
+    await expect(page.getByTestId("home-date")).toHaveText(/^[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]+$/);
+    await expect(page.getByTestId("home-label")).toHaveText("You owe");
     await expect(amount(page)).toHaveText("₹300");
     await expect(page.getByText(/^Home XI .*, for the Lions match$/)).toBeVisible();
     const strip = page.getByRole("navigation", { name: "At a glance" });
@@ -52,7 +54,7 @@ test.describe("Under Lights: Home", () => {
 
     await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "cash", p_app: null, p_utr: null });
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home, your payment is In Review");
+    await expect(page.getByTestId("home-label")).toHaveText("Your payment is In Review");
     await expect(page.getByTestId("home-in-review")).toBeVisible();
     await expect(page.getByTestId("home-pay")).toHaveCount(0);
     await expect(page.getByTestId("last-match")).toContainText("In Review");
@@ -60,7 +62,7 @@ test.describe("Under Lights: Home", () => {
     // His captain: Approve first, Remind beside it; once approved, everyone is square.
     const boss = await as(cap);
     await boss.goto("/dashboard");
-    await expect(boss.getByRole("heading", { level: 1 })).toHaveText("Home, your players owe");
+    await expect(boss.getByTestId("home-label")).toHaveText("Your players owe");
     await expect(amount(boss)).toHaveText("₹300");
     await expect(actions(boss).getByRole("link", { name: "Approve 1 payment" })).toHaveAttribute("href", `/teams/${team}/payments`);
     await actions(boss).getByRole("link", { name: "Remind" }).click();
@@ -69,7 +71,7 @@ test.describe("Under Lights: Home", () => {
     const pays = sqlValue(`select id from payments where team_id = '${team}'`);
     await rpc(cap, "confirm_payment", { p_payment: pays });
     await page.goto("/dashboard");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home, you owe nothing");
+    await expect(page.getByTestId("home-label")).toHaveText("You owe nothing");
     await expect(page.getByText("All square. Nothing to pay.")).toBeVisible();
     await expect(page.getByTestId("last-match")).toContainText("Your share₹300Paid");
     await expect(page.getByTestId("last-match").locator(".ticket-stub svg")).toHaveCount(1); // the tick: only when paid

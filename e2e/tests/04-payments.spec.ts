@@ -270,7 +270,7 @@ test.describe("Payments", () => {
       .toBe("upi|Google Pay 412345678901|confirmed");
     await cap.reload();
     await openHistory(cap);
-    await expect(cap.getByText(/UPI, .*\. Google Pay 412345678901/)).toBeVisible();
+    await expect(cap.getByText(/^Google Pay, .*\. UTR 412345678901/)).toBeVisible();
   });
 
   test("'Who paid?' lists the squad, owing first; people who left only while they owe; never the collector", async ({ as }) => {

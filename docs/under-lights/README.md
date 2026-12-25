@@ -238,7 +238,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Colors (owner, 25 Dec 2026, after feedback): Live's black and white on the new layout. Ticket sides and open headings are charcoal by day
   (softer than the black main button) and steel at night; team initials black / steel; night is near-black (`#06080b`), not navy. Green only means
   paid, gold In Review, red a problem. Photos unchanged. To go back, change the tokens in `globals.css` (three places) only.
-- Profile's opened headings are black by day (`folds-black`), steel at night (owner, 25 Dec 2026). Other pages keep charcoal.
+- Opened headings (`.fold`) are black by day, steel at night, on every page (owner, 25 Dec 2026).
+- Home (owner, 25 Dec 2026): the date under "CricSplit" in the top row; "Good Morning," (thin) and the name on its own line (bold, 29 px), India time
+  (`homeGreeting`); then "Your players owe" and a slightly smaller amount. The photo slides down with the extra line.
+- Team: the logo is level with the first line of the name; "You're Captain & Treasurer". Matches: an Archived section (3, then "Show N more").
+- A UPI payment the captain records keeps the app only as his typed note: `recordedApp` shows "Google Pay" once instead of "UPI ... Google Pay".
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
