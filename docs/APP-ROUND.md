@@ -772,3 +772,8 @@ In the code already (`mobile/src/app/team/[id]/payments.tsx`): cash says "Cash h
 Still to do, as on the website: "What was it for?" above the amount in Add a Cost with nothing picked; the match on each payment to check
 (`matchesInReview`, `reviewMatchesText`); 3 payments in History first; Sent / In Review / Paid and the ball after paying; the In Review bar with the amount on
 the right.
+
+## 29. Colors: black and white, near-black night (owner, 25 Dec 2026) → next app build
+
+Copy the tokens from `src/app/globals.css` to `mobile/src/theme/colors.ts`: charcoal and steel instead of green and cobalt, near-black night surfaces.
+Also from the same day: the payment signs (tick, clock, cross in a solid circle) instead of the umpire's signals.

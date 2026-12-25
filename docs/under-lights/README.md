@@ -62,7 +62,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
       - [ ] **7c.** A full check of the whole website, and what was left of the old look removed. Built on `beta` 24 Dec 2026, waiting for the owner's OK
 
 **Built in group 1 (23 Dec 2026, owner's OK the same day), use these:**
-- Colors: tokens in `src/app/globals.css` (`accent-1/2` = green by day, cobalt at night; `field`; `stub`). The two dark blocks must stay the same.
+- Colors: tokens in `src/app/globals.css` (`accent-1/2` = charcoal by day, steel at night; `field`; `stub`). The two dark blocks must stay the same.
 - `ui.ts` buttons, fields, `ui.card` (`.card-surface`); `.glass`, `.glass-strong`, `.glass-button`; `.pill` / `.pill-on` for filters.
 - `GlassTabs` (two to four choices: tabs, radio or buttons), `Tabs`, `Fold` (put `.under-topbar` on its card if something is stuck to the
   top of the page), `Ticket` + `TicketStub`, `Ground` (photo; `sky` on Home only), `.ground-sheet`, `Grass`, payment signs in `icons.tsx`.
@@ -235,12 +235,15 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   - `SubmitButton` and the other save buttons show a turning ring (`Pending`); of two buttons in one form only the pressed one turns.
 - Payment signs (owner, 25 Dec 2026): a tick, a clock and a cross in a solid circle (`PaidIcon`, `ReviewIcon`, `NotReceivedIcon`) for Paid, In
   Review and Not received. They were umpire's signals, which nobody could read at that size.
+- Colors (owner, 25 Dec 2026, after feedback): Live's black and white on the new layout. Ticket sides and open headings are charcoal by day
+  (softer than the black main button) and steel at night; team initials black / steel; night is near-black (`#06080b`), not navy. Green only means
+  paid, gold In Review, red a problem. Photos unchanged. To go back, change the tokens in `globals.css` (three places) only.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team
-initials are green by day and cobalt blue at night; the bottom bar keeps showing on inner pages and still slims while scrolling.
+initials are green by day and cobalt blue at night (black and steel since 25 Dec); the bottom bar keeps showing on inner pages and still slims while scrolling.
 
 ## Screens, pages and photos
 
@@ -282,7 +285,7 @@ bottom), number check (`verify-phone`, `profile/number`), `email-check`, `bot-ch
   a tick = Paid, a clock = In Review, a cross = Not received, none = not paid.
 - The stadium must not fill the first screen: the scoreboard strip and the main button show without scrolling.
 
-**Color**
+**Color** (the accents and night surfaces below were replaced on 25 Dec 2026: see "Colors" in "Polish, screen by screen")
 - Light: solid pitch green (`#13615a` to `#0c403d`, white text) for ticket date sides and open section headings.
 - Dark: **cobalt blue** (`#3a63c4` to `#27459a`, white text) in the same places. He rejected green there. Cards are clearly
   lighter than the background (`#2b4059` to `#24364b`, thin light edge) because they used to blend in.

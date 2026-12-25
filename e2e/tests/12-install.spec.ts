@@ -73,8 +73,8 @@ test.describe("Add to Home Screen", () => {
     const page = await context.newPage();
     await page.goto("/offline.html");
     await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
-    await expect.poll(() => page.evaluate(async () => (await caches.keys()).includes("cs-shell-v5") &&
-      !!(await (await caches.open("cs-shell-v5")).match("/start.html")))).toBe(true);
+    await expect.poll(() => page.evaluate(async () => (await caches.keys()).includes("cs-shell-v6") &&
+      !!(await (await caches.open("cs-shell-v6")).match("/start.html")))).toBe(true);
     await context.setOffline(true);
     await page.evaluate(() => sessionStorage.removeItem("cs-open-at"));
     await page.goto("/start.html");
