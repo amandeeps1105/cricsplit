@@ -17,7 +17,7 @@ const RESEND_SECONDS = 30;
  * use Google sign in with Google again. Used before deleting an account,
  * before the admin pages and before changing a saved UPI ID. The database checks how recent the code was.
  */
-export function ConfirmItsYou({ phone, title, codeLabel, next }: {
+export function ConfirmItsYou({ phone, title, codeLabel, next, admin = false }: {
   phone: string | null;
   /** e.g. "1. Confirm it's you" */
   title: string;
@@ -25,6 +25,8 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
   codeLabel: string;
   /** Where Google sends you back to. */
   next: string;
+  /** The admin pages: this open login keeps its email check when its WhatsApp code is confirmed again. */
+  admin?: boolean;
 }) {
   const router = useRouter();
   const [sent, setSent] = useState(false);
@@ -66,6 +68,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
     if (!/^[0-9]{6}$/.test(code)) return setError("Enter the 6-digit code from WhatsApp.");
     setBusy(true);
     setError(null);
+    if (admin) await createClient().rpc("start_admin_reconfirm");   // if it fails, the email code is simply asked for
     const { error } = await createClient().auth.verifyOtp({ phone: "+" + phone, token: code, type: "sms" });
     if (error) {
       setBusy(false);
@@ -77,6 +80,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next }: {
   async function google() {
     setBusy(true);
     const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+    if (admin) await createClient().rpc("start_admin_reconfirm");
     const { error } = await createClient().auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) {
       setBusy(false);

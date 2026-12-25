@@ -257,16 +257,47 @@ create temp table ada_code as select * from public.start_email_check(:'server_ke
 select test.eq((select reason from ada_code), 'admin', 'admin code');
 select test.eq(public.verify_email_check((select code from ada_code)), 'ok', 'admin enters it');
 select test.eq(public.is_admin(), true, 'admin powers on');
--- Re-confirming on the same browser (new login, same device) keeps it; a new device doesn't.
+-- A fresh login needs its own email code, even on the same phone and network (owner, 25 Dec 2026).
 reset role;
 insert into auth.sessions (id, user_id, user_agent, ip) values
-  ('c7000000-0000-0000-0000-00000000aa02', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', '10.1.1.1'),
-  ('c7000000-0000-0000-0000-00000000aa03', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Macintosh) Safari/605.1', '10.9.9.9');
+  ('c7000000-0000-0000-0000-00000000aa02', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', '10.1.1.1');
 set role authenticated;
 select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa02');
-select test.eq(public.is_admin(), true, 'same browser re-confirm keeps the email check');
+select test.eq(public.is_admin(), false, 'a fresh login on the same browser needs its own email code');
+select public.start_admin_reconfirm();   -- not checked itself, so it has nothing to pass on
+reset role;
+select test.eq((select count(*) from public.email_checks where reconfirm_until is not null), 0::bigint, 'an unchecked login can''t start a re-confirm');
+-- Re-confirming the WhatsApp code from the checked login keeps the check, counted from the emailed code.
+update public.email_checks set passed_at = now() - interval '5 hours' where session_id = 'c7000000-0000-0000-0000-00000000aa01';
+set role authenticated;
+select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa01');
+select public.start_admin_reconfirm();
+reset role;
+insert into auth.sessions (id, user_id, user_agent, ip) values
+  ('c7000000-0000-0000-0000-00000000aa03', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Macintosh) Safari/605.1', '10.9.9.9'),
+  ('c7000000-0000-0000-0000-00000000aa04', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', '10.1.1.1'),
+  ('c7000000-0000-0000-0000-00000000aa05', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', '10.1.1.1');
+select test.eq((select passed_at < now() - interval '4 hours' from public.email_checks where session_id = 'c7000000-0000-0000-0000-00000000aa04'),
+               true, 'the 12 hours still count from the emailed code');
+set role authenticated;
+select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa04');
+select test.eq(public.is_admin(), true, 're-confirming keeps the email check');
 select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa03');
 select test.eq(public.is_admin(), false, 'new device needs its own email code');
+select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa05');
+select test.eq(public.is_admin(), false, 'one re-confirm passes the check on once');
+-- 12 hours after the emailed code, re-confirming asks for it again.
+reset role;
+update public.email_checks set passed_at = now() - interval '13 hours' where session_id = 'c7000000-0000-0000-0000-00000000aa04';
+set role authenticated;
+select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa04');
+select public.start_admin_reconfirm();
+reset role;
+insert into auth.sessions (id, user_id, user_agent, ip) values
+  ('c7000000-0000-0000-0000-00000000aa06', 'c7000000-0000-0000-0000-000000000001', 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0', '10.1.1.1');
+set role authenticated;
+select test.as_session('c7000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-00000000aa06');
+select test.eq(public.is_admin(), false, 'after 12 hours the email code is asked again');
 -- A player can't start an admin code.
 select test.as_session('c2000000-0000-0000-0000-000000000002', null);
 select test.expect_error(format($q$select * from public.start_email_check(%L)$q$, :'server_key'), 'nothing to confirm');

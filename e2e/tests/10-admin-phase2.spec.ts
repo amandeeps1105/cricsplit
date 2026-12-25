@@ -5,9 +5,10 @@ const admin = PEOPLE.admin;
 test.describe("Admin panel, phase 2", () => {
   test("the admin pages ask for a fresh WhatsApp code after 30 minutes", async ({ as }) => {
     const page = await as("admin");
-    // Start from a browser that hasn't confirmed the admin email yet (an earlier pass on this database may have:
-    // the same browser keeps it 12 hours).
+    // Start from a browser that hasn't confirmed the admin email yet (an earlier pass on this database may have).
     sql(`delete from email_checks where auth_user_id = '${admin.auth}' and reason = 'admin'`);
+    // An account older than 10 minutes (a brand-new one skips the login bookkeeping).
+    sql(`update auth.users set created_at = now() - interval '30 days' where id = '${admin.auth}'`);
     sql(`update auth.users set last_sign_in_at = now() - interval '31 minutes' where id = '${admin.auth}'`);
     await page.goto("/admin");
     await expect(page.getByText("Locked. Confirm it's you to open it.")).toBeVisible();
@@ -29,6 +30,14 @@ test.describe("Admin panel, phase 2", () => {
     await page.getByLabel(/Enter the code we emailed/).fill(await lastEmailCode(admin.email));
     await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Admin sections" })).toBeVisible();
+    await expect(page.getByText(/Unlocked until/)).toBeVisible();
+
+    // 30 minutes later, still logged in: the WhatsApp code again, but not the email code.
+    sql(`update auth.users set last_sign_in_at = now() - interval '31 minutes' where id = '${admin.auth}'`);
+    await page.goto("/admin");
+    await page.getByRole("button", { name: "Send code on WhatsApp" }).click();
+    await page.getByLabel("Enter the code we just sent to open the admin pages").fill("123456");
+    await page.getByRole("button", { name: "Confirm", exact: true }).click();
     await expect(page.getByText(/Unlocked until/)).toBeVisible();
   });
 

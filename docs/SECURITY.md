@@ -238,7 +238,8 @@ only (it holds the key), stored hashed, 10 minutes, 5 wrong tries, one a minute,
 email: the admin checks by other means and uses "Let in without email code" (logged).
 
 **The admin.** Admin powers also need an email code for each new login (`email_checks` reason `admin`, per session);
-re-confirming the 30-minute WhatsApp code on the same browser keeps it for 12 hours. A token without a session id can
+re-confirming the 30-minute WhatsApp code from a login that's still open keeps it (`start_admin_reconfirm`), for 12 hours from
+the emailed code at most. A fresh login always needs its own code, even on the same phone (25 Dec 2026). A token without a session id can
 only be made with the project's own signing key (the test copies), so it counts as checked.
 
 **Owner's steps (bill protection), not code:** see section S group 2 in `docs/NEXT-BUILDS.md`.

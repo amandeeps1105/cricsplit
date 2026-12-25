@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           intro="Each new admin login also needs a code sent to your email, so a lost phone alone can't open the admin pages." />
       ) : (
         <>
-          <ConfirmItsYou phone={check.login_phone ?? null} title="Confirm it's you" next="/admin"
+          <ConfirmItsYou phone={check.login_phone ?? null} title="Confirm it's you" next="/admin" admin
             codeLabel="Enter the code we just sent to open the admin pages" />
           <p className="mt-3 text-center text-sm text-muted">
             The admin pages can see every team, so they ask for a fresh code. It lasts 30 minutes.

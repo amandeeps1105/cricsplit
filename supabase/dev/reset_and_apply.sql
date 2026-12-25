@@ -42,7 +42,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -17137,6 +17137,106 @@ begin
   return 'pending';
 end;
 $$;
+
+-- Admin's email code (owner, 25 Dec 2026): every new admin login asks for it again.
+--
+-- Before: a new login on the same phone and network counted as "re-confirming", and each one started
+-- the 12 hours again, so the email code could go unasked for days.
+-- Now: only re-confirming the 30-minute WhatsApp code from a login that's still open keeps the email
+-- check, and for 12 hours from the emailed code at most. A fresh login always needs its own code.
+begin;
+
+-- Set for 2 minutes while the admin's open login re-confirms its WhatsApp code.
+alter table public.email_checks add column if not exists reconfirm_until timestamptz;
+
+-- The admin pages call this just before checking the WhatsApp code. Does nothing for anyone else.
+create or replace function public.start_admin_reconfirm() returns void
+language sql security definer set search_path = public as $$
+  update public.email_checks set reconfirm_until = now() + interval '2 minutes'
+   where reason = 'admin' and session_id = public.my_session_id() and auth_user_id = auth.uid()
+     and passed_at > now() - interval '12 hours'
+     and public.is_admin_account() and public.session_live()
+$$;
+revoke execute on function public.start_admin_reconfirm() from public, anon;
+grant execute on function public.start_admin_reconfirm() to authenticated;
+
+-- As before (20261126230000_account_safety.sql); only the admin part changed.
+create or replace function public.after_new_session() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  v_label   text := public.device_label(new.user_agent);
+  v_profile uuid;
+  v_created timestamptz;
+  v_email   text;
+  v_prev    timestamptz;
+  v_same    boolean;
+begin
+  begin
+    insert into public.session_logins (session_id, auth_user_id, label) values (new.id, new.user_id, v_label)
+    on conflict (session_id) do nothing;
+    select id into v_profile from public.profiles where auth_user_id = new.user_id and deleted_at is null;
+    select u.created_at, case when u.email_confirmed_at is not null then nullif(u.email, '') end
+      into v_created, v_email from auth.users u where u.id = new.user_id;
+
+    -- When this login (number) was last used, before now.
+    select greatest(
+             (select last_active_at from public.login_security where auth_user_id = new.user_id),
+             (select max(greatest(s.created_at, s.updated_at, s.refreshed_at at time zone 'UTC'))
+                from auth.sessions s where s.user_id = new.user_id and s.id <> new.id))
+      into v_prev;
+    -- The same browser or app (same details and network) used in the last day:
+    -- a re-confirm, not a new device.
+    v_same := new.user_agent is not null and exists (
+      select 1 from auth.sessions s
+      where s.user_id = new.user_id and s.id <> new.id
+        and s.user_agent is not distinct from new.user_agent and s.ip is not distinct from new.ip
+        and greatest(s.created_at, s.updated_at, s.refreshed_at at time zone 'UTC') > now() - interval '1 day');
+
+    insert into public.login_security (auth_user_id, last_active_at) values (new.user_id, now())
+    on conflict (auth_user_id) do update set last_active_at = now();
+    -- A WhatsApp code got through: the number has WhatsApp after all.
+    update public.profiles set whatsapp_unreachable_at = null
+     where auth_user_id = new.user_id and whatsapp_unreachable_at is not null;
+
+    if v_profile is null or v_created > now() - interval '10 minutes' then
+      return new;   -- signing up just now: nothing to warn about
+    end if;
+
+    -- Unused for 6 months and there's an email: prove it's the same person.
+    if v_prev < now() - interval '6 months' and v_email is not null then
+      insert into public.email_checks (auth_user_id, session_id, reason) values (new.user_id, new.id, 'dormant')
+      on conflict (auth_user_id) where reason = 'dormant' and passed_at is null do nothing;
+    end if;
+
+    -- The admin re-confirming the 30-minute code from a login that's still open on this browser
+    -- (start_admin_reconfirm, just before) keeps that login's email check, until 12 hours after the
+    -- emailed code itself. Any other new login, even on the same phone, needs its own email code.
+    if v_same then
+      insert into public.email_checks (auth_user_id, session_id, reason, passed_at)
+      select new.user_id, new.id, 'admin', c.passed_at
+        from public.email_checks c join auth.sessions s on s.id = c.session_id
+       where c.auth_user_id = new.user_id and c.reason = 'admin' and s.user_id = new.user_id and s.id <> new.id
+         and c.passed_at > now() - interval '12 hours' and c.reconfirm_until > now()
+         and s.user_agent is not distinct from new.user_agent and s.ip is not distinct from new.ip
+       order by c.passed_at desc limit 1
+      on conflict (session_id) where reason = 'admin' do nothing;
+      update public.email_checks set reconfirm_until = null
+       where auth_user_id = new.user_id and reconfirm_until is not null;
+    elsif coalesce(current_setting('cricsplit.quiet_logins', true), '') <> 'on' then
+      perform public.notify(v_profile, 'account_changed', 'New login: ' || v_label,
+        public.india_time(now()) || '. Not you? Tap here and log out everywhere.', '/profile/logins');
+      insert into public.account_notices (player_id, kind, phones, emails, detail)
+      values (v_profile, 'new_login', '{}', case when v_email is null then '{}' else array[v_email] end, v_label);
+    end if;
+  exception when others then
+    raise warning 'Login bookkeeping failed for %: %', new.user_id, sqlerrm;
+  end;
+  return new;
+end;
+$$;
+revoke execute on function public.after_new_session() from public, anon, authenticated;
+
+commit;
 
 
 -- ----------------------------------------------------------------------------
