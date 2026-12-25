@@ -95,6 +95,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ticket-edge: rgb(18 40 58 / 0.34);
   --ticket-sky: #eef1f4; --ticket-team-1: #f3f5f7; --ticket-team-2: #d5dde6; --ticket-mark: rgb(12 16 22 / 0.13);
   --fold-open: #eef1f4;
+  --fold-black: #0b0f14; /* Profile's opened headings; none at night (steel, like everywhere) */
   /* Team initials without a logo: black by day, steel at night (owner, 25 Dec 2026). */
   --logo-1: #0c1016;
   --logo-2: #2f3b4d;
@@ -174,6 +175,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(200 215 235 / 0.28);
   --fold-open: #171d26;
+  --fold-black: initial;
   --logo-1: #2f3c4f;
   --logo-2: #55677f;
   --ticket-paper: #161d27;
@@ -253,6 +255,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(200 215 235 / 0.28);
   --fold-open: #171d26;
+  --fold-black: initial;
   --logo-1: #2f3c4f;
   --logo-2: #55677f;
   --ticket-paper: #161d27;
@@ -560,6 +563,8 @@ body {
 }
 .fold[open] { margin: 0.5rem; border-radius: 1.25rem; background: var(--fold-open); overflow: hidden; border-color: transparent; }
 .fold[open] > summary { background: linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2)); color: #fff; padding-inline: 0.875rem 0.625rem; }
+/* Profile: black by day (owner, 25 Dec 2026). */
+.folds-black .fold[open] > summary { background: var(--fold-black, linear-gradient(160deg, var(--color-accent-1), var(--color-accent-2))); }
 .fold[open] > summary .fold-hint { color: rgb(255 255 255 / 0.82); }
 .fold[open] > summary .icon-tile { background: rgb(255 255 255 / 0.18); color: #fff; }
 .fold[open] + .fold { border-color: transparent; }

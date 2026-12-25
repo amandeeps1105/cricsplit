@@ -238,6 +238,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Colors (owner, 25 Dec 2026, after feedback): Live's black and white on the new layout. Ticket sides and open headings are charcoal by day
   (softer than the black main button) and steel at night; team initials black / steel; night is near-black (`#06080b`), not navy. Green only means
   paid, gold In Review, red a problem. Photos unchanged. To go back, change the tokens in `globals.css` (three places) only.
+- Profile's opened headings are black by day (`folds-black`), steel at night (owner, 25 Dec 2026). Other pages keep charcoal.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
