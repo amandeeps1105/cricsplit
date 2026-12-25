@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "./forms";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -112,7 +113,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next, admin = false }: 
           </p>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={send} disabled={busy} className={ui.button}>
-            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
+            {busy ? <Pending>Sending…</Pending> : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
         </>
       ) : (
@@ -125,7 +126,7 @@ export function ConfirmItsYou({ phone, title, codeLabel, next, admin = false }: 
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void check(); } }}
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>{busy ? "Checking…" : "Confirm"}</button>
+          <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>{busy ? <Pending>Checking…</Pending> : "Confirm"}</button>
           <button type="button" onClick={send} disabled={busy || resendIn > 0} className="min-h-11 w-full text-[15px] font-semibold text-ink disabled:text-muted">
             {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}
           </button>

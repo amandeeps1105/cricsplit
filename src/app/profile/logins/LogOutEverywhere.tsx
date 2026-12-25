@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ui } from "@/components/ui";
@@ -43,7 +44,7 @@ export function LogOutEverywhere({ others }: { others: { kind: "app" | "web" | n
         <div className="flex gap-2">
           <button type="button" onClick={() => setSure(false)} disabled={busy} className={`${ui.buttonGhost} !w-auto`}>Cancel</button>
           <button type="button" onClick={go} disabled={busy} className={`${ui.buttonDanger} min-h-14 flex-1`}>
-            {busy ? "Logging out…" : `Yes, ${button.charAt(0).toLowerCase()}${button.slice(1)}`}
+            {busy ? <Pending>Logging out…</Pending> : `Yes, ${button.charAt(0).toLowerCase()}${button.slice(1)}`}
           </button>
         </div>
       )}

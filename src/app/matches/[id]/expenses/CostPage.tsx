@@ -2,7 +2,7 @@ import { BackLink } from "@/components/BackButton";
 import { COLUMN, GroundHead } from "@/components/GroundHead";
 import { PageMain } from "@/components/Steady";
 
-/** Add a Cost and Edit Cost: no photo, the name beside the back arrow, so the amount and the number pad come first. */
+/** Add a Cost and Edit Cost: no photo, the name beside the back arrow, so what it was for, the amount and the number pad fit on one screen. */
 export function CostPage({ back, team, title, children }: { back: string; team: string; title: string; children: React.ReactNode }) {
   return (
     <>
@@ -15,7 +15,7 @@ export function CostPage({ back, team, title, children }: { back: string; team: 
           </div>
         </div>
       }>{null}</GroundHead>
-      <PageMain className={`${COLUMN} pb-36 pt-6`}>{children}</PageMain>
+      <PageMain className={`${COLUMN} pb-36 pt-3.5`}>{children}</PageMain>
     </>
   );
 }

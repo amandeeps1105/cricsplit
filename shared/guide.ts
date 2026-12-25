@@ -71,7 +71,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     id: "captain-finalize",
     title: "Finalize and remind",
     steps: [
-      "When every cost is in, slide Slide to Share Dues (in the app: tap Finalize and share dues). Now players owe.",
+      "When every cost is in, slide Slide to Share Dues to the end (on a computer, click it; in the app: tap Finalize and share dues). Now players owe.",
       "Share all dues in your team's WhatsApp group in one tap.",
       "Later, Remind (in the app: Remind unpaid) sends a message listing only who still owes. CricSplit also reminds them by itself.",
     ],

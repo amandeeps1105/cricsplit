@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -154,7 +155,7 @@ export function EmailRow({
           )}
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             <button type="button" onClick={resend} disabled={busy} className="font-semibold underline underline-offset-2">
-              {busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}
+              {busy ? <Pending>Sending…</Pending> : email ? "Send the links again" : "Send the link again"}
             </button>
             <button type="button" onClick={cancelPending} disabled={busy} className="font-semibold underline underline-offset-2">
               Cancel change
@@ -187,7 +188,7 @@ export function EmailRow({
           <p className={ui.hint}>We&apos;ll email you a link to confirm it. Only you can see your email.</p>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <div className="flex gap-2">
-            <button className={ui.buttonSmallPrimary} disabled={busy}>{busy ? "Sending…" : "Send link"}</button>
+            <button className={ui.buttonSmallPrimary} disabled={busy}>{busy ? <Pending>Sending…</Pending> : "Send link"}</button>
             <button type="button" className={ui.buttonSmall} onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
           </div>
         </form>

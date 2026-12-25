@@ -15,8 +15,8 @@ async function addCost(page: Page, matchUrl: string, o: { amount: string; catego
   await page.getByRole("link", { name: /Add cost/ }).click();
   await expect(page).toHaveURL(/\/expenses\/new/);
   await page.getByLabel("Amount").fill(o.amount);
-  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: o.category, exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   if (o.paidBy) await page.getByLabel("Who paid for it?").selectOption({ label: o.paidBy });
   await page.getByRole("button", { name: o.split, exact: true }).click();
   for (const n of o.leaveOut ?? []) await page.getByLabel(`Include ${n}`).uncheck();
@@ -185,8 +185,10 @@ test.describe("Matches and costs", () => {
     await page.goto(`/matches/${m}/expenses/new`);
     const summary = page.getByTestId("split-summary");
 
-    // The first cost starts on Ground Fee / Everyone; the line under the tabs says what will happen.
+    // Nothing is picked for a new cost; Ground Fee is split between everyone. The line under the tabs says what will happen.
     await page.getByLabel("Amount").fill("11");
+    await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Ground Fee", exact: true }).click();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(summary).toHaveText("Ground Fee | ₹11 split between 3 players");
     // Picking Food moves to Some players, where there are no share options; Balls moves back to Everyone.

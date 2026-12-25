@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectingMatches, forMatchesText, matchDueRows, owedForText, owedParts, owesLine, type OwedBack } from "./dues-by-match";
+import { collectingMatches, forMatchesText, matchesInReview, reviewMatchesText, matchDueRows, owedForText, owedParts, owesLine, type OwedBack } from "./dues-by-match";
 import type { OpenDue } from "./record";
 
 const due = (player_id: string, match_id: string, match_date: string, amt: number, left: number, review = 0): OpenDue =>
@@ -42,5 +42,31 @@ describe("forMatchesText", () => {
     expect(forMatchesText([{ opponent: "Wipro", match_date: "2026-12-11" }])).toBe("For vs Wipro, 11 Dec");
     expect(forMatchesText([{ opponent: "B", match_date: "2026-12-05" }, { opponent: "A", match_date: "2026-12-04" }])).toBe("For vs A, 4 Dec and vs B, 5 Dec");
     expect(forMatchesText(["1", "2", "3", "4"].map((d) => ({ opponent: "X" + d, match_date: `2026-12-0${d}` })))).toBe("For 4 matches, latest vs X4, 4 Dec");
+  });
+});
+
+describe("matchesInReview", () => {
+  const due = (player_id: string, ord: number, opponent: string | null, match_date: string, review_paise: number) =>
+    ({ player_id, match_id: `${player_id}${ord}`, opponent, match_date, ord, amt: 50000, left_paise: 50000, review_paise });
+  const pay = (id: string, player_id: string, amount_paise: number, paid_at: string, direction = "in") => ({ id, player_id, amount_paise, paid_at, direction });
+  const text = (m: ReturnType<typeof matchesInReview>, id: string) => reviewMatchesText(m.get(id) ?? []);
+
+  it("one payment for one match, whatever order the dues come in", () => {
+    const m = matchesInReview([due("b", 1, "Wipro", "2026-12-19", 0), due("a", 1, "Infosys", "2026-12-23", 50000)], [pay("x", "a", 50000, "2026-12-24T10:00:00Z")]);
+    expect(text(m, "x")).toBe("Infosys match, 23 Dec");
+  });
+  it("two payments fill the oldest match first, in the order they were sent", () => {
+    const open = [due("a", 2, "Infosys", "2026-12-23", 30000), due("a", 1, "Wipro", "2026-12-19", 50000)];
+    const m = matchesInReview(open, [pay("late", "a", 30000, "2026-12-25T10:00:00Z"), pay("early", "a", 50000, "2026-12-24T10:00:00Z")]);
+    expect(text(m, "early")).toBe("Wipro match, 19 Dec");
+    expect(text(m, "late")).toBe("Infosys match, 23 Dec");
+    const one = matchesInReview(open, [pay("both", "a", 80000, "2026-12-24T10:00:00Z")]);
+    expect(text(one, "both")).toBe("Wipro match, 19 Dec and Infosys match, 23 Dec");
+  });
+  it("money paid in advance, or paid back, has no match; a match without an opponent goes by its day", () => {
+    const m = matchesInReview([due("a", 1, null, "2026-12-19", 10000)], [pay("x", "a", 10000, "2026-12-24T10:00:00Z"), pay("adv", "a", 5000, "2026-12-25T10:00:00Z"), pay("out", "a", 5000, "2026-12-23T10:00:00Z", "out")]);
+    expect(text(m, "x")).toBe("Match on 19 Dec");
+    expect(text(m, "adv")).toBeNull();
+    expect(text(m, "out")).toBeNull();
   });
 });

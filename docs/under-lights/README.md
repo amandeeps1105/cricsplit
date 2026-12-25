@@ -223,6 +223,16 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   "11 Players ... 1 waived ⓘ" heading as Who Owes.
 - Home's match tickets: teams, ground, "24 December, Thursday" (`dayAndWeekday`), "Players : 4", a tick after "Paid". Backgrounds: the
   team's logo or initials on Next Match (`.ticket-team`, `TeamMark`), bat and stumps on Last Match (`.ticket-bat`). Tickets elsewhere stay plain.
+- Paying and collecting (owner, 25 Dec 2026):
+  - Add a Cost: "What was it for?" is at the top, the amount and the pad under it, on one screen. Nothing is picked for a new cost; Next waits for both.
+  - "Slide to Share Dues": the slide is the confirmation, no pop-up. A mouse click or the keyboard still asks (`ConfirmSubmit slide`).
+  - "Payment sent": the owner's own ball picture (`ball.webp`, background cut away, no filter, the same by day and night) beside the amount,
+    a plain sky instead of a photo, then `PaymentSteps` (Sent, In Review, Paid).
+  - Match, my dues In Review: the bar is laid out like the "You Owe" bar, the amount on the right.
+  - Collect: cash has its own words and ⓘ (`cashInReview`); every ticket names its match (`matchesInReview` in `shared/dues-by-match.ts`, worked
+    out from `team_open_dues`). History is a section under the payments to check (3, then 10 more at a time), then Disputes; its tab is gone.
+  - `ReviewActions`: "Approving…" at once, the rest fades, then "Approved, Rahul is told" for 1.6 s before the payment leaves the list.
+  - `SubmitButton` and the other save buttons show a turning ring (`Pending`); of two buttons in one form only the pressed one turns.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
@@ -238,7 +248,7 @@ initials are green by day and cobalt blue at night; the bottom bar keeps showing
 | home, homecap | `dashboard` | stadium, with the moving sky |
 | match, draft, capmatch, table | `matches/[id]` | stumps (table: none) |
 | cost | `matches/[id]/expenses/new`, `expenses/[expenseId]` | none |
-| pay | `teams/[id]/pay` | crease; ball on "payment sent" only |
+| pay | `teams/[id]/pay` | crease; "payment sent" has a plain sky and the ball beside the amount |
 | teams | `teams/(tab)` | rope |
 | team | `teams/[id]` | aerial |
 | squad | `teams/[id]/players` | none |

@@ -8,6 +8,7 @@ export type TipContent = string | { terms: TipTerm[]; note?: string };
 export const TIPS = {
   form: "Form (A+ to E) shows how quickly you pay. Paying within 3 days of a match being finalized counts as on time; recent matches count most.",
   inReview: "You've told the captain you paid. It stays In Review until the captain or treasurer checks the money arrived and approves it.",
+  cashInReview: "This player says they handed over the cash. Nothing shows in your bank for it, so approve it only if you have the money. If you don't, tap Not received.",
   utr: "The 12-digit number your UPI app shows for a payment: UPI reference, UTR or UPI transaction ID. Open the payment in your app to copy it.",
   stages: {
     terms: [

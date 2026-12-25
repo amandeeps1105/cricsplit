@@ -2,8 +2,6 @@ import aerialDay from "@/assets/under-lights/aerial-day.webp";
 import aerialNight from "@/assets/under-lights/aerial-night.webp";
 import bailsDay from "@/assets/under-lights/bails-day.webp";
 import bailsNight from "@/assets/under-lights/bails-night.webp";
-import ballDay from "@/assets/under-lights/ball-day.webp";
-import ballNight from "@/assets/under-lights/ball-night.webp";
 import coinDay from "@/assets/under-lights/coin-day.webp";
 import coinNight from "@/assets/under-lights/coin-night.webp";
 import creaseDay from "@/assets/under-lights/crease-day.webp";
@@ -18,7 +16,7 @@ import stumpsNight from "@/assets/under-lights/stumps-night.webp";
 const PHOTOS = {
   aerial: [aerialDay.src, aerialNight.src], rope: [ropeDay.src, ropeNight.src],
   stadium: [stadiumDay.src, stadiumNight.src], stumps: [stumpsDay.src, stumpsNight.src],
-  bails: [bailsDay.src, bailsNight.src], ball: [ballDay.src, ballNight.src], coin: [coinDay.src, coinNight.src], crease: [creaseDay.src, creaseNight.src],
+  bails: [bailsDay.src, bailsNight.src], coin: [coinDay.src, coinNight.src], crease: [creaseDay.src, creaseNight.src],
 };
 
 /**

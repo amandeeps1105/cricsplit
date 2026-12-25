@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, openTab, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
+import { confirm, expect, makeTeam, openTab, openHistory, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -96,7 +96,7 @@ test.describe("Payments", () => {
 
     const code = utr();
     await payByUpi(rahul, team, code, "PhonePe");
-    await expect(rahul.getByText(/It's In Review until/)).toBeVisible();
+    await expect(rahul.getByText("Your payment time is locked.")).toBeVisible();
     await expect(rahul.getByText("In Review").first()).toBeVisible();
     expect(status(team, "rahul")).toBe("claimed");
     await expect(rahul.getByText(ref).first()).toBeVisible(); // on the receipt
@@ -170,7 +170,7 @@ test.describe("Payments", () => {
     await expect(neha.getByText("Not received").first()).toBeVisible();
 
     await cap.reload();
-    await openTab(cap, "History");
+    await openHistory(cap);
     await confirm(cap, "Undo: money did arrive", "Undo");
     await expect.poll(() => status(team, "neha")).toBe("confirmed");
   });
@@ -187,7 +187,7 @@ test.describe("Payments", () => {
       // Off (the default on Live): no Reverse for the captain, and the database refuses it too.
       sql("update app_settings set on_value = false where key = 'reverse_open'");
       await cap.reload();
-      await openTab(cap, "History");
+      await openHistory(cap);
       await expect(cap.getByTestId("history-item").first().getByTestId("history-for")).toHaveText(/^For vs .+, \d+ \w+$/);
       await expect(cap.getByRole("button", { name: "Reverse" })).toHaveCount(0);
       const paymentId = sqlValue(`select id from payments where team_id = '${team}' and status = 'confirmed' limit 1`);
@@ -207,7 +207,7 @@ test.describe("Payments", () => {
     }
   });
 
-  test("History shows 10 payments, then 10 more at a time", async ({ as }) => {
+  test("History shows the latest 3 payments, then 10 more at a time", async ({ as }) => {
     const { team } = await teamWithDues();
     const neha = pid(PEOPLE.neha.auth);
     const at = new Date().toISOString();
@@ -216,8 +216,8 @@ test.describe("Payments", () => {
     }
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    await openTab(cap, "History");
-    await expect(cap.getByTestId("history-item")).toHaveCount(10);
+    await expect(cap.getByTestId("history-item")).toHaveCount(3);
+    await expect(cap.getByTestId("show-more")).toHaveText("Show 9 more");
     await cap.getByTestId("show-more").click();
     await expect(cap.getByTestId("history-item")).toHaveCount(12);
     await expect(cap.getByTestId("show-more")).toHaveCount(0);
@@ -269,7 +269,7 @@ test.describe("Payments", () => {
     expect(sqlValue(`select method || '|' || note || '|' || status from payments where team_id = '${team}' and player_id = '${pid(PEOPLE.neha.auth)}'`))
       .toBe("upi|Google Pay 412345678901|confirmed");
     await cap.reload();
-    await openTab(cap, "History");
+    await openHistory(cap);
     await expect(cap.getByText(/UPI, .*\. Google Pay 412345678901/)).toBeVisible();
   });
 

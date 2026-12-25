@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, openFold, openTab, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openFold, openHistory, rpc, sql, sqlValue, test, uid } from "./helpers";
 import jsQR from "jsqr";
 import sharp from "sharp";
 import type { Page } from "@playwright/test";
@@ -72,7 +72,7 @@ test.describe("Under Lights: Team Profile and Collect", () => {
     await expect(page.getByRole("tab", { name: /^Review/ })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page.getByText("Nothing in review")).toBeVisible();
-    await openTab(page, "History");
+    await openHistory(page);
     await expect(page.getByTestId("history-item")).toHaveCount(1);
     // The tab stays open after a reload.
     await page.reload();
@@ -82,6 +82,38 @@ test.describe("Under Lights: Team Profile and Collect", () => {
       await page.goto(`/teams/${team}/payments#${hash}`); // nobody to hand over: the first tab
       await expect(page.getByRole("tab", { name: new RegExp(`^${tab}`) })).toHaveAttribute("aria-selected", "true");
     }
+  });
+
+  test("a payment to check: cash has its own words, the match is named, Approve answers at once, History is under it", async ({ as }) => {
+    const { cap, player, team } = await team6b("captain");
+    await rpc(player, "claim_payment", { p_team: team, p_amount_paise: 30000, p_method: "cash", p_app: null, p_utr: null });
+    const opponent = sqlValue(`select opponent from matches where team_id = '${team}'`);
+    const page = await as(cap);
+    await page.goto(`/teams/${team}/payments`);
+    await expect(page.getByRole("tab")).toHaveText([/^Review/, "Pay Back", "Record"]);
+    await expect(page.getByTestId("check-line")).toContainText("Got the cash in hand? Approve it");
+    await expect(page.getByText("Cash given to you")).toBeVisible();
+    await expect(page.getByText("Look for this in your bank")).toHaveCount(0);
+    await expect(page.getByTestId("review-for")).toContainText(`${opponent} match, `);
+    await page.getByRole("button", { name: "What is a cash payment In Review?" }).click();
+    await expect(page.getByRole("note")).toContainText("approve it only if you have the money");
+    await page.keyboard.press("Escape");
+    // A slow signal: the button says so at once, and nothing else can be pressed meanwhile.
+    let go = () => {};
+    const held = new Promise<void>((done) => { go = done; });
+    await page.route(/\/payments/, async (route) => { if (route.request().method() === "POST") await held; await route.continue(); });
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Approving…" })).toBeDisabled();
+    await expect(page.locator("[inert]", { hasText: "Not received" })).toHaveCount(1);
+    go();
+    await expect(page.getByTestId("approved")).toHaveText(/^\s*Approved, \S+ is told$/);
+    await expect(page.getByText("Nothing in review")).toBeVisible();
+    // It moved to History, on the same tab; an old link to #history still lands there.
+    await expect(page.getByRole("region", { name: "History" }).getByTestId("history-item")).toHaveCount(1);
+    await page.goto("/dashboard");
+    await page.goto(`/teams/${team}/payments#history`);
+    await expect(page.getByRole("tab", { name: /^Review/ })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByTestId("history-item")).toBeVisible();
   });
 
   test("paying back: the QR code on screen scans to exactly the right payment, at every size, light and dark", async ({ as }) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "./forms";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Cropper, { type Area } from "react-easy-crop";
@@ -121,7 +122,7 @@ export function CropDialog({
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button type="button" onClick={onCancel} className={ui.buttonGhost} disabled={busy}>Cancel</button>
           <button type="button" onClick={done} className={ui.button} disabled={busy || !area}>
-            {busy ? "Saving…" : "Use photo"}
+            {busy ? <Pending>Saving…</Pending> : "Use photo"}
           </button>
         </div>
       </div>

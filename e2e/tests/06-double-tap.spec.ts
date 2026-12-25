@@ -42,6 +42,7 @@ test.describe("Double taps", () => {
     const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Tap FC", p_venue: "Test Ground", p_players: [pid(PEOPLE.amandeep.auth)] });
     const page = await as("amandeep");
     await page.goto(`/matches/${m}/expenses/new`);
+    await page.getByRole("button", { name: "Ground Fee", exact: true }).click();
     await page.getByLabel("Amount").fill("500");
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await page.getByRole("button", { name: /^Add ₹/ }).dblclick();
@@ -57,7 +58,7 @@ test.describe("Double taps", () => {
     await toStep2(page);
     await page.getByRole("radio", { name: "Cash" }).click();
     await page.getByRole("button", { name: /for review/ }).dblclick();
-    await expect(page.getByText(/In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
   });

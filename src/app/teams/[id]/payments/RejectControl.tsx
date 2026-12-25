@@ -54,7 +54,7 @@ export function RejectControl({
       )}
       <input name="reason" required maxLength={200} placeholder={askWhy ? "Reason, e.g. Approved the wrong player" : "Reason, e.g. Not in my account"}
         className={`${ui.input} basis-full`} aria-label="Reason" autoFocus />
-      <SubmitButton className={ui.buttonDanger} pending="…">{label}</SubmitButton>
+      <SubmitButton className={ui.buttonDanger} pending="Saving…">{label}</SubmitButton>
       <button type="button" className={ui.buttonSmall} onClick={() => setOpen(false)}>Cancel</button>
       {label === "Not received" && (
         <p className="w-full text-sm text-muted">The payment is removed and counts as a late mark on their Form. Check your account first. You can undo this for 7 days.</p>

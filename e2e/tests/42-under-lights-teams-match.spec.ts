@@ -28,7 +28,29 @@ const setUp = async () => {
 };
 
 test.describe("Under Lights: Teams, Team, Match", () => {
-  test("captain: slides to share, is asked first, then sees who owes; the strips add up", async ({ as }) => {
+  test("captain: sliding with a finger shares the dues, with no question after it", async ({ as }) => {
+    const { cap, match } = await setUp();
+    const page = await as(cap);
+    await page.goto(`/matches/${match}`);
+    const slide = page.getByRole("button", { name: "Slide to Share Dues" });
+    // Halfway and let go: nothing. To the end: shared.
+    const drag = (part: number) => slide.evaluate((el, part) => {
+      const r = el.getBoundingClientRect(), y = r.top + r.height / 2, to = r.left + 30 + (r.width - 40) * part;
+      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: y }));
+      el.setPointerCapture = () => {};
+      fire("pointerdown", r.left + 30);
+      return new Promise<void>((done) => setTimeout(() => { fire("pointermove", to); setTimeout(() => { fire("pointerup", to); done(); }, 60); }, 60));
+    }, part);
+    await drag(0.4);
+    await expect(slide).toBeEnabled();
+    expect(sqlValue(`select status from matches where id = '${match}'`)).toBe("draft");
+    await drag(1);
+    await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(sqlValue(`select status from matches where id = '${match}'`)).not.toBe("draft");
+  });
+
+  test("captain: a click asks first, then he sees who owes; the strips add up", async ({ as }) => {
     const { cap, player, team, match } = await setUp();
     const page = await as(cap);
     await page.goto(`/matches/${match}`);
@@ -36,16 +58,11 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await expect(strip(page)).toContainText("Played2");
     const slide = page.getByRole("button", { name: "Slide to Share Dues" });
     const ask = page.getByRole("dialog", { name: "Finalize this match?" });
-    // A finger tap alone does nothing; sliding asks first, and Cancel leaves the match as it was.
+    // A finger tap alone does nothing; a click (a computer's mouse) asks first, and Cancel leaves the match as it was.
+    await expect(page.getByTestId("share-note")).toContainText("players get their QR code on WhatsApp");
     await slide.tap();
     await expect(ask).toHaveCount(0);
-    await slide.evaluate((el) => {
-      const r = el.getBoundingClientRect(), y = r.top + r.height / 2;
-      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: y }));
-      el.setPointerCapture = () => {};
-      fire("pointerdown", r.left + 30);
-      return new Promise<void>((done) => setTimeout(() => { fire("pointermove", r.right - 10); setTimeout(() => { fire("pointerup", r.right - 10); done(); }, 60); }, 60));
-    });
+    await slide.click();
     await expect(ask).toBeVisible();
     await ask.getByRole("button", { name: "Cancel" }).click();
     expect(sqlValue(`select status from matches where id = '${match}'`)).toBe("draft");

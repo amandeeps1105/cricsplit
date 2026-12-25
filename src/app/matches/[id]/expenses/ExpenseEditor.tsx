@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { Faces } from "@/components/Faces";
 import { Fold } from "@/components/Fold";
@@ -64,7 +65,7 @@ export function ExpenseEditor({
   initial: EditorInitial;
 }) {
   const [amount, setAmount] = useState(initial.amount);
-  const [category, setCategory] = useState<Category>(initial.category);
+  const [category, setCategory] = useState<Category | null>(initial.expenseId ? initial.category : null);
   const [description, setDescription] = useState(initial.description);
   const [paidBy, setPaidBy] = useState(initial.paidBy);
   const [splitType, setSplitType] = useState<SplitType>(initial.splitType);
@@ -80,7 +81,8 @@ export function ExpenseEditor({
   const [dropped, setDropped] = useState(false);
 
   const amountPaise = parseRupees(amount) ?? 0;
-  // The amount first: the custom number pad is open for a new cost, and "Next" brings the details. Editing a cost starts on
+  // What it was for and the amount come first, on one screen (owner, 25 Dec 2026): nothing is picked for a new cost, and "Next" waits
+  // for both. The custom number pad is open for a new cost, and "Next" brings the details. Editing a cost starts on
   // the details; tapping the amount brings the pad back.
   const [pad, setPad] = useState(!initial.expenseId);
   const [phoneKeys, setPhoneKeys] = useState(false);
@@ -89,6 +91,7 @@ export function ExpenseEditor({
     setPad(false);
     requestAnimationFrame(() => { details.current?.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); });
   }
+  const ready = amountPaise > 0 && category !== null;
   const press = (k: string) => setAmount((v) => padPress(v, k));
   const sharerIds = splitType === "all" ? players.map((p) => p.id) : players.filter((p) => selected.has(p.id)).map((p) => p.id);
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -131,6 +134,7 @@ export function ExpenseEditor({
 
   // One line under the tabs saying what is about to happen (owner, 10 Dec 2026).
   const summary = (() => {
+    if (!category) return "Pick what it was for, at the top";
     const what = CATEGORY_META[category].label;
     if (splitType === "single") {
       const who = byId.get(sharerIds[0] ?? "")?.name;
@@ -181,6 +185,7 @@ export function ExpenseEditor({
 
   function onSave() {
     setError(null);
+    if (!category) return setError("Pick what it was for, at the top.");
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
@@ -275,57 +280,61 @@ export function ExpenseEditor({
 
   return (
     <div className="pb-3">
+      <h2 className="mb-2.5 px-1.5 font-display text-xl font-[550] capitalize tracking-[-0.02em]">What was it for?</h2>
+      <div className="grid grid-cols-4 gap-2" role="group" aria-label="What was it for?">
+        {(Object.keys(CATEGORY_META) as Category[]).map((c) => {
+          const Icon = CATEGORY_META[c].icon;
+          const on = c === category;
+          return (
+            <button key={c} type="button" onClick={() => pickCategory(c)} aria-pressed={on}
+              className={`flex min-h-[3.625rem] flex-col items-center justify-center gap-0.5 rounded-[1.125rem] border text-[13px] font-semibold transition active:scale-95 ${
+                on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"}`}>
+              <Icon size={22} />
+              {CATEGORY_META[c].label}
+            </button>
+          );
+        })}
+      </div>
       {/* The amount: large, and in the middle. Its own invisible copy sets the width, so the ₹ stays beside it. */}
-      <div className="px-1 text-center" onClick={() => { if (!phoneKeys) setPad(true); }}>
-        <div className="flex items-baseline justify-center" style={{ fontSize: `min(4.625rem, ${fit})` }}>
+      <div className="mt-[1.125rem] px-1 text-center" onClick={() => { if (!phoneKeys) setPad(true); }}>
+        <div className="flex items-baseline justify-center" style={{ fontSize: `min(${pad ? "3.5rem" : "4.625rem"}, ${fit})` }}>
           <span aria-hidden className="mr-[0.06em] translate-y-[-0.42em] text-[0.5em] font-light leading-none">₹</span>
           <span className="relative inline-grid leading-none">
             <span aria-hidden className="amount-hero invisible whitespace-pre !font-[250] [grid-area:1/1]">{written || "0"}</span>
             {/* The custom pad types here; with "Use phone keyboard" the phone's own keys do. */}
             <input id="amount" aria-label="Amount" inputMode={phoneKeys ? "decimal" : "none"} autoComplete="off" placeholder="0" value={written}
               size={1} onChange={(e) => setAmount(e.target.value.replace(phoneKeys ? /[^0-9.,]/g : /[^0-9.]/g, ""))}
-              onKeyDown={(e) => { if (e.key === "Enter" && pad && amountPaise > 0) { e.preventDefault(); next(); } }}
+              onKeyDown={(e) => { if (e.key === "Enter" && pad && ready) { e.preventDefault(); next(); } }}
               className="amount-hero absolute inset-0 w-full min-w-0 bg-transparent !font-[250] text-ink caret-ink outline-none focus-visible:outline-none placeholder:text-ink"
               autoFocus={!initial.expenseId} />
           </span>
         </div>
-        <p className="mt-2 text-[17px] font-medium text-muted">
-          {pad ? "Type the amount" : <>{each !== null && <span className="numerals">{formatRupees(each)} each. </span>}{phoneKeys ? "" : "Tap the amount to change it"}</>}
+        <p className="mt-1.5 text-[17px] font-medium text-muted" aria-live="polite">
+          {pad ? (
+            amountPaise <= 0 ? "How much was it?" : !category ? "Now pick what it was for"
+              : each !== null && splitType === "all" ? <>{CATEGORY_META[category].label}, <span className="numerals">{formatRupees(each)}</span> each if everyone shares</>
+              : CATEGORY_META[category].label
+          ) : <>{each !== null && <span className="numerals">{formatRupees(each)} each. </span>}{phoneKeys ? "" : "Tap the amount to change it"}</>}
         </p>
       </div>
 
       {pad && (
-        <div className="mt-5" role="group" aria-label="Number pad">
-          <div className="grid grid-cols-3 gap-2.5">
+        <div className="mt-3.5" role="group" aria-label="Number pad">
+          <div className="grid grid-cols-3 gap-2">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
               <button key={k} type="button" onClick={() => press(k)} aria-label={k === "back" ? "Delete" : k}
-                className="card-surface numerals grid min-h-[4.125rem] place-items-center !rounded-3xl text-[1.6875rem] font-normal transition active:scale-95 active:opacity-70">
+                className="card-surface numerals grid min-h-[3.25rem] place-items-center !rounded-3xl text-[1.6875rem] font-normal transition active:scale-95 active:opacity-70">
                 {k === "back" ? <BackspaceIcon size={22} /> : k}
               </button>
             ))}
           </div>
-          <button type="button" onClick={next} disabled={amountPaise <= 0} className={`${ui.button} mt-[1.125rem]`}>Next</button>
+          <button type="button" onClick={next} disabled={!ready} className={`${ui.button} mt-3`}>Next</button>
           <button type="button" onClick={() => { setPhoneKeys(true); setPad(false); requestAnimationFrame(() => document.getElementById("amount")?.focus()); }}
             className="mx-auto mt-2 block min-h-11 px-3 text-[15px] font-semibold text-muted underline decoration-ink/25 underline-offset-4">Use phone keyboard</button>
         </div>
       )}
 
       <div ref={details} tabIndex={-1} hidden={pad} className="outline-none" aria-label="Details" role="group">
-        <h2 className="mb-3 mt-6 px-1.5 font-display text-xl font-[550] capitalize tracking-[-0.02em]">What was it for?</h2>
-        <div className="grid grid-cols-4 gap-2">
-          {(Object.keys(CATEGORY_META) as Category[]).map((c) => {
-            const Icon = CATEGORY_META[c].icon;
-            const on = c === category;
-            return (
-              <button key={c} type="button" onClick={() => pickCategory(c)} aria-pressed={on}
-                className={`flex min-h-[4.875rem] flex-col items-center justify-center gap-1.5 rounded-[1.25rem] border text-[13px] font-semibold transition active:scale-95 ${
-                  on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"}`}>
-                <Icon size={22} />
-                {CATEGORY_META[c].label}
-              </button>
-            );
-          })}
-        </div>
         <div className="mt-[1.125rem]">
           <label htmlFor="note" className={ui.label}>Note (optional)</label>
           <input id="note" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={LIMITS.costDescription}
@@ -372,7 +381,7 @@ export function ExpenseEditor({
           {preview.problem && <p className={ui.error}>{preview.problem}</p>}
           {error && !preview.problem && error !== selfPaid && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={onSave} disabled={saving} className={ui.button}>
-            {saving ? "Saving…" : initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`}
+            {saving ? <Pending>Saving…</Pending> : initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`}
           </button>
         </div>
       </div>

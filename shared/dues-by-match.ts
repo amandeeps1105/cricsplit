@@ -62,6 +62,44 @@ export function owedForText(parts: { label: string; amount_paise: number }[]) {
   return `For ${each.slice(0, -1).join(", ")} and ${each[each.length - 1]}`;
 }
 
+interface ForMatch { opponent: string | null; match_date: string }
+
+/**
+ * Which match(es) each payment In Review is for (owner, 25 Dec 2026). The database only links a payment to matches once it's
+ * approved; until then team_open_dues says how much is In Review per match, oldest match first, and the player's payments fill
+ * those in the order he sent them. Money beyond what he owes (paid in advance) has no match.
+ */
+export function matchesInReview(open: OpenDue[], pending: { id: string; player_id: string; direction: string; amount_paise: number; paid_at: string }[]) {
+  const left = open.filter((d) => d.review_paise > 0).sort((a, b) => a.ord - b.ord).map((d) => ({ d, paise: d.review_paise }));
+  const out = new Map<string, ForMatch[]>();
+  for (const p of [...pending].sort((a, b) => a.paid_at.localeCompare(b.paid_at))) {
+    if (p.direction !== "in") continue;
+    let rest = p.amount_paise;
+    const matches: ForMatch[] = [];
+    for (const l of left) {
+      if (rest <= 0) break;
+      if (l.d.player_id !== p.player_id || l.paise <= 0) continue;
+      const take = Math.min(rest, l.paise);
+      l.paise -= take;
+      rest -= take;
+      matches.push({ opponent: l.d.opponent, match_date: l.d.match_date });
+    }
+    out.set(p.id, matches);
+  }
+  return out;
+}
+
+/** On a payment to check: "Infosys match, 23 Dec", "Wipro match, 19 Dec and Infosys match, 23 Dec", "4 matches, latest …". */
+export function reviewMatchesText(matches: ForMatch[]) {
+  if (!matches.length) return null;
+  const labels = [...matches].sort((a, b) => a.match_date.localeCompare(b.match_date)).map((m) => {
+    const day = matchLabel(m).split(", ").pop();
+    return m.opponent ? `${m.opponent} match, ${day}` : `Match on ${day}`;
+  });
+  if (labels.length > 3) return `${labels.length} matches, latest ${labels[labels.length - 1]}`;
+  return labels.length === 1 ? labels[0] : `${labels.slice(0, -1).join(", ")} and ${labels[labels.length - 1]}`;
+}
+
 /** Payments → History (11 Dec 2026): "For vs Lions, 4 Dec", "For vs Lions, 4 Dec and vs Hawks, 5 Dec", "For 4 matches, latest vs …". */
 export function forMatchesText(matches: { opponent: string | null; match_date: string }[]) {
   if (!matches.length) return null;

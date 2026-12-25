@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
-import { expect, makeTeam, newPerson, openTab, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, tokenFor, toStep2, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openTab, openHistory, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, tokenFor, toStep2, uid } from "./helpers";
 
 /**
  * Section T: payment screenshot on the Pay page. The player adds the screenshot from his UPI
@@ -74,7 +74,7 @@ test.describe("Payment screenshot (section T)", () => {
     // The file that reaches storage is the server's clean JPG, not what the phone sent.
     await addScreenshot(page);
     await press(page, /^Submit .*for review$/);
-    await expect(page.getByText(/It's In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     const [path, changes] = proofOf(team).split("|");
     expect(path).toMatch(new RegExp(`^${team}/[0-9a-f-]{36}/[0-9a-f]{32}\\.jpg$`));
     expect(changes).toBe("0");
@@ -110,7 +110,7 @@ test.describe("Payment screenshot (section T)", () => {
     // Approved: no more changes; History offers "View screenshot".
     await press(cap, "Approve");
     await expect(cap.getByRole("button", { name: "Approve" })).toHaveCount(0);
-    await openTab(cap, "History");
+    await openHistory(cap);
     await expect(cap.getByTestId("proof-link").first()).toBeVisible();
     await page.goto("/payments");
     await expect(page.getByTestId("my-proof").first().getByRole("button", { name: /screenshot/ })).toHaveText("View screenshot");
@@ -126,7 +126,7 @@ test.describe("Payment screenshot (section T)", () => {
     const code = String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
     await page.getByLabel("UPI reference (UTR)").fill(code);
     await press(page, /^Submit .*for review$/);
-    await expect(page.getByText(/It's In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     expect(proofOf(team)).toBe(`-|0|${code}`);
 
     const cap = await as("amandeep");
@@ -152,7 +152,7 @@ test.describe("Payment screenshot (section T)", () => {
     await howPaid(page, "Google Pay").click();
     await addScreenshot(page);
     await press(page, /^Submit .*for review$/);
-    await expect(page.getByText(/It's In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     const payment = sqlValue(`select id from payments where team_id = '${team}' and direction = 'in'`);
 
     await page.goto(`/report?payment=${payment}`);
@@ -217,7 +217,7 @@ test.describe("Payment screenshot (section T)", () => {
     await howPaid(page, "Google Pay").click();
     await addScreenshot(page);
     await press(page, /^Submit .*for review$/);
-    await expect(page.getByText(/It's In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     const payment = sqlValue(`select id from payments where team_id = '${team}' and direction = 'in'`);
     const path = sqlValue(`select proof_path from payments where id = '${payment}'`);
     await rpc("amandeep", "confirm_payment", { p_payment: payment });
@@ -230,7 +230,7 @@ test.describe("Payment screenshot (section T)", () => {
     expect(sqlValue(`select count(*) from storage.objects where name = '${path}'`)).toBe("0");
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    await openTab(cap, "History");
+    await openHistory(cap);
     await expect(cap.getByText("Screenshot deleted after 30 days")).toBeVisible();
   });
 });
@@ -260,7 +260,7 @@ test.describe("Recording a payment with the player's screenshot (section T2)", (
     expect(sqlValue(`select status from payments where team_id = '${team}' and direction = 'in'`)).toBe("confirmed");
     // History: View screenshot for the captain.
     await cap.reload();
-    await openTab(cap, "History");
+    await openHistory(cap);
     await expect(cap.getByTestId("proof-link").first()).toBeVisible();
 
     // The player: View screenshot under his payment (no Change: it's approved), and on the match.

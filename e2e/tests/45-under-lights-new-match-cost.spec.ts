@@ -67,7 +67,7 @@ test.describe("Under Lights: New Match, Add a Cost, Ask, Start a Team", () => {
     await expect(page.getByLabel("Ground", { exact: true })).toHaveValue("Sector 9");
   });
 
-  test("Add a Cost: the amount first, then the details; Everyone's shares open when someone is waived", async ({ as }) => {
+  test("Add a Cost: what for and how much, then the details; Everyone's shares open when someone is waived", async ({ as }) => {
     const { cap, team, ids } = await squad();
     const m = await rpc<string>(cap, "create_match", { p_team: team, p_match_date: day(-1), p_opponent: "Lions", p_venue: "Test Ground", p_players: Object.values(ids) });
     const page = await as(cap);
@@ -75,8 +75,16 @@ test.describe("Under Lights: New Match, Add a Cost, Ask, Start a Team", () => {
     const key = (k: string) => page.getByRole("group", { name: "Number pad" }).getByRole("button", { name: k, exact: true });
     const next = page.getByRole("button", { name: "Next", exact: true });
     await expect(next).toBeDisabled();
-    await expect(page.getByText("What Was It For?", { exact: false })).toBeHidden();
+    // On one screen: the kinds of cost with none picked, the amount and the pad. Next waits for both.
+    const kinds = page.getByRole("group", { name: "What was it for?" });
+    await expect(kinds.getByRole("button")).toHaveCount(8);
+    await expect(kinds.locator("[aria-pressed=true]")).toHaveCount(0);
+    await expect(page.getByText("How much was it?")).toBeVisible();
     for (const k of ["1", "2", "0", "5", "Delete", "0"]) await key(k).click();
+    await expect(page.getByText("Now pick what it was for")).toBeVisible();
+    await expect(next).toBeDisabled();
+    await kinds.getByRole("button", { name: "Ground Fee", exact: true }).click();
+    await expect(page.getByText("Ground Fee, ₹300 each if everyone shares")).toBeVisible();
     await expect(page.getByLabel("Amount")).toHaveValue("1,200");
     await next.click();
     await expect(page.getByRole("group", { name: "Number pad" })).toHaveCount(0);
@@ -132,6 +140,9 @@ test.describe("Under Lights: New Match, Add a Cost, Ask, Start a Team", () => {
     await expect(amount).toHaveAttribute("inputmode", "decimal");
     await page.keyboard.type("1250.50");
     await expect(amount).toHaveValue("1250.50");
+    await page.getByRole("button", { name: "Add ₹1,250.50" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Pick what it was for" })).toBeVisible();
+    await page.getByRole("button", { name: "Umpire", exact: true }).click();
     await page.getByRole("button", { name: "Add ₹1,250.50" }).click();
     await expect(page).toHaveURL(new RegExp(`/matches/${m}$`), { timeout: 15_000 });
     expect(sqlValue(`select amount_paise from expenses where match_id = '${m}'`)).toBe("125050");

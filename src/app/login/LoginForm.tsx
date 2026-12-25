@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import { APP } from "@/config/app";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -125,7 +126,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button className={ui.button} disabled={busy || phoneInput.trim() === ""}>
-            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
+            {busy ? <Pending>Sending…</Pending> : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
           {googleEnabled && (
             <>
@@ -166,7 +167,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button className={ui.button} disabled={busy || code.length !== 6}>
-            {busy ? "Checking…" : "Log in"}
+            {busy ? <Pending>Checking…</Pending> : "Log in"}
           </button>
           <div className="flex items-center justify-between text-sm">
             <button

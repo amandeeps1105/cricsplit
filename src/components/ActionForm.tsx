@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { createPortal } from "react-dom";
-import { FormError } from "./forms";
+import { FormError, Pending } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
 import { ui } from "./ui";
 import { toast } from "./Toaster";
@@ -127,7 +127,7 @@ function ConfirmDialog({ spec, saving, onYes, onNo }: { spec: ConfirmSpec; savin
         <div className="mt-5 flex gap-2.5">
           <button type="button" onClick={onNo} autoFocus disabled={saving} className={`${ui.buttonGhost} flex-1`}>Go back</button>
           <button type="button" onClick={onYes} aria-disabled={saving} className={`${ui.button} flex-1`}>
-            {saving ? "Saving…" : spec.yes}
+            {saving ? <Pending>Saving…</Pending> : spec.yes}
           </button>
         </div>
       </div>

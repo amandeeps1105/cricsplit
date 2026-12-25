@@ -261,7 +261,10 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
         {total > 1 && <LabelMono>{index + 1} of {total}</LabelMono>}
       </View>
       <View style={{ marginTop: 12, borderRadius: 16, backgroundColor: c.wash, padding: 14 }}>
-        <LabelMono>Look for this in your bank</LabelMono>
+        {/* Cash has its own words and its own ⓘ: there's no bank to look in (owner, 25 Dec 2026). */}
+        {p.method === "cash" ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><LabelMono>Cash handed over</LabelMono><InfoTip id="cashInReview" label="a cash payment In Review" /></View>
+        ) : <LabelMono>Look for this in your bank</LabelMono>}
         <View style={{ marginTop: 8, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
           <HeroAmount paise={p.amount_paise} decimals={false} size={35} />
           <View style={{ alignItems: "flex-end" }}>
@@ -296,7 +299,7 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
         {!adminOnly && (
           <Pressable onPress={() => void approve()} disabled={busy} accessibilityRole="button" accessibilityLabel="Approve" testID="approve"
             style={({ pressed }) => ({ flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15 }}>{busy ? "…" : "Approve"}</Text>
+            <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15 }}>{busy ? "Approving…" : "Approve"}</Text>
           </Pressable>
         )}
         <Reject paymentId={p.id} teamId={teamId} label="Not received" />

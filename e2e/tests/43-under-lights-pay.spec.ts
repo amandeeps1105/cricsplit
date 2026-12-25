@@ -70,7 +70,11 @@ test.describe("Under Lights: Pay and Payments", () => {
     await toStep2(page);
     await page.getByRole("radio", { name: "Cash" }).click();
     await submitButton(page).click();
-    await expect(page.getByText(/It's In Review until/)).toBeVisible();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
+    // The ball is beside the amount, and where the payment stands comes next, all on the first screen.
+    await expect(page.locator("img.ball-photo")).toBeInViewport();
+    await expect(page.getByTestId("payment-steps").getByRole("listitem")).toHaveText([/^Sent\d{1,2}:\d{2} [ap]m$/, /^In Review\S+ checks it$/, "PaidOnce approved"]);
+    await expect(page.getByRole("link", { name: "Let Them Know" })).toBeInViewport();
     const receipt = page.locator("dl").first();
     for (const line of [cap.name, name, "₹100", "Cash"]) await expect(receipt).toContainText(line);
     await expect(page.getByRole("link", { name: "Let Them Know" })).toHaveAttribute("href", /wa\.me|whatsapp/);

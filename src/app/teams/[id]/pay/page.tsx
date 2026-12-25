@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Avatar, SectionTitle, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
+import ball from "@/assets/under-lights/ball.webp";
 import { GroundPreload } from "@/components/GroundPreload";
 import { PaymentRow } from "@/components/PaymentRow";
 import { PageMain, Steady } from "@/components/Steady";
@@ -17,9 +18,10 @@ import { PayByQr } from "@/components/PayByQr";
 import { PayBackList } from "../PayBackList";
 import { paymentMethodLabel } from "@/lib/upi";
 import { formatRupees } from "@/lib/money/split";
-import { shortDateTime } from "@/lib/format";
+import { clockTime, shortDateTime } from "@/lib/format";
 import { waLink } from "@/lib/share";
 import { PayPanel } from "./PayPanel";
+import { PaymentSteps } from "./PaymentSteps";
 import { OnFirstStep, PayAmount, PayBack, PayStepLabel, PaySteps } from "./PaySteps";
 import { paidForLabel, paidWhen, payPosition } from "@shared/payments";
 import { UpiChangedWarning } from "./UpiChangedWarning";
@@ -104,24 +106,29 @@ export default async function PayPage({
     </>
   );
 
-  // Just submitted: the ball, the amount, and the receipt under it.
+  // Just submitted: the amount beside the ball, where the payment stands, and the receipt.
   if (lastClaim) {
     return (
       <>
-        <GroundPreload photo="ball" />
-        <Ground photo="ball" height={158} room={148} className="ground-ball" top={
-          <GroundHead start={<TeamLine name={team.name} />} space={[145, 218]}>
+        <Ground photo="ball" height={100} room={0} className="ground-ball" top={
+          <GroundHead start={<TeamLine name={team.name} />} space={[0, -52]}>
             <h1 className="sr-only">Payment sent</h1>
             {whose}
-            <div role="status">
-              <p className="flex items-center gap-2 pt-4 text-[17px] font-semibold"><ReviewSignalIcon size={26} /> In Review</p>
-              <PhotoAmount paise={lastClaim.amount_paise} />
-              <p className={`${PHOTO_LINE} mt-1.5 max-w-sm`}>Sent to {first}. It&apos;s In Review until {first} approves it, and your time is locked.</p>
+            <div className="flex items-center gap-2">
+              <div role="status" className="min-w-0 flex-1">
+                <p className="flex items-center gap-2 pt-2 text-[17px] font-semibold"><ReviewSignalIcon size={26} /> In Review</p>
+                <PhotoAmount paise={lastClaim.amount_paise} room={44} />
+                <p className={`${PHOTO_LINE} mt-1.5`}>Your payment time is locked.</p>
+              </div>
+              {/* The owner's own picture of a ball; the background is cut away, nothing else is changed. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={ball.src} alt="" width={172} height={172} fetchPriority="high" className="ball-photo" />
             </div>
           </GroundHead>
         }>
           <GroundSheet>
             <PageMain className={COLUMN}>
+              <PaymentSteps sentAt={clockTime(lastClaim.paid_at)} checker={first} />
               <div className="flex gap-2.5">
                 <a className={`${ui.button} min-w-0 flex-1`}
                   href={waLink(`Hi ${first}, I've paid my cricket dues for ${team.name}. It's In Review on CricSplit, please approve it.`)}

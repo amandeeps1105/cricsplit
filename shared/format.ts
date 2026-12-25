@@ -53,3 +53,10 @@ const dateTimeFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "s
 export function shortDateTime(iso: string) {
   return dateTimeFmt.format(new Date(iso));
 }
+
+const timeFmt = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
+/** "1:24 pm" from a timestamp. */
+export function clockTime(iso: string) {
+  return timeFmt.format(new Date(iso));
+}

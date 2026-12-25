@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
-import { SubmitButton } from "@/components/forms";
+import { SubmitButton, Pending } from "@/components/forms";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
 import { createClient } from "@/lib/supabase/client";
@@ -128,7 +128,7 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
           </p>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={sendCode} disabled={busy} className={ui.button}>
-            {busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
+            {busy ? <Pending>Sending…</Pending> : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
           </button>
         </>
       ) : (
@@ -140,7 +140,7 @@ export function NumberChange({ state }: { state: NumberChangeState }) {
             className={`${ui.input} numerals text-center text-2xl tracking-[0.5em]`} disabled={busy} autoFocus />
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button type="button" onClick={check} className={ui.button} disabled={busy || code.length !== 6}>
-            {busy ? "Changing…" : "Change my number"}
+            {busy ? <Pending>Changing…</Pending> : "Change my number"}
           </button>
           <button type="button" onClick={sendCode} disabled={busy || resendIn > 0} className="w-full text-sm font-semibold text-pitch disabled:text-muted">
             {resendIn > 0 ? `Send a new code in ${resendIn}s` : "Send a new code"}

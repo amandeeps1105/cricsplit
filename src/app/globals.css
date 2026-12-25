@@ -108,8 +108,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-bails: url("../assets/under-lights/bails-day.webp");
   --ph-coin: url("../assets/under-lights/coin-day.webp");
   --ph-rope: url("../assets/under-lights/rope-day.webp");
-  --ph-ball: url("../assets/under-lights/ball-day.webp");
-  --ball-wall: #97a5b0;
+  --ph-ball: linear-gradient(#97a5b0 20%, #d5dee6);
   --ph-edge: url("../assets/under-lights/edge-day.webp");
   --ph-clouds: url("../assets/under-lights/clouds-day.webp");
 }
@@ -189,8 +188,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-bails: url("../assets/under-lights/bails-night.webp");
   --ph-coin: url("../assets/under-lights/coin-night.webp");
   --ph-rope: url("../assets/under-lights/rope-night.webp");
-  --ph-ball: url("../assets/under-lights/ball-night.webp");
-  --ball-wall: #04080b;
+  --ph-ball: linear-gradient(#04080b, #16222f);
   --ph-edge: url("../assets/under-lights/edge-night.webp");
   --ph-clouds: url("../assets/under-lights/clouds-night.webp");
   color-scheme: dark;
@@ -269,8 +267,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --ph-bails: url("../assets/under-lights/bails-night.webp");
   --ph-coin: url("../assets/under-lights/coin-night.webp");
   --ph-rope: url("../assets/under-lights/rope-night.webp");
-  --ph-ball: url("../assets/under-lights/ball-night.webp");
-  --ball-wall: #04080b;
+  --ph-ball: linear-gradient(#04080b, #16222f);
   --ph-edge: url("../assets/under-lights/edge-night.webp");
   --ph-clouds: url("../assets/under-lights/clouds-night.webp");
   color-scheme: dark;
@@ -669,9 +666,9 @@ img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; bord
 /* Tablets and computers: the phone's layout in the middle, plain space on both sides (owner, 24 Dec 2026). The photos are
    780 px wide phone pictures, so across a whole computer screen they were blurred and pushed everything down. */
 @media (min-width: 40rem) { .ground { width: 100%; max-width: 32rem; margin-inline: auto; } }
-/* "Payment sent": the ball stands clear of the words, and the wall behind it goes on above the photo. */
-.ground-ball .ground-top { background: var(--ball-wall); }
-.ground-ball .ground-photo { background-color: var(--ball-wall); background-position: 50% 55%; }
+/* "Payment sent": no photo, a plain sky as tall as the words, and the ball beside the amount (owner, 25 Dec 2026). */
+.ground-ball .ground-photo { top: 0 !important; height: 100% !important; }
+.ball-photo { flex: none; width: min(10.75rem, 43cqw); height: auto; margin: 0.25rem -0.25rem 0 0; filter: drop-shadow(0 18px 16px rgb(8 16 28 / 0.4)); }
 /* Where three lines stand on the photo it starts a little lower (Collect): its top edge fades into the sky. */
 .ground-soft .ground-photo { -webkit-mask-image: linear-gradient(transparent, #000 3rem); mask-image: linear-gradient(transparent, #000 3rem); }
 /* The ground from above is bright under floodlights: darker glass there keeps the words clear. */

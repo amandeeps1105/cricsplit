@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import Link from "next/link";
 import { useActionState } from "react";
 import { ui } from "@/components/ui";
@@ -54,7 +55,7 @@ export function WelcomeForm({ name, upi, addedByCaptain, next }: {
       </label>
       {state.error && <p className={ui.error} role="alert">{state.error}</p>}
       <button className={ui.button} disabled={pending}>
-        {pending ? "Saving…" : "Continue"}
+        {pending ? <Pending>Saving…</Pending> : "Continue"}
       </button>
     </form>
   );

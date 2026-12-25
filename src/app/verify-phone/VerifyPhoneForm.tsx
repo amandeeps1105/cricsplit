@@ -1,5 +1,6 @@
 "use client";
 
+import { Pending } from "@/components/forms";
 import { APP } from "@/config/app";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -111,7 +112,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
             <p className={`${ui.hint} mt-1.5`}>We&apos;ll send a 6-digit code to this number on WhatsApp.</p>
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button type="submit" className={ui.button} disabled={busy}>{busy ? "Sending…" : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}</button>
+          <button type="submit" className={ui.button} disabled={busy}>{busy ? <Pending>Sending…</Pending> : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}</button>
         </form>
       ) : (
         <form onSubmit={onCodeSubmit} className="space-y-4" noValidate>
@@ -123,7 +124,7 @@ export function VerifyPhoneForm({ next }: { next: string }) {
               disabled={busy} autoFocus />
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button type="submit" className={ui.button} disabled={busy}>{busy ? "Checking…" : "Verify"}</button>
+          <button type="submit" className={ui.button} disabled={busy}>{busy ? <Pending>Checking…</Pending> : "Verify"}</button>
           <div className="flex justify-between text-sm">
             <button type="button" className={ui.link} onClick={() => setStep("phone")}>Change number</button>
             <button type="button" className={`${ui.link} disabled:text-muted disabled:no-underline`} disabled={resendIn > 0 || busy}

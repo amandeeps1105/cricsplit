@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, openTab, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openTab, openHistory, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /**
  * Owner, 15 Dec 2026 (found testing a one-payer match on Beta):
@@ -107,7 +107,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     await rpc("rahul", "claim_payment", { p_team: team, p_amount_paise: 20000, p_method: "cash", p_app: null, p_utr: null });
     await rahul.goto(`/matches/${m}`);
     await expect(rahul.getByTestId("match-in-review-label")).toHaveText("In Review");
-    await expect(rahul.getByTestId("match-in-review")).toContainText("₹200 sent. Waiting for");
+    await expect(rahul.getByTestId("match-in-review")).toHaveText(/In ReviewWaiting for \S+ to approve₹200$/);
     await expect(rahul.getByRole("link", { name: /Pay ₹200/ })).toHaveCount(0);
     await rahul.goto("/dashboard");
     // Home sums every team Rahul is in; the button asks only for what isn't In Review yet.
@@ -146,7 +146,7 @@ test.describe("In Review: approve another way, and Approve it instead", () => {
     expect(sqlValue(`select count(*) from notifications where kind = 'payment_taken_back' and payment_id = '${pay}'`)).toBe("1");
     const cap = await as("amandeep");
     await cap.goto(`/teams/${team}/payments`);
-    await openTab(cap, "History");
+    await openHistory(cap);
     const hist = cap.locator("li").filter({ hasText: "Taken back" }).filter({ hasText: "Rahul" }).first();
     await expect(hist).toBeVisible();
     await expect(hist.getByRole("button", { name: /Undo/ })).toHaveCount(0);

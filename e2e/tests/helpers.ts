@@ -178,6 +178,15 @@ export async function confirm(page: Page, label: string | RegExp, confirmLabel: 
 export async function openTab(page: Page, name: string) {
   await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
 }
+/** Payments: History is a section under the payments to check (a tab until 25 Dec 2026). Shows all of it, not just the latest 3. */
+export async function openHistory(page: Page) {
+  const review = page.getByRole("tab", { name: /^Review/ });
+  if (await review.count()) await review.click();
+  const history = page.getByRole("region", { name: "History" });
+  await expect(history).toBeVisible();
+  const more = history.getByTestId("show-more");
+  while (await more.count()) await more.click();
+}
 /** Open the "…" menu at the top of a team or match page. */
 export async function openMore(page: Page) {
   await page.getByRole("button", { name: "More", exact: true }).click();

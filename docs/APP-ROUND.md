@@ -765,3 +765,10 @@ percentage) and "Last played 24 Dec" (`lastPlayed` in `shared/teams.ts`). Match:
 
 As on the website: teams, ground, "24 December, Thursday" (`dayAndWeekday` in `shared/format.ts`), "Players : 4" on Last match, a tick after "Paid", the team's
 logo or initials behind Next match, bat and stumps behind Last match.
+
+## 28. Paying and collecting (owner, 25 Dec 2026) → next app build
+
+In the code already (`mobile/src/app/team/[id]/payments.tsx`): cash says "Cash handed over ⓘ" instead of "Look for this in your bank", and "Approving…".
+Still to do, as on the website: "What was it for?" above the amount in Add a Cost with nothing picked; the match on each payment to check
+(`matchesInReview`, `reviewMatchesText`); 3 payments in History first; Sent / In Review / Paid and the ball after paying; the In Review bar with the amount on
+the right.

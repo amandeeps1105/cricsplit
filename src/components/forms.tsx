@@ -4,17 +4,29 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { ui } from "./ui";
 
-/** Submit button that shows progress while its form is saving. */
+/** A turning ring in the button's own colour. */
+export function Spinner({ size = 18 }: { size?: number }) {
+  return <span aria-hidden className="inline-block shrink-0 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" style={{ width: size, height: size }} />;
+}
+
+/** What a button shows while it works: the ring and a word (owner, 25 Dec 2026: every save shows at once that it was pressed). */
+export function Pending({ children }: { children: React.ReactNode }) {
+  return <span className="inline-flex min-w-0 items-center justify-center gap-2"><Spinner /><span>{children}</span></span>;
+}
+
+/** Submit button that shows progress while its form is saving. With two in one form, only the one pressed turns. */
 export function SubmitButton({
   children,
   pending: pendingLabel,
   className = ui.button,
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { pending?: string }) {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  const pressed = data && rest.name ? data.get(rest.name) : null;
+  const mine = pending && (pressed === null || pressed === rest.value);
   return (
-    <button type="submit" className={className} disabled={pending || rest.disabled} {...rest}>
-      {pending ? (pendingLabel ?? "Saving…") : children}
+    <button type="submit" className={className} {...rest} disabled={pending || rest.disabled}>
+      {mine ? <Pending>{pendingLabel ?? "Saving…"}</Pending> : children}
     </button>
   );
 }
@@ -31,7 +43,7 @@ export function ConfirmSubmit({
   className = ui.buttonSmall,
   confirmClassName = ui.buttonDanger,
   sheet,
-  slide = false,
+  slide,
 }: {
   label: string;
   confirmLabel: string;
@@ -40,12 +52,13 @@ export function ConfirmSubmit({
   confirmClassName?: string;
   /** Ask in a bottom card with this title (e.g. "Finalize this match?"). */
   sheet?: { title: string; pending?: string };
-  /** The button is slid with a finger, and then asks (with `sheet`). A click or the keyboard asks straight away. */
-  slide?: boolean;
+  /** Slid with a finger, which submits: the slide is the confirmation (owner, 25 Dec 2026). A mouse click or the keyboard asks first,
+      with `sheet`. `pending` is what the slider says while it saves. */
+  slide?: { pending: string };
 }) {
   const [asking, setAsking] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const opener = slide ? <SlideSubmit onSlide={() => setAsking(true)}>{label}</SlideSubmit> : (
+  const opener = slide ? <SlideSubmit pending={slide.pending} onClickInstead={() => setAsking(true)}>{label}</SlideSubmit> : (
     <button type="button" className={className} onClick={() => setAsking(true)}>
       {label}
     </button>
@@ -113,7 +126,7 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
         <div className="mt-5 grid grid-cols-2 gap-2.5">
           <button type="button" className={ui.buttonGhost} onClick={onClose} disabled={pending}>Cancel</button>
           <button ref={go} type="button" className={ui.button} disabled={pending} onClick={() => form()?.requestSubmit()}>
-            {pending ? (pendingLabel ?? "Working…") : confirmLabel}
+            {pending ? <Pending>{pendingLabel ?? "Working…"}</Pending> : confirmLabel}
           </button>
         </div>
       </div>
@@ -127,10 +140,10 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
  * It is a real submit button: a mouse click or the keyboard submits straight away (and screen readers
  * hear an ordinary button). Only a finger has to slide the knob to the end.
  */
-export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide }: {
+export function SlideSubmit({ children, pending: pendingLabel, disabled, onClickInstead }: {
   children: React.ReactNode; pending?: string; disabled?: boolean;
-  /** Do this instead of submitting (e.g. ask "Finalize this match?"); the knob then slides back. */
-  onSlide?: () => void;
+  /** A mouse click or the keyboard does this instead of submitting (e.g. asks "Finalize this match?"). A slide still submits. */
+  onClickInstead?: () => void;
 }) {
   const { pending } = useFormStatus();
   const [x, setX] = useState(0);
@@ -138,9 +151,15 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
   const touch = useRef(false);
   const slid = useRef(false);
   const off = pending || disabled;
+  // Refused (no signal, say): the knob goes back, ready for another try.
+  const was = useRef(false);
+  useEffect(() => {
+    if (was.current && !pending) setX(0);
+    was.current = pending;
+  }, [pending]);
 
   return (
-    <button type={onSlide ? "button" : "submit"} disabled={off}
+    <button type={onClickInstead ? "button" : "submit"} disabled={off}
       onPointerDown={(e) => {
         touch.current = e.pointerType !== "mouse";
         slid.current = false;
@@ -157,14 +176,10 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
         if (!drag) return;
         const done = x >= drag.max * 0.85;
         setDrag(null);
-        if (done && onSlide) {
-          setX(0);
-          slid.current = true;
-          onSlide();
-        } else if (done) {
+        if (done) {
           setX(drag.max);
           slid.current = true;
-          e.currentTarget.form?.requestSubmit(e.currentTarget);
+          e.currentTarget.form?.requestSubmit(onClickInstead ? undefined : e.currentTarget);
         } else {
           setX(0);
         }
@@ -173,19 +188,19 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onSlide
       onClick={(e) => {
         // A finger tap without sliding does nothing (the slide submits); mouse and keyboard submit as usual.
         if (touch.current && !slid.current) e.preventDefault();
-        else if (onSlide && !touch.current) onSlide();
+        else if (onClickInstead && !touch.current) onClickInstead();
         touch.current = false;
       }}
       className="relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full transition border border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted">
       <span aria-hidden className={`absolute left-[5px] top-[5px] grid h-[calc(100%-10px)] w-[4.75rem] place-items-center rounded-full bg-cta text-cta-ink ${disabled ? "opacity-40" : ""}`}
         style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform 260ms cubic-bezier(.2,.8,.2,1)" }}>
         {pending ? (
-          <span className="h-5 w-5 rounded-full border-2 border-current border-t-transparent motion-safe:animate-spin" />
+          <Spinner size={20} />
         ) : (
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         )}
       </span>
-      <span className={`${disabled ? "" : "slide-sheen"} ${onSlide ? "pl-16" : "pl-20 pr-3"} text-[17px] font-semibold normal-case leading-tight`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
+      <span className={`${disabled ? "" : "slide-sheen"} ${pending && x > 0 ? "pl-3 pr-20" : onClickInstead ? "pl-16" : "pl-20 pr-3"} text-[17px] font-semibold normal-case leading-tight`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
     </button>
   );
 }

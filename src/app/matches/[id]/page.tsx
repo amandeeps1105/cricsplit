@@ -575,11 +575,13 @@ export default async function MatchPage({
                 label={expenses.length === 0 ? "Add costs to finalize" : "Slide to Share Dues"}
                 confirmLabel="Finalize"
                 question="Dues go live for everyone, and players get their QR code on WhatsApp. You can reopen it to fix mistakes."
-                className={ui.buttonGhost} slide={expenses.length > 0}
+                className={ui.buttonGhost} slide={expenses.length > 0 ? { pending: "Sharing Dues…" } : undefined}
                 sheet={{ title: "Finalize this match?", pending: "Finalizing…" }}
               />
             </ActionForm>
-            <p className={NOTE}>Players owe nothing until you do this. Add every cost first.</p>
+            <p className={NOTE} data-testid="share-note">{expenses.length > 0
+              ? "Everyone sees their share, and players get their QR code on WhatsApp. You can reopen it later to fix a mistake."
+              : "Players owe nothing until you do this. Add every cost first."}</p>
             {matchId}
           </>} />
         </Ground>
@@ -608,14 +610,15 @@ export default async function MatchPage({
           {p?.my_in_review ? (
             // Owner, 16 Dec 2026: clearer in light mode: amber edge, a filled clock and what it's waiting for.
             <span aria-disabled="true" data-testid="match-in-review"
-              className="flex min-h-14 w-full items-center justify-center gap-3 rounded-full border-[1.5px] border-bail bg-gold-soft px-5 py-2 text-gold-ink shadow-[0_14px_26px_-18px_rgb(226_174_52/0.9)]">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-bail text-white" aria-hidden>
-                <ClockIcon size={17} strokeWidth={2.4} />
+              className="flex min-h-16 w-full items-center gap-3 rounded-full border-[1.5px] border-bail bg-gold-soft py-2 pl-2.5 pr-6 text-gold-ink shadow-[0_14px_26px_-18px_rgb(226_174_52/0.9)]">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bail text-white" aria-hidden>
+                <ClockIcon size={21} strokeWidth={2.2} />
               </span>
-              <span className="text-left leading-tight">
+              <span className="min-w-0 flex-1 text-left leading-tight">
                 <b className="block text-base font-semibold" data-testid="match-in-review-label">In Review</b>
-                <span className="block text-xs font-medium opacity-80">{formatRupees(myLeft)} sent. Waiting for {treasurer?.full_name.split(" ")[0] ?? "your captain"} to approve</span>
+                <span className="block break-words text-[13px] font-medium opacity-80">Waiting for {treasurer?.full_name.split(" ")[0] ?? "your captain"} to approve</span>
               </span>
+              <b className="numerals shrink-0 text-[21px] font-medium">{formatRupees(myLeft)}</b>
             </span>
           ) : (
             <div className="glass glass-dock flex items-center gap-3 rounded-full py-[7px] pl-6 pr-[7px]" data-testid="pay-bar">

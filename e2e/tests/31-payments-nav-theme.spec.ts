@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, openFold, openTab, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openFold, openTab, openHistory, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /**
  * Owner, 13 Dec 2026:
@@ -43,7 +43,7 @@ test.describe("Payments page, bottom bar, saved choices", () => {
       expect(options.some((o) => o.includes("Rahul Sharma"))).toBe(false);   // paid up: not listed
 
       // History: Rahul's name opens his card.
-      await openTab(cap, "History");
+      await openHistory(cap);
       await cap.getByRole("button", { name: "Rahul Sharma" }).first().click();
       await expect(cap.getByTestId("player-card")).toContainText("Rahul Sharma");
 

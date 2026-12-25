@@ -8,7 +8,7 @@ import { Fold } from "@/components/Fold";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LINE, PhotoAmount } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
-import { CalendarIcon, PaidSignalIcon } from "@/components/icons";
+import { CalendarIcon } from "@/components/icons";
 import { PageMain, Steady } from "@/components/Steady";
 import { Tabs } from "@/components/Tabs";
 import { Ticket } from "@/components/Ticket";
@@ -18,15 +18,16 @@ import { createClient } from "@/lib/supabase/server";
 import { canManage, collectorOf, getOwedBackByMatch, getMe, getNotReceivedCounts, getReverseUntil, getTakenBackCounts, getRoster, getCreationAccess, getTeam, getTeamDues, getTeamPayments, upiForPayment } from "@/lib/data";
 import { paymentMethodLabel } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
-import { confirmPayment, recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
+import { recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime, todayIST } from "@/lib/format";
 import { RejectControl } from "./RejectControl";
+import { ReviewActions } from "./ReviewActions";
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
-import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
+import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
 import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
@@ -98,6 +99,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     ? (((await supabase.rpc("team_open_dues", { p_team: id })).data ?? []) as OpenDue[])
         .map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) }))
     : [];
+  const reviewFor = matchesInReview(openDues, pending);
   // Section T: 5-minute links to the screenshots (captain and treasurer only; the database checks).
   const proofs = manager
     ? await proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id))
@@ -113,19 +115,112 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       ? `The team still owes ${collector === me ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
       : "All square.";
 
+  // Under the payments to check (owner, 25 Dec 2026; it was a tab): the latest 3, then 10 more at a time.
+  const historySection = (
+    <section id="history" aria-label="History" className="scroll-mt-20">
+      <SectionTitle>History</SectionTitle>
+        {history.length === 0 ? (
+          <EmptyState title="No payments yet" />
+        ) : (
+          <ShowMore first={3} className={`${ui.card} divide-y divide-line`} items={history.map((p) => (
+              <li key={p.id} className="px-[1.125rem] py-3.5" data-testid="history-item">
+                <div className={`flex items-start gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
+                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={46} />
+                  <div className="min-w-0 flex-1"><Steady>
+                    <p className="flex min-w-0 flex-wrap font-semibold">
+                      {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
+                      {name.get(p.player_id)
+                        ? <PlayerName teamId={id} playerId={p.player_id} {...who.get(p.player_id)} name={name.get(p.player_id)!} className="font-semibold" />
+                        : "Former player"}
+                      {p.direction === "out" && <span className="whitespace-pre font-normal text-muted"> (paid back)</span>}
+                    </p>
+                    <p className="break-words text-sm text-muted">
+                      {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
+                      {p.utr ? `, UTR ${p.utr}` : ""}
+                      {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
+                      {p.note ? `. ${p.note}` : ""}
+                      {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
+                    </p>
+                    {forMatchesText(paidFor.get(p.id) ?? []) && (
+                      <p className="text-sm font-semibold text-ink" data-testid="history-for">{forMatchesText(paidFor.get(p.id) ?? [])}</p>
+                    )}
+                    {proofs.get(p.id) ? (
+                      <ProofView url={proofs.get(p.id)} variant="link" />
+                    ) : proofStatus(p) === "deleted" ? (
+                      <p className="text-sm text-faint">{PROOF_TEXT.deleted}</p>
+                    ) : null}
+                  </Steady></div>
+                  <div className="shrink-0 text-right">
+                    <p className={`numerals text-lg font-medium ${p.status === "rejected" ? "line-through" : ""}`}>
+                      {p.direction === "out" ? "−" : ""}
+                      {formatRupees(p.amount_paise)}
+                    </p>
+                    {p.status === "rejected"
+                      ? <Chip tone={p.method === "write_off" ? "green" : p.reject_kind === "withdrawn" ? "neutral" : "red"}>{p.method === "write_off" ? "Paid later" : p.reject_kind === "withdrawn" ? "Taken back" : p.not_received ? "Not received" : "Reversed"}</Chip>
+                      : p.method === "write_off"
+                        ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
+                        : <Chip tone="green">Paid</Chip>}
+                  </div>
+                </div>
+                {/* Reverse (owner, 11 Dec 2026): only while the admin switch "Captains can reverse payments" is on
+                    (off by default; Pro later), and always for the admin. The database enforces the switch. Undo
+                    below still works for anything reversed before. */}
+                {p.status === "confirmed" && p.method !== "write_off" && (isAdmin === true || access.reverseOpen) && (
+                  reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
+                    <div className="mt-1 pl-[3.625rem]">
+                      <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
+                    </div>
+                  ) : (
+                    <p className="mt-2 pl-[3.625rem] text-sm text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
+                  )
+                )}
+                {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
+                  <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2 pl-[3.625rem]" success="Marked as paid. Any hold on the player is lifted.">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="payment" value={p.id} />
+                    <span className="text-sm text-muted">Paid after all?</span>
+                    <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">Mark paid by UPI</SubmitButton>
+                    <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">Mark paid in cash</SubmitButton>
+                  </ActionForm>
+                )}
+                {undoable(p) && p.method !== "write_off" && (
+                  <ActionForm action={restorePayment} className="mt-2 pl-[3.625rem]" success="Done. It's back to Paid.">
+                    <input type="hidden" name="team" value={id} />
+                    <input type="hidden" name="payment" value={p.id} />
+                    <ConfirmSubmit
+                      label={p.not_received ? "Undo: money did arrive" : "Undo reversal"}
+                      confirmLabel="Undo"
+                      question="Back to Paid at the original time?"
+                      confirmClassName={ui.buttonSmallPrimary}
+                    />
+                  </ActionForm>
+                )}
+              </li>
+            ))} />
+        )}
+        {access.reverseOpen && !adminOnly && history.length > 0 && (
+          <p className="mt-3 text-center text-[15px] text-muted text-balance">Reverse a payment within 3 weeks if it was a mistake.</p>
+        )}
+    </section>
+  );
+
   const review = (
     <>
       {pending.length === 0 ? (
         <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
       ) : (
         <>
-          <p className="mb-2.5 flex items-center justify-center text-[15px] text-muted">
-            {pending.length > 1 ? "Swipe for the next payment" : "Check it arrived, then approve"} <Tip id="inReview" label="In Review" />
-          </p>
+          {pending.length > 1 && <p className="mb-1 text-center text-[15px] text-muted">{pending.length} payments to check. Swipe for the next one.</p>}
           {/* One payment at a time: tickets side by side, swiped like a deck. All of them stay on the page. */}
           <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-0.5 [scrollbar-width:none] sm:-mx-6 sm:px-6" aria-label="Payments to check"><Steady>
             {pending.map((p, i) => (
               <li key={p.id} id={`review-${p.id}`} className={`shrink-0 scroll-mt-24 snap-center ${pending.length === 1 ? "w-full" : "w-[93%]"}`}>
+                {/* Cash has its own line and its own ⓘ: there's no bank to look in (owner, 25 Dec 2026). */}
+                <p className="mb-2.5 text-center text-[15px] text-muted text-balance" data-testid="check-line">
+                  {p.method !== "cash" ? "Check it arrived, then approve"
+                    : collector === me ? "Got the cash in hand? Approve it" : `Has ${collectorName.split(" ")[0]} got the cash? Approve it`}
+                  <Tip id={p.method === "cash" ? "cashInReview" : "inReview"} label={p.method === "cash" ? "a cash payment In Review" : "In Review"} />
+                </p>
                 <Ticket stub={
                   <div className="flex w-full flex-col items-center gap-2.5 text-[13px]" data-testid={p.method === "upi" ? "proof-row" : undefined}><Steady>
                     <b className="break-words text-[15px] font-semibold">{paymentMethodLabel(p)}</b>
@@ -136,7 +231,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       : <span className="text-white/85" data-testid="no-proof">{PROOF_TEXT.none}</span>)}
                   </Steady></div>
                 }>
-                  <p>Look for this in your bank</p>
+                  <p>{p.method !== "cash" ? "Look for this in your bank" : `Cash given to ${collector === me ? "you" : collectorName.split(" ")[0]}`}</p>
                   <p className="numerals mt-1.5 text-4xl font-light leading-none tracking-[-0.04em] text-ink">{formatRupees(p.amount_paise)}</p>
                   <div className="mt-4 flex items-center gap-2.5">
                     <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={36} />
@@ -149,6 +244,11 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                       <p>Paid {paidWhen(p.paid_at)}</p>
                     </div>
                   </div>
+                  {reviewMatchesText(reviewFor.get(p.id) ?? []) && (
+                    <p className="mt-3 break-words border-t border-line pt-2.5" data-testid="review-for">
+                      For <b className="font-semibold text-ink">{reviewMatchesText(reviewFor.get(p.id) ?? [])}</b>
+                    </p>
+                  )}
                   {pending.length > 1 && <p className="numerals mt-3">{i + 1} of {pending.length}</p>}
                 </Ticket>
                 <div className="space-y-1 text-center text-sm">
@@ -162,45 +262,19 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                     <p className="text-muted" data-testid="taken-back-count">{takenBackText(takenBack.get(p.player_id) ?? 0)}</p>
                   )}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                  {!adminOnly && (
-                    <ActionForm action={confirmPayment} className="contents">
-                      <input type="hidden" name="team" value={id} />
-                      <input type="hidden" name="payment" value={p.id} />
-                      <SubmitButton className={`${ui.button} !w-auto min-w-0 flex-1`} pending="…">
-                        <PaidSignalIcon size={22} /> Approve
-                      </SubmitButton>
-                    </ActionForm>
-                  )}
-                  <RejectControl teamId={id} paymentId={p.id} label="Not received" />
-                </div>
-                {/* Owner, 15 Dec 2026: he picked UPI but handed over cash (or the other way round).
-                    Approve it as what really happened; amount and payment time stay the same. */}
-                {!adminOnly && (p.method === "upi" || p.method === "cash") && (
-                  <details className="mt-1" data-testid="approve-other-way">
-                    <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center px-3 text-[15px] font-semibold text-muted underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
-                      Paid {p.method === "upi" ? "in cash" : "by UPI"} instead?
-                    </summary>
-                    <p className="mt-1 text-center text-[15px] text-muted text-balance">
-                      {name.get(p.player_id)?.split(" ")[0] ?? "The player"} said {paymentMethodLabel(p)}. If you got the money{" "}
-                      {p.method === "upi" ? "in cash" : "by UPI"}, approve it that way so the history is right. The amount and
-                      payment time stay the same.
-                    </p>
-                    <ActionForm action={confirmPayment} className="mt-3 block">
-                      <input type="hidden" name="team" value={id} />
-                      <input type="hidden" name="payment" value={p.id} />
-                      <input type="hidden" name="method" value={p.method === "upi" ? "cash" : "upi"} />
-                      <SubmitButton className={ui.buttonGhost} pending="…">
-                        Approve as {p.method === "upi" ? "cash" : "UPI"}
-                      </SubmitButton>
-                    </ActionForm>
-                  </details>
+                {adminOnly ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5"><RejectControl teamId={id} paymentId={p.id} label="Not received" /></div>
+                ) : (
+                  <ReviewActions teamId={id} paymentId={p.id} method={p.method === "upi" || p.method === "cash" ? p.method : null} said={paymentMethodLabel(p)}
+                    first={name.get(p.player_id)?.split(" ")[0] ?? "The player"} tellsPlayer={p.player_id !== me && name.has(p.player_id)} />
                 )}
               </li>
             ))}
           </Steady></ul>
         </>
       )}
+
+        {historySection}
 
         {disputes.length > 0 && (
           <>
@@ -354,94 +428,6 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     </>
   );
 
-  const historyTab = (
-    <>
-        {history.length === 0 ? (
-          <EmptyState title="No payments yet" />
-        ) : (
-          // 10 at a time (owner, 11 Dec 2026).
-          <ShowMore className={`${ui.card} divide-y divide-line`} items={history.map((p) => (
-              <li key={p.id} className="px-[1.125rem] py-3.5" data-testid="history-item">
-                <div className={`flex items-start gap-3 ${p.status === "rejected" ? "opacity-60" : ""}`}>
-                  <Avatar name={name.get(p.player_id) ?? "?"} src={photo.get(p.player_id)} size={46} />
-                  <div className="min-w-0 flex-1"><Steady>
-                    <p className="flex min-w-0 flex-wrap font-semibold">
-                      {/* Tap the name for the player card (owner, 13 Dec 2026); a former player stays plain text. */}
-                      {name.get(p.player_id)
-                        ? <PlayerName teamId={id} playerId={p.player_id} {...who.get(p.player_id)} name={name.get(p.player_id)!} className="font-semibold" />
-                        : "Former player"}
-                      {p.direction === "out" && <span className="whitespace-pre font-normal text-muted"> (paid back)</span>}
-                    </p>
-                    <p className="break-words text-sm text-muted">
-                      {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}
-                      {p.utr ? `, UTR ${p.utr}` : ""}
-                      {p.pay_ref ? `, ref ${p.pay_ref}` : ""}
-                      {p.note ? `. ${p.note}` : ""}
-                      {p.rejected_reason ? `. ${p.rejected_reason}` : ""}
-                    </p>
-                    {forMatchesText(paidFor.get(p.id) ?? []) && (
-                      <p className="text-sm font-semibold text-ink" data-testid="history-for">{forMatchesText(paidFor.get(p.id) ?? [])}</p>
-                    )}
-                    {proofs.get(p.id) ? (
-                      <ProofView url={proofs.get(p.id)} variant="link" />
-                    ) : proofStatus(p) === "deleted" ? (
-                      <p className="text-sm text-faint">{PROOF_TEXT.deleted}</p>
-                    ) : null}
-                  </Steady></div>
-                  <div className="shrink-0 text-right">
-                    <p className={`numerals text-lg font-medium ${p.status === "rejected" ? "line-through" : ""}`}>
-                      {p.direction === "out" ? "−" : ""}
-                      {formatRupees(p.amount_paise)}
-                    </p>
-                    {p.status === "rejected"
-                      ? <Chip tone={p.method === "write_off" ? "green" : p.reject_kind === "withdrawn" ? "neutral" : "red"}>{p.method === "write_off" ? "Paid later" : p.reject_kind === "withdrawn" ? "Taken back" : p.not_received ? "Not received" : "Reversed"}</Chip>
-                      : p.method === "write_off"
-                        ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
-                        : <Chip tone="green">Paid</Chip>}
-                  </div>
-                </div>
-                {/* Reverse (owner, 11 Dec 2026): only while the admin switch "Captains can reverse payments" is on
-                    (off by default; Pro later), and always for the admin. The database enforces the switch. Undo
-                    below still works for anything reversed before. */}
-                {p.status === "confirmed" && p.method !== "write_off" && (isAdmin === true || access.reverseOpen) && (
-                  reversible(p, reverseUntil.get(p.id), now, isAdmin === true) ? (
-                    <div className="mt-1 pl-[3.625rem]">
-                      <RejectControl teamId={id} paymentId={p.id} label="Reverse" small askWhy={p.claimed_by_player && p.direction === "in"} />
-                    </div>
-                  ) : (
-                    <p className="mt-2 pl-[3.625rem] text-sm text-muted" data-testid="reverse-locked">{REVERSE_LOCKED_NOTE}</p>
-                  )
-                )}
-                {p.status === "confirmed" && p.method === "write_off" && p.write_off_kind === "give_up" && p.direction === "in" && (
-                  <ActionForm action={settleWriteOff} className="mt-2 flex flex-wrap items-center gap-2 pl-[3.625rem]" success="Marked as paid. Any hold on the player is lifted.">
-                    <input type="hidden" name="team" value={id} />
-                    <input type="hidden" name="payment" value={p.id} />
-                    <span className="text-sm text-muted">Paid after all?</span>
-                    <SubmitButton name="method" value="upi" className={ui.buttonSmall} pending="Saving…">Mark paid by UPI</SubmitButton>
-                    <SubmitButton name="method" value="cash" className={ui.buttonSmall} pending="Saving…">Mark paid in cash</SubmitButton>
-                  </ActionForm>
-                )}
-                {undoable(p) && p.method !== "write_off" && (
-                  <ActionForm action={restorePayment} className="mt-2 pl-[3.625rem]" success="Done. It's back to Paid.">
-                    <input type="hidden" name="team" value={id} />
-                    <input type="hidden" name="payment" value={p.id} />
-                    <ConfirmSubmit
-                      label={p.not_received ? "Undo: money did arrive" : "Undo reversal"}
-                      confirmLabel="Undo"
-                      question="Back to Paid at the original time?"
-                      confirmClassName={ui.buttonSmallPrimary}
-                    />
-                  </ActionForm>
-                )}
-              </li>
-            ))} />
-        )}
-        {access.reverseOpen && !adminOnly && history.length > 0 && (
-          <p className="mt-3 text-center text-[15px] text-muted text-balance">Reverse a payment within 3 weeks if it was a mistake.</p>
-        )}
-    </>
-  );
-
   return (
     <>
       <GroundPreload photo="bails" />
@@ -463,18 +449,20 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
       }>
         <GroundSheet>
           <PageMain className={COLUMN}>
-            <Tabs label="Payments" before={adminOnly && (
-              <p className="mb-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
-                You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
-              </p>
-            )} items={[
-              { id: "review", label: "Review", count: pending.length || undefined, content: review },
-              ...(adminOnly ? [] : [
+            {adminOnly ? (
+              <>
+                <p className="mb-4 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink">
+                  You&apos;re viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.
+                </p>
+                {review}
+              </>
+            ) : (
+              <Tabs label="Payments" items={[
+                { id: "review", label: "Review", count: pending.length || undefined, content: review },
                 { id: "pay-back", label: "Pay Back", content: payBackTab },
                 { id: "record", label: "Record", content: recordTab },
-              ]),
-              { id: "history", label: "History", content: historyTab },
-            ]} />
+              ]} />
+            )}
           </PageMain>
         </GroundSheet>
       </Ground>
