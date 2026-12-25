@@ -26,7 +26,7 @@ export function PageNote({ children }: { children: React.ReactNode }) {
   return <p className="mx-auto mt-4 max-w-sm text-balance px-2 text-center text-sm leading-relaxed text-muted">{children}</p>;
 }
 
-/** How something turned out: the umpire's six, or a warning, in a card. */
+/** How something turned out: a tick, or a warning, in a card. */
 export function Verdict({ tone, icon, title, children }: { tone: "good" | "careful" | "bad"; icon: React.ReactNode; title?: React.ReactNode; children: React.ReactNode }) {
   const look = { good: "card-surface", careful: "rounded-[1.625rem] bg-gold-soft text-gold-ink", bad: "rounded-[1.625rem] bg-ball-soft text-owe" }[tone];
   return (

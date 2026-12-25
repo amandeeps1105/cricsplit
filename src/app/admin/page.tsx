@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertIcon, ChevronIcon, ClockIcon, DocIcon, PaidSignalIcon, PeopleIcon, TrashIcon } from "@/components/icons";
+import { AlertIcon, ChevronIcon, ClockIcon, DocIcon, PaidIcon, PeopleIcon, TrashIcon } from "@/components/icons";
 import { Board } from "@/components/GroundHead";
 import { Chip, EmptyState, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
@@ -76,7 +76,7 @@ export default async function AdminOverviewPage() {
     }>
       {attention.length === 0 ? (
         <section aria-label="Needs attention" className={`${ui.card} flex items-center gap-3.5 p-[1.125rem]`}><Steady>
-          <PaidSignalIcon size={26} className="shrink-0 text-pitch" />
+          <PaidIcon size={26} className="shrink-0 text-pitch" />
           <div>
             <h2 className="font-semibold">All Clear</h2>
             <p className="text-sm text-muted">Nothing needs you right now. Old payments, old drafts, team requests, captains who can&apos;t log in and deletions show up here.</p>

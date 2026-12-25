@@ -65,7 +65,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Colors: tokens in `src/app/globals.css` (`accent-1/2` = green by day, cobalt at night; `field`; `stub`). The two dark blocks must stay the same.
 - `ui.ts` buttons, fields, `ui.card` (`.card-surface`); `.glass`, `.glass-strong`, `.glass-button`; `.pill` / `.pill-on` for filters.
 - `GlassTabs` (two to four choices: tabs, radio or buttons), `Tabs`, `Fold` (put `.under-topbar` on its card if something is stuck to the
-  top of the page), `Ticket` + `TicketStub`, `Ground` (photo; `sky` on Home only), `.ground-sheet`, `Grass`, umpire signals in `icons.tsx`.
+  top of the page), `Ticket` + `TicketStub`, `Ground` (photo; `sky` on Home only), `.ground-sheet`, `Grass`, payment signs in `icons.tsx`.
 - `glass.ts`: the bending edge and dragging the lens. Pictures: `src/assets/under-lights` (only the current mode's are downloaded).
 - Speed: `node e2e/perf/tabs.mjs` and `node e2e/perf/pages.mjs` before and after each group.
 
@@ -97,7 +97,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 
 **Built in group 4 (23 Dec 2026), use these:**
 - `PhotoAmount` (the big thin amount on a photo; `room` = free width in %, so it never runs over the bat), `GroundHead start` (own
-  words beside the back arrow), `PaymentRow` (one of my payments, with the umpire's signal), `Ticket` without a title (a picture).
+  words beside the back arrow), `PaymentRow` (one of my payments, with its sign), `Ticket` without a title (a picture).
 - `PaySteps`: Pay's two steps are one page. "I've Paid" adds `#paid` to the address, so the phone's Back returns to step 1; nothing is
   sent between the steps. A reload starts at step 1 (what was typed is gone).
 - `PayByQr ticket`: the QR on its ticket. The picture itself is unchanged (the saved one still has the amount and reference under it);
@@ -233,6 +233,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
     out from `team_open_dues`). History is a section under the payments to check (3, then 10 more at a time), then Disputes; its tab is gone.
   - `ReviewActions`: "Approving…" at once, the rest fades, then "Approved, Rahul is told" for 1.6 s before the payment leaves the list.
   - `SubmitButton` and the other save buttons show a turning ring (`Pending`); of two buttons in one form only the pressed one turns.
+- Payment signs (owner, 25 Dec 2026): a tick, a clock and a cross in a solid circle (`PaidIcon`, `ReviewIcon`, `NotReceivedIcon`) for Paid, In
+  Review and Not received. They were umpire's signals, which nobody could read at that size.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
@@ -276,8 +278,8 @@ bottom), number check (`verify-phone`, `profile/number`), `email-check`, `bot-ch
   the ball appears only on "payment sent".
 - The bat is a traditional shape (not a short-blade "Mongoose").
 - Team logos and player circles stay as they are today: uploaded picture, or initials.
-- Cricket objects have a job: a match is a **ticket**, costs are a **scorecard**, and status uses umpire signals:
-  both arms up = Paid, TV-review box = In review, no signal = not paid.
+- Cricket objects have a job: a match is a **ticket**, costs are a **scorecard**, and a payment's status has a sign:
+  a tick = Paid, a clock = In Review, a cross = Not received, none = not paid.
 - The stadium must not fill the first screen: the scoreboard strip and the main button show without scrolling.
 
 **Color**

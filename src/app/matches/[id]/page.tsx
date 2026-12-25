@@ -11,7 +11,7 @@ import { Board, COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components
 import { GroundPreload } from "@/components/GroundPreload";
 import { MoreMenu } from "@/components/MoreMenu";
 import { Tabs } from "@/components/Tabs";
-import { CATEGORY_META, ChevronDownIcon, ChevronIcon, ClockIcon, PaidSignalIcon, PlusIcon, ReviewSignalIcon, WhatsAppIcon } from "@/components/icons";
+import { CATEGORY_META, ChevronDownIcon, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
@@ -648,12 +648,12 @@ function TotalLine({ label, paise }: { label: string; paise: number }) {
   );
 }
 
-/** Whether he has paid his share of this match, as an umpire's signal: both arms up = Paid, the TV-review box = In Review. */
+/** Whether he has paid his share of this match, as a sign: a tick = Paid, a clock = In Review. */
 function PaidSignal({ status }: { status: PaidStatus }) {
   const { text } = PAID_LOOK[status];
   return (
     <p className={`flex items-center justify-end gap-1 text-sm ${status === "paid" ? "text-pitch" : status === "review" ? "text-gold-ink" : "text-muted"}`}>
-      {status === "paid" ? <PaidSignalIcon size={18} /> : status === "review" ? <ReviewSignalIcon size={18} /> : null}<span>{text}</span>
+      {status === "paid" ? <PaidIcon size={18} /> : status === "review" ? <ReviewIcon size={18} /> : null}<span>{text}</span>
     </p>
   );
 }

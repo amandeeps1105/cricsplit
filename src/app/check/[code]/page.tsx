@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AlertIcon, PaidSignalIcon } from "@/components/icons";
+import { AlertIcon, PaidIcon } from "@/components/icons";
 import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
@@ -40,7 +40,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
         </Verdict>
       ) : (
         <>
-          <Verdict tone={VERDICT[c.state].tone} icon={c.state === "same" ? <PaidSignalIcon size={26} /> : <AlertIcon size={26} />} title={VERDICT[c.state].title}>
+          <Verdict tone={VERDICT[c.state].tone} icon={c.state === "same" ? <PaidIcon size={26} /> : <AlertIcon size={26} />} title={VERDICT[c.state].title}>
             {VERDICT[c.state].body}
           </Verdict>
           <dl className={`${ui.card} mt-3.5 divide-y divide-line px-[1.125rem] text-[15px]`}><Steady>

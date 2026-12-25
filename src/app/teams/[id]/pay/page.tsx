@@ -8,7 +8,7 @@ import { GroundPreload } from "@/components/GroundPreload";
 import { PaymentRow } from "@/components/PaymentRow";
 import { PageMain, Steady } from "@/components/Steady";
 import Link from "next/link";
-import { ReviewSignalIcon, WhatsAppIcon } from "@/components/icons";
+import { ReviewIcon, WhatsAppIcon } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { proofLinks } from "@/lib/server/payment-proof";
@@ -116,7 +116,7 @@ export default async function PayPage({
             {whose}
             <div className="flex items-center gap-2">
               <div role="status" className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 pt-2 text-[17px] font-semibold"><ReviewSignalIcon size={26} /> In Review</p>
+                <p className="flex items-center gap-2 pt-2 text-[17px] font-semibold"><ReviewIcon size={26} /> In Review</p>
                 <PhotoAmount paise={lastClaim.amount_paise} room={44} />
                 <p className={`${PHOTO_LINE} mt-1.5`}>Your payment time is locked.</p>
               </div>
@@ -212,7 +212,7 @@ export default async function PayPage({
               )}
               {pending > 0 && (
                 <p className="mb-4 mt-3 flex items-start gap-2.5 rounded-2xl bg-gold-soft px-4 py-3 text-sm text-gold-ink first:mt-0">
-                  <ReviewSignalIcon size={20} className="shrink-0" />
+                  <ReviewIcon size={20} className="shrink-0" />
                   <span>{formatRupees(pending)} you&apos;ve paid is In Review. Your payment time is locked; {first} will approve it.</span>
                 </p>
               )}

@@ -6,7 +6,7 @@ import { confirmPayment } from "@/lib/actions/payments";
 import type { ActionResult } from "@/lib/actions/result";
 import { OFFLINE } from "@/components/ActionForm";
 import { FormError, Pending } from "@/components/forms";
-import { PaidSignalIcon } from "@/components/icons";
+import { PaidIcon } from "@/components/icons";
 import { toast } from "@/components/Toaster";
 import { ui } from "@/components/ui";
 import { RejectControl } from "./RejectControl";
@@ -53,7 +53,7 @@ export function ReviewActions({ teamId, paymentId, method, said, first, tellsPla
   if (state.ok) {
     return (
       <p role="status" data-testid="approved" className="mt-3 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-full bg-turf px-5 text-[17px] font-[650] text-pitch">
-        <PaidSignalIcon size={24} /> {tellsPlayer ? `Approved, ${first} is told` : "Approved"}
+        <PaidIcon size={24} /> {tellsPlayer ? `Approved, ${first} is told` : "Approved"}
       </p>
     );
   }
@@ -66,7 +66,7 @@ export function ReviewActions({ teamId, paymentId, method, said, first, tellsPla
         <form action={action} onSubmit={() => setAs("same")} className="contents">
           <input type="hidden" name="payment" value={paymentId} />
           <button type="submit" disabled={pending} className={`${ui.button} !w-auto min-w-0 flex-1 ${pending && as === "other" ? "!opacity-40" : ""}`}>
-            {pending && as === "same" ? <Pending>Approving…</Pending> : <><PaidSignalIcon size={22} /> Approve</>}
+            {pending && as === "same" ? <Pending>Approving…</Pending> : <><PaidIcon size={22} /> Approve</>}
           </button>
         </form>
         <div className={`contents ${pending ? "[&>*]:pointer-events-none [&>*]:opacity-40" : ""}`} inert={pending}>

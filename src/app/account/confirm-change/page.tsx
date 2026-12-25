@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertIcon, PaidSignalIcon } from "@/components/icons";
+import { AlertIcon, PaidIcon } from "@/components/icons";
 import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -42,11 +42,11 @@ export default async function ConfirmChangePage({ searchParams }: { searchParams
           </PageNote>
         </>
       ) : status === "confirmed" ? (
-        <Verdict tone="good" icon={<PaidSignalIcon size={26} />}>
+        <Verdict tone="good" icon={<PaidIcon size={26} />}>
           Go back to CricSplit where you asked for the change. Within 15 minutes, send the WhatsApp code to your new number and enter it there.
         </Verdict>
       ) : status === "used" ? (
-        <Verdict tone="good" icon={<PaidSignalIcon size={26} />}>Nothing more to do here.</Verdict>
+        <Verdict tone="good" icon={<PaidIcon size={26} />}>Nothing more to do here.</Verdict>
       ) : (
         <Verdict tone="bad" icon={<AlertIcon size={26} />}>
           Links work for an hour, and only the newest one. Start the change again in CricSplit: Profile, Mobile number, Change.
