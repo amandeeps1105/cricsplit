@@ -24,6 +24,7 @@
   --color-line: #e3e7ec;
   --color-card: #ffffff;
   --color-wash: #eef1f4;
+  --color-hover: #d3dbe4; /* an outline button under a mouse: darker than the page, so it doesn't melt into it */
   --color-panel: #0c1016;
   --color-cta: #0b0f14;
   --color-cta-ink: #ffffff;
@@ -125,6 +126,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --color-line: #28313d;
   --color-card: #121821;
   --color-wash: #1a212b;
+  --color-hover: #2a3442;
   --color-panel: #121924;
   --color-cta: #f2f4f7;
   --color-cta-ink: #0b0f14;
@@ -205,6 +207,7 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --color-line: #28313d;
   --color-card: #121821;
   --color-wash: #1a212b;
+  --color-hover: #2a3442;
   --color-panel: #121924;
   --color-cta: #f2f4f7;
   --color-cta-ink: #0b0f14;

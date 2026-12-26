@@ -93,8 +93,8 @@ export async function makeTeam(captain: Who, name: string, players: { name: stri
 
 type Guarded = { page: Page; problems: string[] };
 
-async function openAs(browser: Browser, who: Who | null): Promise<{ context: BrowserContext; guarded: Guarded }> {
-  const context = await browser.newContext({ ...(test.info().project.use as object) });
+async function openAs(browser: Browser, who: Who | null, screen: object = {}): Promise<{ context: BrowserContext; guarded: Guarded }> {
+  const context = await browser.newContext({ ...(test.info().project.use as object), ...screen });
   await context.addInitScript(() => {
     try {
       sessionStorage.setItem("cs-splash-seen", "1");
@@ -142,11 +142,12 @@ async function openAs(browser: Browser, who: Who | null): Promise<{ context: Bro
  * After every test: no button may still be stuck on "Working…", and no page may
  * have crashed or returned a server error.
  */
-export const test = base.extend<{ as: (who: Who | null) => Promise<Page> }>({
+export const test = base.extend<{ /** `screen`: what differs from the usual phone, e.g. LAPTOP. */
+  as: (who: Who | null, screen?: object) => Promise<Page> }>({
   as: async ({ browser }, use) => {
     const opened: { context: BrowserContext; guarded: Guarded }[] = [];
-    await use(async (who) => {
-      const o = await openAs(browser, who);
+    await use(async (who, screen) => {
+      const o = await openAs(browser, who, screen);
       opened.push(o);
       return o.guarded.page;
     });
@@ -160,6 +161,8 @@ export const test = base.extend<{ as: (who: Who | null) => Promise<Page> }>({
   },
 });
 export { expect };
+/** A screen with a mouse, for `as(who, LAPTOP)`. */
+export const LAPTOP = { isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } };
 
 /** Click, then wait for any "Working…" on the page to finish. */
 export async function press(page: Page, name: string | RegExp, opts: { exact?: boolean; nth?: number } = {}) {

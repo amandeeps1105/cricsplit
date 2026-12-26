@@ -18,10 +18,10 @@ export const ui = {
     "disabled:cursor-not-allowed disabled:opacity-50",
   buttonGhost:
     "capitalize inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full border border-line bg-card px-5 py-3 " +
-    "text-[17px] font-[650] text-ink transition duration-200 ease-[var(--ease-spring)] active:scale-95 hover:bg-wash disabled:opacity-60",
+    "text-[17px] font-[650] text-ink transition duration-200 ease-[var(--ease-spring)] active:scale-95 hover:bg-hover disabled:opacity-60",
   buttonSmall:
     "capitalize inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-line bg-card px-4 py-2 text-[15px] " +
-    "font-semibold text-ink transition active:scale-[0.97] hover:bg-wash disabled:opacity-60",
+    "font-semibold text-ink transition active:scale-[0.97] hover:bg-hover disabled:opacity-60",
   buttonSmallPrimary:
     "capitalize inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-cta px-4 py-2 text-[15px] font-semibold text-cta-ink " +
     "transition active:scale-[0.97] hover:opacity-90 disabled:opacity-60",

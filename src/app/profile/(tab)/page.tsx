@@ -201,7 +201,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <form action={signOut} className="flex-1">
                 <button className={`${ui.buttonGhost} whitespace-nowrap !px-3`}><LogoutIcon size={19} /> Log out</button>
               </form>
-              <Link href="/profile/delete" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap !px-3 !text-owe`}>
+              <Link href="/profile/delete" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap !px-3 !text-owe hover:!border-owe/40 hover:!bg-ball-soft`}>
                 <TrashIcon size={19} /> {profile.deletion_requested_at ? "Account deletion requested" : "Delete account"}
               </Link>
             </div>

@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, openFold, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, LAPTOP, makeTeam, newPerson, openFold, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 /** Under Lights, group 5 (owner, 23 Dec 2026): Profile, Help, Updates (Notifications and Activity) and Are You Playing. */
 function ready(name: string) {
@@ -10,6 +10,19 @@ const idOf = (who: { auth: string }) => sqlValue(`select id from profiles where 
 const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 
 test.describe("Under Lights: Profile, Updates, Are You Playing", () => {
+  test("Log Out and Delete Account stand out from the page under a mouse", async ({ as }) => {
+    const page = await as("rahul", LAPTOP);
+    await page.goto("/profile");
+    // The page behind them is 230 to 245 bright.
+    const luma = (c: string) => { const [r, g, b] = c.match(/[\d.]+/g)!.map(Number); return 0.3 * r + 0.59 * g + 0.11 * b; };
+    const hovered = page.getByRole("button", { name: "Log out" });
+    await hovered.hover();
+    await expect.poll(async () => luma(await hovered.evaluate((el) => getComputedStyle(el).backgroundColor))).toBeLessThan(222);
+    const del = page.getByRole("link", { name: "Delete account" });
+    await del.hover();
+    await expect(del).toHaveCSS("background-color", "rgb(253, 236, 234)");
+  });
+
   test("Form: Home's grade and the grade on Profile both open What Form Means", async ({ as }) => {
     const page = await as("rahul");
     const means = page.locator("details#form"), list = page.getByTestId("form-list");
