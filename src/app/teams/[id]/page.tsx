@@ -28,6 +28,7 @@ import type { OpenDue } from "@shared/record";
 import { DuesMatchChips, MatchDuesList } from "./DuesByMatch";
 import { reminderText, upiReminderText, waLink } from "@/lib/share";
 import { MatchList } from "./MatchList";
+import type { MyPart } from "@shared/ticket-share";
 import { SetupChecklist } from "./SetupChecklist";
 import { AvailabilityCards } from "@/components/Availability";
 import { todayIST } from "@/lib/format";
@@ -59,7 +60,7 @@ export default async function TeamPage({ params, searchParams }: {
   const [dues, totals, mine, progress, access, openDues, owedBack, joinRequests, playing] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
-    me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, number>()),
+    me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, MyPart>()),
     getMatchProgress(supabase, id),
     getCreationAccess(supabase),
     // Dues by match (11 Dec 2026): what each player owes, and is owed, per match.
@@ -232,7 +233,7 @@ export default async function TeamPage({ params, searchParams }: {
             {manager ? "After your next game, add it here with who played and what it cost." : "Matches you play in will show up here."}
           </EmptyState>
         ) : (
-          <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} />
+          <MatchList matches={matches} manager={manager} totals={totals} progress={progress} mine={mine} collects={!!me && collectorOf(team) === me} player={roster.some((r) => r.player_id === me)} />
         )}
             </>
           ) },

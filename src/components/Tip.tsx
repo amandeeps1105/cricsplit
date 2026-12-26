@@ -2,11 +2,17 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { PaidIcon } from "./icons";
 import { TIPS, type TipContent, type TipKey } from "@/lib/tips";
 
 /** A small ⓘ that opens a two-line answer right where the word appears. Tap again, tap elsewhere or press Esc to close. */
-export function Tip({ id, label, current, inPill = false }: {
-  id: TipKey; label: string;
+export function Tip({ id, content, label, current, inPill = false, sign = false }: {
+  id?: TipKey;
+  /** Its own words, when they aren't in the shared list (which the phone app shows too). */
+  content?: TipContent;
+  label: string;
+  /** The tick on a ticket instead of the ⓘ: says `label` when tapped, or under a mouse. */
+  sign?: boolean;
   /** In a list of terms: the one that applies here. */
   current?: string;
   /** Small, in the pill's own colour; the tap area reaches past the pill. */
@@ -14,6 +20,7 @@ export function Tip({ id, label, current, inPill = false }: {
 }) {
   const [open, setOpen] = useState(false);
   const box = useId();
+  const mouse = useRef(false);
   const ref = useRef<HTMLSpanElement>(null);
   const note = useRef<HTMLSpanElement>(null);
   // Where the note sits on screen. It is drawn in its own top layer (a portal on <body>),
@@ -51,20 +58,22 @@ export function Tip({ id, label, current, inPill = false }: {
   }, [open]);
   return (
     <span ref={ref} className="relative inline-flex align-middle">
-      <button type="button" aria-expanded={open} aria-controls={box} aria-label={`What is ${label}?`} onClick={() => setOpen((o) => !o)}
-        className={inPill
+      <button type="button" aria-expanded={open} aria-controls={box} aria-label={sign ? label : `What is ${label}?`} onClick={() => setOpen((o) => !o || (sign && mouse.current))}
+        onPointerEnter={sign ? (e) => { mouse.current = e.pointerType === "mouse"; if (mouse.current) setOpen(true); } : undefined}
+        onPointerLeave={sign ? (e) => { if (e.pointerType === "mouse") { mouse.current = false; setOpen(false); } } : undefined}
+        className={sign ? "relative ml-1 grid h-5 w-5 place-items-center rounded-full text-pitch after:absolute after:-inset-3 focus-visible:outline-2 focus-visible:outline-outfield" : inPill
           ? "relative -mr-1 grid h-[1.125rem] w-[1.125rem] place-items-center rounded-full after:absolute after:-inset-3 focus-visible:outline-2 focus-visible:outline-outfield"
           : "ml-1 grid h-6 w-6 place-items-center rounded-full text-muted transition hover:bg-wash hover:text-ink focus-visible:outline-2 focus-visible:outline-outfield"}>
-        <svg width={inPill ? 15 : 16} height={inPill ? 15 : 16} viewBox="0 0 16 16" aria-hidden>
+        {sign ? <PaidIcon size={18} /> : <svg width={inPill ? 15 : 16} height={inPill ? 15 : 16} viewBox="0 0 16 16" aria-hidden>
           <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.4" />
           <path d="M8 7.2v3.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
-        </svg>
+        </svg>}
       </button>
       {open && typeof document !== "undefined" && createPortal(
         <span ref={note} id={box} role="note" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
-          className="fixed z-[100] block w-[min(18rem,calc(100vw-2rem))] rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]">
-          <TipBody content={TIPS[id]} current={current} />
+          className={`fixed z-[100] block ${sign ? "pointer-events-none w-max max-w-[calc(100vw-2rem)] !px-3 !py-2 !font-semibold" : "w-[min(18rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]`}>
+          <TipBody content={sign ? label : content ?? TIPS[id!]} current={current} />
         </span>,
         document.body,
       )}

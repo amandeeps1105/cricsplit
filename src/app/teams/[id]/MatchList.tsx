@@ -8,7 +8,8 @@ import { matchStage, type Stage } from "@shared/matches";
 import { Steady } from "@/components/Steady";
 import { Tip } from "@/components/Tip";
 import { ListHeading } from "@/components/kit";
-
+import { ticketShare, type MyPart } from "@shared/ticket-share";
+import { MatchStack } from "./MatchStack";
 
 interface Row {
   m: Match;
@@ -16,9 +17,8 @@ interface Row {
   total: number;
   p: MatchProgress | undefined;
   share: number | undefined;
+  my: MyPart | undefined;
 }
-
-const SHOW_SETTLED = 3;
 
 /**
  * Matches in three stages, so open ones can't be mistaken for finished ones:
@@ -26,17 +26,21 @@ const SHOW_SETTLED = 3;
  * then Archived (locked, and everyone has paid) in a section of its own.
  * Captains see the team's progress; players see their own share.
  */
-export function MatchList({ matches, manager, totals, progress, mine }: {
+export function MatchList({ matches, manager, totals, progress, mine, collects, player }: {
   matches: Match[];
   manager: boolean;
   totals: Map<string, number>;
   progress: Map<string, MatchProgress>;
-  mine: Map<string, number>;
+  mine: Map<string, MyPart>;
+  /** I hold the team's money. */
+  collects: boolean;
+  /** I'm in this team (the admin may only be looking). */
+  player: boolean;
 }) {
   const rows: Row[] = matches.map((m) => {
     const p = progress.get(m.id);
     const stage = matchStage(m, manager, p);
-    return { m, stage, total: totals.get(m.id) ?? 0, p, share: mine.get(m.id) };
+    return { m, stage, total: totals.get(m.id) ?? 0, p, share: mine.get(m.id)?.paise, my: mine.get(m.id) };
   });
   const open = rows.filter((r) => r.stage !== "settled");
   // Archived matches have their own section (owner, 25 Dec 2026): locked, and everyone has paid.
@@ -53,40 +57,53 @@ export function MatchList({ matches, manager, totals, progress, mine }: {
         </Steady></ul>
       )}
       {done.length > 0 && (
-        <DoneMatches rows={done} manager={manager} heading={manager ? "Settled" : "Paid & done"} kind={manager ? "settled" : "paid"}
+        <DoneMatches rows={done} collects={collects} player={player} heading={manager ? "Settled" : "Paid & done"} kind={manager ? "Settled" : "Paid"}
           help={open.length === 0} first={open.length === 0} />
       )}
       {archived.length > 0 && (
-        <DoneMatches rows={archived} manager={manager} heading="Archived" kind="archived"
+        <DoneMatches rows={archived} collects={collects} player={player} heading="Archived" kind="Archived"
           help={open.length + done.length === 0} first={open.length + done.length === 0} />
       )}
     </div>
   );
 }
 
-/** Finished matches under their heading: the latest 3, the rest behind "Show 4 more archived matches". */
-function DoneMatches({ rows, manager, heading, kind, help, first }: {
-  rows: Row[]; manager: boolean; heading: string; kind: "settled" | "paid" | "archived"; help: boolean; first: boolean;
+/** Finished matches under their heading, as a pile to swipe through (owner, 26 Dec 2026). */
+function DoneMatches({ rows, collects, player, heading, kind, help, first }: {
+  rows: Row[]; collects: boolean; player: boolean; heading: string; kind: "Settled" | "Paid" | "Archived"; help: boolean; first: boolean;
 }) {
-  const more = rows.length - SHOW_SETTLED;
   return (
     <>
       <StageHeading help={help} className={first ? "" : "pt-2"}>{heading}</StageHeading>
-      <ul className="space-y-3" aria-label={`${kind[0].toUpperCase()}${kind.slice(1)} matches`}><Steady>
-        {rows.slice(0, SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-      </Steady></ul>
-      {more > 0 && (
-        <details className="group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center rounded-2xl px-1 text-[15px] font-semibold text-ink underline decoration-ink/25 underline-offset-4 [&::-webkit-details-marker]:hidden">
-            <span className="group-open:hidden">Show {more} more {kind} match{more === 1 ? "" : "es"}</span>
-            <span className="hidden group-open:inline">Show fewer</span>
-          </summary>
-          <ul className="space-y-3"><Steady>
-            {rows.slice(SHOW_SETTLED).map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
-          </Steady></ul>
-        </details>
-      )}
+      <MatchStack label={`${kind} matches`} tickets={rows.map((r) => <DoneTicket key={r.m.id} r={r} collects={collects} player={player} />)} />
     </>
+  );
+}
+
+/** A finished match: what it cost and my share. The link lies under the words, so the tick can be tapped on its own. */
+function DoneTicket({ r: { m, total, my }, collects, player }: { r: Row; collects: boolean; player: boolean }) {
+  const date = dateParts(m.match_date);
+  const share = ticketShare(my, collects);
+  return (
+    <div className="relative h-full">
+      <Link href={`/matches/${m.id}`} data-stage="settled" draggable={false} aria-label={`${matchTitle(m)}, ${date.main} ${date.bottom}`}
+        className="absolute inset-0 rounded-3xl" />
+      <div className="pointer-events-none relative h-full">
+        <Ticket className="ticket-lines h-full" title={matchTitle(m)} stub={<TicketStub {...date} />}>
+          {m.venue && <span className="block break-words">{m.venue}</span>}
+          <span className="mt-0.5 block">Total Match Cost : <b className="numerals font-[650] text-ink">{formatRupees(total)}</b></span>
+          {player && (
+            <span className="mt-0.5 flex flex-wrap items-center" data-testid="your-share">
+              Your Share :&nbsp;
+              <span className="inline-flex items-center">
+                <b className="numerals font-[650] text-ink">{share.text}</b>
+                {share.label && <span className="pointer-events-auto inline-flex"><Tip sign label={share.label} /></span>}
+              </span>
+            </span>
+          )}
+        </Ticket>
+      </div>
+    </div>
   );
 }
 
@@ -105,10 +122,7 @@ function MatchRow({ r, manager }: { r: Row; manager: boolean }) {
     draft: "Draft",
     collecting: manager ? "Collecting" : "To pay",
     review: "In Review",
-    settled: share === undefined && !manager ? "Didn't play"
-      : share === 0 && !manager && total > 0 ? "Waived"
-      : lockLabel(m, p) === "archived" ? "Archived"
-      : manager ? "Settled" : "Paid",
+    settled: "", // DoneTicket
   }[stage];
 
   const left = p ? p.due_paise - p.paid_paise : 0;

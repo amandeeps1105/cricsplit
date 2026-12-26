@@ -776,7 +776,8 @@ the right.
 ## 30. Home greeting, Archived matches, the app's name (owner, 25 Dec 2026) → next app build
 
 In the code already: "Google Pay" once for a payment the captain recorded, "You're Captain & Treasurer". Still to do: the date and greeting on Home
-(`homeGreeting` in `shared/format.ts`), the logo level with the team name's first line, the Archived section (3, then the rest).
+(`homeGreeting` in `shared/format.ts`), the logo level with the team name's first line, the Archived section, and Settled and Archived as piles of tickets to swipe through
+(website: `MatchStack.tsx`; words from `ticketShare` in `shared/ticket-share.ts`).
 
 ## 29. Colors: black and white, near-black night (owner, 25 Dec 2026) → next app build
 

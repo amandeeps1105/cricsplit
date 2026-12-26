@@ -28,28 +28,75 @@ const setUp = async () => {
 };
 
 test.describe("Under Lights: Teams, Team, Match", () => {
-  test("archived matches have their own section: 3, then the rest; a long name keeps the logo level with its first line", async ({ as }) => {
-    const { cap, player, team, match } = await setUp();
-    const pid = idOf(player);
+  test("archived matches are a pile of tickets: swipe both ways, the ⓘ, the tick, See All; a long name keeps the logo level", async ({ as }) => {
+    const { cap, player, team } = await setUp();
+    const [me, pid] = [idOf(cap), idOf(player)];
     sql(`insert into matches (team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at)
       select '${team}', current_date - 30 - n, 'Old ' || n, 'Test Ground', 'finalized', now() - interval '30 days', now() - interval '30 days', now() - interval '15 days'
-      from generate_series(1, 5) n`);
-    sql(`insert into match_participants (match_id, player_id) select id, '${pid}' from matches where team_id = '${team}' and opponent like 'Old %'`);
+      from generate_series(1, 4) n`);
+    sql(`insert into match_participants (match_id, player_id, waived, waive_reason) select id, '${pid}', opponent = 'Old 2', case when opponent = 'Old 2' then 'Scorer' end from matches where team_id = '${team}' and opponent like 'Old %'`);
+    // Old 1: a ₹300 ground, all the captain's; he paid it upfront.
+    const old1 = sqlValue(`select id from matches where team_id = '${team}' and opponent = 'Old 1'`);
+    sql(`insert into match_participants (match_id, player_id) values ('${old1}', '${me}')`);
+    sql(`set session_replication_role = replica; with e as (insert into expenses (team_id, match_id, amount_paise, category, paid_by, split_type, created_by)
+      values ('${team}', '${old1}', 30000, 'ground', '${me}', 'all', '${me}') returning id) insert into expense_shares (expense_id, player_id, amount_paise) select id, '${me}', 30000 from e`);
     sql(`update teams set name = 'Delhi Dominators Cricket Club' where id = '${team}'`);
-    for (const who of [cap, player]) {
-      const page = await as(who);
-      await page.goto(`/teams/${team}`);
-      const list = page.getByRole("list", { name: "Archived matches" });
-      await expect(list.locator("a[data-stage]")).toHaveCount(3);
-      await expect(list.getByRole("link", { name: /vs Old 1/ })).toBeVisible();
-      await page.getByText("Show 2 more archived matches").click();
-      await expect(page.getByRole("link", { name: /vs Old 5/ })).toBeVisible();
-      await expect(page.getByRole("list", { name: /^(Settled|Paid) matches$/ })).toHaveCount(0);
-      const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!, logo = (await page.locator(".ground-top").getByText("DD", { exact: true }).last().boundingBox())!;
-      expect(title.height).toBeGreaterThan(80);
-      expect(logo.y - title.y).toBeLessThan(30);
-    }
-    void match;
+
+    const page = await as(cap);
+    await page.goto(`/teams/${team}`);
+    const pile = page.getByRole("list", { name: "Archived matches" }), count = page.getByTestId("stack-count");
+    const front = () => pile.locator("li:not([inert])");
+    await expect(count).toHaveText("1 of 4");
+    await expect(front()).toContainText("vs Old 1");
+    await expect(front()).toContainText("Total Match Cost : ₹300");
+    await expect(front()).toContainText(/Your Share :\s₹300/);
+    await pile.scrollIntoViewIfNeeded();
+    const swipe = async (dx: number) => {
+      const r = (await pile.boundingBox())!, x = r.x + r.width / 2, y = r.y + 30;
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y, { steps: 6 }); await page.mouse.up();
+      await page.waitForTimeout(700);
+    };
+    await swipe(-150);
+    await expect(count).toHaveText("2 of 4");
+    await expect(front()).toContainText("vs Old 2");
+    await expect(front()).toContainText("Didn't play");
+    // A small move puts it back; back twice goes round to the oldest. No swipe opens a match.
+    await swipe(-20);
+    await expect(count).toHaveText("2 of 4");
+    await swipe(150); await swipe(150);
+    await expect(front()).toContainText("vs Old 4");
+    expect(new URL(page.url()).pathname).toBe(`/teams/${team}`);
+    await swipe(-150);
+    await expect(front()).toContainText("vs Old 1");
+    // The ⓘ floats: nothing below moves. The tick says what it means and doesn't open the match.
+    const depth = () => page.getByText(/^Team ID/).evaluate((el) => el.getBoundingClientRect().top + scrollY), y = await depth();
+    await page.getByRole("button", { name: "What is swiping the tickets?" }).click();
+    await expect(page.getByRole("note")).toContainText("Swipe left: the next older match.");
+    expect(Math.abs((await depth()) - y)).toBeLessThan(2);
+    await page.keyboard.press("Escape");
+    await front().getByRole("button", { name: "You collect the money" }).click();
+    await expect(page.getByRole("note")).toHaveText("You collect the money");
+    // The keyboard, then the list, and a tap that opens the match.
+    await front().getByRole("link").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(count).toHaveText("2 of 4");
+    await page.getByRole("button", { name: "See all 4" }).click();
+    await expect(pile.locator("li[inert]")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /vs Old 4/ })).toBeVisible();
+    await page.getByRole("button", { name: "Stack them" }).click();
+    await expect(pile.locator("li[inert]")).toHaveCount(3);
+    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!, logo = (await page.locator(".ground-top").getByText("DD", { exact: true }).last().boundingBox())!;
+    expect(title.height).toBeGreaterThan(80);
+    expect(logo.y - title.y).toBeLessThan(30);
+    await front().getByRole("link").click();
+    await expect(page).toHaveURL(/\/matches\//);
+
+    // The player sees his own part: a waiver says so.
+    const his = await as(player);
+    await his.goto(`/teams/${team}`);
+    await his.getByRole("button", { name: "See all 4" }).click();
+    await his.getByRole("listitem").filter({ hasText: "vs Old 2" }).getByRole("button", { name: "Waived" }).click();
+    await expect(his.getByRole("note")).toHaveText("Waived");
   });
 
   test("captain: sliding with a finger shares the dues, with no question after it", async ({ as }) => {

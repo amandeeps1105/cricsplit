@@ -1,3 +1,4 @@
+import type { MyPart } from "@shared/ticket-share";
 import type { OwedBack } from "@shared/dues-by-match";
 import "server-only";
 import type { PaidFor } from "@shared/payments";
@@ -215,7 +216,6 @@ export async function getMatchDetail(supabase: SupabaseClient, matchId: string) 
   return { participants: (parts ?? []) as Participant[], expenses, shares };
 }
 
-/** Totals of the signed-in player's own shares, per match, for a team. */
 /** The team's matches I was ticked as playing in (players see only these: owner, 6 Dec 2026). */
 export async function getMyMatchIds(supabase: SupabaseClient, me: string, teamId: string) {
   const { data } = await supabase
@@ -226,20 +226,28 @@ export async function getMyMatchIds(supabase: SupabaseClient, me: string, teamId
   return new Set(((data ?? []) as { match_id: string }[]).map((r) => r.match_id));
 }
 
+/** My part in each of these matches: my share, and whether it was waived or reduced. */
 export async function getMySharesByMatch(supabase: SupabaseClient, me: string, matchIds: string[]) {
-  if (matchIds.length === 0) return new Map<string, number>();
-  const { data } = await supabase
-    .from("expense_shares")
-    .select("amount_paise, expenses!inner(match_id)")
-    .eq("player_id", me)
-    .in("expenses.match_id", matchIds);
-  const totals = new Map<string, number>();
-  for (const row of (data ?? []) as unknown as { amount_paise: number; expenses: { match_id: string } }[]) {
-    totals.set(row.expenses.match_id, (totals.get(row.expenses.match_id) ?? 0) + Number(row.amount_paise));
+  const mine = new Map<string, MyPart>();
+  if (matchIds.length === 0) return mine;
+  const [{ data: shares }, { data: parts }] = await Promise.all([
+    supabase.from("expense_shares").select("amount_paise, adjustment, expenses!inner(match_id)").eq("player_id", me).in("expenses.match_id", matchIds),
+    supabase.from("match_participants").select("match_id, waived").eq("player_id", me).in("match_id", matchIds),
+  ]);
+  const of = (id: string) => {
+    const part = mine.get(id) ?? { paise: 0, played: false, waived: false, someWaived: false, reduced: false };
+    mine.set(id, part);
+    return part;
+  };
+  for (const p of (parts ?? []) as { match_id: string; waived: boolean }[]) Object.assign(of(p.match_id), { played: true, waived: p.waived });
+  for (const row of (shares ?? []) as unknown as { amount_paise: number; adjustment: string; expenses: { match_id: string } }[]) {
+    const part = of(row.expenses.match_id);
+    part.paise += Number(row.amount_paise);
+    if (row.adjustment === "fixed") part.reduced = true;
+    if (row.adjustment === "waived") part.someWaived = true;
   }
-  return totals;
+  return mine;
 }
-
 
 /** Per match: how much of the players' dues is paid (payments clear each player's oldest match first). */
 export async function getMatchProgress(supabase: SupabaseClient, teamId: string) {

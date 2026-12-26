@@ -1,3 +1,4 @@
+import { ticketShare, type MyPart } from "./ticket-share";
 import { describe, expect, it } from "vitest";
 import {
   closeBlockers, collectSummary, collectorOf, creationAccess, duesRowLabel, homeSummary, isScheduled, lastPlayed, myTeamPosition, roleOf,
@@ -181,5 +182,19 @@ describe("homeGreeting, India time", () => {
     expect(homeGreeting(new Date("2026-12-25T06:30:00Z")).hello).toBe("Good Afternoon");
     expect(homeGreeting(new Date("2026-12-25T11:30:00Z")).hello).toBe("Good Evening");
     expect(homeGreeting(new Date("2026-12-25T20:00:00Z"))).toEqual({ date: "Saturday, 26 December", hello: "Good Evening" });
+  });
+});
+
+describe("ticketShare: my part on a finished match's ticket", () => {
+  const my = (x: Partial<MyPart>) => ({ paise: 48000, played: true, waived: false, someWaived: false, reduced: false, ...x });
+  it("the amount and what the sign says", () => {
+    expect(ticketShare(my({}), false)).toEqual({ text: "₹480", label: "Paid" });
+    expect(ticketShare(my({}), true)).toEqual({ text: "₹480", label: "You collect the money" });
+    expect(ticketShare(my({ paise: 30000, reduced: true }), false)).toEqual({ text: "₹300", label: "Reduced, Paid" });
+    expect(ticketShare(my({ paise: 30000, someWaived: true }), false)).toEqual({ text: "₹300", label: "Partly waived, Paid" });
+    expect(ticketShare(my({ paise: 0, waived: true }), false)).toEqual({ text: "₹0", label: "Waived" });
+    expect(ticketShare(my({ paise: 0, reduced: true }), false)).toEqual({ text: "₹0", label: null });
+    expect(ticketShare(my({ paise: 0, played: false }), false)).toEqual({ text: "Didn't play", label: null });
+    expect(ticketShare(undefined, false)).toEqual({ text: "Didn't play", label: null });
   });
 });

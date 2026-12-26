@@ -410,8 +410,10 @@ test.describe("Team page", () => {
     await expect(row("Dues FC")).toContainText("0 of 2 paid");
     await expect(row("Dues FC")).toContainText("To collect");
     await expect(row("Dues FC")).toContainText("₹600");
-    await expect(row("Old Boys")).toHaveAttribute("data-stage", "settled");
-    await expect(row("Old Boys")).toContainText("Settled");
+    const oldBoys = (p: typeof cap) => p.getByRole("listitem").filter({ hasText: "Old Boys" });
+    await expect(cap.getByRole("link", { name: /vs Old Boys/ })).toHaveAttribute("data-stage", "settled");
+    await expect(oldBoys(cap)).toContainText("Total Match Cost : ₹300");
+    await expect(oldBoys(cap).getByTestId("your-share")).toContainText("₹100");
     await expect(row("Next Week")).toHaveAttribute("data-stage", "draft");
     // Open matches come before the Settled ones.
     const order = await cap.locator("a[data-stage]").evaluateAll((els) => els.map((e) => e.getAttribute("data-stage")));
@@ -420,7 +422,8 @@ test.describe("Team page", () => {
     // Rahul sees his own version.
     const rahul = await as("rahul");
     await rahul.goto(`/teams/${team}`);
-    await expect(rahul.getByRole("link").filter({ hasText: "Old Boys" })).toContainText("Paid");
+    await oldBoys(rahul).getByRole("button", { name: "Paid", exact: true }).click();
+    await expect(rahul.getByRole("note")).toHaveText("Paid");
     await expect(rahul.getByRole("link").filter({ hasText: "Dues FC" })).toContainText("₹300");
 
     // The Squad tab lists everyone, with the way to manage them under it.

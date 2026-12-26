@@ -632,6 +632,22 @@ body {
 .ticket-mark { position: absolute; z-index: -1; right: -6px; bottom: -34px; font-size: 128px; line-height: 1; font-weight: 700; letter-spacing: -0.07em; color: var(--ticket-mark); pointer-events: none; }
 .ticket-mark::before { content: attr(data-mark); }
 img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; border-radius: 32%; object-fit: cover; opacity: 0.22; }
+/* A finished match: a cricket ground in fine printed lines (owner, 26 Dec 2026). */
+.ticket-lines .ticket-main { position: relative; isolation: isolate; overflow: hidden; }
+.ticket-lines .ticket-main::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; background: color-mix(in srgb, var(--color-ink) 11%, transparent); pointer-events: none;
+  -webkit-mask: url("../assets/under-lights/ground-lines.svg") 100% 100% no-repeat;
+  mask: url("../assets/under-lights/ground-lines.svg") 100% 100% no-repeat;
+}
+/* A pile of tickets (MatchStack): all in one place, two peeking out below. The script moves them; this is how they start. */
+.match-stack { display: grid; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: grab; }
+.match-stack-1 { padding-bottom: 13px; }
+.match-stack-2 { padding-bottom: 26px; }
+.match-stack > li { grid-area: 1 / 1; min-width: 0; transform-origin: 50% 100%; z-index: 0; opacity: 0; -webkit-touch-callout: none; }
+.match-stack > li:nth-child(-n+3) { opacity: 1; }
+.match-stack > li:nth-child(1) { z-index: 3; }
+.match-stack > li:nth-child(2) { z-index: 2; transform: translateY(13px) scale(0.95); }
+.match-stack > li:nth-child(3) { z-index: 1; transform: translateY(26px) scale(0.9); }
 /* The QR code's ticket (Pay): the code gets the room, the stub holds an amount. */
 .qr-ticket > * { padding: 1rem; }
 .qr-ticket > .ticket-main { display: grid; align-items: center; }

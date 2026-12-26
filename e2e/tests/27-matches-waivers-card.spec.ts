@@ -63,7 +63,7 @@ test.describe("Matches, waivers and the player card", () => {
     await r.goto(`/teams/${team}`);
     await expect(r.getByText("Waivers " + tag)).toBeVisible();
     await expect(r.getByText("Without Rahul " + tag)).toHaveCount(0);
-    await expect(r.getByText("Waived", { exact: true }).first()).toBeVisible();
+    await expect(r.getByRole("listitem").filter({ hasText: "Waivers " + tag }).getByRole("button", { name: "Waived", exact: true })).toBeVisible();
     await r.goto(`/matches/${played}`);
     await expect(r.getByTestId("match-log")).toHaveCount(0);
     await r.goto("/dashboard");
