@@ -28,6 +28,21 @@ const setUp = async () => {
 };
 
 test.describe("Under Lights: Teams, Team, Match", () => {
+  test("a player sees the captain and, on his own line, the treasurer", async ({ as }) => {
+    const { cap, player, team } = await setUp();
+    const page = await as(player);
+    const top = page.getByRole("heading", { level: 1 }).locator("..");
+    await page.goto(`/teams/${team}`);
+    await expect(top.getByText(`Captain : ${cap.name}`, { exact: true })).toBeVisible();
+    await expect(top.getByText(/^Treasurer :/)).toHaveCount(0);
+    const other = ready("Vik Treasurer");
+    sql(`insert into team_members (team_id, player_id) values ('${team}', '${idOf(other)}')`);
+    sql(`update teams set treasurer_id = '${idOf(other)}' where id = '${team}'`);
+    await page.reload();
+    const [c, t] = [top.getByText(`Captain : ${cap.name}`, { exact: true }), top.getByText(`Treasurer : ${other.name}`, { exact: true })];
+    expect((await t.boundingBox())!.y).toBeGreaterThan((await c.boundingBox())!.y + 10);
+  });
+
   test("archived matches are a pile of tickets: swipe both ways, the ⓘ, the tick, See All; a long name keeps the logo level", async ({ as }) => {
     const { cap, player, team } = await setUp();
     const [me, pid] = [idOf(cap), idOf(player)];

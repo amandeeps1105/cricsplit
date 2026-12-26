@@ -29,7 +29,7 @@ export function MoreMenu({ title, badge, line, children }: {
             {badge}
             <div className="min-w-0">
               <p className="break-words text-[1.5625rem] font-[650] leading-[1.15] tracking-[-0.03em]">{title}</p>
-              {line && <p className="mt-0.5 break-words text-[15px] text-muted">{line}</p>}
+              {line && <p className="mt-0.5 whitespace-pre-line break-words text-[15px] text-muted">{line}</p>}
             </div>
           </Steady></div>
           <div><Steady>{children}</Steady></div>

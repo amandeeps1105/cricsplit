@@ -99,11 +99,12 @@ export default async function TeamPage({ params, searchParams }: {
   const canAsk = access.availabilityOpen && !team.closed_at && myRole === "captain"
     && playing.filter((q) => q.match_date >= todayIST()).length < 3;
   const firstName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name.split(" ")[0];
-  const line = team.closed_at ? "Closed team"
-    : myRole === "captain" ? (team.treasurer_id ? "You're Captain" : "You're Captain & Treasurer")
-    : myRole === "treasurer" ? "You're Treasurer"
-    : collector !== team.captain_id && firstName(collector) ? `Captain ${firstName(team.captain_id) ?? ""}, ${firstName(collector)} collects`
-    : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
+  const fullName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name;
+  // A player sees who runs the team, one under the other (owner, 26 Dec 2026).
+  const lines = team.closed_at ? ["Closed team"]
+    : myRole === "captain" ? [team.treasurer_id ? "You're Captain" : "You're Captain & Treasurer"]
+    : myRole === "treasurer" ? ["You're Treasurer"]
+    : [`Captain : ${fullName(team.captain_id) ?? ""}`, ...(fullName(team.treasurer_id) ? [`Treasurer : ${fullName(team.treasurer_id)}`] : [])];
   // The scoreboard strip: the captain's money to collect, or the player's own.
   const facts: BoardFact[] = manager
     ? [
@@ -136,7 +137,7 @@ export default async function TeamPage({ params, searchParams }: {
       <GroundPreload photo="aerial" />
       <Ground photo="aerial" height={153.85} room={100} className="ground-bright" top={<>
         <GroundHead back="/teams" space={[64, 148]} actions={
-          <MoreMenu title={team.name} line={line} badge={<TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />}>
+          <MoreMenu title={team.name} line={lines.join("\n")} badge={<TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />}>
             <Link href={`/teams/${id}/players`} className={ui.moreItem}>Team Profile</Link>
             {canAsk && <Link href={`/teams/${id}/playing/new`} className={ui.moreItem}>Ask Who&apos;s Playing</Link>}
             {manager && <Link href={`/teams/${id}/payments`} className={ui.moreItem}>Payments</Link>}
@@ -149,7 +150,7 @@ export default async function TeamPage({ params, searchParams }: {
             <span className="mt-[7px] shrink-0"><TeamBadge name={team.name} logoUrl={team.logo_url} size={60} /></span>
             <div className="min-w-0">
               <h1 className={PHOTO_TITLE}>{team.name}</h1>
-              <p className={PHOTO_LINE}>{line}</p>
+              {lines.map((l) => <p key={l} className={PHOTO_LINE}>{l}</p>)}
             </div>
           </div>
         </GroundHead>

@@ -60,7 +60,7 @@ export default function TeamScreen() {
     ? "Closed team"
     : role === "captain" && !team.treasurer_id
       ? "You're Captain & Treasurer"
-      : role !== "player" ? `You're ${role === "captain" ? "Captain" : "Treasurer"}` : `Captain ${byId.get(team.captain_id)?.full_name ?? ""}`;
+      : role !== "player" ? `You're ${role === "captain" ? "Captain" : "Treasurer"}` : `Captain : ${byId.get(team.captain_id)?.full_name ?? ""}${byId.get(team.treasurer_id ?? "") ? `\nTreasurer : ${byId.get(team.treasurer_id ?? "")?.full_name}` : ""}`;
   const canNewMatch = manager && !team.closed_at && d.access.canCreateMatch;
   // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
   const collectorHolding = d.dues.find((y) => y.player_id === d.collector)?.net_paise ?? 0;

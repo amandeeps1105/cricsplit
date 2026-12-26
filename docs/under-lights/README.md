@@ -241,7 +241,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Opened headings (`.fold`) are black by day, steel at night, on every page (owner, 25 Dec 2026).
 - Home (owner, 25 Dec 2026): the date under "CricSplit" in the top row; "Good Morning," (thin) and the name on its own line (bold, 29 px), India time
   (`homeGreeting`); then "Your players owe" and a slightly smaller amount. The photo slides down with the extra line.
-- Team: the logo is level with the first line of the name; "You're Captain & Treasurer". Matches: an Archived section.
+- Team: the logo is level with the first line of the name; "You're Captain & Treasurer"; a player sees "Captain : Name" and, if there is one, "Treasurer : Name" under it. Matches: an Archived section.
 - Settled / Paid & done and Archived are piles of tickets (`MatchStack`, owner, 26 Dec 2026): two peek out below; swipe left = next older match,
   right = back, round and round; "1 of 5 ⓘ" and "See All 5" (a list) under it; the front one nudges once per phone (`cs-stack-seen`). Open matches
   stay a list. The tickets (`ticket-lines`) have a cricket ground in fine lines, "Total Match Cost : ₹" and "Your Share : ₹" with a tick that says
