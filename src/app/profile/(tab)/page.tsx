@@ -73,12 +73,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <p className="break-words font-display text-[2rem] font-medium leading-[1.08] !tracking-[-0.045em]" data-testid="profile-name">{profile.full_name}</p>
               {/* Your Form, as teammates see it when they tap your name. */}
               <p className={`${PHOTO_LINE} mt-0.5 max-[374px]:!text-[15px]`}>{types}</p>
-              {/* The grade opens "What Form Means" further down (owner, 26 Dec 2026; it had an ⓘ). */}
+              {/* The word opens "What Form Means" further down (owner, 26 Dec 2026; it had an ⓘ). */}
               <p className={`${PHOTO_LINE} flex flex-wrap items-center max-[374px]:!text-[15px]`} data-testid="profile-form">
                 Form :&nbsp;
-                <a href="#form" aria-label={`${grade ? `${grade} ${GRADE_LABELS[grade]}` : "Not rated yet"}: what Form means`} className="relative inline-flex items-center gap-1.5 whitespace-nowrap underline decoration-ink/30 underline-offset-4 after:absolute after:-inset-x-2 after:-inset-y-2 hover:decoration-ink">
-                  {grade && <GradeBadge grade={grade} size={26} />}{grade ? GRADE_LABELS[grade] : "Not rated yet"}
-                </a>
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                  {grade && <GradeBadge grade={grade} size={26} />}
+                  <a href="#form" aria-label={`${grade ? GRADE_LABELS[grade] : "Not rated yet"}: what Form means`} className="relative underline decoration-ink/30 underline-offset-4 after:absolute after:-inset-y-2 after:-right-2 after:left-0 hover:decoration-ink">
+                    {grade ? GRADE_LABELS[grade] : "Not rated yet"}
+                  </a>
+                </span>
               </p>
               {!grade ? <p className="text-sm text-ink/85">Rated after your first match</p>
                 : played < PROVISIONAL_BELOW && <p className="text-sm text-ink/85">Based on {played} match{played === 1 ? "" : "es"} so far</p>}

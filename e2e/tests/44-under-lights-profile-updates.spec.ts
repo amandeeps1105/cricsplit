@@ -18,6 +18,9 @@ test.describe("Under Lights: Profile, Updates, Are You Playing", () => {
     await expect(page).toHaveURL(/\/profile#form$/);
     await expect(means).toHaveAttribute("open", "");
     await expect(list).toBeInViewport();
+    // Only the word is the link, not the circle (owner, 26 Dec 2026).
+    await expect(page.getByTestId("profile-form").getByRole("img", { name: /^Form / })).toBeVisible();
+    await expect(page.getByTestId("profile-form").getByRole("link").getByRole("img")).toHaveCount(0);
     // On Profile: closed, then opened from the line under the name, again and again.
     await means.locator("summary").click();
     await expect(means).not.toHaveAttribute("open", "");

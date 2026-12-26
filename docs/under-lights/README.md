@@ -242,7 +242,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Home (owner, 25 Dec 2026): the date under "CricSplit" in the top row; "Good Morning," (thin) and the name on its own line (bold, 29 px), India time
   (`homeGreeting`); then "Your players owe" and a slightly smaller amount. The photo slides down with the extra line.
 - Team: the logo is level with the first line of the name; "You're Captain & Treasurer"; players see "Captain : Name" and, if there is one, "Treasurer : Name" under it;
-  those two see "You're ..." and the other one's name. Profile: "Form : (B) Good" is a link to What Form Means (no ⓘ); so is Home's "Your Form". Matches: an Archived section.
+  those two see "You're ..." and the other one's name. Profile: "Form : (B) Good", where "Good" is a link to What Form Means (no ⓘ); so is Home's "Your Form". Matches: an Archived section.
 - Settled / Paid & done and Archived are piles of tickets (`MatchStack`, owner, 26 Dec 2026): two peek out below; swipe left = next older match,
   right = back, round and round; "1 of 5 ⓘ" and "See All 5" (a list) under it; the front one nudges once per phone (`cs-stack-seen`). Open matches
   stay a list. The tickets (`ticket-lines`) have a cricket ground in fine lines, "Total Match Cost : ₹" and "Your Share : ₹" with a tick that says
