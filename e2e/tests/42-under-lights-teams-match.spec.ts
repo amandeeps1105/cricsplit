@@ -28,7 +28,7 @@ const setUp = async () => {
 };
 
 test.describe("Under Lights: Teams, Team, Match", () => {
-  test("a player sees the captain and, on his own line, the treasurer", async ({ as }) => {
+  test("captain and treasurer by name, one under the other", async ({ as }) => {
     const { cap, player, team } = await setUp();
     const page = await as(player);
     const top = page.getByRole("heading", { level: 1 }).locator("..");
@@ -41,6 +41,14 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await page.reload();
     const [c, t] = [top.getByText(`Captain : ${cap.name}`, { exact: true }), top.getByText(`Treasurer : ${other.name}`, { exact: true })];
     expect((await t.boundingBox())!.y).toBeGreaterThan((await c.boundingBox())!.y + 10);
+    // The captain and the treasurer see "You're ..." and the other one's name.
+    for (const [who, mine, theirs] of [[cap, "You're Captain", `Treasurer : ${other.name}`], [other, "You're Treasurer", `Captain : ${cap.name}`]] as const) {
+      const p = await as(who);
+      await p.goto(`/teams/${team}`);
+      const head = p.getByRole("heading", { level: 1 }).locator("..");
+      await expect(head.getByText(mine, { exact: true })).toBeVisible();
+      await expect(head.getByText(theirs, { exact: true })).toBeVisible();
+    }
   });
 
   test("archived matches are a pile of tickets: swipe both ways, the ⓘ, the tick, See All; a long name keeps the logo level", async ({ as }) => {

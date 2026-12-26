@@ -23,9 +23,9 @@ test.describe("Help", () => {
 
   test("a tip near the right edge stays on screen and never lets the page scroll sideways", async ({ as }) => {
     const page = await as("rahul");
-    await page.goto("/profile");
-    await page.getByRole("button", { name: "What is Form?" }).click();
-    const note = page.getByRole("note").filter({ hasText: /how quickly you/ });
+    await page.goto(`/teams/${sqlValue("select id from teams where name = 'Office XI'")}`);
+    await page.getByRole("button", { name: "What is Draft, Collecting, Settled and Archived?" }).click();
+    const note = page.getByRole("note").filter({ hasText: /Collecting/ });
     await expect(note).toBeVisible();
     const box = (await note.boundingBox())!;
     const width = await page.evaluate(() => document.documentElement.clientWidth);

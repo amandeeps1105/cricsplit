@@ -10,12 +10,34 @@ const idOf = (who: { auth: string }) => sqlValue(`select id from profiles where 
 const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 
 test.describe("Under Lights: Profile, Updates, Are You Playing", () => {
+  test("Form: Home's grade and the grade on Profile both open What Form Means", async ({ as }) => {
+    const page = await as("rahul");
+    const means = page.locator("details#form"), list = page.getByTestId("form-list");
+    await page.goto("/dashboard");
+    await page.getByRole("link", { name: /^Your Form/ }).click();
+    await expect(page).toHaveURL(/\/profile#form$/);
+    await expect(means).toHaveAttribute("open", "");
+    await expect(list).toBeInViewport();
+    // On Profile: closed, then opened from the line under the name, again and again.
+    await means.locator("summary").click();
+    await expect(means).not.toHaveAttribute("open", "");
+    for (let n = 0; n < 2; n++) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(page.getByTestId("profile-form")).toContainText(/^Form :/);
+      await page.getByTestId("profile-form").getByRole("link").click();
+      await expect(means).toHaveAttribute("open", "");
+      await expect(list).toBeInViewport();
+      await means.locator("summary").click();
+      await expect(means).not.toHaveAttribute("open", "");
+    }
+  });
+
   test("Profile: Form at the top, one section open at a time, and links open the right one", async ({ as }) => {
     const me = ready("Look Profile " + uid());
     const page = await as(me);
     await page.goto("/profile");
     await expect(page.getByTestId("profile-name")).toHaveText(me.name);
-    await expect(page.getByTestId("profile-form")).toContainText("New, no Form yet");
+    await expect(page.getByTestId("profile-form")).toHaveText(/^Form :\s*Not rated yet$/);
     // The photo starts level with the name.
     const pic = (await page.getByLabel("Add photo").locator("xpath=ancestor::div[1]").boundingBox())!, who = (await page.getByTestId("profile-name").boundingBox())!;
     expect(Math.abs(pic.y - who.y)).toBeLessThan(6);

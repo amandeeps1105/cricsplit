@@ -100,11 +100,13 @@ export default async function TeamPage({ params, searchParams }: {
     && playing.filter((q) => q.match_date >= todayIST()).length < 3;
   const firstName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name.split(" ")[0];
   const fullName = (pid: string | null | undefined) => byId.get(pid ?? "")?.full_name;
-  // A player sees who runs the team, one under the other (owner, 26 Dec 2026).
+  // Who runs the team, one under the other; yours says "You're ..." (owner, 26 Dec 2026).
+  const captainLine = `Captain : ${fullName(team.captain_id) ?? ""}`;
+  const treasurerLine = fullName(team.treasurer_id) ? [`Treasurer : ${fullName(team.treasurer_id)}`] : [];
   const lines = team.closed_at ? ["Closed team"]
-    : myRole === "captain" ? [team.treasurer_id ? "You're Captain" : "You're Captain & Treasurer"]
-    : myRole === "treasurer" ? ["You're Treasurer"]
-    : [`Captain : ${fullName(team.captain_id) ?? ""}`, ...(fullName(team.treasurer_id) ? [`Treasurer : ${fullName(team.treasurer_id)}`] : [])];
+    : myRole === "captain" ? (team.treasurer_id ? ["You're Captain", ...treasurerLine] : ["You're Captain & Treasurer"])
+    : myRole === "treasurer" ? ["You're Treasurer", captainLine]
+    : [captainLine, ...treasurerLine];
   // The scoreboard strip: the captain's money to collect, or the player's own.
   const facts: BoardFact[] = manager
     ? [

@@ -19,8 +19,14 @@ export function OpenFromLink() {
       if (el?.closest("details")) openFold(el);
     };
     open();
+    // The same link tapped again (the section was closed meanwhile): the address doesn't change, so nothing else would tell us.
+    const again = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href^='#']");
+      if (a && a.getAttribute("href") === location.hash) open();
+    };
     window.addEventListener("hashchange", open);
-    return () => window.removeEventListener("hashchange", open);
+    document.addEventListener("click", again);
+    return () => { window.removeEventListener("hashchange", open); document.removeEventListener("click", again); };
   }, []);
   return null;
 }

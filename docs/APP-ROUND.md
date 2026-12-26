@@ -775,7 +775,7 @@ the right.
 
 ## 30. Home greeting, Archived matches, the app's name (owner, 25 Dec 2026) → next app build
 
-In the code already: "Google Pay" once for a payment the captain recorded, "You're Captain & Treasurer". Still to do: the date and greeting on Home
+In the code already: "Google Pay" once for a payment the captain recorded, "You're Captain & Treasurer". Still to do: Form's grade as a link to what it means (Home, Profile); the date and greeting on Home
 (`homeGreeting` in `shared/format.ts`), the logo level with the team name's first line, the Archived section, and Settled and Archived as piles of tickets to swipe through
 (website: `MatchStack.tsx`; words from `ticketShare` in `shared/ticket-share.ts`).
 

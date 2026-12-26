@@ -56,11 +56,13 @@ export default function TeamScreen() {
   const byId = new Map(d.roster.map((r) => [r.player_id, r]));
   const active = d.roster.filter((r) => r.member_status === "active");
   const unverified = active.filter((r) => !r.verified).length;
-  const eyebrow = team.closed_at
-    ? "Closed team"
-    : role === "captain" && !team.treasurer_id
-      ? "You're Captain & Treasurer"
-      : role !== "player" ? `You're ${role === "captain" ? "Captain" : "Treasurer"}` : `Captain : ${byId.get(team.captain_id)?.full_name ?? ""}${byId.get(team.treasurer_id ?? "") ? `\nTreasurer : ${byId.get(team.treasurer_id ?? "")?.full_name}` : ""}`;
+  const captainLine = `Captain : ${byId.get(team.captain_id)?.full_name ?? ""}`;
+  const treasurer = byId.get(team.treasurer_id ?? "")?.full_name;
+  const treasurerLine = treasurer ? `\nTreasurer : ${treasurer}` : "";
+  const eyebrow = team.closed_at ? "Closed team"
+    : role === "captain" ? (team.treasurer_id ? `You're Captain${treasurerLine}` : "You're Captain & Treasurer")
+    : role === "treasurer" ? `You're Treasurer\n${captainLine}`
+    : captainLine + treasurerLine;
   const canNewMatch = manager && !team.closed_at && d.access.canCreateMatch;
   // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
   const collectorHolding = d.dues.find((y) => y.player_id === d.collector)?.net_paise ?? 0;

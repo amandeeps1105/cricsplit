@@ -188,7 +188,7 @@ export default async function HomePage() {
         : { label: "You owe nothing", amount: 0, sub: "All square. Nothing to pay." };
 
   // The scoreboard strip: up to three facts. Nothing scheduled: no match there (owner, 24 Dec 2026).
-  const form = { label: "Your Form", value: profile.pay_grade ?? "New", href: "/profile" };
+  const form = { label: "Your Form", value: profile.pay_grade ?? "New", href: "/profile#form" };
   const nextFact = next ? { label: "Next Match", value: whenText(daysTo(next)), href: `/matches/${next.id}` } : null;
   const facts = (captainView
     ? [
