@@ -29,7 +29,7 @@ import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
-import { type ReportStatus, type ReportTarget } from "@shared/reports";
+import { type ReportMatches, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
 
@@ -53,7 +53,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   // The admin can reverse or undo payments in any team, but not approve or record them.
   const adminOnly = !manager;
 
-  const [roster, payments, dues, notReceived, takenBack, paidForRes, reverseUntil, access, disputesRes] = await Promise.all([
+  const [roster, payments, dues, notReceived, takenBack, paidForRes, reverseUntil, access, disputesRes, disputeMatchesRes] = await Promise.all([
     getRoster(supabase, id), getTeamPayments(supabase, id, 300), getTeamDues(supabase, id), getNotReceivedCounts(supabase, id),
     getTakenBackCounts(supabase, id),
     // History: which match(es) each payment was for (11 Dec 2026).
@@ -61,8 +61,10 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     getReverseUntil(supabase, id), getCreationAccess(supabase),
     // Money disputes players raised with CricSplit (3b): the captain and treasurer see them, CricSplit decides.
     manager ? supabase.rpc("team_disputes", { p_team: id }) : Promise.resolve({ data: [] }),
+    manager ? supabase.rpc("report_matches", { p_team: id }) : Promise.resolve({ data: [] }),
   ]);
   const disputes = (disputesRes.data ?? []) as TeamDispute[];
+  const disputeMatches = new Map(((disputeMatchesRes.data ?? []) as ReportMatches[]).map((m) => [m.report_id, m]));
   const paidFor = new Map(((paidForRes.data ?? []) as { payment_id: string; matches: { opponent: string | null; match_date: string }[] }[])
     .map((r) => [r.payment_id, r.matches]));
   const name = new Map(roster.map((r) => [r.player_id, r.full_name]));
@@ -283,7 +285,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             <p className={`${ui.hint} -mt-2 mb-3`}>Problems players reported to CricSplit</p>
             <ul className="space-y-3" aria-label="Disputes"><Steady>
               {disputes.map((d) => (
-                <li key={d.id} className={`${ui.card} p-[1.125rem]`}><ReportSteps who={d.reporter_name} dispute report={d} /></li>
+                <li key={d.id} className={`${ui.card} p-[1.125rem]`}><ReportSteps who={d.reporter_name} dispute report={d} more={disputeMatches.get(d.id)} /></li>
               ))}
             </Steady></ul>
             <p className={`${ui.hint} mt-3 text-center text-balance`}>If an amount needs fixing, use an adjustment.</p>

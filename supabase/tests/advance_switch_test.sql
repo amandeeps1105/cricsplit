@@ -194,6 +194,20 @@ select test.eq((select string_agg(x->>'opponent', ',') from public.team_payment_
 select test.login('c9e00000-0000-0000-0000-000000000002');
 select test.expect_error(format($q$select * from public.team_payment_matches(%L)$q$, test.id('team_ob')), 'captain or treasurer');
 reset role;
+-- A dispute's matches (27 Dec 2026) follow the same rule as History, payment by payment.
+create temp table hist_matches (payment_id uuid, names text);
+grant all on hist_matches to authenticated;
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000001');
+insert into hist_matches select t.payment_id, (select string_agg(x->>'opponent', ',' order by x->>'opponent') from jsonb_array_elements(t.matches) x)
+  from (select * from public.team_payment_matches(test.id('team_ob')) union all select * from public.team_payment_matches(test.id('team_adv'))) t;
+reset role;
+select test.eq((select count(*) >= 3 from hist_matches), true, 'some payments to compare');
+select test.eq((select count(*)::int from public.payments p left join hist_matches h on h.payment_id = p.id
+                 where p.team_id in (test.id('team_ob'), test.id('team_adv')) and p.status = 'confirmed' and p.method in ('upi', 'cash')
+                   and h.names is distinct from (select string_agg(m.opponent, ',' order by m.opponent) from public.matches m
+                                                  where m.id in (select public.payment_match_ids(p.id)))), 0, 'a dispute names the same matches as History');
+drop table hist_matches;
 
 -- Reverse switch (11 Dec 2026): off = a captain can't reverse an approved payment; on = he can.
 reset role;

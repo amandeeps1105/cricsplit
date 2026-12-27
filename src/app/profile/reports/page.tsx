@@ -8,7 +8,7 @@ import { ReportSteps } from "@/components/ReportSteps";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { withdrawReport } from "@/lib/actions/reports";
-import { REPORT_SENT, type ReportStatus, type ReportTarget } from "@shared/reports";
+import { REPORT_SENT, type ReportMatches, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { Steady } from "@/components/Steady";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,8 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
   const supabase = await createClient();
   const { data: me } = await supabase.rpc("me");
   if (!me) redirect("/login");
-  const { data } = await supabase.rpc("my_reports");
+  const [{ data }, { data: matchData }] = await Promise.all([supabase.rpc("my_reports"), supabase.rpc("report_matches")]);
+  const matches = new Map(((matchData ?? []) as ReportMatches[]).map((m) => [m.report_id, m]));
   // Still being checked first, then the decided ones; newest first in each.
   const reports = ((data ?? []) as MyReport[]).sort((a, b) => Number(waiting(b)) - Number(waiting(a)));
 
@@ -42,7 +43,7 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
         <ul className="space-y-3" aria-label="Your reports"><Steady>
           {reports.map((r) => (
             <li key={r.id} className={`${ui.card} p-[1.125rem]`} data-report={r.id}>
-              <ReportSteps who="You" dispute={r.kind === "dispute"} report={r} />
+              <ReportSteps who="You" dispute={r.kind === "dispute"} report={r} more={matches.get(r.id)} own />
               {waiting(r) && (
                 <ActionForm action={withdrawReport} className="pl-8 pt-3" success="Taken back.">
                   <input type="hidden" name="id" value={r.id} />

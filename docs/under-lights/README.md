@@ -250,7 +250,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - A UPI payment the captain records keeps the app only as his typed note: `recordedApp` shows "Google Pay" once instead of "UPI ... Google Pay".
 - Outline buttons under a mouse turn `--color-hover`, clearly darker than the page (26 Dec 2026: they melted into it by day); Delete Account turns light red.
 - Disputes (Payments) and Your Reports are step by step (`ReportSteps`, owner, 27 Dec 2026): who reported what, then CricSplit's answer; a gold ring while
-  it's being checked. Words from `reportAbout` and `reportOutcome` in `shared/reports.ts`.
+  it's being checked. Words from `reportAbout` and `reportOutcome` in `shared/reports.ts`. The match(es) are rows to tap (`report_matches`,
+  SQL `20261227120000`; without it the page works, with no rows).
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

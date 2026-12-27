@@ -787,4 +787,5 @@ Also from the same day: the payment signs (tick, clock, cross in a solid circle)
 ## 31. Disputes and Your Reports, step by step (owner, 27 Dec 2026) → next app build
 
 As on the website (`src/components/ReportSteps.tsx`): "Rahul Sharma reported, 26 Dec", the problem, what it's about; then "CricSplit is checking" with a gold ring, or
-"CricSplit decided, 27 Dec" and the decision. Words from `reportAbout` and `reportOutcome` in `shared/reports.ts`. Still being checked first.
+"CricSplit decided, 27 Dec" and the decision. Words from `reportAbout` and `reportOutcome` in `shared/reports.ts`. Still being checked first. The match(es)
+as rows to tap: `report_matches` (with the team for the captain, without for his own list) and `reportMatchRows`.

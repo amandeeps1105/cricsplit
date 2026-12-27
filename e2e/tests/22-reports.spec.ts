@@ -34,7 +34,9 @@ test.describe("Security round, group 3b: reports and money disputes", () => {
     await expect(disputes).toContainText(`${player.name} reported`);
     await expect(disputes).toContainText("I didn't play this match");
     await expect(disputes).toContainText("I was away that weekend");
-    await expect(disputes).toContainText("About the match vs Rivals");
+    // The match is a row to tap (27 Dec 2026), for the captain and for the player.
+    await expect(disputes.getByRole("link", { name: /vs Rivals.*Main Ground/ })).toHaveAttribute("href", `/matches/${match}`);
+    await expect(page.locator("[data-report]").first().getByRole("link", { name: /vs Rivals.*Dispute XI/ })).toHaveAttribute("href", `/matches/${match}`);
     await expect(disputes).toContainText("No decision yet");
     expect(sqlValue(`select count(*) from notifications where player_id = '${capId}' and kind = 'dispute_raised'`)).toBe("1");
 

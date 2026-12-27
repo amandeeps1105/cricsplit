@@ -43,6 +43,11 @@ select test.eq((select count(*)::int from public.team_disputes(test.id('team_rep
 select test.expect_error(format($q$select public.admin_set_report(%L, 'resolved', 'Done')$q$, test.id('dispute')), 'admins only');
 select test.login('c4000000-0000-0000-0000-000000000003');
 select test.expect_error(format($q$select * from public.team_disputes(%L)$q$, test.id('team_rep')), 'only the captain or treasurer');
+-- The match behind each report (27 Dec 2026): the same people, the same reports; the helper is internal.
+select test.expect_error(format($q$select * from public.report_matches(%L)$q$, test.id('team_rep')), 'only the captain or treasurer');
+select test.expect_error(format($q$select public.payment_match_ids(%L)$q$, test.id('pay_rep')), 'permission denied');
+select test.eq((select matches::text || (paid_at is not null) from public.report_matches() where report_id = test.id('dispute')), '[]true',
+  'a payment with no finalized match: its day, no match');
 
 -- Reports: a teammate yes, himself and strangers no; 5 a day.
 insert into test.ids select 'rep_player', public.raise_report('player', test.id('Rep_Treasurer'), 'abusive', 'Shouted at the umpire');
@@ -65,7 +70,14 @@ update public.rate_limits set max_count = 5 where action = 'report';
 set role authenticated;
 select public.raise_report('match', test.id('match_rep'), 'did_not_play', null) is not null;
 select test.eq((select count(*)::int from public.my_reports()), 4, 'his own list');
+select test.eq((select matches->0->>'id' from public.report_matches() where jsonb_array_length(matches) = 1), test.id('match_rep')::text, 'a match report links to its match');
+select test.eq((select count(*)::int from public.report_matches()), 2, 'nothing for a report about a player');
+select test.login('c4000000-0000-0000-0000-000000000001');
+select test.eq((select count(*)::int from public.report_matches(test.id('team_rep'))), (select count(*)::int from public.team_disputes(test.id('team_rep'))), 'captain: the same disputes');
+select test.eq((select count(*)::int from public.report_matches()), 0, 'captain: no reports of his own');
 select test.login('c4000000-0000-0000-0000-000000000004');
+select test.eq((select count(*)::int from public.report_matches()), 0, 'a stranger sees none');
+select test.expect_error(format($q$select * from public.report_matches(%L)$q$, test.id('team_rep')), 'only the captain or treasurer');
 select test.expect_error(format($q$select public.raise_report('match', %L, 'wrong_share')$q$, test.id('match_rep')), 'can''t report this');
 
 -- ---------------------------------------------------------------------------
@@ -106,6 +118,7 @@ select test.eq(public.cron_forget_reports(:'server_key') >= 1, true, 'old closed
 select test.eq((select count(*)::int from public.reports where id = test.id('dispute')), 0, 'gone');
 set role anon;
 select test.expect_error($q$select * from public.reports$q$, 'permission denied');
+select test.expect_error($q$select * from public.report_matches()$q$, 'permission denied');
 reset role;
 update public.rate_limits set max_count = 100000 where action = 'report';
 

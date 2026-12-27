@@ -342,3 +342,9 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
 - What's typed is cleaned like other text. City and the admin's note refuse links; the reason is one line (it goes into WhatsApp).
 - Answers go out through `account_notices`, claimed only with the server key, so the admin's browser never gets the number or email.
 - The audit log keeps the answer and the team's name, not who asked or the reason.
+
+## 16. The match behind a dispute (built on beta 27 Dec 2026)
+
+- `report_matches(team)` lists the same disputes as `team_disputes` (captain and treasurer only); `report_matches()` lists only the player's own
+  reports. It adds the match (id, opponent, date, ground), only in teams the reader belongs to, and the day the payment was made. No names, no numbers.
+- `payment_match_ids` is internal: players can't call it.
