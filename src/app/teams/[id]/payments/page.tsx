@@ -20,7 +20,8 @@ import { paymentMethodLabel, recordedApp } from "@/lib/upi";
 import { RecordPaymentForm, RecordRefundForm, type OpenDue } from "./RecordForms";
 import { recordHandover, restorePayment, settleWriteOff } from "@/lib/actions/payments";
 import { formatRupees } from "@/lib/money/split";
-import { shortDateTime, todayIST } from "@/lib/format";
+import { todayIST } from "@/lib/format";
+import { ReportSteps } from "@/components/ReportSteps";
 import { RejectControl } from "./RejectControl";
 import { ReviewActions } from "./ReviewActions";
 import { ProofView } from "@/components/ProofView";
@@ -28,7 +29,7 @@ import { proofLinks } from "@/lib/server/payment-proof";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
-import { REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
+import { type ReportStatus, type ReportTarget } from "@shared/reports";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
 
@@ -279,22 +280,13 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         {disputes.length > 0 && (
           <>
             <SectionTitle>Disputes</SectionTitle>
-            <ul className={`${ui.card} divide-y divide-line`} aria-label="Disputes"><Steady>
+            <p className={`${ui.hint} -mt-2 mb-3`}>Problems players reported to CricSplit</p>
+            <ul className="space-y-3" aria-label="Disputes"><Steady>
               {disputes.map((d) => (
-                <li key={d.id} className="space-y-1 px-[1.125rem] py-3.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-semibold">{d.reporter_name}: {reasonLabel(d.target_kind, d.reason)}</p>
-                    <Chip tone={REPORT_STATUS[d.status].tone}>{REPORT_STATUS[d.status].label}</Chip>
-                  </div>
-                  <p className="text-sm text-muted">{d.label}. Raised {shortDateTime(d.created_at)}.</p>
-                  {d.note && <p className="text-sm">&ldquo;{d.note}&rdquo;</p>}
-                  {d.resolution && <p className="text-sm"><span className="font-semibold">CricSplit:</span> {d.resolution}</p>}
-                </li>
+                <li key={d.id} className={`${ui.card} p-[1.125rem]`}><ReportSteps who={d.reporter_name} dispute report={d} /></li>
               ))}
             </Steady></ul>
-            <p className={`${ui.hint} mt-3 text-center text-balance`}>
-              CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.
-            </p>
+            <p className={`${ui.hint} mt-3 text-center text-balance`}>If an amount needs fixing, use an adjustment.</p>
           </>
         )}
 

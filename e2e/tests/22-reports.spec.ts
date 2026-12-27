@@ -23,12 +23,19 @@ test.describe("Security round, group 3b: reports and money disputes", () => {
     await press(page, "Send to CricSplit");
     await expect(page).toHaveURL(/\/profile\/reports\?sent=1/);
     await expect(page.getByText(/CricSplit will look into it/)).toBeVisible();
-    await expect(page.locator("[data-report]").first()).toContainText("Dispute: I didn't play this match");
+    await expect(page.locator("[data-report]").first()).toContainText("You reported");
+    await expect(page.locator("[data-report]").first()).toContainText("I didn't play this match");
+    await expect(page.locator("[data-report]").first()).toContainText("No decision yet");
 
     // The captain sees it on the team's Payments page, and in the bell.
     const captain = await as(cap);
     await captain.goto(`/teams/${team}/payments`);
-    await expect(captain.getByRole("list", { name: "Disputes" })).toContainText("I didn't play this match");
+    const disputes = captain.getByRole("list", { name: "Disputes" });
+    await expect(disputes).toContainText(`${player.name} reported`);
+    await expect(disputes).toContainText("I didn't play this match");
+    await expect(disputes).toContainText("I was away that weekend");
+    await expect(disputes).toContainText("About the match vs Rivals");
+    await expect(disputes).toContainText("No decision yet");
     expect(sqlValue(`select count(*) from notifications where player_id = '${capId}' and kind = 'dispute_raised'`)).toBe("1");
 
     // The admin resolves it with a note.
@@ -41,9 +48,12 @@ test.describe("Security round, group 3b: reports and money disputes", () => {
     await card.getByRole("button", { name: "Save" }).click();
     await expect(admin.locator("[data-admin-report]", { hasText: player.name })).toHaveCount(0);
 
-    // The player sees the outcome.
+    // The captain and the player see the outcome.
+    await captain.reload();
+    await expect(disputes).toContainText("CricSplit decided");
+    await expect(disputes).toContainText("he will fix your share");
     await page.goto("/profile/reports");
-    await expect(page.locator("[data-report]").first()).toContainText("Resolved");
+    await expect(page.locator("[data-report]").first()).toContainText("CricSplit decided");
     await expect(page.locator("[data-report]").first()).toContainText("he will fix your share");
     expect(sqlValue(`select title from notifications n join profiles p on p.id = n.player_id
                      where p.auth_user_id = '${player.auth}' and n.kind = 'report_closed'`)).toBe("Your dispute was resolved");

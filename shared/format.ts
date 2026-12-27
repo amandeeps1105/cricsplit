@@ -6,6 +6,11 @@ export function shortDate(isoDate: string) {
   return dateFmt.format(new Date(isoDate + "T12:00:00+05:30"));
 }
 
+/** "27 Nov" from a timestamp (the day in India). */
+export function shortDay(iso: string) {
+  return dateFmt.format(new Date(iso));
+}
+
 const dayMonthFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
 const weekdayFmt = new Intl.DateTimeFormat("en-IN", { weekday: "long", timeZone: "Asia/Kolkata" });
 
