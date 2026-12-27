@@ -1,5 +1,6 @@
 "use client";
 
+import { photoFile } from "@/lib/image";
 import { Pending } from "./forms";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -68,9 +69,7 @@ export function CropDialog({
       if (!ctx) throw new Error("no canvas");
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, outputSize, outputSize);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.86));
-      if (!blob) throw new Error("encode failed");
-      onDone(blob);
+      onDone(await photoFile(canvas));
     } catch {
       setError("That image couldn't be cropped. Try another one.");
       setBusy(false);

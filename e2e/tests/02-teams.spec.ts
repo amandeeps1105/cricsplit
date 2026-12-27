@@ -64,6 +64,34 @@ test.describe("Teams", () => {
     await expect.poll(() => sqlValue(`select coalesce(logo_url, '') from teams where id = '${team}'`)).toContain("/team-logos/");
   });
 
+  // Safari on an iPhone can't make WebP and quietly gives a PNG, up to 8 times bigger (27 Dec 2026).
+  test("photos from a browser that can't make WebP: a JPG, or a PNG when parts are see-through", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Safari Test " + uid());
+    const page = await as("amandeep");
+    await page.addInitScript(() => {
+      const real = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (cb, type, q) { real.call(this, cb, type === "image/webp" ? "image/png" : type, q); };
+    });
+    await page.goto(`/teams/${team}/players`);
+    const upload = async (file: Parameters<ReturnType<typeof page.locator>["setInputFiles"]>[0]) => {
+      await page.locator("#team-logo").setInputFiles(file);
+      await expect(page.getByRole("dialog")).toBeVisible();
+      const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().includes("/storage/v1/object/team-logos/"));
+      await page.getByRole("button", { name: /^Use / }).click();
+      const url = (await sent).url();
+      await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
+      return url;
+    };
+    expect(await upload(path.join(__dirname, "..", "fixtures", "photo.jpg"))).toMatch(/\.jpg$/);
+    await expect.poll(() => sqlValue(`select coalesce(logo_url, '') from teams where id = '${team}'`)).toMatch(/\.jpg$/);
+    const ring = await page.evaluate(() => {
+      const c = document.createElement("canvas"); c.width = c.height = 200;
+      const x = c.getContext("2d")!; x.fillStyle = "#1d5a3c"; x.beginPath(); x.arc(100, 100, 80, 0, 7); x.fill();
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    expect(await upload({ name: "ring.png", mimeType: "image/png", buffer: Buffer.from(ring, "base64") })).toMatch(/\.png$/);
+  });
+
   test("treasurer: appoint, see the label, and take the money back as captain", async ({ as }) => {
     const { team } = await makeTeam("amandeep", "Treasurer Test " + uid(), [{ name: "Neha Kapoor", phone: PEOPLE.neha.phone }]);
     const page = await as("amandeep");

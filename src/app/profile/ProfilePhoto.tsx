@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/kit";
 import { PlusIcon } from "@/components/icons";
 import { createClient } from "@/lib/supabase/client";
-import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
+import { MAX_IMAGE_INPUT_BYTES, photoEnding, storagePath } from "@/lib/image";
 import { CropDialog } from "@/components/CropDialog";
 import { setMyAvatar } from "./actions";
 
@@ -32,10 +32,10 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
     setError(null);
     setBusy(true);
     try {
-      const path = `${playerId}/photo-${Date.now()}.webp`;
+      const path = `${playerId}/photo-${Date.now()}.${photoEnding(blob)}`;
       const supabase = createClient();
       const { error: upErr } = await supabase.storage.from("avatars").upload(path, blob, {
-        contentType: "image/webp",
+        contentType: blob.type,
         cacheControl: "31536000",
         upsert: false,
       });

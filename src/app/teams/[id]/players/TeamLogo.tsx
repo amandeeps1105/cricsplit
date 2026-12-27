@@ -6,7 +6,7 @@ import { TeamBadge } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/client";
 import { setTeamLogo } from "@/lib/actions/teams";
-import { MAX_IMAGE_INPUT_BYTES, storagePath } from "@/lib/image";
+import { MAX_IMAGE_INPUT_BYTES, photoEnding, storagePath } from "@/lib/image";
 import { CropDialog } from "@/components/CropDialog";
 
 export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamName: string; logoUrl: string | null }) {
@@ -31,10 +31,10 @@ export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamNa
     setError(null);
     setBusy(true);
     try {
-      const path = `${teamId}/logo-${Date.now()}.webp`;
+      const path = `${teamId}/logo-${Date.now()}.${photoEnding(blob)}`;
       const supabase = createClient();
       const { error: upErr } = await supabase.storage.from("team-logos").upload(path, blob, {
-        contentType: "image/webp",
+        contentType: blob.type,
         cacheControl: "31536000",
         upsert: false,
       });
