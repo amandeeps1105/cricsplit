@@ -348,3 +348,10 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
 - `report_matches(team)` lists the same disputes as `team_disputes` (captain and treasurer only); `report_matches()` lists only the player's own
   reports. It adds the match (id, opponent, date, ground), only in teams the reader belongs to, and the day the payment was made. No names, no numbers.
 - `payment_match_ids` is internal: players can't call it.
+
+## 17. Functions open without a login (reviewed 27 Dec 2026)
+
+- Supabase's advisor lists them as warnings; 23 is the expected number. 12 check the server key, or a login with the right role; 11 are meant to
+  work before login (join link, statement check, announcements, switches). `permissions_test.sql` holds the exact list, so a new one can't slip in.
+- Fixed (`20261227230000`): `log_account_notice` let a logged-out call write a line in the message log, because `x = me()` is null when
+  logged out and `not null` skips an `if`. Rule: compare with `me()` through `coalesce(..., false)` or `is distinct from`, or start with `require_me()`.

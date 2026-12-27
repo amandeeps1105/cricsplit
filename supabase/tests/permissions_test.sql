@@ -774,6 +774,12 @@ select test.expect_error($q$select * from public.account_notices$q$, 'permission
 -- Not logged in at all: refused without the daily run's key.
 select set_config('request.jwt.claim.sub', '', false);
 select test.expect_error($q$select * from public.claim_account_notices('wrong')$q$, 'not allowed');
+-- Logged out, "is it him?" is null, which once skipped the refusal and let anyone write to the message log (27 Dec 2026).
+reset role;
+select test.eq(public.me(), null::uuid, 'nobody is logged in here');
+select test.expect_error(format($q$select public.log_account_notice(%s, 'whatsapp', 'sent', 'Fake', 'wrong')$q$, (select id from notice_v)), 'not allowed');
+select test.expect_error(format($q$select public.log_account_notice(%s, 'whatsapp', 'sent', 'Fake')$q$, (select id from notice_v)), 'not allowed');
+set role authenticated;
 select test.login(test.id('auth_vikram'));
 -- Removing it also needs the code; adding one again afterwards counts as a change.
 reset role;
@@ -2359,5 +2365,11 @@ select test.eq(has_function_privilege('anon', 'public.login_code_allowed(text, t
 set role authenticated;
 select test.expect_error($q$select * from public.code_sends$q$, 'permission denied');
 reset role;
+
+-- What can be called without logging in (27 Dec 2026). A new name here must be on purpose: it needs the server key or a role
+-- inside, or is meant to work before login. Trigger functions never belong on it.
+select test.eq((select string_agg(distinct p.proname::text, ',' order by p.proname::text) from pg_proc p
+                 where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')),
+  'app_open,app_update_required,check_statement,claim_account_notices,confirm_contact_change,cron_due_reminders,cron_forget_account_actions,cron_forget_reports,cron_payment_proofs_deleted,cron_payment_proofs_due,current_announcement,join_link_info,last_seen_shared,log_account_notice,log_message,login_code_allowed,my_hold_message,phone_code_allowed,preview_contact_change,proof_marked_for_delete,signups_open,whatsapp_status,whatsapp_undeliverable', 'functions open without a login');
 
 \echo 'permissions_test.sql: all checks passed'
