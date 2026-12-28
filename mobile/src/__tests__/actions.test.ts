@@ -64,6 +64,13 @@ describe("recordPayment", () => {
     expect(mockRpc).not.toHaveBeenCalled();
   });
 
+  it("a dropped connection never says it wasn't saved: with the form's number, trying again is safe", async () => {
+    mockApi.mockResolvedValueOnce({ error: "You're offline, so this wasn't saved. Check your internet and try again." });
+    const r = await recordPayment({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", date: "2026-12-03", saveKey: "0b9f7c1e-3c55-4b0e-9d53-0d6f3f6f2a11" });
+    expect(r.error).toBe("The connection dropped before we could confirm this. Try again: it won't be saved twice.");
+    expect(mockApi).toHaveBeenLastCalledWith("/api/v1/payments/record", { method: "POST", body: expect.objectContaining({ saveKey: "0b9f7c1e-3c55-4b0e-9d53-0d6f3f6f2a11" }) });
+  });
+
   it("a screenshot goes only with UPI", async () => {
     await recordPayment({ teamId: "t1", playerId: "p2", direction: "out", method: "cash", amount: "200", date: "2026-12-03", note: "", proof: "x.jpg" });
     expect(mockApi).toHaveBeenCalledWith("/api/v1/payments/record", { method: "POST", body: expect.objectContaining({ method: "cash", proof: "" }) });

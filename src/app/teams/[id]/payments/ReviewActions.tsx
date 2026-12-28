@@ -4,7 +4,7 @@ import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { confirmPayment } from "@/lib/actions/payments";
 import type { ActionResult } from "@/lib/actions/result";
-import { OFFLINE } from "@/components/ActionForm";
+import { OFFLINE, UNSURE } from "@shared/errors";
 import { FormError, Pending } from "@/components/forms";
 import { PaidIcon } from "@/components/icons";
 import { toast } from "@/components/Toaster";
@@ -19,7 +19,7 @@ async function approve(prev: ActionResult, form: FormData): Promise<ActionResult
   try {
     return await confirmPayment(prev, form);
   } catch (e) {
-    if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return { error: OFFLINE };
+    if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return { error: UNSURE };
     throw e;
   }
 }

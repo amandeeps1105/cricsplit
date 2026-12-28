@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { shortDateTime, todayIST } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
+import { useSaveKey } from "@/lib/save-key";
 import { ProofPicker, ProofView } from "@/components/Proof";
 import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
 import { discardProof, type PickedProof } from "@/lib/proof";
@@ -459,9 +460,11 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
     setCheckError(null);
     setCheck(recordCheckText({ direction: "out", amount: paise, who: name(s.player), upi: method === "upi", hasProof: !!s.proof }));
   }
+  const saveKey = useSaveKey();
   async function save() {
     setBusy(true);
-    const r = await A.recordPayment({ teamId, playerId: s.player, direction: "out", method, amount, date, proof: method === "upi" ? s.proof?.path ?? null : null });
+    const r = await A.recordPayment({ teamId, playerId: s.player, direction: "out", method, amount, date, proof: method === "upi" ? s.proof?.path ?? null : null, saveKey: saveKey.now() });
+    saveKey.after(r);
     setBusy(false);
     if (r.error) return setCheckError(r.error);
     setCheck(null);
@@ -621,10 +624,12 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
       inReview: inReview.get(s.player), dues: dues.filter((d) => d.player_id === s.player), forMatch,
     }));
   }
+  const saveKey = useSaveKey();
   async function save() {
     setBusy(true);
     const r = await A.recordPayment({ teamId, playerId: s.player, direction: "in", method: how, amount, date,
-      note: how === "upi" ? details : "", proof: how === "upi" ? s.proof?.path ?? null : null });
+      note: how === "upi" ? details : "", proof: how === "upi" ? s.proof?.path ?? null : null, saveKey: saveKey.now() });
+    saveKey.after(r);
     setBusy(false);
     if (r.error) return setCheckError(r.error);
     setCheck(null);

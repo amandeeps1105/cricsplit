@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { notifyMatchDue } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
+import { withSaveKey } from "@shared/save-key";
 import { undoReasonProblem, waiverReasonProblem } from "@shared/waiver-reasons";
 import { friendly, type ActionResult } from "./result";
 
@@ -91,6 +92,8 @@ export interface ExpensePayload {
   paidBy: string;
   splitType: "all" | "selected" | "single";
   sharers: { player_id: string; adjustment: "none" | "fixed" | "waived" | "charged"; fixed_paise?: number | null; reason?: string }[];
+  /** The form's own number: the same one again never adds a second cost (28 Dec 2026). */
+  saveKey?: string;
 }
 
 export async function saveExpense(payload: ExpensePayload): Promise<ActionResult> {
@@ -102,7 +105,7 @@ export async function saveExpense(payload: ExpensePayload): Promise<ActionResult
     if (problem) return { error: problem };
   }
   const supabase = await createClient();
-  const { error } = await supabase.rpc("save_expense", {
+  const { error } = await withSaveKey(supabase.rpc("save_expense", {
     p_expense: payload.expenseId,
     p_match: payload.matchId,
     p_amount_paise: amount,
@@ -111,7 +114,7 @@ export async function saveExpense(payload: ExpensePayload): Promise<ActionResult
     p_paid_by: payload.paidBy,
     p_split_type: payload.splitType,
     p_sharers: payload.sharers,
-  });
+  }), payload.saveKey);
   if (error) return { error: friendly(error) };
   refresh(payload.matchId, payload.teamId);
   redirect(`/matches/${payload.matchId}`);

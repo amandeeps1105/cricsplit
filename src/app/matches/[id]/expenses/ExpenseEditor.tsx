@@ -10,7 +10,9 @@ import { Avatar } from "@/components/kit";
 import { CATEGORY_META, type Category } from "@/components/icons";
 import { ui } from "@/components/ui";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@/lib/money/split";
+import { useSaveKey } from "@/components/useSaveKey";
 import { saveExpense, type ExpensePayload } from "@/lib/actions/matches";
+import { OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 import { padPress, perHead } from "@shared/match-view";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
@@ -183,6 +185,7 @@ export function ExpenseEditor({
     setAdj((prev) => ({ ...prev, [id]: { mode, fixed: prev[id]?.fixed ?? "", reason: prev[id]?.reason ?? "" } }));
   }
 
+  const saveKey = useSaveKey();
   function onSave() {
     setError(null);
     if (!category) return setError("Pick what it was for, at the top.");
@@ -214,10 +217,19 @@ export function ExpenseEditor({
       })
       .filter((s) => splitType !== "all" || s.adjustment !== "none");
     startSaving(async () => {
-      const result = await saveExpense({
-        expenseId: initial.expenseId, matchId, teamId, amount, category, description, paidBy, splitType, sharers,
-      });
-      if (result?.error) setError(result.error);
+      if (navigator.onLine === false) return setError(OFFLINE);
+      try {
+        const result = await saveExpense({
+          expenseId: initial.expenseId, matchId, teamId, amount, category, description, paidBy, splitType, sharers, saveKey: saveKey.now(),
+        });
+        if (result?.error === UNSURE) return setError(UNSURE_SAFE);
+        saveKey.renew();
+        if (result?.error) setError(result.error);
+      } catch (e) {
+        // The connection dropped: it may have been saved. The same number goes with the next try.
+        if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return setError(UNSURE_SAFE);
+        throw e;
+      }
     });
   }
 

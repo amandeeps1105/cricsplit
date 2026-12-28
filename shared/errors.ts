@@ -1,11 +1,19 @@
 /** Database errors are written for people (see the migrations); fall back to a generic message. */
 export function friendly(error: { message?: string; code?: string } | null): string {
   const m = error?.message ?? "";
+  if (isNetworkError(error)) return UNSURE;
   if (!m || /violates|syntax|relation|column|function .* does not exist|JWT/i.test(m)) {
     return "Something went wrong. Please try again.";
   }
   return m.charAt(0).toUpperCase() + m.slice(1).replace(/\.?$/, ".");
 }
+
+/**
+ * The connection dropped after the save was sent (28 Dec 2026): it may or may not have been saved, so never say it wasn't.
+ * SAFE is for forms that send their own number (costs, recorded payments): trying again can't save them twice.
+ */
+export const UNSURE = "The connection dropped, so we couldn't confirm this was saved. Check before you try again.";
+export const UNSURE_SAFE = "The connection dropped before we could confirm this. Try again: it won't be saved twice.";
 
 /** Shown when a save can't reach CricSplit (no signal). Nothing was saved (security round, group 4). */
 export const OFFLINE = "You're offline, so this wasn't saved. Check your internet and try again.";

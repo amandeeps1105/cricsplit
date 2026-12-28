@@ -86,7 +86,7 @@ export async function rejectPayment(_: ActionResult, form: FormData): Promise<Ac
 export async function recordPayment(_: ActionResult, form: FormData): Promise<ActionResult> {
   return server.recordPayment(await createClient(), {
     team: str(form, "team"), player: str(form, "player"), direction: str(form, "direction"), method: str(form, "method"),
-    amount: str(form, "amount"), date: str(form, "date"), note: str(form, "note"), proof: str(form, "proof"),
+    amount: str(form, "amount"), date: str(form, "date"), note: str(form, "note"), proof: str(form, "proof"), saveKey: str(form, "save_key"),
   });
 }
 

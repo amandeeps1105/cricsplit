@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
+import { useSaveKey } from "@/lib/save-key";
 import { recordPayment } from "@/lib/actions";
 import type { OwedPlayer } from "@/lib/data";
 import { refreshTeam } from "@/lib/query";
@@ -72,6 +73,7 @@ function Item({ d, upiId, teamId, teamName, holdingHint, holdingPaise }: {
   const [method, setMethod] = useState<"upi" | "cash">("upi");
   const [check, setCheck] = useState<RecordCheckWords | null>(null);
   const [busy, setBusy] = useState(false);
+  const saveKey = useSaveKey();
   const [error, setError] = useState<string | null>(null);
 
   if (!ready && !early) {
@@ -107,7 +109,8 @@ function Item({ d, upiId, teamId, teamName, holdingHint, holdingPaise }: {
   async function mark() {
     setBusy(true);
     const r = await recordPayment({ teamId, playerId: d.player_id, direction: "out", method, amount: (d.owed_paise / 100).toFixed(2), date: todayIST(),
-      proof: method === "upi" ? proof?.path ?? null : null });
+      proof: method === "upi" ? proof?.path ?? null : null, saveKey: saveKey.now() });
+    saveKey.after(r);
     setBusy(false);
     if (r.error) return setError(r.error);
     setCheck(null);

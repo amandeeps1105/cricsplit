@@ -2,9 +2,10 @@ import { codeRequest } from "@shared/login";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
-import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
+import { friendly as wordsFor, isNetworkError, OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 import { parseRupees } from "@shared/money/split";
 import { PROOF_TEXT } from "@shared/proof";
+import { withSaveKey } from "@shared/save-key";
 import { checkText } from "@shared/text-rules";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@shared/upi";
 import { api } from "./api";
@@ -22,10 +23,13 @@ const friendly = (error: { message?: string; code?: string } | null) => (isNetwo
  */
 export type Result = { ok: true; error?: undefined } | { ok?: undefined; error: string };
 
-async function rpc(fn: string, args: Record<string, unknown> = {}): Promise<Result> {
-  const { error } = await supabase.rpc(fn, args);
-  return error ? { error: friendly(error) } : { ok: true };
+async function rpc(fn: string, args: Record<string, unknown> = {}, saveKey?: string): Promise<Result> {
+  const { error } = await withSaveKey(supabase.rpc(fn, args), saveKey);
+  return error ? { error: maybeSaved(friendly(error), saveKey) } : { ok: true };
 }
+
+/** With the form's own number, a dropped connection says it's safe to try again (it may have been saved). */
+const maybeSaved = (error: string, saveKey?: string) => (saveKey && (error === OFFLINE || error === UNSURE) ? UNSURE_SAFE : error);
 
 // Teams (src/lib/actions/teams.ts)
 
@@ -190,6 +194,8 @@ export interface ExpenseInput {
   expenseId: string | null; matchId: string; amount: string; category: string; description: string; paidBy: string;
   splitType: "all" | "selected" | "single";
   sharers: { player_id: string; adjustment: "none" | "fixed" | "waived" | "charged"; fixed_paise?: number | null; reason?: string }[];
+  /** The form's own number (lib/save-key.ts). */
+  saveKey?: string;
 }
 
 export async function saveExpense(x: ExpenseInput): Promise<Result> {
@@ -199,7 +205,7 @@ export async function saveExpense(x: ExpenseInput): Promise<Result> {
   return rpc("save_expense", {
     p_expense: x.expenseId, p_match: x.matchId, p_amount_paise: amount, p_category: x.category, p_description: x.description,
     p_paid_by: x.paidBy, p_split_type: x.splitType, p_sharers: x.sharers,
-  });
+  }, x.saveKey);
 }
 
 export const deleteExpense = (expenseId: string) => rpc("delete_expense", { p_expense: expenseId });
@@ -250,6 +256,8 @@ export async function recordPayment(x: {
   teamId: string; playerId: string; direction: "in" | "out"; method: "upi" | "cash"; amount: string; date: string; note?: string;
   /** The player's screenshot (section T2), UPI only. */
   proof?: string | null;
+  /** The form's own number (lib/save-key.ts). */
+  saveKey?: string;
 }): Promise<Result> {
   const amount = parseRupees(x.amount);
   if (!x.playerId) return { error: "Choose the player." };
@@ -259,9 +267,9 @@ export async function recordPayment(x: {
   // (payment recorded / paid back in cash / paid back by UPI with the screenshot).
   const r = await api("/api/v1/payments/record", { method: "POST", body: {
     teamId: x.teamId, playerId: x.playerId, direction: x.direction, method: x.method, amount: x.amount, date: x.date,
-    note: (x.note ?? "").trim(), proof: x.method === "upi" ? x.proof ?? "" : "",
+    note: (x.note ?? "").trim(), proof: x.method === "upi" ? x.proof ?? "" : "", saveKey: x.saveKey ?? "",
   } });
-  return "error" in r && r.error ? { error: r.error } : { ok: true };
+  return "error" in r && r.error ? { error: maybeSaved(r.error, x.saveKey) } : { ok: true };
 }
 
 export const restorePayment = (paymentId: string) => rpc("restore_payment", { p_payment: paymentId });

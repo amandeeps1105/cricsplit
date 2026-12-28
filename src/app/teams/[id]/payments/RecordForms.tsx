@@ -184,7 +184,7 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
     if (due) setAmount((due.left_paise / 100).toString());
   };
   return (
-    <ActionForm action={recordPayment} className="space-y-4" success="Payment recorded."
+    <ActionForm once action={recordPayment} className="space-y-4" success="Payment recorded."
       confirm={(f) => recordCheck(f, { name, direction: "in", inReview, dues })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="in" />
@@ -241,7 +241,7 @@ export function RecordRefundForm({ teamId, players, today }: { teamId: string; p
   const s = usePlayerProof();
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "the player";
   return (
-    <ActionForm action={recordPayment} className="space-y-4" success="Refund recorded."
+    <ActionForm once action={recordPayment} className="space-y-4" success="Refund recorded."
       confirm={(f) => recordCheck(f, { name, direction: "out" })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="out" />

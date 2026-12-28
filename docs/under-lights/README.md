@@ -274,6 +274,9 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   opening slides in from the right and our back arrow the other way (CSS on `.app-root`, only once the page has arrived). None for the phone's
   own back swipe or "Reduce motion". Pages with a pinned bottom button only fade. Next's `viewTransition` switch isn't used: not for production in 15.
 - Opened pages stayed scrolled where the last one was: `GroundPreload` sits in a hidden box now (28 Dec 2026; why is in the file).
+- Save once (28 Dec 2026, SQL `20261228190000_save_once.sql`): costs, recorded payments and pay-backs send the form's own number
+  (`useSaveKey`, `ActionForm once`, header `x-save-key`); the same number again gets the first save back. A new money form that adds something should
+  use it too. A dropped connection never says "wasn't saved" any more (`UNSURE`, `UNSURE_SAFE` in `shared/errors.ts`).
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

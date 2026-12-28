@@ -6,6 +6,7 @@ import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
 import { padPress, perHead } from "@shared/match-view";
 import { byPlayerOrder } from "@shared/player-order";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
+import { useSaveKey } from "@/lib/save-key";
 import { saveExpense, type ExpenseInput } from "@/lib/actions";
 import { obs, useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -139,6 +140,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
   const setPlayer = (id: string, patch: Partial<{ mode: Mode; fixed: string; reason: string }>) =>
     setAdj((prev) => ({ ...prev, [id]: { mode: prev[id]?.mode ?? "none", fixed: prev[id]?.fixed ?? "", reason: prev[id]?.reason ?? "", ...patch } }));
 
+  const saveKey = useSaveKey();
   async function save() {
     setError(null);
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
@@ -160,7 +162,8 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
       })
       .filter((s) => splitType !== "all" || s.adjustment !== "none");
     setSaving(true);
-    const r = await saveExpense({ expenseId: initial.expenseId, matchId, amount, category, description, paidBy, splitType, sharers });
+    const r = await saveExpense({ expenseId: initial.expenseId, matchId, amount, category, description, paidBy, splitType, sharers, saveKey: saveKey.now() });
+    saveKey.after(r);
     if (r.error) {
       setSaving(false);
       return setError(r.error);

@@ -1,4 +1,5 @@
-import { expect, makeTeam, openTab, PEOPLE, rpc, sqlValue, test, toStep2, uid } from "./helpers";
+import type { Page } from "@playwright/test";
+import { expect, makeTeam, openTab, PEOPLE, rpc, sql, sqlValue, test, toStep2, uid } from "./helpers";
 
 // People double-tap on phones, especially on a slow connection. A double tap must never
 // record something twice.
@@ -23,6 +24,73 @@ test.describe("Double taps", () => {
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(String((results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason)).toMatch(/already saved/);
     expect(sqlValue(`select count(*) from payments where team_id = '${team}' and method = 'cash'`)).toBe("1");
+  });
+
+  // 28 Dec 2026: the connection drops after the save, before the phone hears back. The next try, however late, isn't a second save.
+  const SAFE = "The connection dropped before we could confirm this. Try again: it won't be saved twice.";
+  /** The next save reaches the server, but its answer never comes back. */
+  async function loseTheAnswer(page: Page) {
+    let lost = false;
+    await page.route("**/*", async (route) => {
+      if (lost || route.request().method() !== "POST" || !route.request().headers()["next-action"]) return route.fallback();
+      lost = true;
+      await route.fetch({ maxRedirects: 0 }).catch(() => {});
+      await route.abort("internetdisconnected");
+    });
+  }
+
+  test("a cost whose answer got lost: trying again a minute later adds nothing", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Lost Answer " + uid());
+    const m = await rpc<string>("amandeep", "create_match", { p_team: team, p_match_date: "2026-11-01", p_opponent: "Tap FC", p_venue: "Test Ground", p_players: [pid(PEOPLE.amandeep.auth)] });
+    const count = () => sqlValue(`select count(*) from expenses where match_id = '${m}'`);
+    const page = await as("amandeep");
+    await page.goto(`/matches/${m}/expenses/new`);
+    await page.getByRole("button", { name: "Ground Fee", exact: true }).click();
+    await page.getByLabel("Amount").fill("500");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await loseTheAnswer(page);
+    await page.getByRole("button", { name: /^Add ₹/ }).click();
+    await expect(page.getByText(SAFE)).toBeVisible();
+    expect(count()).toBe("1");
+    sql(`update expenses set created_at = created_at - interval '1 minute' where match_id = '${m}'`);
+    await page.getByRole("button", { name: /^Add ₹/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${m}$`));
+    expect(count()).toBe("1");
+  });
+
+  test("a recorded payment whose answer got lost: one payment, one WhatsApp; the next one is new again", async ({ as }) => {
+    const { team } = await teamWithDue();
+    const count = () => sqlValue(`select count(*) from payments where team_id = '${team}' and method = 'cash'`);
+    const told = () => sqlValue(`select count(*) from message_log where team_id = '${team}' and template = 'payment_recorded'`);
+    const page = await as("amandeep");
+    await page.goto(`/teams/${team}/payments`);
+    await openTab(page, "Record");
+    const value = await page.locator('select[aria-label="Player"] option', { hasText: "Rahul Sharma" }).getAttribute("value");
+    const fill = async () => {
+      await page.getByLabel("Player", { exact: true }).selectOption(value!);
+      await page.getByLabel("Amount", { exact: true }).last().fill("100");
+    };
+    const record = async () => {
+      await page.getByRole("button", { name: "Record payment" }).click();
+      await page.getByRole("button", { name: "Yes, record it" }).click();
+    };
+    const later = () => sql(`update payments set created_at = created_at - interval '1 minute' where team_id = '${team}'`);
+    await loseTheAnswer(page);
+    await fill();
+    await record();
+    await expect(page.getByText(SAFE)).toBeVisible();
+    expect(count()).toBe("1");
+    later();
+    await record(); // what was typed is still there
+    await expect(page.getByText("Payment recorded.")).toBeVisible();
+    expect(count()).toBe("1");
+    await expect.poll(told).toBe("1");
+    // A real second ₹100 is a new payment.
+    later();
+    await fill();
+    await record();
+    await expect.poll(count).toBe("2");
+    await expect.poll(told).toBe("2");
   });
 
   test("Create match", async ({ as }) => {

@@ -5,9 +5,10 @@ import type { ActionResult } from "@/lib/actions/result";
 import { createPortal } from "react-dom";
 import { FormError, Pending } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
+import { useSaveKey } from "./useSaveKey";
 import { ui } from "./ui";
 import { toast } from "./Toaster";
-import { OFFLINE } from "@shared/errors";
+import { OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 
 /** Shown when a form can't reach CricSplit (no signal). Nothing was saved. The words live in shared/ (the app uses them too). */
 export { OFFLINE };
@@ -34,6 +35,7 @@ export function ActionForm({
   confirm,
   keep = false,
   onResult,
+  once = false,
 }: {
   action: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -50,18 +52,25 @@ export function ActionForm({
   keep?: boolean;
   /** Hears how each save went (no signal included), for buttons that show the tap before the server answers. */
   onResult?: (result: ActionResult, form: FormData) => void;
+  /** Sends this form's own number, so a second try after a dropped connection can't save twice (costs, recorded payments). */
+  once?: boolean;
 }) {
+  const saveKey = useSaveKey();
   // No signal: say so, instead of the save silently going nowhere (security round, group 4).
   const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
     const told = (r: ActionResult) => { onResult?.(r, form); return r; };
     if (typeof navigator !== "undefined" && navigator.onLine === false) return told({ error: OFFLINE });
+    if (once) form.set("save_key", saveKey.now());
     try {
-      return told(await action(prev, form));
+      const r = await action(prev, form);
+      const sure = r.error !== UNSURE;
+      if (sure) saveKey.renew();
+      return told(sure || !once ? r : { ...r, error: UNSURE_SAFE });
     } catch (e) {
-      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return told({ error: OFFLINE });
+      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return told({ error: once ? UNSURE_SAFE : UNSURE });
       throw e;
     }
-  }, [action, onResult]);
+  }, [action, onResult, once, saveKey]);
   const [state, formAction] = useActionState(safeAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   // A plain browser listener: React doesn't pass on its own reset to onReset.
