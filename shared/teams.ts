@@ -167,10 +167,12 @@ export function collectSummary(dues: DuesRow[], collector: string) {
   const toCollect = others.reduce((s, d) => s + Math.max(0, d.net_paise), 0);
   const owing = others.filter((d) => d.net_paise > 0);
   const owedEver = others.reduce((s, d) => s + Math.max(0, d.owed_paise), 0);
-  const collectedPct = owedEver > 0 ? Math.max(0, Math.min(100, Math.round((100 * (owedEver - toCollect)) / owedEver))) : 100;
+  // A brand-new team: nothing to collect yet, so "100% collected" would be wrong (owner, 28 Dec 2026).
+  const anythingOwed = owedEver > 0;
+  const collectedPct = anythingOwed ? Math.max(0, Math.min(100, Math.round((100 * (owedEver - toCollect)) / owedEver))) : 100;
   const inReviewPaise = others.reduce((s, d) => s + d.pending_claims_paise, 0);
   const pendingClaims = dues.filter((d) => d.pending_claims_paise > 0).length;
-  return { toCollect, owing, collectedPct, inReviewPaise, pendingClaims };
+  return { toCollect, owing, collectedPct, anythingOwed, inReviewPaise, pendingClaims };
 }
 
 /** How a dues row reads (the line under the name on the Dues list). */

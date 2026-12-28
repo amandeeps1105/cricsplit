@@ -81,6 +81,8 @@ describe("Teams list and team screen", () => {
     expect(s.toCollect).toBe(20000);
     expect(s.owing.map((d) => d.player_id)).toEqual(["p1"]);
     expect(s.collectedPct).toBe(50);
+    expect(s.anythingOwed).toBe(true);
+    expect(collectSummary(rows.filter((d) => d.player_id === "me"), "me").anythingOwed).toBe(false);
     expect(s.pendingClaims).toBe(1);
     expect(duesRowLabel(rows[0], "me")).toMatchObject({ isCollector: true, kind: "text", text: "Holding team money" });
     expect(duesRowLabel(rows[1], "me")).toMatchObject({ owes: true, kind: "in_review" });

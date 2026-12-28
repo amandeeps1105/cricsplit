@@ -72,11 +72,31 @@ test.describe("Under Lights: Home", () => {
     await rpc(cap, "confirm_payment", { p_payment: pays });
     await page.goto("/dashboard");
     await expect(page.getByTestId("home-label")).toHaveText("You owe nothing");
-    await expect(page.getByText("All square. Nothing to pay.")).toBeVisible();
+    await expect(amount(page)).toHaveText("₹0");
     await expect(page.getByTestId("last-match")).toContainText("Your share₹300Paid");
     await expect(page.getByTestId("last-match").locator(".ticket-stub svg")).toHaveCount(1); // the tick: only when paid
     await expect(page.getByTestId("last-match")).toContainText(/\d+ [A-Z][a-z]+, [A-Z][a-z]+dayPlayers : 2/);
     await expect(page.getByTestId("settled")).toContainText("₹300 of ₹300 settled100%");
+  });
+
+  test("nothing yet: one button to start a team, a dash for Collected, and a word on History", async ({ as }) => {
+    const cap = ready("Empty Cap " + uid());
+    const page = await as(cap);
+    for (const path of ["/dashboard", "/teams"]) {
+      await page.goto(path);
+      await expect(page.getByText("No teams yet")).toBeVisible();
+      await expect(page.locator('a[href="/teams/new"]')).toHaveCount(1);
+      await expect(page.getByRole("link", { name: "Start a New Team" })).toBeVisible();
+    }
+    const { team } = await makeTeam(cap, "Empty XI " + uid(), []);
+    await page.goto(`/teams/${team}`);
+    await expect(page.locator(".board")).toContainText("Collected–");
+    await page.goto(`/teams/${team}/payments`);
+    await expect(page.getByText("Every payment you approve, record or turn down is kept here.")).toBeVisible();
+    await page.goto("/teams");
+    await expect(page.getByRole("link", { name: "Start a New Team" })).toBeVisible();
+    await page.goto("/dashboard");
+    await expect(page.getByRole("link", { name: "New team" })).toBeVisible();
   });
 
   test("captain of two teams: the amounts add up, and Remind asks which team", async ({ as }) => {

@@ -123,7 +123,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     <section id="history" aria-label="History" className="scroll-mt-20">
       <SectionTitle>History</SectionTitle>
         {history.length === 0 ? (
-          <EmptyState title="No payments yet" />
+          <EmptyState title="No payments yet">Every payment you approve, record or turn down is kept here.</EmptyState>
         ) : (
           <ShowMore first={3} className={`${ui.card} divide-y divide-line`} items={history.map((p) => (
               <li key={p.id} className="px-[1.125rem] py-3.5" data-testid="history-item">

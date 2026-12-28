@@ -1,32 +1,49 @@
 "use client";
 
-import { useState } from "react";
-import { useFormStatus } from "react-dom";
+import { useCallback, useRef, useState } from "react";
 import { ActionForm } from "@/components/ActionForm";
 import { Avatar, SectionTitle } from "@/components/kit";
 import { ui } from "@/components/ui";
 import { answerAvailability } from "@/lib/actions/availability";
+import type { ActionResult } from "@/lib/actions/result";
 import { ANSWERS, type Answer, type AvailabilityPlayer } from "@shared/availability";
 
-function AnswerButton({ value, label, on, small, who }: { value: Answer; label: string; on: boolean; small?: boolean; who?: string }) {
-  const { pending, data } = useFormStatus();
-  return (
-    <button type="submit" name="answer" value={value} disabled={pending} aria-pressed={on} aria-label={who ? `${label} for ${who}` : undefined}
-      className={`flex-1 border font-[550] transition active:scale-[0.97] disabled:opacity-60 ${small ? "min-h-11 rounded-full text-[15px]" : "min-h-[4.75rem] rounded-[1.625rem] text-[19px]"} ${
-        on ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"}`}>
-      {pending && data?.get("answer") === value ? "Saving…" : label}
-    </button>
-  );
-}
-
-/** In / Maybe / Out: one tap saves. With `player`, the captain answers for someone else. */
+/**
+ * In / Maybe / Out: one tap saves. With `player`, the captain answers for someone else.
+ * The tap shows at once (owner, 28 Dec 2026); if it doesn't save, the button goes back and the reason stands under it.
+ */
 export function AnswerButtons({ question, answer, player }: { question: string; answer: Answer | null; player?: { id: string; name: string } }) {
+  // What was tapped, until the page's own answer catches up.
+  const [tapped, setTapped] = useState<Answer | null>(null);
+  const [saving, setSaving] = useState(0);
+  if (tapped && saving === 0 && tapped === answer) setTapped(null);
+  const shown = tapped ?? answer;
+  // Two quick taps save one after the other, so an older one that fails must not undo the newer.
+  const saved = useRef<Answer | null>(null);
+  const onResult = useCallback((r: ActionResult, form: FormData) => {
+    const value = form.get("answer") as Answer;
+    setSaving((n) => n - 1);
+    if (r.ok) saved.current = value;
+    else setTapped((now) => (now === value ? saved.current : now));
+  }, []);
   return (
-    <ActionForm action={answerAvailability} className="space-y-3">
+    <ActionForm action={answerAvailability} className="space-y-3" onResult={onResult}>
       <input type="hidden" name="question" value={question} />
       {player && <input type="hidden" name="player" value={player.id} />}
-      <div className={`flex ${player ? "gap-2" : "gap-2.5"}`} role="group" aria-label={player ? `Answer for ${player.name}` : "Your answer"}>
-        {ANSWERS.map((a) => <AnswerButton key={a.value} {...a} on={answer === a.value} small={!!player} who={player?.name} />)}
+      <div className={`flex ${player ? "gap-2" : "gap-2.5"}`} role="group" aria-busy={saving > 0} aria-label={player ? `Answer for ${player.name}` : "Your answer"}>
+        {ANSWERS.map((a) => (
+          <button key={a.value} type="submit" name="answer" value={a.value} aria-pressed={shown === a.value}
+            aria-label={player ? `${a.label} for ${player.name}` : undefined}
+            onClick={() => {
+              if (saving === 0) saved.current = shown;
+              setTapped(a.value);
+              setSaving((n) => n + 1);
+            }}
+            className={`flex-1 border font-[550] transition active:scale-[0.97] ${player ? "min-h-11 rounded-full text-[15px]" : "min-h-[4.75rem] rounded-[1.625rem] text-[19px]"} ${
+              shown === a.value ? "border-cta bg-cta text-cta-ink" : "border-line bg-card text-ink"}`}>
+            {a.label}
+          </button>
+        ))}
       </div>
     </ActionForm>
   );

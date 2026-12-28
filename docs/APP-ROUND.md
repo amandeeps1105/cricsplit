@@ -799,3 +799,9 @@ Change Photo; a teammate's photo opens large from his player card. "Start a New 
 
 As on the website (`LoginForm.tsx`): after "Send code" the code screen opens immediately ("Sending your code to WhatsApp", then "Code sent"); if it's refused,
 back to the number with the reason. Call `GET /api/auth/send-sms` when the number box is tapped, to wake the code sender.
+
+## 34. Empty screens and instant answers (owner, 28 Dec 2026) → next app build
+
+No teams yet: a "Start a New Team" button in the box on Home and Teams. No "All square. Nothing to pay." under ₹0 on Home. The collected ring shows a dash until
+something is owed (`anythingOwed` from `collectSummary`). History, empty: "Every payment you approve, record or turn down is kept here." Who's Playing: In / Maybe /
+Out change on the tap and go back with the reason if not saved. Money buttons keep waiting for the server.

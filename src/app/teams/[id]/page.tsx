@@ -79,7 +79,7 @@ export default async function TeamPage({ params, searchParams }: {
   const iCollect = me === collector;
   // For the collector, a positive net means team money in hand, not a debt (shared with the app).
   const { balance: myBalance, holding: myHolding, toPay: myToPay } = myTeamPosition(myRow, iCollect);
-  const { toCollect, owing, collectedPct, inReviewPaise, pendingClaims } = collectSummary(dues, collector);
+  const { toCollect, owing, collectedPct, anythingOwed, inReviewPaise, pendingClaims } = collectSummary(dues, collector);
   // Team money the collector holds now (a positive net for him): Pay back waits until it covers the player.
   const collectorHolding = dues.find((d) => d.player_id === collector)?.net_paise ?? 0;
   // The match chips show once two or more matches are being collected; ?dues=<match> picks one.
@@ -114,7 +114,7 @@ export default async function TeamPage({ params, searchParams }: {
     ? [
         { label: "To Collect", value: formatRupees(toCollect), href: "#dues" },
         { label: "In Review", value: pendingClaims > 0 ? pendingClaims : "None", href: `/teams/${id}/payments` },
-        { label: "Collected", value: `${collectedPct}%` },
+        { label: "Collected", value: anythingOwed ? `${collectedPct}%` : "–" },
       ]
     : [
         myHolding > 0 ? { label: "You Hold", value: formatRupees(myHolding) }

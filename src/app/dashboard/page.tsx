@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { onlyTeams } from "@shared/batches";
 import { redirect } from "next/navigation";
-import { Chip, EmptyState, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
+import { Chip, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon } from "@/components/icons";
 import { PhotoAmount } from "@/components/GroundHead";
 import { BrandMark } from "@/components/Brand";
@@ -16,6 +16,7 @@ import { HideAmounts } from "@/components/HideAmounts";
 import { Activity, type ActivityRow } from "./Activity";
 import { RemindButton } from "./RemindButton";
 import { PageMain, Steady } from "@/components/Steady";
+import { NoTeams } from "@/components/NoTeams";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMyProfile } from "@/lib/profile";
@@ -194,7 +195,7 @@ export default async function HomePage() {
         ? { label: "You owe", amount: owe,
             sub: owing.length > 1 ? `${owing.length} teams`
               : `${named(owing[0].team_id, owing[0].team_name)}${owedMatch?.opponent ? `, for the ${owedMatch.opponent} match` : owedMatches.length > 1 ? `, for ${owedMatches.length} matches` : ""}` }
-        : { label: "You owe nothing", amount: 0, sub: "All square. Nothing to pay." };
+        : { label: "You owe nothing", amount: 0, sub: null };
 
   // The scoreboard strip: up to three facts. Nothing scheduled: no match there (owner, 24 Dec 2026).
   const form = { label: "Your Form", value: profile.pay_grade ?? "New", href: "/profile#form" };
@@ -293,7 +294,8 @@ export default async function HomePage() {
     <>
       {isNew && <WelcomeTour />}
       <GroundPreload photo="stadium" />
-      <Ground photo="stadium" height={141.54} room={132} sky className="ground-soft" top={<>
+      {/* Without buttons the top is shorter: a smaller `room` keeps the floodlight off the amount on narrow phones. */}
+      <Ground photo="stadium" height={141.54} room={buttons ? 132 : 114} sky className="ground-soft" top={<>
         <header className="mx-auto w-full max-w-lg px-4 pt-[max(1.125rem,env(safe-area-inset-top))] sm:px-6">
           <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
             {/* At very large text the wordmark gives way, so the bell and profile button never push the page sideways. */}
@@ -328,7 +330,8 @@ export default async function HomePage() {
               <HideAmounts />
             </div>
             <PhotoAmount paise={hero.amount} className="private" testId="home-amount" />
-            <p className="mt-0.5 break-words text-base font-medium leading-snug text-ink/85">{hero.sub}</p>
+            {/* Owing nothing says it all, and a line here would sit on the floodlight (owner, 28 Dec 2026). */}
+            {hero.sub && <p className="mt-0.5 break-words text-base font-medium leading-snug text-ink/85">{hero.sub}</p>}
           </div>
         </header>
         <div aria-hidden className="h-[calc(var(--u)*90-190px)] shrink-0" />
@@ -409,7 +412,7 @@ export default async function HomePage() {
             )}
 
             <SectionTitle
-              action={(access.canCreateTeam || access.canAskForTeam) && (
+              action={(active.length > 0 || asked.length > 0) && (access.canCreateTeam || access.canAskForTeam) && (
                 <Link href="/teams/new" className="text-[15px] font-[550] capitalize text-muted">{access.canAskForTeam ? "Start a team" : "New team"}</Link>
               )}
             >
@@ -429,13 +432,7 @@ export default async function HomePage() {
               </Steady></ul>
             )}
             {active.length === 0 && asked.length > 0 ? null : active.length === 0 ? (
-              <EmptyState title="No teams yet">
-                {access.canCreateTeam
-                  ? "Captains: create your team and add your squad. Players: your team appears here once your captain adds your number, or lets you in from a join link."
-                  : access.canAskForTeam
-                  ? "Your team appears here once your captain adds your number, or lets you in from a join link. Captains: tap Start a team to ask for yours."
-                  : "Your team appears here once your captain adds your number, or lets you in from a join link."}
-              </EmptyState>
+              <NoTeams create={access.canCreateTeam} ask={access.canAskForTeam} />
             ) : (
               <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}>
                 <Steady>{active.map((t) => {

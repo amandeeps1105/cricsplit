@@ -33,6 +33,7 @@ export function ActionForm({
   floating = false,
   confirm,
   keep = false,
+  onResult,
 }: {
   action: (prev: ActionResult, form: FormData) => Promise<ActionResult>;
   children: React.ReactNode;
@@ -47,17 +48,20 @@ export function ActionForm({
    * too. For forms that leave the page once saved.
    */
   keep?: boolean;
+  /** Hears how each save went (no signal included), for buttons that show the tap before the server answers. */
+  onResult?: (result: ActionResult, form: FormData) => void;
 }) {
   // No signal: say so, instead of the save silently going nowhere (security round, group 4).
   const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return { error: OFFLINE };
+    const told = (r: ActionResult) => { onResult?.(r, form); return r; };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return told({ error: OFFLINE });
     try {
-      return await action(prev, form);
+      return told(await action(prev, form));
     } catch (e) {
-      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return { error: OFFLINE };
+      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return told({ error: OFFLINE });
       throw e;
     }
-  }, [action]);
+  }, [action, onResult]);
   const [state, formAction] = useActionState(safeAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   // A plain browser listener: React doesn't pass on its own reset to onReset.

@@ -104,6 +104,49 @@ test("who's playing: asked, answered, and the In players fill in the match", asy
   await expect(rahul.getByTestId("whos-playing")).toHaveCount(0);
 });
 
+test("who's playing: a tap shows at once, and goes back with the reason if it isn't saved", async ({ as }) => {
+  const { team } = await makeTeam("amandeep", "Instant " + uid(), squad());
+  const id = await ask(team, "Quick Rivals");
+  const saved = () => sqlValue(`select coalesce((select a.answer::text from availability_answers a where a.question_id = '${id}' and a.player_id = '${pid(PEOPLE.rahul.auth)}'), 'none')`);
+  const rahul = await as("rahul");
+  await rahul.goto(`/playing/${id}`);
+  const button = (name: string) => rahul.getByRole("button", { name, exact: true });
+  const on = (name: string, yes: boolean) => expect(button(name)).toHaveAttribute("aria-pressed", String(yes));
+  await press(rahul, "Maybe");
+  await expect(rahul.getByTestId("counts")).toHaveText("0 In | 0 Out | 1 Maybe | 3 haven't replied");
+
+  // The server is held back: the button has already changed. Then a change of mind before the first is saved: the last tap wins.
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await rahul.route(`**/playing/${id}*`, async (route) => { if (route.request().method() === "POST") await held; await route.continue(); });
+  await button("In").click();
+  await on("In", true);
+  await on("Maybe", false);
+  expect(saved()).toBe("maybe");
+  await button("Out").click();
+  await on("Out", true);
+  release();
+  await expect(rahul.getByTestId("counts")).toHaveText("0 In | 1 Out | 3 haven't replied");
+  await on("Out", true);
+  expect(saved()).toBe("out");
+  await rahul.unroute(`**/playing/${id}*`);
+
+  // No signal: back to what was saved, and it says so.
+  await rahul.context().setOffline(true);
+  await button("In").click();
+  await expect(rahul.getByText(/No internet|offline|connection|signal/i).first()).toBeVisible();
+  await on("Out", true);
+  await on("In", false);
+  await rahul.context().setOffline(false);
+
+  // Refused by the server (replies closed while the page was open): back again, with the reason.
+  sql(`update availability_questions set reply_by = now() - interval '1 minute' where id = '${id}'`);
+  await button("In").click();
+  await expect(rahul.getByText(/Replies closed on/).first()).toBeVisible();
+  await on("Out", true);
+  expect(saved()).toBe("out");
+});
+
 test("who's playing: nothing for other people; called off", async ({ as }) => {
   const name = "Private " + uid();
   const { team } = await makeTeam("amandeep", name, squad());

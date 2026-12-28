@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Chip, EmptyState, SameNameLine, TeamBadge } from "@/components/kit";
+import { Chip, SameNameLine, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_TITLE } from "@/components/GroundHead";
 import { HeadLink } from "@/components/HeadLink";
@@ -10,6 +10,7 @@ import { TeamFilter } from "./TeamFilter";
 import { Fold } from "@/components/Fold";
 import { ChevronIcon } from "@/components/icons";
 import { PageMain, Steady } from "@/components/Steady";
+import { NoTeams } from "@/components/NoTeams";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
@@ -54,8 +55,8 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
     <>
       <GroundPreload photo="rope" />
       <Ground photo="rope" height={92.31} room={80} top={
-        // Left of the bell (owner, 28 Dec 2026; it was under the list).
-        <GroundHead space={[81, 148]} lead={(access.canCreateTeam || access.canAskForTeam) && (
+        // Left of the bell (owner, 28 Dec 2026; it was under the list). With no teams yet, the button is in the empty box instead.
+        <GroundHead space={[81, 148]} lead={teams.length > 0 && (access.canCreateTeam || access.canAskForTeam) && (
           <HeadLink href="/teams/new" label={access.canAskForTeam ? "Start a Team" : "Start a New Team"} />
         )}>
           <p className={`${PHOTO_LABEL} pt-3.5`}>Your squads</p>
@@ -66,7 +67,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
           <PageMain className={COLUMN}>
             {deleted && <p className={`${ui.success} mb-3`} role="status">Team deleted.</p>}
             {teams.length === 0 && (
-              <EmptyState title="No teams yet">{access.canCreateTeam ? "Create your team, or ask your captain to add your number." : access.canAskForTeam ? "Your team shows up here once your captain adds your number. Captains: tap Start a Team to ask for yours." : "Your team shows up here once your captain adds your number."}</EmptyState>
+              <NoTeams create={access.canCreateTeam} ask={access.canAskForTeam} />
             )}
             {showFeatured && <div className="mb-3">{card(featured!)}</div>}
             {rest.length > 0 && (open.length > 5 ? (
