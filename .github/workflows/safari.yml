@@ -1,0 +1,65 @@
+# The most important screens in Safari's engine (WebKit), as an iPhone (owner, 28 Dec 2026). The other browser tests use Chrome.
+# Runs on every push to `beta` that isn't only docs or the app. It reports; it isn't part of the lock on `main`.
+# Throwaway database and made-up data only: no keys or secrets.
+name: Safari round
+
+on:
+  push:
+    branches: [beta]
+    paths-ignore: ["mobile/**", "docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safari-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PGHOST: localhost
+  PGPORT: "5432"
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  POSTGREST_VERSION: v12.2.12
+
+jobs:
+  safari:
+    name: Safari (iPhone-sized)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install PostgREST and the test browser
+        run: |
+          curl -fsSL "https://github.com/PostgREST/postgrest/releases/download/${POSTGREST_VERSION}/postgrest-${POSTGREST_VERSION}-linux-static-x86-64.tar.xz" | tar -xJ -C /usr/local/bin
+          npx playwright install --with-deps webkit
+      - name: Start the test copy of the app
+        run: npm run e2e:up
+      - name: Safari tests
+        run: npm run e2e
+        env:
+          E2E_BROWSER: safari
+      - name: Keep the report if something failed
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: safari-report
+          path: |
+            playwright-report/
+            test-results/
+            e2e/.run/*.log
+          retention-days: 7
