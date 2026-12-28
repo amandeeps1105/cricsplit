@@ -51,6 +51,40 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     }
   });
 
+  test("a team with many old matches: the newest come with the page, older ones follow while swiping and in the list", async ({ as }) => {
+    const { cap, team } = await setUp();
+    sql(`insert into matches (team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at)
+      select '${team}', current_date - 30 - n, 'Past ' || n, 'Test Ground', 'finalized', now() - interval '30 days', now() - interval '30 days', now() - interval '15 days'
+      from generate_series(1, 40) n`);
+    // The oldest has a cost: its total must be right when it arrives later.
+    const oldest = sqlValue(`select id from matches where team_id = '${team}' and opponent = 'Past 40'`), me = idOf(cap);
+    sql(`insert into match_participants (match_id, player_id) values ('${oldest}', '${me}')`);
+    sql(`set session_replication_role = replica; with e as (insert into expenses (team_id, match_id, amount_paise, category, paid_by, split_type, created_by)
+      values ('${team}', '${oldest}', 45000, 'ground', '${me}', 'all', '${me}') returning id) insert into expense_shares (expense_id, player_id, amount_paise) select id, '${me}', 45000 from e`);
+
+    const page = await as(cap);
+    await page.goto(`/teams/${team}`);
+    const pile = page.getByRole("list", { name: "Archived matches" }), count = page.getByTestId("stack-count");
+    const front = () => pile.locator("li:not([inert])");
+    await expect(count).toHaveText("1 of 40");
+    await expect(pile.locator("li")).toHaveCount(12);
+    await front().getByRole("link").focus();
+    for (let i = 2; i <= 14; i++) {
+      await page.keyboard.press("ArrowRight");
+      await expect(count).toHaveText(`${i} of 40`);
+      await page.waitForTimeout(550);
+      if (i === 9) await expect(pile.locator("li")).toHaveCount(36);
+    }
+    await expect(front()).toContainText("vs Past 14");
+    await page.getByRole("button", { name: "See all 40" }).click();
+    await expect(count).toHaveText("36 of 40");
+    await page.getByRole("button", { name: "Show Older" }).click();
+    await expect(count).toHaveText("40 matches");
+    await expect(page.getByRole("button", { name: "Show Older" })).toHaveCount(0);
+    await expect(pile.locator("li", { hasText: "vs Past 40" })).toContainText("Total Match Cost : ₹450");
+    await expect(pile.locator("li", { hasText: "vs Past 40" })).toBeVisible();
+  });
+
   test("archived matches are a pile of tickets: swipe both ways, the ⓘ, the tick, See All; a long name keeps the logo level", async ({ as }) => {
     const { cap, player, team } = await setUp();
     const [me, pid] = [idOf(cap), idOf(player)];

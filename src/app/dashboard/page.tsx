@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { onlyTeams } from "@shared/batches";
 import { redirect } from "next/navigation";
 import { Chip, EmptyState, GradeBadge, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { ArrowIcon, CheckIcon, ChevronIcon, ClockIcon } from "@/components/icons";
@@ -53,11 +54,19 @@ export default async function HomePage() {
   const today = todayIST();
   // Everything starts at once; what depends on my teams or my last match follows on its own, without holding up the rest.
   const teamsAsked = getMyTeams(supabase);
+  // Who plays in these few matches. Asked afterwards: with the list itself, the database reads every match's players (28 Dec 2026).
+  const withPlayers = async (list: Match[]): Promise<WithPlayers[]> => {
+    if (list.length === 0) return [];
+    const { data } = await supabase.from("match_participants").select("match_id, player_id").in("match_id", list.map((m) => m.id));
+    const rows = (data ?? []) as { match_id: string; player_id: string }[];
+    return list.map((m) => ({ ...m, match_participants: rows.filter((p) => p.match_id === m.id) }));
+  };
+  const teamIds = teamsAsked.then(({ teams }) => teams.map((t) => t.id));
   const duesAsked = (async () => (await supabase.rpc("player_dues")).data)();
   const recentAsked = (async () => {
-    const { data } = await supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).lte("match_date", today)
+    const { data } = await onlyTeams(supabase.from("matches").select(MATCH_COLS), await teamIds).lte("match_date", today)
       .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10);
-    return ((data ?? []) as WithPlayers[]).filter((m) => !isScheduled(m, today));
+    return withPlayers(((data ?? []) as Match[]).filter((m) => !isScheduled(m, today)));
   })();
   // Team by team: how much of each match is paid (asked once per team).
   const progressAsked = new Map<string, Promise<Map<string, MatchProgress>>>();
@@ -69,20 +78,20 @@ export default async function HomePage() {
   const mineOnly = (rows: unknown, me: string | null, managedIds: Set<string>) => ((rows ?? []) as WithPlayers[])
     .filter((m) => managedIds.has(m.team_id) || (m.match_participants ?? []).some((x) => x.player_id === me));
 
-  const [profile, dues, { teams, managed }, { data: upcoming }, recent, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }, { data: askedRows }, playing,
+  const [profile, dues, { teams, managed }, upcoming, recent, access, { data: hold }, { data: claimed }, { data: questionedRows }, { data: notice }, { data: activityRows }, { data: askedRows }, playing,
     collecting, rosters, sameName, lastProgress, owingProgress] = await Promise.all([
     getMyProfile(supabase),
     duesAsked,
     teamsAsked,
-    supabase.from("matches").select(`${MATCH_COLS}, match_participants(player_id)`).gte("match_date", today).order("match_date")
+    teamIds.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).gte("match_date", today).order("match_date")
       // Same day: the match made last first (11 Dec 2026: a second match the same day showed the older one).
-      .order("created_at", { ascending: false }).limit(10),
+      .order("created_at", { ascending: false }).limit(10).then((r) => withPlayers((r.data ?? []) as Match[]))),
     recentAsked,
     getCreationAccess(supabase),
     // A number that left a "give up" debt is on hold for a while.
     supabase.rpc("my_hold"),
     // Payments waiting for approval (kept below for the teams he manages).
-    supabase.from("payments").select("team_id").eq("status", "claimed"),
+    teamsAsked.then(({ managed }) => onlyTeams(supabase.from("payments").select("team_id"), managed.map((t) => t.id)).eq("status", "claimed")),
     // Captains: extra costs players have questioned.
     supabase.rpc("my_questioned_adjustments"),
     // The admin's announcement, if one is showing.

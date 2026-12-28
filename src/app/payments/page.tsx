@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { onlyTeams } from "@shared/batches";
 import { Chip, EmptyState, SameNameLine, SectionTitle, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LABEL, PhotoAmount } from "@/components/GroundHead";
@@ -61,14 +62,19 @@ function forMatches(open: OpenMatch[] | undefined) {
 
 export default async function PaymentsTab() {
   const supabase = await createClient();
-  const [{ me, teams, managed }, { data: dues }, { data: pays }, paidFor, { data: waiverRows }] = await Promise.all([
-    getMyTeams(supabase),
+  const teamsAsked = getMyTeams(supabase);
+  const [{ me, teams, managed }, { data: dues }, { data: pays }, { data: claimed }, paidFor, { data: waiverRows }] = await Promise.all([
+    teamsAsked,
     supabase.rpc("player_dues"),
-    supabase
+    // My own, newest first; not picked out of the whole team's (28 Dec 2026: a busy captain's own could drop off the list).
+    teamsAsked.then(({ me }) => supabase
       .from("payments")
       .select("id, team_id, player_id, amount_paise, direction, method, pay_app, utr, note, status, paid_at, rejected_reason, claimed_by_player, not_received, reject_kind, proof_added_at, proof_changes, proof_deleted_at")
+      .eq("player_id", me ?? "00000000-0000-0000-0000-000000000000")
       .order("paid_at", { ascending: false })
-      .limit(60),
+      .limit(15)),
+    // Waiting for approval in the teams I collect for.
+    teamsAsked.then(({ managed }) => onlyTeams(supabase.from("payments").select("team_id"), managed.map((t) => t.id)).eq("status", "claimed")),
     getMyPaymentMatches(supabase),
     // Waived and reduced fees (owner, 6 Dec 2026): listed with the payments, they change nothing owed.
     supabase.rpc("my_waivers"),
@@ -77,8 +83,7 @@ export default async function PaymentsTab() {
   const name = new Map(teams.map((t) => [t.id, t.name]));
   const collects = new Set(teams.filter((t) => (t.treasurer_id ?? t.captain_id) === me).map((t) => t.id));
   const { owing, owe } = leftToPay((dues ?? []) as { team_id: string; team_name: string; net_paise: number; pending_claims_paise: number }[], collects);
-  const payments = ((pays ?? []) as (Payment & { team_id: string })[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
-  const mine = payments.filter((p) => p.player_id === me).slice(0, 15);
+  const mine = ((pays ?? []) as (Payment & { team_id: string })[]).map((p) => ({ ...p, amount_paise: Number(p.amount_paise) }));
   const sameNameAsked = getSameNameLabels(supabase, teams, me);
   // Which match(es) each team's dues are for (owner, 23 Dec 2026).
   const openAsked = Promise.all(owing.map(async (r) => [r.team_id, await getMyOpenMatches(supabase, r.team_id)] as const));
@@ -89,8 +94,8 @@ export default async function PaymentsTab() {
   const logo = new Map(teams.map((t) => [t.id, t.logo_url]));
   const managedIds = new Set(managed.map((t) => t.id));
   const toConfirm = new Map<string, number>();
-  for (const p of payments) {
-    if (p.status === "claimed" && managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
+  for (const p of (claimed ?? []) as { team_id: string }[]) {
+    if (managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
   }
 
   return (

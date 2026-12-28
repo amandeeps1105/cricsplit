@@ -254,6 +254,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   SQL `20261227120000`; without it the page works, with no rows).
 - Photos and logos from an iPhone are saved as JPG (Safari can't make WebP and quietly gives a large PNG); see-through logos stay PNG: `photoFile` in
   `src/lib/image.ts` (27 Dec 2026).
+- Fast as CricSplit grows (28 Dec 2026): the Team page brings every open match and the newest 12 tickets of each pile; older ones come 24 at a time
+  while swiping or with "Show Older" (`older-tickets.tsx`). Lists ask for the player's own teams (`onlyTeams` in `shared/batches.ts`), and long
+  id lists go in groups of 20 (Supabase cuts an answer at 1,000 rows without saying so). SQL `20261228090000_sums_per_team.sql`: the sums read one
+  team, not all; it also works with the older website.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

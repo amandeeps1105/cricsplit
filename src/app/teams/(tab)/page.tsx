@@ -12,6 +12,7 @@ import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
+import { onlyTeams } from "@shared/batches";
 import { teamsListMoney, toMyDues, type SameName } from "@shared/teams";
 
 export const dynamic = "force-dynamic";
@@ -20,9 +21,10 @@ export const metadata: Metadata = { title: "Teams" };
 export default async function TeamsPage({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   const { deleted } = await searchParams;
   const supabase = await createClient();
+  const teamsAsked = getMyTeams(supabase);
   const [{ me, teams }, { data: members }, access, { data: dues }] = await Promise.all([
-    getMyTeams(supabase),
-    supabase.from("team_members").select("team_id, status"),
+    teamsAsked,
+    teamsAsked.then(({ teams }) => onlyTeams(supabase.from("team_members").select("team_id, status"), teams.map((t) => t.id))),
     getCreationAccess(supabase),
     // What you owe or hold in each team (the same numbers as Home).
     supabase.rpc("player_dues"),

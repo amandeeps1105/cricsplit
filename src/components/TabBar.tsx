@@ -9,6 +9,8 @@ import { useBendingGlass, useLensDrag } from "./glass";
 import { NewMatchMenu, type NewMatchWays } from "./NewMatchMenu";
 import { HomeSkeleton, PaymentsSkeleton, ProfileSkeleton, TeamsSkeleton } from "./PageSkeleton";
 
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
 /** Screens without the tab bar: signed-out pages and step-by-step forms with their own bottom button. */
 const HIDDEN = [
   /^\/$/, /^\/login/, /^\/bot-check/, /^\/welcome/, /^\/verify-phone/, /^\/privacy/, /^\/terms/, /^\/licences/, /^\/auth\//, /^\/check\//,
@@ -33,10 +35,12 @@ function useNewMatch(enabled: boolean, path: string): NewMatch | null {
     let live = true;
     const supabase = createClient();
     (async () => {
+      const meAsked = supabase.rpc("me").then((r) => ({ data: r.data as string | null }));
       const [{ data: me }, { data: teams }, { data: settings }] = await Promise.all([
-        supabase.rpc("me"),
-        supabase.from("teams").select("id, name, logo_url, captain_id, treasurer_id, matches(id)").is("closed_at", null)
-          .limit(1, { referencedTable: "matches" }),
+        meAsked,
+        // Only the teams I run (28 Dec 2026).
+        meAsked.then(({ data: id }) => supabase.from("teams").select("id, name, logo_url, captain_id, treasurer_id, matches(id)").is("closed_at", null)
+          .or(`captain_id.eq.${id ?? NOBODY},treasurer_id.eq.${id ?? NOBODY}`).limit(1, { referencedTable: "matches" })),
         supabase.from("app_settings").select("key, on_value").in("key", ["matches_open", "availability_open"]),
       ]);
       type Row = { id: string; name: string; logo_url: string | null; captain_id: string; treasurer_id: string | null; matches: { id: string }[] };

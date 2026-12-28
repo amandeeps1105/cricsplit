@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Steady } from "@/components/Steady";
 import { Tip } from "@/components/Tip";
+import { Pending } from "@/components/forms";
 import { ui } from "@/components/ui";
+import { olderTickets } from "./older-tickets";
 
 const EASE = "cubic-bezier(.22,.8,.25,1)";
 /** How far each ticket behind peeks out below the one before it. */
@@ -17,6 +19,8 @@ const HOW = {
     { term: "Tap a ticket", text: "opens the match." },
   ],
 };
+/** Tickets that arrive later stay out of sight until the pile is laid out again. */
+const HIDDEN = { opacity: 0 };
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -25,7 +29,15 @@ const useLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
  * back and shows the next older match, to the right brings it back, round and round. "See all 7" lays them out as a list.
  * The cards are moved straight on the page while a finger is on them; React only knows which one is in front.
  */
-export function MatchStack({ label, tickets }: { label: string; tickets: React.ReactNode[] }) {
+export function MatchStack({ label, tickets: first, total, older }: {
+  label: string; tickets: React.ReactNode[]; total: number;
+  /** Set when there are more than the page sent: they follow near the end of the pile, or with "Show Older". */
+  older?: { teamId: string; pile: "done" | "archived"; last: string };
+}) {
+  const [extra, setExtra] = useState<{ tickets: React.ReactNode[]; last: string | null }>({ tickets: [], last: older?.last ?? null });
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const tickets = [...first, ...extra.tickets];
   const n = tickets.length;
   const [top, setTop] = useState(0);
   const [all, setAll] = useState(false);
@@ -37,7 +49,9 @@ export function MatchStack({ label, tickets }: { label: string; tickets: React.R
   const peek = Math.min(2, n - 1);
 
   const cards = () => [...(list.current?.children ?? [])] as HTMLElement[];
-  const at = useCallback((i: number) => (i - front.current + n) % n, [n]);
+  /** How many are on the page right now: older ones can arrive halfway through a swipe. */
+  const size = () => Math.max(1, list.current?.children.length ?? 1);
+  const at = useCallback((i: number) => (i - front.current + size()) % size(), []);
   const rest = useCallback((p: number) => { const q = Math.min(Math.max(p, 0), peek); return `translateY(${q * PEEK}px) scale(${1 - q * 0.05})`; }, [peek]);
   /** Every ticket at its place in the pile. `lift`: how far (0 to 1) the ones behind have moved up while the front one is pulled away. */
   const lay = useCallback((ms: number, skip = -1, lift = 0) => {
@@ -47,16 +61,31 @@ export function MatchStack({ label, tickets }: { label: string; tickets: React.R
       c.style.transition = ms ? `transform ${ms}ms ${EASE}, opacity ${ms}ms` : "none";
       c.style.transform = rest(p - lift);
       c.style.opacity = p <= peek + (lift ? 1 : 0) ? "1" : "0";
-      c.style.zIndex = String(n - p);
+      c.style.zIndex = String(size() - p);
     });
-  }, [at, n, peek, rest]);
+  }, [at, peek, rest]);
 
   // A change in the list (a match reopened, say) starts from the newest again.
-  useEffect(() => { front.current = 0; setTop(0); }, [n]);
+  const newest = older?.last ?? null;
+  useEffect(() => { front.current = 0; setTop(0); setExtra({ tickets: [], last: newest }); }, [first.length, total, newest]);
   useLayout(() => {
     if (all) cards().forEach((c) => c.removeAttribute("style"));
     else if (!busy.current) lay(0);
   }, [all, lay, n]);
+
+  const loadOlder = useCallback(async () => {
+    if (!older || !extra.last || loading) return;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const got = await olderTickets(older.teamId, older.pile, extra.last);
+      setExtra((e) => ({ tickets: [...e.tickets, ...got.tickets], last: got.last }));
+    } catch { setFailed(true); }
+    setLoading(false);
+  }, [older, extra.last, loading]);
+  // A few tickets before the end, the next ones are fetched.
+  const near = !all && n < total && top >= n - 5 && !failed;
+  useEffect(() => { if (near) void loadOlder(); }, [near, loadOlder]);
 
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const turnTo = (i: number) => {
@@ -74,13 +103,13 @@ export function MatchStack({ label, tickets }: { label: string; tickets: React.R
     card.style.zIndex = String(n + 1);
     card.style.transition = `transform ${210 * ms}ms ease-out`;
     card.style.transform = AWAY;
-    turnTo((i + 1) % n);
+    turnTo((i + 1) % size());
     lay(330 * ms, i);
     await wait(200 * ms);
     // Now behind the others: back in from the side, to the bottom of the pile.
     card.style.zIndex = "0";
     card.style.transition = `transform ${320 * ms}ms ${EASE}`;
-    card.style.transform = rest(n - 1);
+    card.style.transform = rest(size() - 1);
     await wait(310 * ms);
     busy.current = false;
     if (list.current && !list.current.dataset.all) lay(160 * ms);
@@ -89,7 +118,7 @@ export function MatchStack({ label, tickets }: { label: string; tickets: React.R
   async function back() {
     if (busy.current || n < 2) return;
     busy.current = true;
-    const i = (front.current - 1 + n) % n, card = cards()[i], ms = calm() ? 0 : 1;
+    const i = (front.current - 1 + size()) % size(), card = cards()[i], ms = calm() ? 0 : 1;
     if (!card.dataset.pulled) { card.style.transition = "none"; card.style.transform = AWAY; void card.offsetWidth; }
     delete card.dataset.pulled;
     turnTo(i);
@@ -177,14 +206,19 @@ export function MatchStack({ label, tickets }: { label: string; tickets: React.R
         onDragStart={(e) => { if (!all) e.preventDefault(); }}
         onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); } }}
         onKeyDown={(e) => { if (all) return; if (e.key === "ArrowRight") next(); else if (e.key === "ArrowLeft") back(); }}><Steady>
-        {tickets.map((t, i) => <li key={i} inert={!all && i !== top}>{t}</li>)}
+        {tickets.map((t, i) => <li key={i} inert={!all && i !== top} style={i >= first.length ? HIDDEN : undefined}>{t}</li>)}
       </Steady></ul>
+      {all && n < total && (
+        <button type="button" onClick={loadOlder} disabled={loading} className={`${ui.buttonGhost} mt-3`}>
+          {loading ? <Pending>Loading</Pending> : failed ? "Couldn't load. Try Again" : "Show Older"}
+        </button>
+      )}
       <div className="mt-1 flex min-h-11 items-center justify-between px-0.5 text-[15px] text-muted">
         <span className="flex items-center">
-          <span className="numerals" aria-live="polite" data-testid="stack-count">{all ? `${n} matches` : `${top + 1} of ${n}`}</span>
+          <span className="numerals" aria-live="polite" data-testid="stack-count">{all ? (n < total ? `${n} of ${total}` : `${total} matches`) : `${top + 1} of ${total}`}</span>
           {!all && <Tip content={HOW} label="swiping the tickets" />}
         </span>
-        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`${ui.link} min-h-11 text-[15px]`}>{all ? "Stack Them" : `See All ${n}`}</button>
+        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={`${ui.link} min-h-11 text-[15px]`}>{all ? "Stack Them" : `See All ${total}`}</button>
       </div>
     </div>
   );

@@ -17,7 +17,21 @@ interface Row {
   total: number;
   p: MatchProgress | undefined;
   share: number | undefined;
-  my: MyPart | undefined;
+}
+
+/** The two piles of finished matches. */
+export type Pile = "done" | "archived";
+/** Tickets sent with the page; older ones follow while swiping, or with "Show Older" (28 Dec 2026). */
+export const FIRST_TICKETS = 12;
+
+/** Open, finished, and archived (locked, and everyone has paid; a section of its own, owner, 25 Dec 2026). */
+export function groupMatches(matches: Match[], manager: boolean, progress: Map<string, MatchProgress>) {
+  const groups = { open: [] as Match[], done: [] as Match[], archived: [] as Match[] };
+  for (const m of matches) {
+    const p = progress.get(m.id);
+    groups[matchStage(m, manager, p) !== "settled" ? "open" : lockLabel(m, p) === "archived" ? "archived" : "done"].push(m);
+  }
+  return groups;
 }
 
 /**
@@ -37,16 +51,13 @@ export function MatchList({ matches, manager, totals, progress, mine, collects, 
   /** I'm in this team (the admin may only be looking). */
   player: boolean;
 }) {
-  const rows: Row[] = matches.map((m) => {
-    const p = progress.get(m.id);
-    const stage = matchStage(m, manager, p);
-    return { m, stage, total: totals.get(m.id) ?? 0, p, share: mine.get(m.id)?.paise, my: mine.get(m.id) };
+  const groups = groupMatches(matches, manager, progress);
+  const open: Row[] = groups.open.map((m) => ({ m, stage: matchStage(m, manager, progress.get(m.id)), total: totals.get(m.id) ?? 0, p: progress.get(m.id), share: mine.get(m.id)?.paise }));
+  const { done, archived } = groups;
+  const pile = (kind: Pile) => ({
+    tickets: doneTickets(groups[kind].slice(0, FIRST_TICKETS), totals, mine, collects, player), total: groups[kind].length,
+    older: groups[kind].length > FIRST_TICKETS ? { teamId: groups[kind][0].team_id, pile: kind, last: groups[kind][FIRST_TICKETS - 1].id } : undefined,
   });
-  const open = rows.filter((r) => r.stage !== "settled");
-  // Archived matches have their own section (owner, 25 Dec 2026): locked, and everyone has paid.
-  const isOld = (r: Row) => lockLabel(r.m, r.p) === "archived";
-  const done = rows.filter((r) => r.stage === "settled" && !isOld(r));
-  const archived = rows.filter((r) => r.stage === "settled" && isOld(r));
 
   return (
     <div className="space-y-3">
@@ -57,11 +68,11 @@ export function MatchList({ matches, manager, totals, progress, mine, collects, 
         </Steady></ul>
       )}
       {done.length > 0 && (
-        <DoneMatches rows={done} collects={collects} player={player} heading={manager ? "Settled" : "Paid & done"} kind={manager ? "Settled" : "Paid"}
+        <DoneMatches {...pile("done")} heading={manager ? "Settled" : "Paid & done"} kind={manager ? "Settled" : "Paid"}
           help={open.length === 0} first={open.length === 0} />
       )}
       {archived.length > 0 && (
-        <DoneMatches rows={archived} collects={collects} player={player} heading="Archived" kind="Archived"
+        <DoneMatches {...pile("archived")} heading="Archived" kind="Archived"
           help={open.length + done.length === 0} first={open.length + done.length === 0} />
       )}
     </div>
@@ -69,19 +80,24 @@ export function MatchList({ matches, manager, totals, progress, mine, collects, 
 }
 
 /** Finished matches under their heading, as a pile to swipe through (owner, 26 Dec 2026). */
-function DoneMatches({ rows, collects, player, heading, kind, help, first }: {
-  rows: Row[]; collects: boolean; player: boolean; heading: string; kind: "Settled" | "Paid" | "Archived"; help: boolean; first: boolean;
+function DoneMatches({ heading, kind, help, first, ...pile }: {
+  tickets: React.ReactNode[]; total: number; older?: { teamId: string; pile: Pile; last: string };
+  heading: string; kind: "Settled" | "Paid" | "Archived"; help: boolean; first: boolean;
 }) {
   return (
     <>
       <StageHeading help={help} className={first ? "" : "pt-2"}>{heading}</StageHeading>
-      <MatchStack label={`${kind} matches`} tickets={rows.map((r) => <DoneTicket key={r.m.id} r={r} collects={collects} player={player} />)} />
+      <MatchStack label={`${kind} matches`} {...pile} />
     </>
   );
 }
 
+export function doneTickets(matches: Match[], totals: Map<string, number>, mine: Map<string, MyPart>, collects: boolean, player: boolean) {
+  return matches.map((m) => <DoneTicket key={m.id} m={m} total={totals.get(m.id) ?? 0} my={mine.get(m.id)} collects={collects} player={player} />);
+}
+
 /** A finished match: what it cost and my share. The link lies under the words, so the tick can be tapped on its own. */
-function DoneTicket({ r: { m, total, my }, collects, player }: { r: Row; collects: boolean; player: boolean }) {
+function DoneTicket({ m, total, my, collects, player }: { m: Match; total: number; my: MyPart | undefined; collects: boolean; player: boolean }) {
   const date = dateParts(m.match_date);
   const share = ticketShare(my, collects);
   return (

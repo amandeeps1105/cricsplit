@@ -434,4 +434,17 @@ test.describe("Team page", () => {
     await rahul.getByRole("tab", { name: /Squad/ }).click();
     await expect(rahul.getByRole("link", { name: "View Team Profile" })).toBeVisible();
   });
+
+  // 28 Dec 2026: his own payments were picked out of the newest 60 of everyone he can see, so a busy team pushed them off.
+  test("a busy captain still sees his own payment under Your payments", async ({ as }) => {
+    const { team } = await makeTeam("amandeep", "Busy Team " + uid(), [{ name: "Neha Kapoor", phone: PEOPLE.neha.phone }]);
+    const who = (name: string) => sqlValue(`select player_id from team_members m join profiles p on p.id = m.player_id where m.team_id = '${team}' and p.full_name like '${name}%'`);
+    const add = (player: string, paise: number, ago: string, n: number) => sql(`insert into payments (team_id, player_id, amount_paise, direction, method, status, paid_at, confirmed_at)
+      select '${team}', '${player}', ${paise}, 'in', 'cash', 'confirmed', now() - interval '${ago}', now() from generate_series(1, ${n})`);
+    add(who("Amandeep"), 12300, "2 minutes", 1);
+    add(who("Neha"), 5000, "1 minute", 70);
+    const page = await as("amandeep");
+    await page.goto("/payments");
+    await expect(page.getByText("₹123", { exact: true }).first()).toBeVisible();
+  });
 });

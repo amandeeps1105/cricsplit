@@ -55,6 +55,9 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   The app is `mobile/` (Expo, its own package.json; how to build and install: `docs/MOBILE-APP.md`). Code both apps use
   lives in `shared/` (no React/Next/Node imports; web imports `@shared/*`, old `src/lib` paths re-export it).
 
+- Speed (28 Dec 2026): never ask a table for rows and let RLS do the filtering: the database then checks every row in the app. Always
+  filter by team, match or player (`onlyTeams`, `batches` in `shared/batches.ts`). In SQL, filter inside each sum, not only at the end.
+
 ## Always / never (owner's rules; read before changing anything)
 
 - **Always:** work on `beta`; Live (`main`) only when the owner says "ship it". Explain first and wait for GO when he

@@ -27,7 +27,7 @@ import { collectingMatches, matchDueRows, type OwedBack } from "@shared/dues-by-
 import type { OpenDue } from "@shared/record";
 import { DuesMatchChips, MatchDuesList } from "./DuesByMatch";
 import { reminderText, upiReminderText, waLink } from "@/lib/share";
-import { MatchList } from "./MatchList";
+import { FIRST_TICKETS, groupMatches, MatchList } from "./MatchList";
 import type { MyPart } from "@shared/ticket-share";
 import { SetupChecklist } from "./SetupChecklist";
 import { AvailabilityCards } from "@/components/Availability";
@@ -43,12 +43,13 @@ export default async function TeamPage({ params, searchParams }: {
   const { dues: duesFor } = await searchParams;
   const supabase = await createClient();
   // Two rounds of queries, each run in parallel.
-  const [team, me, roster, allMatches, { data: myDues }] = await Promise.all([
+  const [team, me, roster, allMatches, { data: myDues }, progress] = await Promise.all([
     getTeam(supabase, id),
     getMe(supabase),
     getRoster(supabase, id),
     getTeamMatches(supabase, id),
     supabase.rpc("player_dues"),
+    getMatchProgress(supabase, id),
   ]);
   if (!team) notFound();
 
@@ -56,12 +57,13 @@ export default async function TeamPage({ params, searchParams }: {
   // Players see only the matches they played in; the captain and treasurer see all (owner, 6 Dec 2026).
   const played = manager || !me ? null : await getMyMatchIds(supabase, me, id);
   const matches = played ? allMatches.filter((m) => played.has(m.id)) : allMatches;
-  const ids = matches.map((m) => m.id);
-  const [dues, totals, mine, progress, access, openDues, owedBack, joinRequests, playing] = await Promise.all([
+  // Costs and shares only for the matches shown at first: every open one, and the newest tickets of each pile (28 Dec 2026).
+  const groups = groupMatches(matches, manager, progress);
+  const ids = [...groups.open, ...groups.done.slice(0, FIRST_TICKETS), ...groups.archived.slice(0, FIRST_TICKETS)].map((m) => m.id);
+  const [dues, totals, mine, access, openDues, owedBack, joinRequests, playing] = await Promise.all([
     manager ? getTeamDues(supabase, id) : Promise.resolve([]),
     getMatchTotals(supabase, ids),
     me ? getMySharesByMatch(supabase, me, ids) : Promise.resolve(new Map<string, MyPart>()),
-    getMatchProgress(supabase, id),
     getCreationAccess(supabase),
     // Dues by match (11 Dec 2026): what each player owes, and is owed, per match.
     manager ? supabase.rpc("team_open_dues", { p_team: id }).then((r) => ((r.data ?? []) as OpenDue[]).map((d) => ({
