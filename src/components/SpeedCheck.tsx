@@ -36,7 +36,8 @@ export function SpeedCheck() {
 
   // Opened from the Home Screen: /start.html noted the moment it opened. Once Home's
   // content is showing, record the whole wait ("/open") and the server's share of it
-  // ("/open/server": from asking for Home until its first byte arrived).
+  // ("/open/server": from asking for Home until its first byte arrived). Two more moments since the icon was tapped (28 Dec 2026):
+  // "/open/asked", when Home was asked for, and "/open/visible", when it could be seen ("/open" ends later, once taps work).
   useEffect(() => {
     let openAt = 0;
     try {
@@ -59,6 +60,10 @@ export function SpeedCheck() {
         if (!admin.current) return;
         const db = createClient();
         db.rpc("log_nav_timing", { p_route: "/open", p_ms: total }).then(() => {}, () => {});
+        const since = (at: number) => Math.min(60000, Math.max(0, Math.round(performance.timeOrigin + at - openAt)));
+        const seen = performance.getEntriesByName("first-contentful-paint")[0]?.startTime;
+        db.rpc("log_nav_timing", { p_route: "/open/asked", p_ms: since(0) }).then(() => {}, () => {});
+        if (seen !== undefined) db.rpc("log_nav_timing", { p_route: "/open/visible", p_ms: since(seen) }).then(() => {}, () => {});
         if (server !== null && server >= 0) db.rpc("log_nav_timing", { p_route: "/open/server", p_ms: Math.min(60000, server) }).then(() => {}, () => {});
       };
       send(0);

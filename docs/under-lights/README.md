@@ -277,6 +277,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Save once (28 Dec 2026, SQL `20261228190000_save_once.sql`): costs, recorded payments and pay-backs send the form's own number
   (`useSaveKey`, `ActionForm once`, header `x-save-key`); the same number again gets the first save back. A new money form that adds something should
   use it too. A dropped connection never says "wasn't saved" any more (`UNSURE`, `UNSURE_SAFE` in `shared/errors.ts`).
+- The opening from the Home Screen icon (28 Dec 2026): everything lands by 1.1 s, Home is asked for at 1.6 s (was 2.7). The iPhone launch pictures
+  match the near-black night again. Admin → Speed also shows when Home was asked for and when it was visible (the admin's own phone only).
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

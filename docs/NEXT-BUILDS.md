@@ -1490,3 +1490,8 @@ dues, the match log and the PDF when this comes up.
 hasn't answered 3 times in a row (too slow, unreachable or an error on their side; a refused number is an answer). Reminders not tried stay due and go
 out with the next run; QR messages not tried are listed as failed in Admin → Messages. The daily run does its clean-ups first, reminders last.
 About 2 s a message (an estimate) and Vercel's 300 s limit: roughly 700 a day. A real job queue only at hundreds of teams.
+
+## Before the Play Store launch: speed for a small share of players (28 Dec 2026, idea, not approved)
+
+Today only the admin's own taps are timed (`nav_timings`). With many teams, also time a small share of players' taps: only the kind of screen and the time,
+never who; show the typical time and p95 in Admin. Needs one SQL file and a line in the Privacy notice.

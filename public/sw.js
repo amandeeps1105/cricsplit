@@ -9,7 +9,7 @@
 const OFFLINE = "/offline.html";
 const START = "/start.html";
 const FONT = "/fonts/urbanist.woff2";
-const CACHE = "cs-shell-v6";
+const CACHE = "cs-shell-v7";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
