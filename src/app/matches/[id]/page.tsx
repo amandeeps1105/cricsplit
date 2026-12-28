@@ -576,7 +576,7 @@ export default async function MatchPage({
                 label={expenses.length === 0 ? "Add costs to finalize" : "Slide to Share Dues"}
                 confirmLabel="Finalize"
                 question="Dues go live for everyone, and players get their QR code on WhatsApp. You can reopen it to fix mistakes."
-                className={ui.buttonGhost} slide={expenses.length > 0 ? { pending: "Sharing Dues…" } : undefined}
+                className={ui.buttonGhost} slide={expenses.length > 0 ? { pending: "Sharing Dues…", saved: "Dues Shared" } : undefined}
                 sheet={{ title: "Finalize this match?", pending: "Finalizing…" }}
               />
             </ActionForm>

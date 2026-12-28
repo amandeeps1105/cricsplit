@@ -697,7 +697,11 @@ img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; bord
 @media (min-width: 40rem) { .ground { width: 100%; max-width: 32rem; margin-inline: auto; } }
 /* "Payment sent": no photo, a plain sky as tall as the words, and the ball beside the amount (owner, 25 Dec 2026). */
 .ground-ball .ground-photo { top: 0 !important; height: 100% !important; }
-.ball-photo { flex: none; width: min(10.75rem, 43cqw); height: auto; margin: 0.25rem -0.25rem 0 0; filter: drop-shadow(0 18px 16px rgb(8 16 28 / 0.4)); }
+.ball-photo { position: relative; flex: none; width: min(10.75rem, 43cqw); margin: 0.25rem -0.25rem 0 0; }
+.ball-photo > img { position: relative; display: block; width: 100%; height: auto; }
+/* Its shadow is a plain soft circle, not a drop-shadow effect: an iPhone showed that as a square for a moment (owner, 28 Dec 2026). */
+.ball-photo::before { content: ""; position: absolute; inset: 0; transform: translateY(18px) scale(1.3); border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(8 16 28 / 0.4) 52%, rgb(8 16 28 / 0.2) 77%, rgb(8 16 28 / 0.05) 90%, transparent); }
 /* Where three lines stand on the photo it starts a little lower (Collect): its top edge fades into the sky. */
 .ground-soft .ground-photo { -webkit-mask-image: linear-gradient(transparent, #000 3rem); mask-image: linear-gradient(transparent, #000 3rem); }
 /* The ground from above is bright under floodlights: darker glass there keeps the words clear. */

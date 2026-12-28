@@ -173,8 +173,19 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await drag(0.4);
     await expect(slide).toBeEnabled();
     expect(sqlValue(`select status from matches where id = '${match}'`)).toBe("draft");
+    // Said at each step (owner, 28 Dec 2026): dark while it saves, green once saved, and it can't be slid again.
+    await page.evaluate(() => {
+      const seen: string[] = [];
+      (window as unknown as { seen: string[] }).seen = seen;
+      new MutationObserver(() => {
+        const b = [...document.querySelectorAll<HTMLButtonElement>("button")].find((x) => /Sharing Dues|Dues Shared/.test(x.innerText));
+        const now = b && `${b.innerText.trim()} ${b.disabled ? "off" : "ON"}`;
+        if (now && seen.at(-1) !== now) seen.push(now);
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
     await drag(1);
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual(["Sharing Dues… off", "Dues Shared off"]);
     await expect(page.getByRole("dialog")).toHaveCount(0);
     expect(sqlValue(`select status from matches where id = '${match}'`)).not.toBe("draft");
   });

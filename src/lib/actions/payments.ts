@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import * as server from "@/lib/server/payments";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
@@ -42,8 +41,8 @@ export async function claimPayment(_: ActionResult, form: FormData): Promise<Act
     p_proof: cash || !isProofPath(proof) ? null : proof,
   });
   if (error) return { error: friendly(error) };
-  refresh(team);
-  redirect(`/teams/${team}/pay?sent=1`);
+  // The button says "Payment Sent" first; ActionForm then opens the page and refreshes the rest.
+  return { ok: true, to: `/teams/${team}/pay?sent=1` };
 }
 
 /** "Remove" on the Pay page, before submitting. */

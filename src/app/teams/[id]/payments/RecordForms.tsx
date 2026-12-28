@@ -75,6 +75,7 @@ export function recordCheck(form: FormData, opts: {
         ),
         warning: [elsewhere, sameText].filter(Boolean).join(" ") || null,
         yes: "Yes, record it",
+        done: { title: "Payment Recorded", line: `${formatRupees(amount)} from ${who}` },
       }
     : {
         title: "Check before you record",
@@ -86,6 +87,7 @@ export function recordCheck(form: FormData, opts: {
           </>
         ),
         yes: "Yes, record it",
+        done: { title: "Pay-Back Recorded", line: `${formatRupees(amount)} to ${who}` },
       };
 }
 
@@ -149,7 +151,9 @@ function usePlayerProof() {
     }
     setPlayerRaw(p);
   };
-  return { player, setPlayer, proof, setProof, busy, setBusy };
+  /** Saved: start empty, and leave the screenshot alone (it belongs to the payment now). */
+  const clear = () => { setPlayerRaw(""); setProof(null); };
+  return { player, setPlayer, proof, setProof, busy, setBusy, clear };
 }
 
 /**
@@ -185,6 +189,7 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
   };
   return (
     <ActionForm once action={recordPayment} className="space-y-4" success="Payment recorded."
+      onResult={(r) => { if (r.ok) { s.clear(); setAmount(""); setForMatch(""); } }}
       confirm={(f) => recordCheck(f, { name, direction: "in", inReview, dues })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="in" />
@@ -242,6 +247,7 @@ export function RecordRefundForm({ teamId, players, today }: { teamId: string; p
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? "the player";
   return (
     <ActionForm once action={recordPayment} className="space-y-4" success="Refund recorded."
+      onResult={(r) => { if (r.ok) s.clear(); }}
       confirm={(f) => recordCheck(f, { name, direction: "out" })}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="out" />

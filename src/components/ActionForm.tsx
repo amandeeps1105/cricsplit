@@ -1,9 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { createPortal } from "react-dom";
-import { FormError, Pending } from "./forms";
+import { FormError, Pending, SavedContext, Tick } from "./forms";
 import { useRefreshOnOk } from "./useRefreshOnOk";
 import { useSaveKey } from "./useSaveKey";
 import { ui } from "./ui";
@@ -20,6 +21,32 @@ export interface ConfirmSpec {
   /** A heads-up in gold above the question, e.g. the same amount already In Review. */
   warning?: string | null;
   yes: string;
+  /** Once saved, the box says so for a moment, with a tick (owner, 28 Dec 2026). */
+  done?: { title: string; line: string };
+}
+
+/** Nothing to refresh yet: the next page is about to open, or the box still shows its tick. */
+const STAY: ActionResult = {};
+
+/** How long a tick is shown: on the button before the next page is asked for, and in the box. */
+const TICK_MS = 400, BOX_MS = 2000;
+
+/**
+ * Saved: the button shows its tick, then the next page opens; once it's there, everything kept in memory (Home, the team) is
+ * refreshed. In that order, so the page isn't fetched twice before it shows. Not tied to the form still being on the page.
+ */
+function openNext(router: ReturnType<typeof useRouter>, to: string) {
+  const here = window.location.href;
+  setTimeout(() => {
+    if (window.location.href !== here) { router.refresh(); return; } // he went somewhere else meanwhile
+    router.push(to);
+    const since = Date.now();
+    const wait = setInterval(() => {
+      if (window.location.href === here && !here.endsWith(to) && Date.now() - since < 30_000) return;
+      clearInterval(wait);
+      router.refresh();
+    }, 100);
+  }, TICK_MS);
 }
 
 /**
@@ -56,6 +83,7 @@ export function ActionForm({
   once?: boolean;
 }) {
   const saveKey = useSaveKey();
+  const router = useRouter();
   // No signal: say so, instead of the save silently going nowhere (security round, group 4).
   const safeAction = useCallback(async (prev: ActionResult, form: FormData): Promise<ActionResult> => {
     const told = (r: ActionResult) => { onResult?.(r, form); return r; };
@@ -65,12 +93,13 @@ export function ActionForm({
       const r = await action(prev, form);
       const sure = r.error !== UNSURE;
       if (sure) saveKey.renew();
+      if (r.to) openNext(router, r.to);
       return told(sure || !once ? r : { ...r, error: UNSURE_SAFE });
     } catch (e) {
       if (answerLost(e)) return told({ error: once ? UNSURE_SAFE : UNSURE });
       throw e;
     }
-  }, [action, onResult, once, saveKey]);
+  }, [action, onResult, once, saveKey, router]);
   const [state, formAction] = useActionState(safeAction, {});
   const formRef = useRef<HTMLFormElement>(null);
   // A plain browser listener: React doesn't pass on its own reset to onReset.
@@ -81,14 +110,21 @@ export function ActionForm({
     form.addEventListener("reset", stop);
     return () => form.removeEventListener("reset", stop);
   }, [keep]);
-  useRefreshOnOk(state);
   useEffect(() => {
     if (state.ok && success && floating) toast(success);
     if (state.gone) toast(state.gone);
   }, [state, success, floating]);
-  const [asking, setAsking] = useState<{ form: FormData; spec: ConfirmSpec; saving?: boolean } | null>(null);
+  const [asking, setAsking] = useState<{ form: FormData; spec: ConfirmSpec; saving?: boolean; done?: boolean } | null>(null);
   // The box stays up (Saving…) until the save answers, so a second tap can't land on the page behind it.
-  useEffect(() => { setAsking(null); }, [state]);
+  useEffect(() => { setAsking((a) => (a?.spec.done && state.ok ? { ...a, saving: false, done: true } : null)); }, [state]);
+  const done = !!asking?.done;
+  // The page refreshes once the tick has been seen (the row it stands in may go).
+  useRefreshOnOk(state.to || done ? STAY : state);
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setAsking(null), BOX_MS);
+    return () => clearTimeout(t);
+  }, [done]);
   const onSubmit = confirm
     ? (e: React.FormEvent<HTMLFormElement>) => {
         const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLElement | null;
@@ -101,11 +137,11 @@ export function ActionForm({
     : undefined;
   return (
     <form action={formAction} onSubmit={onSubmit} ref={formRef} className={className}>
-      {children}
+      <SavedContext.Provider value={!!state.to}>{children}</SavedContext.Provider>
       {asking && (
-        <ConfirmDialog spec={asking.spec} saving={!!asking.saving} onNo={() => { if (!asking.saving) setAsking(null); }}
+        <ConfirmDialog spec={asking.spec} saving={!!asking.saving} done={done} onNo={() => { if (!asking.saving) setAsking(null); }}
           onYes={() => {
-            if (asking.saving) return;
+            if (asking.saving || asking.done) return;
             const f = asking.form;
             setAsking({ ...asking, saving: true });
             startTransition(() => formAction(f));
@@ -122,12 +158,24 @@ export function ActionForm({
 }
 
 /** The "Check before you record" box: the details written out, Go back or Yes. On <body>, so it stands above the bottom bar on every screen. */
-function ConfirmDialog({ spec, saving, onYes, onNo }: { spec: ConfirmSpec; saving: boolean; onYes: () => void; onNo: () => void }) {
+function ConfirmDialog({ spec, saving, done, onYes, onNo }: { spec: ConfirmSpec; saving: boolean; done: boolean; onYes: () => void; onNo: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onNo();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onNo]);
+  if (done && spec.done) {
+    return createPortal(
+      <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={onNo}>
+        <div role="status" className="w-full max-w-md rounded-[2rem] bg-card p-6 pb-8 text-center text-ink shadow-xl" data-testid="done-box">
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-pitch text-card"><Tick size={34} /></span>
+          <p className="mt-3.5 text-xl font-bold">{spec.done.title}</p>
+          <p className="numerals mt-1 text-[15px] text-muted">{spec.done.line}</p>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50 p-3 sm:items-center" onClick={onNo}>
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 import { ui } from "./ui";
 
@@ -54,11 +54,11 @@ export function ConfirmSubmit({
   sheet?: { title: string; pending?: string };
   /** Slid with a finger, which submits: the slide is the confirmation (owner, 25 Dec 2026). A mouse click or the keyboard asks first,
       with `sheet`. `pending` is what the slider says while it saves. */
-  slide?: { pending: string };
+  slide?: { pending: string; saved: string };
 }) {
   const [asking, setAsking] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
-  const opener = slide ? <SlideSubmit pending={slide.pending} onClickInstead={() => setAsking(true)}>{label}</SlideSubmit> : (
+  const opener = slide ? <SlideSubmit pending={slide.pending} saved={slide.saved} onClickInstead={() => setAsking(true)}>{label}</SlideSubmit> : (
     <button type="button" className={className} onClick={() => setAsking(true)}>
       {label}
     </button>
@@ -135,13 +135,23 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
   );
 }
 
+/** The form around it is saved and the next page is on its way (ActionForm). */
+export const SavedContext = createContext(false);
+
+export function Tick({ size = 24 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  );
+}
+
 /**
  * A submit button you slide with a finger, so it can't go off by accident (in a pocket, or a stray tap).
  * It is a real submit button: a mouse click or the keyboard submits straight away (and screen readers
  * hear an ordinary button). Only a finger has to slide the knob to the end.
+ * Slid: the whole button turns dark with a spinner; saved: green with a tick, until the next page opens (owner, 28 Dec 2026).
  */
-export function SlideSubmit({ children, pending: pendingLabel, disabled, onClickInstead }: {
-  children: React.ReactNode; pending?: string; disabled?: boolean;
+export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel, disabled, onClickInstead }: {
+  children: React.ReactNode; pending?: string; saved?: string; disabled?: boolean;
   /** A mouse click or the keyboard does this instead of submitting (e.g. asks "Finalize this match?"). A slide still submits. */
   onClickInstead?: () => void;
 }) {
@@ -150,7 +160,9 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onClick
   const [drag, setDrag] = useState<{ from: number; max: number } | null>(null);
   const touch = useRef(false);
   const slid = useRef(false);
-  const off = pending || disabled;
+  const saved = useContext(SavedContext);
+  const busy = pending || saved;
+  const off = busy || disabled;
   // Refused (no signal, say): the knob goes back, ready for another try.
   const was = useRef(false);
   useEffect(() => {
@@ -159,7 +171,7 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onClick
   }, [pending]);
 
   return (
-    <button type={onClickInstead ? "button" : "submit"} disabled={off}
+    <button type={onClickInstead ? "button" : "submit"} disabled={off} aria-busy={pending}
       onPointerDown={(e) => {
         touch.current = e.pointerType !== "mouse";
         slid.current = false;
@@ -191,16 +203,21 @@ export function SlideSubmit({ children, pending: pendingLabel, disabled, onClick
         else if (onClickInstead && !touch.current) onClickInstead();
         touch.current = false;
       }}
-      className="relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full transition border border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted">
-      <span aria-hidden className={`absolute left-[5px] top-[5px] grid h-[calc(100%-10px)] w-[4.75rem] place-items-center rounded-full bg-cta text-cta-ink ${disabled ? "opacity-40" : ""}`}
-        style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform 260ms cubic-bezier(.2,.8,.2,1)" }}>
-        {pending ? (
-          <Spinner size={20} />
-        ) : (
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        )}
-      </span>
-      <span className={`${disabled ? "" : "slide-sheen"} ${pending && x > 0 ? "pl-3 pr-20" : onClickInstead ? "pl-16" : "pl-20 pr-3"} text-[17px] font-semibold normal-case leading-tight`}>{pending ? (pendingLabel ?? "Saving…") : children}</span>
+      className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full border transition ${
+        saved ? "border-transparent bg-pitch text-card" : pending ? "border-transparent bg-cta text-cta-ink" : "border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted"}`}>
+      {busy ? (
+        <span aria-live="polite" className="flex items-center gap-2.5 px-4 text-[17px] font-semibold normal-case leading-tight">
+          {saved ? <Tick /> : <Spinner size={20} />} {saved ? (savedLabel ?? "Saved") : (pendingLabel ?? "Saving…")}
+        </span>
+      ) : (
+        <>
+          <span aria-hidden className={`absolute left-[5px] top-[5px] grid h-[calc(100%-10px)] w-[4.75rem] place-items-center rounded-full bg-cta text-cta-ink ${disabled ? "opacity-40" : ""}`}
+            style={{ transform: `translateX(${x}px)`, transition: drag ? "none" : "transform 260ms cubic-bezier(.2,.8,.2,1)" }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </span>
+          <span className={`${disabled ? "" : "slide-sheen"} ${onClickInstead ? "pl-16" : "pl-20 pr-3"} text-[17px] font-semibold normal-case leading-tight`}>{children}</span>
+        </>
+      )}
     </button>
   );
 }

@@ -136,8 +136,8 @@ export async function finalizeMatch(_: ActionResult, form: FormData): Promise<Ac
   if (error) return { error: friendly(error) };
   // Each player's QR code on WhatsApp, sent after the page has answered (paying by QR).
   after(() => notifyMatchDue(supabase, match));
-  refresh(match, str(form, "team"));
-  redirect(`/matches/${match}?finalized=1`);
+  // The button says "Dues Shared" first; ActionForm then opens the page and refreshes the rest.
+  return { ok: true, to: `/matches/${match}?finalized=1` };
 }
 
 export async function deleteMatch(_: ActionResult, form: FormData): Promise<ActionResult> {

@@ -252,6 +252,11 @@ test.describe("Payments", () => {
     expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("0");
     await press(cap, "Record payment");
     await press(cap, "Yes, record it");
+    // A tick that can't be missed, and the form is empty again: a second tap can't record it twice (owner, 28 Dec 2026).
+    await expect(cap.getByTestId("done-box")).toContainText("Payment Recorded₹300 from Neha Kapoor");
+    await expect(cap.getByTestId("done-box")).toHaveCount(0);
+    await expect(cap.getByLabel("Player", { exact: true })).toHaveValue("");
+    await expect(cap.getByLabel("Amount", { exact: true }).last()).toHaveValue("");
     await expect(cap.getByText("Payment recorded.")).toBeVisible();
     expect(sqlValue(`select net_paise from balances_for('${team}', '${pid(PEOPLE.neha.auth)}')`)).toBe("0");
   });

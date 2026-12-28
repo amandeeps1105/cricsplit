@@ -164,7 +164,7 @@ export function PayPanel({
             </div>
           )}
           {cash && <p className={`${ui.hint} px-1.5`}>{first} will approve it once they have the cash.</p>}
-          <SlideSubmit pending="Sending…" disabled={!ready}>
+          <SlideSubmit pending="Sending…" saved="Payment Sent" disabled={!ready}>
             {ready ? `Submit ${formatRupees(paise)} for review` : how === "" ? "Choose How You Paid" : uploading ? "Uploading…" : "Add Your Proof First"}
           </SlideSubmit>
           <p className={`${ui.hint} px-2 text-center`}>

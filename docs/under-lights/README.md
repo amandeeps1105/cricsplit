@@ -279,6 +279,10 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   use it too. A dropped connection never says "wasn't saved" any more (`UNSURE`, `UNSURE_SAFE` in `shared/errors.ts`).
 - The opening from the Home Screen icon (28 Dec 2026): everything lands by 1.1 s, Home is asked for at 1.6 s (was 2.7). The iPhone launch pictures
   match the near-black night again. Admin → Speed also shows when Home was asked for and when it was visible (the admin's own phone only).
+- Saving says so at once (owner, 28 Dec 2026: he slid twice). `SlideSubmit`: slid = dark with a spinner, saved = green with a tick ("Dues Shared",
+  "Payment Sent"), then the next page. The action returns `{ ok, to }` instead of redirecting, with no `revalidatePath`; `ActionForm` opens `to`, then
+  refreshes the rest. Recording a payment or pay-back: `ConfirmSpec.done` shows a tick in the box for 2 s, and the record form is empty afterwards (it
+  stayed filled in, so a second tap could record the money twice). The ball's shadow is a plain gradient: iPhones showed the drop-shadow as a square.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

@@ -114,7 +114,7 @@ function PayBackCard({ d, id, teamId, teamName, holdingHint, holdingPaise }: {
             {proof ? "" : "Needed to mark it paid by UPI. "}It will also be sent to {first} on WhatsApp.
           </p>
         </div>
-        <ActionForm once action={recordPayment} className="flex flex-wrap gap-2.5" floating success={`Recorded: ${formatRupees(d.owed_paise)} paid back.`}
+        <ActionForm once action={recordPayment} className="flex flex-wrap gap-2.5"
           confirm={(f) => recordCheck(f, { name: () => d.full_name, direction: "out", forText: d.for_text })}>
           <input type="hidden" name="proof" value={proof?.path ?? ""} />
           <input type="hidden" name="team" value={teamId} />

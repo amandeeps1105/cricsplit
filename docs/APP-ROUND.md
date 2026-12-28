@@ -820,3 +820,8 @@ this wasn't saved", which can be wrong when the connection drops mid-save: use `
 
 In the code already (`timedFetch` in `mobile/src/lib/net.ts`): a call gives up after 20 s, a photo or screenshot after 60 s, and then says the same as with
 no connection. Nothing to draw.
+
+## 38. Saved, said at once (owner, 28 Dec 2026) → next app build
+
+The website shows a green tick the moment a slide or a recorded payment is saved ("Dues Shared", "Payment Sent", "Payment Recorded, ₹300 from Neha") and
+empties the record form. In the app: the same ticks, and check that the form is empty after recording, so a second tap can't record the money twice.

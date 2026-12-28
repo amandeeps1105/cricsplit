@@ -123,7 +123,7 @@ export default async function PayPage({
               </div>
               {/* The owner's own picture of a ball; the background is cut away, nothing else is changed. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ball.src} alt="" width={172} height={172} fetchPriority="high" className="ball-photo" />
+              <span className="ball-photo"><img src={ball.src} alt="" width={172} height={172} fetchPriority="high" decoding="sync" /></span>
             </div>
           </GroundHead>
         }>
