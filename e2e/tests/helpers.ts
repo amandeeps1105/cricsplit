@@ -93,6 +93,38 @@ export async function makeTeam(captain: Who, name: string, players: { name: stri
 
 type Guarded = { page: Page; problems: string[] };
 
+/** The Safari round (playwright.config.ts): Safari's engine, as an iPhone. */
+export const SAFARI = process.env.E2E_BROWSER === "safari";
+
+/** Scrolls like a wheel or a finger would. Safari's engine has no wheel on a phone. */
+export async function scrollDown(page: Page, by: number) {
+  if (SAFARI) await page.evaluate((y) => window.scrollBy(0, y), by);
+  else await page.mouse.wheel(0, by);
+}
+
+/**
+ * Two habits of Safari's engine, for the tests only; the website is the same.
+ * - The test copy is plain http, where Safari drops every Secure cookie (Chrome makes an exception for localhost). Real sites are
+ *   https. So a login made in the browser is kept without that one word here.
+ * - A page load that starts while the last one is still busy is sometimes "cancelled": asked once more.
+ */
+async function forSafari(context: BrowserContext, page: Page) {
+  await context.addInitScript(() => {
+    const cookie = Object.getOwnPropertyDescriptor(Document.prototype, "cookie")!;
+    Object.defineProperty(Document.prototype, "cookie", {
+      configurable: true, get() { return cookie.get!.call(this); }, set(v: string) { cookie.set!.call(this, v.replace(/;\s*secure/i, "")); },
+    });
+  });
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    try { return await goto(url, options); } catch (e) {
+      if (!/Load request cancelled|WebKit encountered an internal error|interrupted by another navigation/.test(String(e))) throw e;
+      await page.waitForTimeout(300);
+      return goto(url, options);
+    }
+  };
+}
+
 async function openAs(browser: Browser, who: Who | null, screen: object = {}): Promise<{ context: BrowserContext; guarded: Guarded }> {
   const context = await browser.newContext({ ...(test.info().project.use as object), ...screen });
   await context.addInitScript(() => {
@@ -112,14 +144,17 @@ async function openAs(browser: Browser, who: Who | null, screen: object = {}): P
       domain: "localhost", path: "/" }]);
   }
   const page = await context.newPage();
+  if (SAFARI) await forSafari(context, page);
   const problems: string[] = [];
-  page.on("pageerror", (e) => problems.push(`page error on ${new URL(page.url()).pathname}: ${e.message}`));
+  // Safari reports every request that was cut off because the person moved on ("due to access control checks").
+  const movedOn = (text: string) => SAFARI && /due to access control checks|WebKit encountered an internal error/.test(text);
+  page.on("pageerror", (e) => !movedOn(e.message) && problems.push(`page error on ${new URL(page.url()).pathname}: ${e.message}`));
   page.on("console", (m) => {
     // A refused sign-up is a 500 from the login service, as with Supabase; the app explains it.
     const refusedSignup = m.location().url.includes("/auth/v1/otp") && / 500 /.test(m.text());
     // With no signal (the offline test), the browser reports every request that couldn't go out.
     const offline = /ERR_INTERNET_DISCONNECTED|Failed to fetch RSC payload/.test(m.text());
-    if (m.type() === "error" && !refusedSignup && !offline && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of (40[134]|422|429)/.test(m.text()))
+    if (m.type() === "error" && !movedOn(m.text()) && !refusedSignup && !offline && !/Download the React DevTools|favicon|Failed to load resource: the server responded with a status of (40[134]|422|429)/.test(m.text()))
       problems.push(`console error: ${m.text().slice(0, 300)}`);
   });
   page.on("response", (r) => {

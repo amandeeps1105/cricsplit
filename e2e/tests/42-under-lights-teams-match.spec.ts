@@ -70,9 +70,10 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await expect(pile.locator("li")).toHaveCount(12);
     await front().getByRole("link").focus();
     for (let i = 2; i <= 14; i++) {
+      await expect(front().getByRole("link")).toBeFocused(); // the arrow keys keep working from ticket to ticket
       await page.keyboard.press("ArrowRight");
       await expect(count).toHaveText(`${i} of 40`);
-      await page.waitForTimeout(550);
+      await page.waitForTimeout(700);
       if (i === 9) await expect(pile.locator("li")).toHaveCount(36);
     }
     await expect(front()).toContainText("vs Past 14");

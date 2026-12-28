@@ -1,4 +1,4 @@
-import { expect, makeTeam, newPerson, openFold, openTab, openHistory, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { expect, makeTeam, newPerson, openFold, openTab, openHistory, PEOPLE, rpc, sql, sqlValue, test, uid, scrollDown } from "./helpers";
 
 /**
  * Owner, 13 Dec 2026:
@@ -94,24 +94,24 @@ test.describe("Payments page, bottom bar, saved choices", () => {
     const nav = page.locator("[data-tabbar]");
     const body = page.locator(".tabbar-body");
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
-    for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    for (let i = 0; i < 6; i++) { await scrollDown(page, 120); await page.waitForTimeout(40); }
     await expect(nav).toHaveAttribute("data-compact", "");
     await expect.poll(async () => (await body.boundingBox())!.height).toBeLessThan(56);
     await expect(page.locator(".tab-label").first()).toHaveCSS("opacity", "0");
     // A small wobble doesn't bring it back; a real scroll up does.
-    await page.mouse.wheel(0, -4);
+    await scrollDown(page, -4);
     await page.waitForTimeout(150);
     await expect(nav).toHaveAttribute("data-compact", "");
-    await page.mouse.wheel(0, -60);
+    await scrollDown(page, -60);
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
     await expect.poll(async () => (await body.boundingBox())!.height).toBeGreaterThan(62); // 64 px since Under Lights (was 68)
     // Small again, then a tap on the bar brings it back.
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    for (let i = 0; i < 4; i++) { await scrollDown(page, 120); await page.waitForTimeout(40); }
     await expect(nav).toHaveAttribute("data-compact", "");
     await body.dispatchEvent("pointerdown");
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
     // Back at the top: full.
-    for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(40); }
+    for (let i = 0; i < 4; i++) { await scrollDown(page, 120); await page.waitForTimeout(40); }
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(nav).not.toHaveAttribute("data-compact", /.*/);
   });

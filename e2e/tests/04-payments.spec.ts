@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, openTab, openHistory, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
+import { confirm, expect, makeTeam, openTab, openHistory, PEOPLE, press, rpc, sql, sqlValue, submitButton, test, toStep2, uid, SAFARI } from "./helpers";
 
 const pid = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 const utr = () => String(Date.now()).slice(-9) + String(Math.floor(Math.random() * 900) + 100);
@@ -60,16 +60,25 @@ test.describe("Payments", () => {
     await expect(rahul.locator('a[href^="intent:"], a[href^="upi:"], a[href^="gpay:"], a[href^="phonepe:"]')).toHaveCount(0);
     const upiLink = async () => (await qr.getAttribute("data-upi-link")) ?? "";
     expect(await upiLink()).toMatch(/^upi:\/\/pay\?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=300\.00&cu=INR&tn=/);
-    // Saving downloads the picture (it lands in the phone's gallery).
-    const download = rahul.waitForEvent("download");
-    await rahul.getByRole("button", { name: "Save QR to gallery" }).click();
-    expect((await download).suggestedFilename()).toMatch(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png$/);
-    await expect(rahul.getByRole("button", { name: /^Saved\./ })).toBeVisible();
-    // Copy puts the real ID in the clipboard without showing it.
-    await rahul.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-    await rahul.getByRole("button", { name: "Copy the UPI ID" }).click();
-    await expect(rahul.getByRole("button", { name: "UPI ID copied" })).toBeVisible();
-    expect(await rahul.evaluate(() => navigator.clipboard.readText())).toBe("amandeep@okhdfc");
+    if (SAFARI) {
+      // iPhone: the share sheet's "Save Image" puts the picture in Photos. The sheet itself is the phone's, so a stand-in catches it.
+      await rahul.evaluate(() => {
+        Object.assign(navigator, { canShare: () => true, share: async (d: ShareData) => { (window as unknown as { __shared: string }).__shared = d.files![0].name; } });
+      });
+      await rahul.getByRole("button", { name: "Save QR to Photos" }).click();
+      await expect.poll(() => rahul.evaluate(() => (window as unknown as { __shared?: string }).__shared ?? "")).toMatch(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png$/);
+    } else {
+      // Saving downloads the picture (it lands in the phone's gallery).
+      const download = rahul.waitForEvent("download");
+      await rahul.getByRole("button", { name: "Save QR to gallery" }).click();
+      expect((await download).suggestedFilename()).toMatch(/^CricSplit-pay-CS-[0-9A-F]{6}-300\.png$/);
+      await expect(rahul.getByRole("button", { name: /^Saved\./ })).toBeVisible();
+      // Copy puts the real ID in the clipboard without showing it.
+      await rahul.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await rahul.getByRole("button", { name: "Copy the UPI ID" }).click();
+      await expect(rahul.getByRole("button", { name: "UPI ID copied" })).toBeVisible();
+      expect(await rahul.evaluate(() => navigator.clipboard.readText())).toBe("amandeep@okhdfc");
+    }
     // The collector's real UPI ID is only inside the QR code, never shown as text.
     await expect(rahul.getByText("amandeep@okhdfc")).toHaveCount(0);
     // This payment's reference goes in the UPI note.
