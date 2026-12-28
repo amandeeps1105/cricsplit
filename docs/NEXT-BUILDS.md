@@ -1483,3 +1483,10 @@ shows its captain under the name: "Captain Rohit Sharma", or "Captain: you". Eve
 When waiving or reducing a fee, the captain/treasurer chooses who covers it: **from his own pocket** (he pays the
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
 dues, the match log and the PDF when this comes up.
+
+## Later (website): WhatsApp messages 5 at a time (28 Dec 2026, not planned yet)
+
+`runReminders` and `notifyMatchDue` (`src/lib/notify.ts`) send one message after another. Vercel stops a run after 300 s, so at about 2 s a
+message (an estimate) the daily run manages roughly 150; the rest wait for the next day and `cleanUpProofs`, which runs last, is missed.
+Fix: send 5 at a time (no SQL), and run the screenshot clean-up before the reminders. Look at it when the daily run sends about 100.
+A real job queue only at hundreds of teams.
