@@ -195,7 +195,7 @@ test.describe("Profile", () => {
     await expect(page.getByText(/Bowler/).first()).toBeVisible();
   });
 
-  test("profile photo: pick, crop, save, then remove", async ({ as }) => {
+  test("profile photo: pick, crop, a failed save and Try Again, view it large, then remove", async ({ as }) => {
     const me = newPerson("Photo Tester");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);
     const page = await as(me);
@@ -221,10 +221,31 @@ test.describe("Profile", () => {
     await expect(page.getByLabel("Zoom")).toHaveValue("1");
     await page.getByLabel("Zoom").fill("1.5");
     await dragBy(-30, -20);
+    // The connection drops: it says so, and Try Again sends the same photo (owner, 28 Dec 2026).
+    await page.route("**/storage/v1/object/avatars/**", (r) => (r.request().method() === "POST" ? r.abort("internetdisconnected") : r.continue()));
     await page.getByRole("button", { name: "Use photo" }).click();
+    const saving = page.getByTestId("photo-saving");
+    await expect(saving).toContainText("Not Saved");
+    await expect(saving).toContainText("Nothing has changed yet");
+    await page.unroute("**/storage/v1/object/avatars/**");
+    await saving.getByRole("button", { name: "Try Again" }).click();
+    await expect(saving).toContainText("Photo Updated");
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15_000 });
     await expect.poll(() => sqlValue(`select coalesce(avatar_url, '') from profiles where auth_user_id = '${me.auth}'`)).toContain("/avatars/");
-    await page.getByRole("button", { name: "Remove" }).click();
+    // Tap it: it opens large, with Remove and Change Photo below.
+    await page.getByRole("button", { name: "View your photo" }).click();
+    const view = page.getByTestId("photo-view");
+    await expect(view.getByRole("img", { name: "Photo Tester's photo" })).toBeVisible();
+    const chooser = page.waitForEvent("filechooser");
+    await view.getByRole("button", { name: "Change Photo" }).click();
+    await chooser;
+    await expect(view).toHaveCount(0);
+    await page.getByRole("button", { name: "View your photo" }).click();
+    await page.keyboard.press("Escape");
+    await expect(view).toHaveCount(0);
+    await page.getByRole("button", { name: "View your photo" }).click();
+    await view.getByRole("button", { name: "Remove" }).click();
+    await expect(view).toHaveCount(0);
     await expect.poll(() => sqlValue(`select avatar_url is null from profiles where auth_user_id = '${me.auth}'`)).toBe("t");
   });
 

@@ -53,7 +53,12 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
     <>
       <GroundPreload photo="rope" />
       <Ground photo="rope" height={92.31} room={80} top={
-        <GroundHead space={[81, 148]}>
+        // Left of the bell (owner, 28 Dec 2026; it was under the list).
+        <GroundHead space={[81, 148]} lead={(access.canCreateTeam || access.canAskForTeam) && (
+          <Link href="/teams/new" className="sky-btn !flex !w-auto items-center gap-1.5 whitespace-nowrap pl-3 pr-4 text-[15px] font-semibold">
+            <PlusIcon size={18} /> {access.canAskForTeam ? "Start a Team" : "Start a New Team"}
+          </Link>
+        )}>
           <p className={`${PHOTO_LABEL} pt-3.5`}>Your squads</p>
           <h1 className={PHOTO_TITLE}>Teams</h1>
         </GroundHead>
@@ -70,11 +75,6 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
             ) : (
               <ul className="space-y-3"><Steady>{rest.map((t) => <li key={t.id}>{card(t)}</li>)}</Steady></ul>
             ))}
-            {(access.canCreateTeam || access.canAskForTeam) && (
-              <Link href="/teams/new" className={`${ui.buttonGhost} mt-3.5 !normal-case`}>
-                <PlusIcon size={20} /> {access.canAskForTeam ? "Start a Team" : "Start a New Team"}
-              </Link>
-            )}
             {closed.length > 0 && (
               <div className={`${ui.card} mt-6`}>
                 <Fold title="Closed Teams" hint={`${closed.length} closed`} bodyClassName="p-3">

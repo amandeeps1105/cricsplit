@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar, GradeBadge } from "@/components/kit";
 import { CloseIcon } from "@/components/icons";
+import { PhotoView } from "@/components/PhotoView";
 import { openDialog } from "@/components/openDialog";
 import { Seal } from "@/components/VerifiedBadge";
 import { createClient } from "@/lib/supabase/client";
@@ -29,6 +30,7 @@ const ROLES: Record<string, string> = { captain: "Captain", treasurer: "Treasure
  * name, player type and Form (new look 24 Dec 2026), and when he last played for this team. Nothing private: no phone, UPI ID or email.
  */
 function CardBody({ p, last, role, verified }: { p: Card; last: string | null; role?: string; verified?: boolean }) {
+  const [viewing, setViewing] = useState(false);
   const grade = p.pay_grade as keyof typeof GRADE_LABELS | null;
   const streak = p.streak ?? 0;
   const onTime = p.on_time_pct ?? 0;
@@ -38,7 +40,12 @@ function CardBody({ p, last, role, verified }: { p: Card; last: string | null; r
     <>
       <div aria-hidden className="h-[9.875rem] bg-cover" style={{ backgroundImage: "var(--ph-stadium)", backgroundPosition: "50% 62%" }} />
       <div className="relative -mt-[3.375rem] px-5 pb-[1.375rem] text-center">
-        <span className="inline-flex rounded-full bg-[var(--color-card-1)] p-1 shadow-[0_10px_24px_-10px_rgb(8_16_28/0.6)]"><Avatar name={p.full_name} src={p.avatar_url} size={88} /></span>
+        <span className="inline-flex rounded-full bg-[var(--color-card-1)] p-1 shadow-[0_10px_24px_-10px_rgb(8_16_28/0.6)]">
+          {p.avatar_url
+            ? <button type="button" onClick={() => setViewing(true)} aria-label={`View ${p.full_name}'s photo`} aria-haspopup="dialog" className="block rounded-full"><Avatar name={p.full_name} src={p.avatar_url} size={88} /></button>
+            : <Avatar name={p.full_name} src={null} size={88} />}
+        </span>
+        {viewing && p.avatar_url && <PhotoView src={p.avatar_url} name={p.full_name} onClose={() => setViewing(false)} />}
         <p className="mt-2 flex items-center justify-center gap-1.5 text-2xl font-semibold leading-tight tracking-[-0.025em]">
           <span className="min-w-0 break-words">{p.full_name}</span>
           {verified && <><Seal size={21} /><span className="sr-only">, verified</span></>}

@@ -18,12 +18,14 @@ export const PHOTO_LABEL = "break-words text-[13px] font-[650] uppercase leading
  * What stands on the photo at the top of a screen: back arrow, bell and the screen's own buttons, then its name.
  * `space` leaves the photo free under the words: [% of the screen's width, less this many pixels].
  */
-export function GroundHead({ back, start, actions, bell = true, space, column = COLUMN, children }: {
+export function GroundHead({ back, start, lead, actions, bell = true, space, column = COLUMN, children }: {
   back?: string;
   /** Wider than the usual column (Admin's lists on a computer). */
   column?: string;
   /** Instead of the plain back arrow: the screen's own arrow with words beside it (Pay: "Step 1 of 2"). */
   start?: React.ReactNode;
+  /** A button just left of the bell (Teams: "Start a New Team"). */
+  lead?: React.ReactNode;
   actions?: React.ReactNode;
   /** Off where the bell would lead to the page itself. */
   bell?: boolean;
@@ -34,7 +36,7 @@ export function GroundHead({ back, start, actions, bell = true, space, column = 
       <header className={`${column} pt-[max(1.125rem,env(safe-area-inset-top))]`}>
         <div className="flex min-h-[2.875rem] items-center justify-between gap-3">
           {start ?? (back ? <BackLink href={back} className="sky-btn" /> : <span />)}
-          <span className="flex shrink-0 items-center gap-2.5">{bell && <HeaderBell />}<Steady>{actions}</Steady></span>
+          <span className="flex shrink-0 items-center gap-2.5"><Steady>{lead}</Steady>{bell && <HeaderBell />}<Steady>{actions}</Steady></span>
         </div>
         <div className="px-1.5"><Steady>{children}</Steady></div>
       </header>

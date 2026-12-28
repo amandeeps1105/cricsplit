@@ -92,6 +92,7 @@ Build in this order:
 Decided: matches archive automatically **14 days** after finalizing; **captains can archive early** once everyone has paid.
 Archived matches can't be reopened; corrections become adjustments with a reason. Match PDF with a reference number and a
 "check this statement" QR code, admin-only first, then a per-team switch (future Pro).
+**Owner, 28 Dec 2026: the match PDF is kept for a Pro version.** Until then only the admin has it (in "•••" on a finalized match).
 
 Adjustments after a match is locked (talked through 14 Nov):
 - A locked match can't be edited, but an adjustment can be added **any time** (not while the team is closed): an extra cost

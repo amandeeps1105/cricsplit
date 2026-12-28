@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TeamBadge } from "@/components/kit";
 import { ui } from "@/components/ui";
@@ -17,6 +17,8 @@ export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamNa
   const [picked, setPicked] = useState<File | null>(null);
   const [, startTransition] = useTransition();
 
+  const closeCrop = useCallback(() => setPicked(null), []);
+
   function onFile(file: File | undefined) {
     if (!file) return;
     setError(null);
@@ -26,32 +28,21 @@ export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamNa
     if (input.current) input.current.value = "";
   }
 
+  /** Uploads and saves it. Throws when that didn't work: the crop window says so and offers Try Again. */
   async function upload(blob: Blob) {
-    setPicked(null);
-    setError(null);
-    setBusy(true);
-    try {
-      const path = `${teamId}/logo-${Date.now()}.${photoEnding(blob)}`;
-      const supabase = createClient();
-      const { error: upErr } = await supabase.storage.from("team-logos").upload(path, blob, {
-        contentType: blob.type,
-        cacheControl: "31536000",
-        upsert: false,
-      });
-      if (upErr) throw upErr;
-      const { data } = supabase.storage.from("team-logos").getPublicUrl(path);
-      const res = await setTeamLogo(teamId, data.publicUrl);
-      if (res.error) throw new Error(res.error);
-      // Tidy up the previous file; failure here doesn't matter to the user.
-      const old = storagePath(logoUrl, "team-logos");
-      if (old) void supabase.storage.from("team-logos").remove([old]);
-      startTransition(() => router.refresh());
-    } catch {
-      setError("The logo couldn't be uploaded. Try another image.");
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
+    const path = `${teamId}/logo-${Date.now()}.${photoEnding(blob)}`;
+    const folder = createClient().storage.from("team-logos");
+    const { error: upErr } = await folder.upload(path, blob, { contentType: blob.type, cacheControl: "31536000", upsert: false });
+    if (upErr) throw upErr;
+    const res = await setTeamLogo(teamId, folder.getPublicUrl(path).data.publicUrl).catch(() => ({ error: "offline" }));
+    if (res.error) {
+      void folder.remove([path]);
+      throw new Error(res.error);
     }
+    // Tidy up the previous file; failure here doesn't matter.
+    const old = storagePath(logoUrl, "team-logos");
+    if (old) void folder.remove([old]);
+    startTransition(() => router.refresh());
   }
 
   async function onRemove() {
@@ -68,7 +59,7 @@ export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamNa
     <>
     {picked && (
       <CropDialog file={picked} title="Crop team logo" outputSize={320} shape="square"
-        onCancel={() => setPicked(null)} onDone={(blob) => void upload(blob)} />
+        what="logo" onCancel={closeCrop} onSave={upload} />
     )}
     <div className="flex items-center gap-4">
       <div className={`shrink-0 ${busy ? "animate-pulse" : ""}`}>
@@ -80,7 +71,7 @@ export function TeamLogo({ teamId, teamName, logoUrl }: { teamId: string; teamNa
             onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
           <label htmlFor="team-logo"
             className={`${ui.buttonSmall} cursor-pointer peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink`}>
-            {busy ? "Uploading…" : logoUrl ? "Change logo" : "Add team logo"}
+            {logoUrl ? "Change logo" : "Add team logo"}
           </label>
           {logoUrl && !busy && (
             <button type="button" onClick={onRemove} className="min-h-11 px-1 text-[15px] font-semibold capitalize text-muted hover:text-owe">Remove</button>

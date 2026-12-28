@@ -91,7 +91,8 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --sheet-1: #eef3f7;
   --sheet-2: #f3f5f7;
   --sheet-3: #e6ebf0;
-  --card-shadow: 0 0 0 1px rgb(18 40 58 / 0.07), 0 10px 24px -16px rgb(18 40 58 / 0.35);
+  --card-edge: rgb(18 40 58 / 0.09);
+  --card-shadow: 0 10px 24px -16px rgb(18 40 58 / 0.35);
   --dock-shadow: inset 0 1px 1px #fff, 0 0 0 1px rgb(20 35 52 / 0.11), 0 14px 34px -10px rgb(12 24 38 / 0.42);
   --ticket-edge: rgb(18 40 58 / 0.34);
   --ticket-sky: #eef1f4; --ticket-team-1: #f3f5f7; --ticket-team-2: #d5dde6; --ticket-mark: rgb(12 16 22 / 0.13);
@@ -173,7 +174,8 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --sheet-1: #0b1017;
   --sheet-2: #06080b;
   --sheet-3: #040608;
-  --card-shadow: inset 0 1px 0 rgb(220 232 248 / 0.1), 0 0 0 1px rgb(200 215 235 / 0.11), 0 14px 26px -14px #000;
+  --card-edge: rgb(200 215 235 / 0.13);
+  --card-shadow: 0 14px 26px -14px #000;
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(200 215 235 / 0.28);
   --fold-open: #171d26;
@@ -254,7 +256,8 @@ html { -webkit-text-size-adjust: 100%; color-scheme: light; }
   --sheet-1: #0b1017;
   --sheet-2: #06080b;
   --sheet-3: #040608;
-  --card-shadow: inset 0 1px 0 rgb(220 232 248 / 0.1), 0 0 0 1px rgb(200 215 235 / 0.11), 0 14px 26px -14px #000;
+  --card-edge: rgb(200 215 235 / 0.13);
+  --card-shadow: 0 14px 26px -14px #000;
   --dock-shadow: inset 0 1px 1px var(--rim), inset 1px 0 1px -0.5px var(--rim), inset 0 -1px 1px -0.3px var(--rim), inset 0 -9px 16px -10px var(--rim), 0 12px 28px -12px var(--shade);
   --ticket-edge: rgb(200 215 235 / 0.28);
   --fold-open: #171d26;
@@ -322,12 +325,12 @@ body {
 .glass-button { background: var(--glass-button); }
 .glass-dock { background: var(--glass-dock); box-shadow: var(--dock-shadow); }
 
-/* The standard card. At night it is clearly lighter than the page, with a thin light edge. */
+/* The standard card. At night it is clearly lighter than the page, with one thin light edge (28 Dec 2026: a second line inside it
+   looked like two borders). */
 .card-surface {
   border-radius: 1.625rem;
-  background: linear-gradient(var(--color-card-1), var(--color-card-2));
-  border: 1px solid transparent;
-  background-clip: padding-box;
+  background: linear-gradient(var(--color-card-1), var(--color-card-2)) border-box;
+  border: 1px solid var(--card-edge);
   box-shadow: var(--card-shadow);
 }
 

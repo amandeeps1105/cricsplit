@@ -258,6 +258,9 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   while swiping or with "Show Older" (`older-tickets.tsx`). Lists ask for the player's own teams (`onlyTeams` in `shared/batches.ts`), and long
   id lists go in groups of 20 (Supabase cuts an answer at 1,000 rows without saying so). SQL `20261228090000_sums_per_team.sql`: the sums read one
   team, not all; it also works with the older website.
+- Owner, 28 Dec 2026: cards have one thin border (`--card-edge`; the light line inside it looked like a second one). "Start a New Team" sits left of the
+  bell (`lead` in `GroundHead`). A new photo or logo: the window stays until it's done (Saving, Updated, or Not Saved with Try Again; `CropDialog`).
+  A photo opens large when tapped (`PhotoView`): your own on Profile with Remove and Change Photo, a teammate's on his player card.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

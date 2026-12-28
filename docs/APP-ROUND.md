@@ -789,3 +789,8 @@ Also from the same day: the payment signs (tick, clock, cross in a solid circle)
 As on the website (`src/components/ReportSteps.tsx`): "Rahul Sharma reported, 26 Dec", the problem, what it's about; then "CricSplit is checking" with a gold ring, or
 "CricSplit decided, 27 Dec" and the decision. Words from `reportAbout` and `reportOutcome` in `shared/reports.ts`. Still being checked first. The match(es)
 as rows to tap: `report_matches` (with the team for the captain, without for his own list) and `reportMatchRows`.
+
+## 32. Photos (owner, 28 Dec 2026) → next app build
+
+After cropping, a new photo or team logo shows Saving, then Updated, or Not Saved with Try Again. Tapping your photo opens it large with Remove and
+Change Photo; a teammate's photo opens large from his player card. "Start a New Team" sits left of the bell on Teams.

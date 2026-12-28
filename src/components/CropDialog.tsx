@@ -2,6 +2,7 @@
 
 import { photoFile } from "@/lib/image";
 import { Pending } from "./forms";
+import { CheckIcon } from "./icons";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Cropper, { type Area } from "react-easy-crop";
@@ -20,7 +21,8 @@ export function CropDialog({
   title,
   outputSize = 400,
   onCancel,
-  onDone,
+  onSave,
+  what,
   shape = "round",
 }: {
   file: File;
@@ -29,7 +31,10 @@ export function CropDialog({
   /** The guide drawn over the picture: a circle for profile photos, a rounded square for team logos. */
   shape?: "round" | "square";
   onCancel: () => void;
-  onDone: (blob: Blob) => void;
+  /** Uploads it; throws when it didn't work. The window stays until it's done, so nobody has to guess (owner, 28 Dec 2026). */
+  onSave: (blob: Blob) => Promise<void>;
+  /** "photo" or "logo", for the words. */
+  what: "photo" | "logo";
 }) {
   const [src, setSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
@@ -37,6 +42,8 @@ export function CropDialog({
   const [area, setArea] = useState<Area | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [made, setMade] = useState<{ blob: Blob; url: string } | null>(null);
+  const [step, setStep] = useState<"crop" | "saving" | "saved" | "failed">("crop");
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
@@ -45,10 +52,21 @@ export function CropDialog({
   }, [file]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && step !== "saving") onCancel(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onCancel]);
+  }, [onCancel, step]);
+  useEffect(() => () => { if (made) URL.revokeObjectURL(made.url); }, [made]);
+  useEffect(() => {
+    if (step !== "saved") return;
+    const t = setTimeout(onCancel, 1600);
+    return () => clearTimeout(t);
+  }, [step, onCancel]);
+
+  async function save(blob: Blob) {
+    setStep("saving");
+    try { await onSave(blob); setStep("saved"); } catch { setStep("failed"); }
+  }
 
   const onCropComplete = useCallback((_: Area, pixels: Area) => setArea(pixels), []);
 
@@ -69,17 +87,46 @@ export function CropDialog({
       if (!ctx) throw new Error("no canvas");
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, area.x, area.y, area.width, area.height, 0, 0, outputSize, outputSize);
-      onDone(await photoFile(canvas));
+      const blob = await photoFile(canvas);
+      setMade({ blob, url: URL.createObjectURL(blob) });
+      setBusy(false);
+      void save(blob);
     } catch {
       setError("That image couldn't be cropped. Try another one.");
       setBusy(false);
     }
   }
 
+  const Word = what === "logo" ? "Logo" : "Photo";
   // Rendered at the top of the page so cards with animations can't trap it.
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
       role="dialog" aria-modal="true" aria-labelledby="crop-title">
+      {made && step !== "crop" ? (
+      <div className="w-full max-w-sm rounded-[1.75rem] bg-card p-5 shadow-2xl" data-testid="photo-saving">
+        <div role="status">
+          <p id="crop-title" className="font-display text-lg font-semibold">
+            {step === "saving" ? `Saving Your ${Word}` : step === "saved" ? `${Word} Updated` : "Not Saved"}
+          </p>
+          <p className="mt-0.5 text-sm text-muted">
+            {step === "saving" ? "This takes a few seconds." : step === "saved" ? "Your team sees it now." : "Nothing has changed yet. Check your internet and try again."}
+          </p>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={made.url} alt="" width={240} height={240}
+          className={`mx-auto my-5 size-60 object-cover transition-opacity ${shape === "round" ? "rounded-full" : "rounded-[32%]"} ${step === "saving" ? "opacity-55" : ""}`} />
+        {step === "failed" ? (
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={onCancel} className={ui.buttonGhost}>Cancel</button>
+            <button type="button" onClick={() => void save(made.blob)} className={ui.button}>Try Again</button>
+          </div>
+        ) : step === "saved" ? (
+          <p className="flex min-h-[3.25rem] items-center justify-center gap-2 rounded-full bg-turf font-semibold text-pitch"><CheckIcon size={20} /> Saved</p>
+        ) : (
+          <button type="button" disabled className={`${ui.button} w-full`}><Pending>Saving</Pending></button>
+        )}
+      </div>
+      ) : (
       <div className="w-full max-w-sm rounded-[1.75rem] bg-card p-5 shadow-2xl">
         <p id="crop-title" className="font-display text-lg font-semibold capitalize">{title}</p>
         <p className="mt-0.5 text-sm text-muted">Drag to move. Pinch or use the slider to zoom.</p>
@@ -121,10 +168,11 @@ export function CropDialog({
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button type="button" onClick={onCancel} className={ui.buttonGhost} disabled={busy}>Cancel</button>
           <button type="button" onClick={done} className={ui.button} disabled={busy || !area}>
-            {busy ? <Pending>Saving…</Pending> : "Use photo"}
+            {busy ? <Pending>Saving</Pending> : what === "logo" ? "Use Logo" : "Use Photo"}
           </button>
         </div>
       </div>
+      )}
     </div>,
     document.body,
   );
