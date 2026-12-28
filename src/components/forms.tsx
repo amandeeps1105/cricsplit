@@ -135,8 +135,8 @@ function ConfirmSheet({ title, question, confirmLabel, pending: pendingLabel, fo
   );
 }
 
-/** The form around it is saved and the next page is on its way (ActionForm). */
-export const SavedContext = createContext(false);
+/** From ActionForm: `answer` changes with every answer of the server; `saved` = saved, and the next page is on its way. */
+export const SavedContext = createContext<{ saved: boolean; answer: unknown }>({ saved: false, answer: null });
 
 export function Tick({ size = 24 }: { size?: number }) {
   return (
@@ -160,8 +160,12 @@ export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel
   const [drag, setDrag] = useState<{ from: number; max: number } | null>(null);
   const touch = useRef(false);
   const slid = useRef(false);
-  const saved = useContext(SavedContext);
-  const busy = pending || saved;
+  const { saved, answer } = useContext(SavedContext);
+  // Dark from the very moment the slide ends until the server has answered, without waiting for React to say a save is running
+  // (Safari could skip that; 29 Dec 2026).
+  const [sent, setSent] = useState(false);
+  useEffect(() => { setSent(false); if (!saved) setX(0); }, [answer, saved]);
+  const busy = pending || saved || sent;
   const off = busy || disabled;
   // Refused (no signal, say): the knob goes back, ready for another try.
   const was = useRef(false);
@@ -171,7 +175,7 @@ export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel
   }, [pending]);
 
   return (
-    <button type={onClickInstead ? "button" : "submit"} disabled={off} aria-busy={pending}
+    <button type={onClickInstead ? "button" : "submit"} disabled={off} aria-busy={busy && !saved}
       onPointerDown={(e) => {
         touch.current = e.pointerType !== "mouse";
         slid.current = false;
@@ -191,6 +195,7 @@ export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel
         if (done) {
           setX(drag.max);
           slid.current = true;
+          setSent(!!e.currentTarget.form?.checkValidity());
           e.currentTarget.form?.requestSubmit(onClickInstead ? undefined : e.currentTarget);
         } else {
           setX(0);
@@ -204,7 +209,7 @@ export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel
         touch.current = false;
       }}
       className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full border transition ${
-        saved ? "border-transparent bg-pitch text-card" : pending ? "border-transparent bg-cta text-cta-ink" : "border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted"}`}>
+        saved ? "border-transparent bg-pitch text-card" : busy ? "border-transparent bg-cta text-cta-ink" : "border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted"}`}>
       {busy ? (
         <span aria-live="polite" className="flex items-center gap-2.5 px-4 text-[17px] font-semibold normal-case leading-tight">
           {saved ? <Tick /> : <Spinner size={20} />} {saved ? (savedLabel ?? "Saved") : (pendingLabel ?? "Saving…")}

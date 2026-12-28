@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ActionResult } from "@/lib/actions/result";
 import { createPortal } from "react-dom";
 import { FormError, Pending, SavedContext, Tick } from "./forms";
@@ -101,6 +101,7 @@ export function ActionForm({
     }
   }, [action, onResult, once, saveKey, router]);
   const [state, formAction] = useActionState(safeAction, {});
+  const saving = useMemo(() => ({ saved: !!state.to, answer: state }), [state]);
   const formRef = useRef<HTMLFormElement>(null);
   // A plain browser listener: React doesn't pass on its own reset to onReset.
   useEffect(() => {
@@ -137,7 +138,7 @@ export function ActionForm({
     : undefined;
   return (
     <form action={formAction} onSubmit={onSubmit} ref={formRef} className={className}>
-      <SavedContext.Provider value={!!state.to}>{children}</SavedContext.Provider>
+      <SavedContext.Provider value={saving}>{children}</SavedContext.Provider>
       {asking && (
         <ConfirmDialog spec={asking.spec} saving={!!asking.saving} done={done} onNo={() => { if (!asking.saving) setAsking(null); }}
           onYes={() => {

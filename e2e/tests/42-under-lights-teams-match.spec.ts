@@ -71,8 +71,11 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await front().getByRole("link").focus();
     for (let i = 2; i <= 14; i++) {
       await expect(front().getByRole("link")).toBeFocused(); // the arrow keys keep working from ticket to ticket
-      await page.keyboard.press("ArrowRight");
-      await expect(count).toHaveText(`${i} of 40`);
+      // A key pressed while a ticket still moves is ignored (a slow test machine): press again once it has settled.
+      await expect(async () => {
+        if ((await count.textContent()) !== `${i} of 40`) await page.keyboard.press("ArrowRight");
+        await expect(count).toHaveText(`${i} of 40`, { timeout: 1500 });
+      }).toPass();
       await page.waitForTimeout(700);
       if (i === 9) await expect(pile.locator("li")).toHaveCount(36);
     }

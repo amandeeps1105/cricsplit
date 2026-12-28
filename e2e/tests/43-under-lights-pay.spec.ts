@@ -98,6 +98,11 @@ test.describe("Under Lights: Pay and Payments", () => {
     await page.getByTestId("proof-input").first().setInputFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
     await expect(page.getByTestId("proof-done")).toBeVisible();
     await expect(submitButton(page)).toHaveText(/for review$/);
+    // As long as on a phone: the save takes a second.
+    await page.route(`**/teams/${team}/pay*`, async (route) => {
+      if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1000));
+      await route.continue();
+    });
     await submitButton(page).evaluate((el) => {
       const seen: [string, number][] = [];
       (window as unknown as { seen: typeof seen }).seen = seen;
@@ -116,7 +121,31 @@ test.describe("Under Lights: Pay and Payments", () => {
     await page.waitForTimeout(200);
     const seen = await page.evaluate(() => (window as unknown as { seen: [string, number][] }).seen);
     expect(seen.map((s) => s[0]).slice(1)).toEqual(["Sending…", "Payment Sent", "gone"]);
+    expect(seen[2][1] - seen[1][1]).toBeGreaterThan(700);
     expect(seen[3][1] - seen[2][1]).toBeGreaterThan(900);
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
+  });
+
+  test("a slide that is refused (no signal) says so, and the button can be slid again", async ({ as }) => {
+    const { player, team } = await owes(["Lions"]);
+    const page = await as(player);
+    await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
+    await page.getByRole("radio", { name: "Cash" }).click();
+    const slide = () => submitButton(page).evaluate((el) => {
+      const r = el.getBoundingClientRect(), to = r.right - 10;
+      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: r.top + 20 }));
+      el.setPointerCapture = () => {};
+      fire("pointerdown", r.left + 30);
+      return new Promise<void>((done) => setTimeout(() => { fire("pointermove", to); setTimeout(() => { fire("pointerup", to); done(); }, 60); }, 60));
+    });
+    await page.context().setOffline(true);
+    await slide();
+    await expect(page.getByRole("alert").filter({ hasText: "offline" })).toBeVisible();
+    await expect(submitButton(page)).toBeEnabled();
+    await page.context().setOffline(false);
+    await slide();
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
     expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
   });
 
