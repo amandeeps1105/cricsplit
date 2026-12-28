@@ -28,8 +28,8 @@ export interface ConfirmSpec {
 /** Nothing to refresh yet: the next page is about to open, or the box still shows its tick. */
 const STAY: ActionResult = {};
 
-/** How long a tick is shown: on the button before the next page is asked for, and in the box. */
-const TICK_MS = 400, BOX_MS = 2000;
+/** How long a tick is shown: on the button before the next page is asked for (at 0.4 s a light page replaced it before the owner saw it), and in the box. */
+const TICK_MS = 1000, BOX_MS = 2000;
 
 /**
  * Saved: the button shows its tick, then the next page opens; once it's there, everything kept in memory (Home, the team) is

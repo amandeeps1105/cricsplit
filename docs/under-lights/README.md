@@ -282,7 +282,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Saving says so at once (owner, 28 Dec 2026: he slid twice). `SlideSubmit`: slid = dark with a spinner, saved = green with a tick ("Dues Shared",
   "Payment Sent"), then the next page. The action returns `{ ok, to }` instead of redirecting, with no `revalidatePath`; `ActionForm` opens `to`, then
   refreshes the rest. Recording a payment or pay-back: `ConfirmSpec.done` shows a tick in the box for 2 s, and the record form is empty afterwards (it
-  stayed filled in, so a second tap could record the money twice). The ball's shadow is a plain gradient: iPhones showed the drop-shadow as a square.
+  stayed filled in, so a second tap could record the money twice). The button's tick stays 1 s before
+  the next page is asked for. The ball's shadow is a box-shadow: iPhones showed the drop-shadow as a square, and a wider gradient let the page slide sideways.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

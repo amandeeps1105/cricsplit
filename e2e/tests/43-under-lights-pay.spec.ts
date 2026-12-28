@@ -1,4 +1,5 @@
-import { expect, makeTeam, newPerson, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
+import path from "node:path";
+import { expect, fits, makeTeam, newPerson, rpc, sql, sqlValue, submitButton, test, toStep2, uid } from "./helpers";
 
 /** Under Lights, group 4 (owner, 23 Dec 2026): Pay in two steps, and Payments. How paying works is tested in 04, 16 and 26. */
 const idOf = (who: { auth: string }) => sqlValue(`select id from profiles where auth_user_id = '${who.auth}'`);
@@ -75,6 +76,8 @@ test.describe("Under Lights: Pay and Payments", () => {
     await expect(page.locator(".ball-photo > img")).toBeInViewport();
     // Its shadow is no drop-shadow effect: iPhones showed that as a square for a moment (owner, 28 Dec 2026).
     for (const part of [".ball-photo", ".ball-photo > img"]) await expect(page.locator(part)).toHaveCSS("filter", "none");
+    // Nothing is wider than the screen, so the page can't be pushed sideways (owner, 29 Dec 2026).
+    await fits(page, "pay-sent");
     await expect(page.getByTestId("payment-steps").getByRole("listitem")).toHaveText([/^Sent\d{1,2}:\d{2} [ap]m$/, /^In Review\S+ checks it$/, "PaidOnce approved"]);
     await expect(page.getByRole("link", { name: "Let Them Know" })).toBeInViewport();
     const receipt = page.locator("dl").first();
@@ -84,6 +87,37 @@ test.describe("Under Lights: Pay and Payments", () => {
     await page.getByTestId("still-owe").getByRole("link", { name: "Pay" }).click();
     await expect(page.getByTestId("pay-amount")).toHaveText("₹200");
     await expect(page.getByText("₹100 you've paid is In Review.")).toBeVisible();
+  });
+
+  test("a finger's slide after a screenshot: dark while it's sent, then a green tick for a good second", async ({ as }) => {
+    const { player, team } = await owes(["Lions"]);
+    const page = await as(player);
+    await page.goto(`/teams/${team}/pay`);
+    await toStep2(page);
+    await page.getByRole("radio", { name: "Google Pay" }).click();
+    await page.getByTestId("proof-input").first().setInputFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
+    await expect(page.getByTestId("proof-done")).toBeVisible();
+    await expect(submitButton(page)).toHaveText(/for review$/);
+    await submitButton(page).evaluate((el) => {
+      const seen: [string, number][] = [];
+      (window as unknown as { seen: typeof seen }).seen = seen;
+      const look = () => {
+        const now = el.isConnected ? (el as HTMLElement).innerText.trim() : "gone";
+        if (seen.at(-1)?.[0] !== now) seen.push([now, performance.now()]);
+        requestAnimationFrame(look);
+      };
+      const r = el.getBoundingClientRect(), to = r.right - 10;
+      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: r.top + 20 }));
+      el.setPointerCapture = () => {};
+      fire("pointerdown", r.left + 30);
+      setTimeout(() => { fire("pointermove", to); setTimeout(() => { look(); fire("pointerup", to); }, 60); }, 60);
+    });
+    await expect(page.getByText("Your payment time is locked.")).toBeVisible();
+    await page.waitForTimeout(200);
+    const seen = await page.evaluate(() => (window as unknown as { seen: [string, number][] }).seen);
+    expect(seen.map((s) => s[0]).slice(1)).toEqual(["Sending…", "Payment Sent", "gone"]);
+    expect(seen[3][1] - seen[2][1]).toBeGreaterThan(900);
+    expect(sqlValue(`select count(*) from payments where team_id = '${team}'`)).toBe("1");
   });
 
   test("Payments: each team to pay names its match, or how many; nothing scrolls sideways", async ({ as }) => {
