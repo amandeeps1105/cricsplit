@@ -23,13 +23,14 @@ export async function GET(request: Request) {
   const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
     const notices = await notifyAccountChanges(supabase, secret);
-    const counts = await runReminders(supabase, secret);
     // Warnings, holds and bans older than 12 months are forgotten (not while a ban lasts).
     await supabase.rpc("cron_forget_account_actions", { p_key: secret });
     // Closed reports and disputes are forgotten after 12 months (3b).
     await supabase.rpc("cron_forget_reports", { p_key: secret });
     // Payment screenshots: 30 days after approval/Not received, changed, never attached, deleted players (section T).
     const proofsDeleted = await cleanUpProofs(supabase, secret).catch((e) => { serverLog(`screenshot clean-up failed: ${e instanceof Error ? e.message : String(e)}`); return -1; });
+    // Last: the part that takes longest, so it can never crowd out the clean-ups (28 Dec 2026).
+    const counts = await runReminders(supabase, secret);
     return Response.json({ ...counts, notices, proofsDeleted });
   } catch (e) {
     serverLog(`daily reminder run failed: ${e instanceof Error ? e.message : String(e)}`);

@@ -9,6 +9,9 @@ export async function runDueReminders(supabase: SupabaseClient): Promise<ActionR
   if (!isAdmin) return { error: "Admins only." };
   try {
     const c = await runReminders(supabase);
+    if (c.waiting > 0) {
+      return { error: `WhatsApp isn't answering. Sent ${c.sent}, failed ${c.failed}, not tried ${c.waiting}. The rest go out with the next daily run.` };
+    }
     if (c.failed > 0) return { error: `Sent ${c.sent}, failed ${c.failed}, skipped ${c.skipped}. See the list below.` };
     return { ok: true };
   } catch (e) {

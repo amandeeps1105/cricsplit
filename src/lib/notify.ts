@@ -5,8 +5,10 @@ import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, ty
 import { sendAccountNotices } from "@/lib/account-notice";
 import { emailConfigFromEnv } from "@/lib/email";
 import { sendNotReceived } from "@/lib/not-received";
+import { SendLine, type SendResult } from "@/lib/send-line";
 import { APP } from "@/config/app";
 import { payQrUrl } from "@/lib/server/pay-qr";
+import { serverLog } from "@/lib/server/log";
 import { payNote } from "@shared/upi";
 import { matchOwedMessage, recordedMessage, type MatchOwed, type RecordedPayment } from "@/lib/payment-messages";
 import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
@@ -17,7 +19,6 @@ import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
  * belongs to. The message text and full number are never logged.
  */
 
-type Result = "sent" | "failed" | "skipped";
 type LogArgs = {
   p_template: Exclude<TemplateKind, "account_changed" | `team_request_${string}`>; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
   p_amount_paise?: number | null; p_key?: string | null;
@@ -30,9 +31,10 @@ export function isBetaTestNumber(phone: string) {
 
 async function deliver(
   supabase: SupabaseClient, phone: string, kind: TemplateKind, body: string[], log: LogArgs, urlSuffix?: string, headerImage?: string,
-): Promise<Result> {
+): Promise<SendResult> {
   const config = messagingConfigFromEnv();
-  let status: Result = "sent";
+  let status: "sent" | "failed" | "skipped" = "sent";
+  let answered = true;
   let detail: string | null = null;
   let metaId: string | null = null;
   if (!config) {
@@ -47,10 +49,12 @@ async function deliver(
     } catch (e) {
       status = "failed";
       detail = e instanceof WhatsAppSendError ? e.message.slice(0, 300) : "Could not reach WhatsApp";
+      // Too slow, unreachable or broken on their side. Anything else is an answer (e.g. a number not on WhatsApp).
+      answered = e instanceof WhatsAppSendError && e.status < 500;
     }
   }
   await supabase.rpc("log_message", { ...log, p_status: status, p_detail: detail, p_meta_id: metaId });
-  return status;
+  return answered ? status : "no_answer";
 }
 
 /** After the captain/treasurer approves a payment. */
@@ -178,36 +182,37 @@ export function matchDueMessage(d: MatchDue) {
  */
 export async function notifyMatchDue(supabase: SupabaseClient, matchId: string) {
   if (process.env.WHATSAPP_MATCH_DUE !== "on") return { sent: 0, failed: 0, skipped: 0 };
-  const counts = { sent: 0, failed: 0, skipped: 0 };
+  const line = new SendLine();
+  // Not tried because WhatsApp stopped answering: kept in the message list as failed, so nobody thinks it went out.
+  const notTried = (log: LogArgs) => supabase.rpc("log_message", { ...log, p_status: "failed", p_detail: "Not tried: WhatsApp wasn't answering" });
   try {
     const { data, error } = await supabase.rpc("match_due_message_data", { p_match: matchId });
-    if (error) return counts;
-    for (const d of (data ?? []) as MatchDue[]) {
-      const m = matchDueMessage(d);
-      const image = payQrUrl(APP.url, m.qr);
-      if (!image) break; // no server key here: nothing can be sent
-      const status = await deliver(supabase, d.phone, "match_due", m.body,
-        { p_template: "match_due", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) },
-        m.urlSuffix, image);
-      counts[status] += 1;
-    }
+    if (error) return line.counts;
+    const log = (d: MatchDue): LogArgs =>
+      ({ p_template: "match_due", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) });
+    // No picture link means no server key here: nothing can be sent.
+    const due = ((data ?? []) as MatchDue[]).map((d) => { const m = matchDueMessage(d); return { d, m, image: payQrUrl(APP.url, m.qr) }; })
+      .filter((x) => !!x.image);
+    const left = await line.send(due, ({ d, m, image }) => deliver(supabase, d.phone, "match_due", m.body, log(d), m.urlSuffix, image!));
+    for (const { d } of left) await notTried(log(d));
   } catch {
     /* never block finalizing */
   }
   // Players the team owes for this match (paid upfront): told too (owner, 11 Dec 2026). Not the collector.
   try {
     const { data } = await supabase.rpc("match_owed_message_data", { p_match: matchId });
-    for (const d of (data ?? []) as (MatchOwed & { player_id: string; phone: string })[]) {
+    type Owed = MatchOwed & { player_id: string; phone: string };
+    const log = (d: Owed): LogArgs =>
+      ({ p_template: "match_owed", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) });
+    const left = await line.send((data ?? []) as Owed[], (d) => {
       const m = matchOwedMessage(d);
-      const status = await deliver(supabase, d.phone, "match_owed", m.body,
-        { p_template: "match_owed", p_player: d.player_id, p_team: d.team_id, p_match: matchId, p_amount_paise: Number(d.owed_paise) },
-        m.urlSuffix);
-      counts[status] += 1;
-    }
+      return deliver(supabase, d.phone, "match_owed", m.body, log(d), m.urlSuffix);
+    });
+    for (const d of left) await notTried(log(d));
   } catch {
     /* never block finalizing */
   }
-  return counts;
+  return line.counts;
 }
 
 interface DueReminder {
@@ -216,7 +221,7 @@ interface DueReminder {
 }
 
 /**
- * Sends every reminder that's due. `key` is the daily run's secret; without it the
+ * Sends every reminder that's due, 5 at a time; stops if WhatsApp doesn't answer 3 times in a row. `key` is the daily run's secret; without it the
  * caller must be the admin (the "Send due reminders now" button).
  */
 export async function runReminders(supabase: SupabaseClient, key?: string) {
@@ -224,16 +229,15 @@ export async function runReminders(supabase: SupabaseClient, key?: string) {
     ? await supabase.rpc("cron_due_reminders", { p_key: key })
     : await supabase.rpc("admin_due_reminders");
   if (error) throw new Error(error.message);
-  const counts = { sent: 0, failed: 0, skipped: 0 };
-  for (const r of (data ?? []) as DueReminder[]) {
-    const status = await deliver(supabase, r.phone, "dues_reminder",
-      [r.first_name || "there", r.team_name, rupeesText(Number(r.amount_paise))],
-      { p_template: "dues_reminder", p_player: r.player_id, p_team: r.team_id, p_match: r.match_id, p_stage: r.stage,
-        p_amount_paise: Number(r.amount_paise), p_key: key ?? null },
-      `teams/${r.team_id}/pay`);
-    counts[status] += 1;
-  }
-  return counts;
+  const line = new SendLine();
+  const left = await line.send((data ?? []) as DueReminder[], (r) => deliver(supabase, r.phone, "dues_reminder",
+    [r.first_name || "there", r.team_name, rupeesText(Number(r.amount_paise))],
+    { p_template: "dues_reminder", p_player: r.player_id, p_team: r.team_id, p_match: r.match_id, p_stage: r.stage,
+      p_amount_paise: Number(r.amount_paise), p_key: key ?? null },
+    `teams/${r.team_id}/pay`));
+  // The ones not tried aren't logged: they're still due, so the next run sends them.
+  if (line.down) serverLog(`reminders stopped: WhatsApp isn't answering, ${left.length} left for the next run`);
+  return { ...line.counts, waiting: left.length };
 }
 
 /**

@@ -1484,9 +1484,9 @@ When waiving or reducing a fee, the captain/treasurer chooses who covers it: **f
 difference himself) or **the team** (shared among the other players, as today). Decide how it shows in shares,
 dues, the match log and the PDF when this comes up.
 
-## Later (website): WhatsApp messages 5 at a time (28 Dec 2026, not planned yet)
+## WhatsApp messages 5 at a time, with a stop (owner, 28 Dec 2026; GO 28 Dec; on `beta`, no SQL)
 
-`runReminders` and `notifyMatchDue` (`src/lib/notify.ts`) send one message after another. Vercel stops a run after 300 s, so at about 2 s a
-message (an estimate) the daily run manages roughly 150; the rest wait for the next day and `cleanUpProofs`, which runs last, is missed.
-Fix: send 5 at a time (no SQL), and run the screenshot clean-up before the reminders. Look at it when the daily run sends about 100.
-A real job queue only at hundreds of teams.
+`SendLine` (`src/lib/send-line.ts`), used for the daily reminders and the messages after finalizing: 5 at a time, and no more tries once WhatsApp
+hasn't answered 3 times in a row (too slow, unreachable or an error on their side; a refused number is an answer). Reminders not tried stay due and go
+out with the next run; QR messages not tried are listed as failed in Admin → Messages. The daily run does its clean-ups first, reminders last.
+About 2 s a message (an estimate) and Vercel's 300 s limit: roughly 700 a day. A real job queue only at hundreds of teams.
