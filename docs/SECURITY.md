@@ -355,3 +355,13 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
   work before login (join link, statement check, announcements, switches). `permissions_test.sql` holds the exact list, so a new one can't slip in.
 - Fixed (`20261227230000`): `log_account_notice` let a logged-out call write a line in the message log, because `x = me()` is null when
   logged out and `not null` skips an `if`. Rule: compare with `me()` through `coalesce(..., false)` or `is distinct from`, or start with `require_me()`.
+
+## 18. The read rules, fast with thousands of teams (built on beta 28 Dec 2026, owner's GO)
+
+- `20261228120000_faster_read_rules.sql`: the 11 "who can read what" rules (RLS, select only) ask once which teams the person is in
+  (`my_team_ids`), which he runs (`my_managed_team_ids`, not while on hold) and whose rows he may see (`my_player_ids`), instead of asking per row.
+  Nobody's access changed. The rules for adding and changing things are functions, as before.
+- `read_rules_test.sql` keeps the plain rules word for word and compares both for every login the tests make (captain, treasurer, player, former,
+  outsider, on hold, banned, admin, ended login): one row too many or too few fails the build. If the owner changes who may see something, change
+  the rule and `test.plain_rows` together.
+- Writing a new rule: put anything about the person in `(select ...)`, e.g. `team_id = any ((select public.my_team_ids())::uuid[])`.

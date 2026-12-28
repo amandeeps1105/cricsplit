@@ -36,4 +36,5 @@ psql -q -t -v ON_ERROR_STOP=1 -d $DB -f /tmp/cricsplit_grade_parity.sql -o /dev/
 rm -f /tmp/cricsplit_grade_parity.sql
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f launch_rules_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f team_requests_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f read_rules_test.sql -o /dev/null
 echo "All database tests passed."

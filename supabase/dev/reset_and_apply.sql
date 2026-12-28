@@ -42,7 +42,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -17712,6 +17712,83 @@ $$;
 $fn$;
 end;
 $do$;
+
+commit;
+
+-- =============================================================================
+-- 28 Dec 2026 (owner's GO): the "who can read what" rules stay fast with thousands of teams. Nobody's access changes.
+-- Before: for every row the database asked "is he in this row's team?" (a function call per row, for every team in the app).
+-- Now: it asks once "which teams is he in, and which does he run?" and compares each row with that list.
+--   (select f()) in a rule = worked out once per question, not once per row.
+-- Same people, same rows: supabase/tests/read_rules_test.sql compares old and new for every kind of person and every table.
+-- Only the 11 read rules below. The rules for adding and changing things are functions, and stay as they are.
+-- No table, no data and no other permission changes. Works with the website that's Live now.
+-- =============================================================================
+begin;
+
+-- The teams he is or was in (same as is_member()).
+create function public.my_team_ids() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(tm.team_id), '{}') from public.team_members tm where tm.player_id = public.me()
+$$;
+
+-- The teams he runs, as captain or treasurer (same as is_manager(): not while his account is on hold).
+create function public.my_managed_team_ids() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(x.id), '{}') from (
+    select t.id from public.teams t where t.captain_id = public.me_active()
+    union
+    select t.id from public.teams t where t.treasurer_id = public.me_active()) x
+$$;
+
+-- Himself, and the players of the teams he runs (same as can_view_player(), the admin aside).
+create function public.my_player_ids() returns uuid[]
+language sql stable security definer set search_path = public as $$
+  select coalesce(array_agg(x.player_id), '{}') from (
+    select public.me() as player_id
+    union
+    select tm.player_id from public.team_members tm
+     where tm.team_id in (select t.id from public.teams t where t.captain_id = public.me()
+                          union select t.id from public.teams t where t.treasurer_id = public.me())) x
+   where x.player_id is not null
+$$;
+
+-- Each answers only about the person asking. The rules run as him, so he must be allowed to call them; logged out: no.
+revoke execute on function public.my_team_ids(), public.my_managed_team_ids(), public.my_player_ids() from public, anon;
+grant execute on function public.my_team_ids(), public.my_managed_team_ids(), public.my_player_ids() to authenticated;
+
+create index if not exists teams_captain_id_idx on public.teams (captain_id);
+create index if not exists teams_treasurer_id_idx on public.teams (treasurer_id) where treasurer_id is not null;
+
+alter policy profiles_read on public.profiles using (
+  id = any ((select public.my_player_ids())::uuid[]) or (select public.is_admin()));
+alter policy teams_read on public.teams using (
+  id = any ((select public.my_team_ids())::uuid[]) or (select public.is_admin()));
+alter policy team_members_read on public.team_members using (
+  team_id = any ((select public.my_team_ids())::uuid[]) or (select public.is_admin()));
+alter policy matches_read on public.matches using (
+  team_id = any ((select public.my_team_ids())::uuid[]) or (select public.is_admin()));
+alter policy match_participants_read on public.match_participants using (
+  exists (select 1 from public.matches m where m.id = match_participants.match_id
+           and (m.team_id = any ((select public.my_team_ids())::uuid[]) or (select public.is_admin()))));
+alter policy expenses_read on public.expenses using (
+  team_id = any ((select public.my_team_ids())::uuid[]) or (select public.is_admin()));
+alter policy expense_shares_read on public.expense_shares using (
+  player_id = any ((select public.my_player_ids())::uuid[]) or (select public.is_admin())
+  or exists (select 1 from public.expenses e where e.id = expense_shares.expense_id
+              and e.team_id = any ((select public.my_managed_team_ids())::uuid[]))
+  or exists (select 1 from public.expenses e join public.match_participants mp on mp.match_id = e.match_id
+              where e.id = expense_shares.expense_id and mp.player_id = (select public.me())));
+alter policy payments_read on public.payments using (
+  player_id = any ((select public.my_player_ids())::uuid[]) or (select public.is_admin())
+  or team_id = any ((select public.my_managed_team_ids())::uuid[]));
+alter policy audit_read on public.audit_log using (
+  (select public.is_admin()) or team_id = any ((select public.my_managed_team_ids())::uuid[])
+  or (team_id = any ((select public.my_team_ids())::uuid[]) and entity = any (array['matches', 'expenses'])));
+alter policy money_transfers_read on public.money_transfers using (
+  team_id = any ((select public.my_managed_team_ids())::uuid[]) or (select public.is_admin())
+  or from_player = (select public.me()) or to_player = (select public.me()));
+alter policy notifications_own on public.notifications using (player_id = (select public.me()));
 
 commit;
 

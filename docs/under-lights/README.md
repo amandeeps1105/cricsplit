@@ -261,6 +261,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Owner, 28 Dec 2026: cards have one thin border (`--card-edge`; the light line inside it looked like a second one). "Start a New Team" sits left of the
   bell (`lead` in `GroundHead`). A new photo or logo: the window stays until it's done (Saving, Updated, or Not Saved with Try Again; `CropDialog`).
   A photo opens large when tapped (`PhotoView`): your own on Profile with Remove and Change Photo, a teammate's on his player card.
+- React #418 on `/teams`, 26 in 240 slow opens, from the new "Start a New Team" button; 0 in 240 after `HeadLink` (28 Dec 2026). A button passed to
+  `GroundHead` must be a client component given plain words, not a `<Link>` with an icon and text built on the server.
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

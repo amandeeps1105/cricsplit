@@ -3,11 +3,12 @@ import Link from "next/link";
 import { Chip, EmptyState, SameNameLine, TeamBadge } from "@/components/kit";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_TITLE } from "@/components/GroundHead";
+import { HeadLink } from "@/components/HeadLink";
 import { GroundPreload } from "@/components/GroundPreload";
 import { formatRupees } from "@/lib/money/split";
 import { TeamFilter } from "./TeamFilter";
 import { Fold } from "@/components/Fold";
-import { ChevronIcon, PlusIcon } from "@/components/icons";
+import { ChevronIcon } from "@/components/icons";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -55,9 +56,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
       <Ground photo="rope" height={92.31} room={80} top={
         // Left of the bell (owner, 28 Dec 2026; it was under the list).
         <GroundHead space={[81, 148]} lead={(access.canCreateTeam || access.canAskForTeam) && (
-          <Link href="/teams/new" className="sky-btn !flex !w-auto items-center gap-1.5 whitespace-nowrap pl-3 pr-4 text-[15px] font-semibold">
-            <PlusIcon size={18} /> {access.canAskForTeam ? "Start a Team" : "Start a New Team"}
-          </Link>
+          <HeadLink href="/teams/new" label={access.canAskForTeam ? "Start a Team" : "Start a New Team"} />
         )}>
           <p className={`${PHOTO_LABEL} pt-3.5`}>Your squads</p>
           <h1 className={PHOTO_TITLE}>Teams</h1>
