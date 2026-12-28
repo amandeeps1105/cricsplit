@@ -11,6 +11,7 @@ import { getAvailability, getCreationAccess, getMyTeams, getSameNameLabels } fro
 import { todayIST } from "@/lib/format";
 import type { SameName } from "@shared/teams";
 import { PausedNotice } from "@/components/PausedNotice";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
@@ -60,6 +61,7 @@ export default async function NewMatchChooser({ searchParams }: { searchParams: 
   }
 
   if (managed.length === 1) redirect(`/teams/${managed[0].id}/matches/new`);
+  mustAnswer();
   return (
     <Choose title="Which Team Played?" teams={managed} sameName={sameName} to={(id) => `/teams/${id}/matches/new`}>
       <EmptyState title="You don't run a team yet">

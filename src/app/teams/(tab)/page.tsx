@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCreationAccess, getMyTeams, getSameNameLabels } from "@/lib/data";
 import { onlyTeams } from "@shared/batches";
 import { teamsListMoney, toMyDues, type SameName } from "@shared/teams";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams" };
@@ -51,6 +52,7 @@ export default async function TeamsPage({ searchParams }: { searchParams: Promis
   );
   const closed = teams.filter((t) => t.closed_at);
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="rope" />

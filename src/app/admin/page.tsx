@@ -12,6 +12,7 @@ import { AdminGround } from "./frames";
 import { Fig, LinkRow, Tile, ago } from "./kit";
 import { WeeklyChart, type WeekRow } from "./WeeklyChart";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin" };
@@ -66,6 +67,7 @@ export default async function AdminOverviewPage() {
   const sent = Number(((totals ?? []) as { sent: number }[])[0]?.sent ?? 0);
   const collectedShare = o.costs_paise > 0 ? Math.min(100, Math.round((o.collected_paise / o.costs_paise) * 100)) : 0;
 
+  mustAnswer();
   return (
     <AdminGround line={line} strip={
       <Board facts={[

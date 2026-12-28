@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PLAYER_TYPES, type PlayerType } from "@/lib/profile";
+import { PLAYER_TYPES, type PlayerType } from "@shared/profile";
 
 /** Pick any number of roles (e.g. Batter + Wicket-keeper). */
 export function PlayerTypePicker({ initial }: { initial: PlayerType[] }) {

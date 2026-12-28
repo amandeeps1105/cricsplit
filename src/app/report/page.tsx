@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { raiseReport } from "@/lib/actions/reports";
 import { REPORT_INTRO, REPORT_LIMITS, type ReportTarget } from "@shared/reports";
 import { ReportFields } from "./ReportFields";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Report a problem" };
@@ -30,6 +31,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   // Section T: a payment with a screenshot offers "Let the CricSplit admin see the payment screenshot".
   const hasProof = target === "payment" && row ? (await supabase.rpc("payment_has_proof", { p_payment: id })).data === true : false;
 
+  mustAnswer();
   return (
     <PlainPage back="/profile/reports" line={row?.team_name ?? "CricSplit"} title="Report a Problem">
       {error || !row ? (

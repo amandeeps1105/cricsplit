@@ -9,6 +9,7 @@ import { adminEndAnnouncement } from "@/lib/actions/admin";
 import { AdminPage } from "../frames";
 import { AnnouncementForm } from "./AnnouncementForm";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Announcements | Admin" };
@@ -27,6 +28,7 @@ export default async function AdminAnnouncementsPage() {
   const current = rows.find((r) => r.showing);
   const past = rows.filter((r) => r !== current);
 
+  mustAnswer();
   return (
     <AdminPage label={current ? "One showing now" : "None showing"} title="Announcements">
       {current ? (

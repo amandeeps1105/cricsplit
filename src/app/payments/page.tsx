@@ -18,6 +18,7 @@ import { shortDate } from "@/lib/format";
 import { leftToPay, paidForLabel, paidWhen } from "@shared/payments";
 import type { SameName } from "@shared/teams";
 import { paymentMethodLabel, type OpenMatch } from "@shared/upi";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -98,6 +99,7 @@ export default async function PaymentsTab() {
     if (managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
   }
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="bails" />

@@ -12,6 +12,7 @@ import type { TeamStart } from "@shared/team-requests";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { RequestTeam } from "./RequestTeam";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New team" };
@@ -23,6 +24,7 @@ export default async function NewTeamPage() {
   ]);
   const start = (data ?? null) as TeamStart | null;
   const asks = !canCreateTeam && canAskForTeam && !!start;
+  mustAnswer();
   return (
     <PhotoPage photo={asks ? "aerial-short" : "aerial"} start={<BackButton fallback="/teams" />} title="Start a Team">
       {canCreateTeam ? (

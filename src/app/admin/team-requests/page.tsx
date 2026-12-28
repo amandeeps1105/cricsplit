@@ -11,6 +11,7 @@ import { DECLINE_REASONS, TEAM_REQUEST_LIMITS, heardLabel } from "@shared/team-r
 import { FilterPills } from "../kit";
 import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team requests | Admin" };
@@ -47,6 +48,7 @@ export default async function AdminTeamRequestsPage({ searchParams }: { searchPa
   const max = (limit as number | null) ?? 30;
   const rows = (data ?? []) as Row[];
 
+  mustAnswer();
   return (
     <InboxFrame tab="team-requests">
       <h2 className="sr-only">Team requests</h2>

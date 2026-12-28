@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatPhone } from "@/lib/format";
 import { NumberChange, type NumberChangeState } from "./NumberChange";
 import { loginEnded } from "@/lib/auth/ended";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Change your number" };
@@ -38,6 +39,7 @@ export default async function ChangeNumberPage() {
     blocker = <>Your email <b className="normal-case">{email.email}</b> can be used for this from {when.format(new Date(email.trusted_from))}. New emails wait 7 days, so nobody who borrows your phone can add theirs and move your account.</>;
   }
 
+  mustAnswer();
   return (
     <PlainPage back="/profile#login" line={<>Now <span className="numerals">{formatPhone(user.phone)}</span></>} title="Change Your Number">
       {blocker ? (

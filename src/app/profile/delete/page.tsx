@@ -13,6 +13,7 @@ import { APP } from "@/config/app";
 import { cancelDeletion, deleteMyAccount } from "./actions";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Delete account" };
@@ -26,6 +27,7 @@ export default async function DeleteAccountPage() {
   const owed = check.teams.filter((t) => t.net < 0);
   const blocked = check.captain_of.length > 0;
 
+  mustAnswer();
   return (
     <PlainPage back="/profile" label="Your account" title="Delete Your Account">
         <div className={`${ui.card} p-[1.125rem] text-[15px] leading-relaxed [&>p:nth-child(even)]:mb-3.5 [&>p:last-child]:!mb-0`}><Steady>

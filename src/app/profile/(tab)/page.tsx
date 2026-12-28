@@ -30,6 +30,7 @@ import { ThemeSwitch } from "../ThemeSwitch";
 import { UpiField } from "../UpiField";
 import { loginEnded } from "@/lib/auth/ended";
 import { HINTS, LIMITS } from "@shared/text-rules";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Profile" };
@@ -60,6 +61,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const types = playerTypesLabel(profile.player_types ?? []) || "Player";
   const played = profile.dues_count;
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="rope" />

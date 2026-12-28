@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const log = vi.fn();
 vi.mock("./log", () => ({ serverLog: log }));
+const noted = vi.fn();
+vi.mock("./answered", () => ({ noteUnanswered: noted }));
 const { aboutIn, nameOf, watchedFetch } = await import("./watched-fetch");
 
 const URL_ = "https://x.supabase.co/rest/v1/rpc/save_expense?team=eq.0b9f7c1e";
@@ -16,7 +18,7 @@ const answer = (body: unknown, status: number, url = URL_) => {
 const get = async (r: Response, url = URL_) => { vi.stubGlobal("fetch", vi.fn(async () => r)); return watchedFetch(url, { method: "POST" }); };
 
 describe("watchedFetch", () => {
-  beforeEach(() => log.mockClear());
+  beforeEach(() => { log.mockClear(); noted.mockClear(); });
   afterEach(() => vi.unstubAllGlobals());
 
   it("logs a failure nobody planned for: what, code and rule, never what was typed", async () => {
@@ -52,6 +54,24 @@ describe("watchedFetch", () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new DOMException("left", "AbortError"); }));
     await expect(watchedFetch(URL_)).rejects.toThrow();
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it("gives up on a silent database after 12 seconds, on files after 30, and the page is told", async () => {
+    const limits = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort(new DOMException("late", "TimeoutError")));
+    vi.stubGlobal("fetch", vi.fn(async (_: unknown, init?: RequestInit) => { init?.signal?.throwIfAborted(); return new Response("[]"); }));
+    await expect(watchedFetch(URL_)).rejects.toThrow("late");
+    expect(limits).toHaveBeenLastCalledWith(12_000);
+    expect(noted).toHaveBeenCalledTimes(1);
+    await expect(watchedFetch("https://x.supabase.co/storage/v1/object/a.jpg")).rejects.toThrow("late");
+    expect(limits).toHaveBeenLastCalledWith(30_000);
+    limits.mockRestore();
+  });
+
+  it("a page is told about a broken answer too, not about an ordinary refusal", async () => {
+    await get(answer({ code: "57014", message: "canceling statement due to statement timeout" }, 500));
+    expect(noted).toHaveBeenCalledTimes(1);
+    await get(answer({ code: "42501", message: "Only the captain can remove players" }, 403));
+    expect(noted).toHaveBeenCalledTimes(1);
   });
 
   it("names", () => {

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { shortDateTime } from "@/lib/format";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Check a match statement", robots: { index: false, follow: false } };
@@ -32,6 +33,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
   const { data } = valid ? await (await createClient()).rpc("check_statement", { p_token: code }) : { data: null };
   const c = (data ?? { found: false }) as Check;
 
+  mustAnswer();
   return (
     <PlainPage brand label="Check a match statement" title={c.found ? VERDICT[c.state].head : "Not Found"}>
       {!c.found ? (

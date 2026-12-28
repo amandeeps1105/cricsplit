@@ -25,6 +25,7 @@ import { PaymentSteps } from "./PaymentSteps";
 import { OnFirstStep, PayAmount, PayBack, PayStepLabel, PaySteps } from "./PaySteps";
 import { paidForLabel, paidWhen, payPosition } from "@shared/payments";
 import { UpiChangedWarning } from "./UpiChangedWarning";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Pay" };
@@ -170,6 +171,7 @@ export default async function PayPage({
     );
   }
 
+  mustAnswer();
   return (
     <PaySteps key={toPay} owedPaise={toPay}>
       <GroundPreload photo="crease" />

@@ -3,6 +3,7 @@ import type { Grade } from "@/lib/money/payScore";
 
 export { PLAYER_TYPES, PLAYER_TYPE_LABEL, playerTypesLabel, UPI_PATTERN, type PlayerType } from "@shared/profile";
 import type { PlayerType } from "@shared/profile";
+import { mustAnswer } from "@/lib/server/answered";
 
 export interface MyProfile {
   id: string;
@@ -30,12 +31,12 @@ const COLUMNS =
 /** The signed-in player's own profile, or null if the login isn't linked to one yet. */
 export async function getMyProfile(supabase: SupabaseClient): Promise<MyProfile | null> {
   const { data: id, error } = await supabase.rpc("me");
-  if (error || !id) return null;
+  if (error || !id) { mustAnswer(); return null; }
   const [{ data }, { data: mine }] = await Promise.all([
     supabase.from("profiles").select(COLUMNS).eq("id", id).single(),
     supabase.rpc("my_private_details"),
   ]);
-  if (!data) return null;
+  if (!data) { mustAnswer(); return null; }
   const own = ((mine ?? []) as { phone: string | null; upi_id: string | null }[])[0];
   return { ...(data as Omit<MyProfile, "phone" | "upi_full">), phone: own?.phone ?? null, upi_full: own?.upi_id ?? null };
 }

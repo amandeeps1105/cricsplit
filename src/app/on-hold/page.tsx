@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
 import { signOut } from "../dashboard/actions";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Account on hold" };
@@ -20,6 +21,7 @@ export default async function OnHoldPage() {
   const hold = (Array.isArray(data) ? data[0] : null) as { on_hold_until: string; amount_paise: number; teams: string | null } | null;
   if (!hold) redirect("/dashboard");
 
+  mustAnswer();
   return (
     <PlainPage label="Account on hold" title="You Can't Use CricSplit Yet">
       <section className={`${ui.card} p-[1.125rem]`}><Steady>

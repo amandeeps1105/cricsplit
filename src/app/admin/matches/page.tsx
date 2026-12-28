@@ -8,6 +8,7 @@ import { getAdminMatches } from "@/lib/admin";
 import { AdminPage } from "../frames";
 import { FilterPills, OnlyTeam, PER_PAGE, Pager, SearchBox, pageOf, withParams } from "../kit";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Matches | Admin" };
@@ -36,6 +37,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
     team ? supabase.from("teams").select("name").eq("id", team).maybeSingle().then((r) => (r.data?.name as string | undefined) ?? "This team") : null,
   ]);
 
+  mustAnswer();
   return (
     <AdminPage line={`${total} ${q || team || status !== "all" ? "found" : "in total"}`} title="Matches" wide>
       <SearchBox action="/admin/matches" value={q} placeholder="Search team, opponent or ID" keep={keep} />

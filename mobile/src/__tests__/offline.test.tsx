@@ -3,7 +3,8 @@ import { onlineManager } from "@tanstack/react-query";
 import { act, screen } from "@testing-library/react-native";
 import { renderScreen } from "../../test/render";
 import { Loading, OfflineBanner } from "@/components/pavilion";
-import { OFFLINE_LOAD, OfflineError, offlineSafe, resetNet, trackedFetch } from "@/lib/net";
+import { OFFLINE_LOAD, OfflineError, offlineSafe, resetNet, timedFetch, trackedFetch } from "@/lib/net";
+import { isNetworkError } from "@shared/errors";
 
 jest.mock("@/lib/supabase", () => ({ supabase: {} }));
 const realFetch = global.fetch;
@@ -54,4 +55,22 @@ it("with nothing to show and no internet, the screen says so with Try again", as
   await renderScreen(<Loading onRetry={retry} />);
   expect(screen.getByTestId("offline-full")).toHaveTextContent("You're offline. Connect to the internet and try again.");
   expect(screen.getByText("Try again")).toBeOnTheScreen();
+});
+
+it("gives up after 20 seconds without an answer, and that counts as no connection", async () => {
+  jest.useFakeTimers();
+  const real = global.fetch;
+  global.fetch = jest.fn((_: unknown, init?: RequestInit) => new Promise((_ok, no) => {
+    init?.signal?.addEventListener("abort", () => no(new Error("Aborted")));
+  })) as unknown as typeof fetch;
+  try {
+    const call = timedFetch("https://x.supabase.co/rest/v1/matches").then(() => null, (e: Error) => e);
+    jest.advanceTimersByTime(19_000);
+    expect((global.fetch as jest.Mock).mock.calls[0][1].signal.aborted).toBe(false);
+    jest.advanceTimersByTime(1_000);
+    expect(isNetworkError(await call)).toBe(true);
+  } finally {
+    global.fetch = real;
+    jest.useRealTimers();
+  }
 });

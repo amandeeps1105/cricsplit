@@ -7,6 +7,7 @@ import { APP } from "@/config/app";
 import { EmailCodeCheck } from "@/components/EmailCodeCheck";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../dashboard/actions";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Confirm it's you" };
@@ -21,6 +22,7 @@ export default async function EmailCheckPage() {
   const check = (data ?? {}) as { needed?: string | null; email?: string | null };
   if (check.needed !== "dormant") redirect("/dashboard");
 
+  mustAnswer();
   return (
     <PhotoPage photo="aerial-low" label="Welcome back" title="Confirm It's You">
       <p className="mb-4 px-1.5 text-[15px] leading-relaxed text-muted">

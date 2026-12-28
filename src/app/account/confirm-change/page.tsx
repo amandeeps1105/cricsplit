@@ -5,6 +5,7 @@ import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { confirmChange } from "./actions";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Confirm your new number", robots: { index: false } };
@@ -24,6 +25,7 @@ export default async function ConfirmChangePage({ searchParams }: { searchParams
   const title = status === "waiting" ? "Change Your CricSplit Number?" : status === "confirmed" ? "Confirmed"
     : status === "used" ? "This Number Change Is Already Done" : status === "expired" ? "This Link Has Expired" : "This Link Didn't Work";
 
+  mustAnswer();
   return (
     <PlainPage brand label="Your login number" title={title}>
       {status === "waiting" ? (

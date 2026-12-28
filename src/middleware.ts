@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
 import { loginEnded, WAS_LOGGED_IN } from "@/lib/auth/ended";
+import { WAIT_MS, within } from "@/lib/wait-limits";
 
 /** Pages anyone can open without signing in. */
 const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change", "/bot-check"];
@@ -48,6 +49,7 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
 
   const supabase = createServerClient(url, key, {
     cookieOptions: SESSION_COOKIE_OPTIONS,
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(WAIT_MS.login) }) },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet) => {
@@ -61,9 +63,21 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   // Refreshes the session if needed and checks it. getClaims verifies the
   // login token locally when the project uses signing keys (no round trip to
   // the auth server on every tap), and falls back to asking the server.
-  const { data, error: claimsError } = await supabase.auth.getClaims();
+  // At most WAIT_MS.login in all: Supabase's own retries could go on for 30 s.
+  const checked = await within(supabase.auth.getClaims(), WAIT_MS.login);
+  const data = checked?.data;
+  const claimsError = checked?.error ?? null;
   const claims = data?.claims;
   const user = claims?.sub ? { id: claims.sub, phone: String(claims.phone ?? "") } : null;
+
+  // The login service didn't answer (28 Dec 2026): nobody knows if this login is good, so nothing is opened and nobody is sent
+  // to log in again. The cookies stay as they are; "Try again" carries on where he was.
+  if (!user && !isPublic && (!checked || claimsError?.name === "AuthRetryableFetchError")) {
+    const busy = request.nextUrl.clone();
+    busy.pathname = "/busy.html";
+    busy.search = "";
+    return NextResponse.rewrite(busy, { status: 503, headers: { "Retry-After": "10", "Cache-Control": "no-store" } });
+  }
 
   // A redirect must carry any refreshed login cookies, or the browser keeps
   // the old (now used-up) refresh token and the player gets logged out.
@@ -87,7 +101,8 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   // people there, so an ended login is caught at once instead of looping.)
   const recheck = request.cookies.get(SESSION_COOKIE)?.value !== sessionId || path === "/login" || path === "/";
   if (user && sessionId && path !== "/auth/ended" && recheck) {
-    const { data, error } = await supabase.rpc("claim_session", { p_kind: "web" });
+    // No answer in time counts as an error: the page opens and it's asked again on the next one (the database checks every call anyway).
+    const { data, error } = (await within(supabase.rpc("claim_session", { p_kind: "web" }), WAIT_MS.session)) ?? { data: null, error: true };
     const state = (data ?? {}) as { ended?: boolean; banned?: boolean; check?: string | null };
     if (!error && state.ended) {
       const ended = request.nextUrl.clone();
@@ -159,6 +174,6 @@ export const config = {
   // Everything except static files, images, the Supabase auth hook endpoint, the cron runs,
   // the uptime check (/api/health) and the mobile app's API (/api/v1 checks its own "Authorization: Bearer" login; cookies play no part).
   matcher: [
-    "/((?!_next/static|_next/image|\\.well-known|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/health|api/v1|api/whatsapp|monitoring|robots.txt|sw.js|offline.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|\\.well-known|favicon.ico|manifest.webmanifest|icon|apple-icon|api/auth/send-sms|api/cron|api/health|api/v1|api/whatsapp|monitoring|robots.txt|sw.js|offline.html|busy.html|start.html|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

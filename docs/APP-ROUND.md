@@ -815,3 +815,8 @@ Tabs fade (150 ms), opening slides in from the right, back the other way. The ap
 In the code already: costs, recorded payments and pay-backs send the form's own number (`mobile/src/lib/save-key.ts`), so a second try after a dropped
 connection can't save twice, and the message says so. To try on a phone: airplane mode right after tapping Save. Other saves still say "You're offline, so
 this wasn't saved", which can be wrong when the connection drops mid-save: use `UNSURE` for those.
+
+## 37. Time limits (owner, 28 Dec 2026) → next app build
+
+In the code already (`timedFetch` in `mobile/src/lib/net.ts`): a call gives up after 20 s, a photo or screenshot after 60 s, and then says the same as with
+no connection. Nothing to draw.

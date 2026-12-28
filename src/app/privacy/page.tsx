@@ -4,6 +4,7 @@ import { privacyNow } from "@shared/legal";
 import { createClient } from "@/lib/supabase/server";
 import { LegalText } from "@/components/LegalText";
 import { ui } from "@/components/ui";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 // One line depends on an admin switch (captains and treasurers seeing "Last seen").
@@ -18,5 +19,6 @@ export default async function PrivacyPage() {
   } catch {
     /* the notice without that line */
   }
+  mustAnswer();
   return <LegalText doc={privacyNow(shared)} also={<> See also our <Link href="/terms" className={ui.link}>Terms of Service</Link>.</>} />;
 }

@@ -11,6 +11,7 @@ import { markAllRead } from "@/lib/actions/notifications";
 import { SeenAnnouncements } from "./SeenAnnouncements";
 import { UpdatesFrame } from "./UpdatesFrame";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Notifications" };
@@ -116,6 +117,7 @@ export default async function NotificationsPage() {
     .sort((x, y) => y.created_at.localeCompare(x.created_at));
   const unread = fresh.length;
 
+  mustAnswer();
   return (
     <UpdatesFrame tab="notifications" action={unread > 0 ? (
       <form action={markAllRead}>

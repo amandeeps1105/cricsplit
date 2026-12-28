@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { withdrawReport } from "@/lib/actions/reports";
 import { REPORT_SENT, type ReportMatches, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your reports" };
@@ -26,12 +27,14 @@ export default async function MyReportsPage({ searchParams }: { searchParams: Pr
   const { sent } = await searchParams;
   const supabase = await createClient();
   const { data: me } = await supabase.rpc("me");
+  if (!me) mustAnswer();
   if (!me) redirect("/login");
   const [{ data }, { data: matchData }] = await Promise.all([supabase.rpc("my_reports"), supabase.rpc("report_matches")]);
   const matches = new Map(((matchData ?? []) as ReportMatches[]).map((m) => [m.report_id, m]));
   // Still being checked first, then the decided ones; newest first in each.
   const reports = ((data ?? []) as MyReport[]).sort((a, b) => Number(waiting(b)) - Number(waiting(a)));
 
+  mustAnswer();
   return (
     <PlainPage back="/profile" label="Your account" title="Your Reports">
       {sent && <p className={`${ui.success} mb-4`} role="status">{REPORT_SENT}</p>}

@@ -32,6 +32,7 @@ import type { MyPart } from "@shared/ticket-share";
 import { SetupChecklist } from "./SetupChecklist";
 import { AvailabilityCards } from "@/components/Availability";
 import { todayIST } from "@/lib/format";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Team" };
@@ -136,6 +137,7 @@ export default async function TeamPage({ params, searchParams }: {
   // Starting a match is the + in the bottom bar (owner, 24 Dec 2026).
   const actions = manager ? remind : pay;
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="aerial" />

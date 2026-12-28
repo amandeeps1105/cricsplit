@@ -17,6 +17,7 @@ import { availabilityText, waLink } from "@/lib/share";
 import { createClient } from "@/lib/supabase/server";
 import { ANSWER_LABEL, clockTime, countAnswers, countsText, neededText } from "@shared/availability";
 import { AnswerButtons, TeamAnswers } from "./Answers";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Who's playing", robots: { index: false, follow: false } };
@@ -65,6 +66,7 @@ export default async function PlayingPage({ params }: { params: Promise<{ id: st
     startTime: q.start_time, replyBy: q.reply_by, id: q.id }));
   const canAnswer = open && (q.replies_open || q.is_captain);
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="coin" />

@@ -58,6 +58,9 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 - Speed (28 Dec 2026): never ask a table for rows and let RLS do the filtering: the database then checks every row in the app. Always
   filter by team, match or player (`onlyTeams`, `batches` in `shared/batches.ts`). In SQL, filter inside each sum, not only at the end.
 
+- No answer (28 Dec 2026): every page that loads something calls `mustAnswer()` (`src/lib/server/answered.ts`) before it returns, so a silent
+  database gives an error page and never a made-up ₹0 (a unit test checks every `page.tsx`). Time limits: `src/lib/wait-limits.ts`.
+
 ## Always / never (owner's rules; read before changing anything)
 
 - **Always:** work on `beta`; Live (`main`) only when the owner says "ship it". Explain first and wait for GO when he

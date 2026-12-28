@@ -12,6 +12,7 @@ import { getAvailabilityQuestion, getCreationAccess, getMe, getRoster, getTeam }
 import { PausedNotice } from "@/components/PausedNotice";
 import { createMatch } from "@/lib/actions/matches";
 import { todayIST } from "@/lib/format";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "New match" };
@@ -60,6 +61,7 @@ export default async function NewMatchPage({ params, searchParams }: {
   };
   const withCosts = repeat && !!lastCosts?.length;
 
+  mustAnswer();
   return (
     <PhotoPage photo="coin" back={from ? `/playing/${from.id}` : `/teams/${id}`} line={team.name} title={repeat ? "Repeat Last Match" : "New Match"}
       actions={last && !repeat && !from && (

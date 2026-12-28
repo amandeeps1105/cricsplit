@@ -9,6 +9,7 @@ import { adminUndoContactChange } from "@/lib/actions/admin";
 import { ago } from "../kit";
 import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Login changes | Admin" };
@@ -28,6 +29,7 @@ export default async function AdminLoginsPage() {
   const { data } = await supabase.rpc("admin_contact_changes");
   const rows = (data ?? []) as Row[];
 
+  mustAnswer();
   return (
     <InboxFrame tab="logins">
       <h2 className="sr-only">Login changes</h2>

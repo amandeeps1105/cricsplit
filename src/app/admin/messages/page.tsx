@@ -11,6 +11,7 @@ import { failReason } from "@/lib/whatsapp-webhook";
 import { AdminPage } from "../frames";
 import { Fig, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Messages | Admin" };
@@ -56,6 +57,7 @@ export default async function AdminMessagesPage({ searchParams }: { searchParams
   const totals = t ? { sent: Number(t.sent), delivered: Number(t.delivered), read: Number(t.read), failed: Number(t.failed) } : null;
   const total = Number(rows[0]?.total ?? 0);
 
+  mustAnswer();
   return (
     <AdminPage label="Last 30 days" title="Messages">
       {totals && (

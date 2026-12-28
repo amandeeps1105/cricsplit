@@ -12,6 +12,7 @@ import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability
 import { batches } from "@shared/batches";
 import { toProgressMap, type MatchProgress } from "@shared/matches";
 import { byName, canManage, collectorOf, creationAccess, roleOf, sameNameLabels, teamsSharingAName, toDuesRows, type DuesRow, type Role, type SameName } from "@shared/teams";
+import { mustAnswer } from "@/lib/server/answered";
 
 export { byName, canManage, collectorOf, roleOf, type DuesRow, type Role };
 export type { MatchProgress };
@@ -146,11 +147,13 @@ export interface Share {
 
 export async function getMe(supabase: SupabaseClient): Promise<string | null> {
   const { data } = await supabase.rpc("me");
+  if (!data) mustAnswer();
   return (data as string | null) ?? null;
 }
 
 export async function getTeam(supabase: SupabaseClient, teamId: string): Promise<Team | null> {
   const { data } = await supabase.from("teams").select("id, name, captain_id, treasurer_id, logo_url, closed_at, auto_reminders, short_id").eq("id", teamId).maybeSingle();
+  if (!data) mustAnswer();
   return (data as Team | null) ?? null;
 }
 
@@ -188,6 +191,7 @@ export async function getMatch(supabase: SupabaseClient, matchId: string): Promi
     .select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at, short_id")
     .eq("id", matchId)
     .maybeSingle();
+  if (!data) mustAnswer();
   return (data as Match | null) ?? null;
 }
 
@@ -449,7 +453,7 @@ export interface DeletionCheck {
 /** What stands in the way of deleting my account. */
 export async function getDeletionCheck(supabase: SupabaseClient): Promise<DeletionCheck | null> {
   const { data } = await supabase.rpc("my_deletion_check");
-  if (!data) return null;
+  if (!data) { mustAnswer(); return null; }
   const d = data as DeletionCheck;
   return { ...d, teams: d.teams.map((t) => ({ ...t, balance: Number(t.balance), held: Number(t.held), net: Number(t.net) })) };
 }

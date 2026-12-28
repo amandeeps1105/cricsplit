@@ -8,6 +8,7 @@ import { getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data"
 import { formatRupees } from "@/lib/money/split";
 import { matchTitle } from "@/lib/format";
 import { splitTable } from "@shared/split-explain";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Every player's split" };
@@ -33,6 +34,7 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
   // The names stay in place while the table is swiped sideways; the card's own colour is behind them.
   const side = "sticky left-0 z-10 max-w-[9.5rem] break-words bg-card-1 py-2.5 pl-[1.125rem] pr-2 text-left font-semibold";
 
+  mustAnswer();
   return (
     <div className="split-page min-h-dvh pb-36">
       <GroundHead back={`/matches/${id}`} space={[0, 0]}>

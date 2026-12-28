@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SIGNUPS_PAUSED } from "@/lib/auth/signups";
 import { LoginForm } from "./LoginForm";
 import { LoginLegal } from "./LoginLegal";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const metadata: Metadata = { title: "Log in" };
 
@@ -33,6 +34,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     ? ((await (await createClient()).rpc("signups_open")).data === false ? SIGNUPS_PAUSED : "Google sign-in didn't finish. Please try again.")
     : null;
   const why = purpose(next);
+  mustAnswer();
   return (
     <>
     <GroundPreload photo="aerial" />

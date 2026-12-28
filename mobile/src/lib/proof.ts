@@ -5,6 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
 import { isProofPath, PROOF_MAX_INPUT_BYTES, PROOF_MAX_UPLOAD_BYTES, PROOF_TEXT, shrunkSize, sniffImage } from "@shared/proof";
 import { APP_HEADER, CONFIG } from "./config";
+import { timedFetch, WAIT } from "./net";
 import { supabase } from "./supabase";
 
 /**
@@ -63,9 +64,9 @@ export async function uploadProof(uri: string, teamId: string, player?: string):
     body.append("team", teamId);
     body.append("hash", hash);
     if (player) body.append("player", player);
-    const res = await fetch(`${CONFIG.site}/api/v1/payments/screenshot`, {
+    const res = await timedFetch(`${CONFIG.site}/api/v1/payments/screenshot`, {
       method: "POST", body, headers: { authorization: `Bearer ${token}`, "x-cricsplit-app": APP_HEADER },
-    });
+    }, WAIT.file);
     const json = (await res.json().catch(() => ({}))) as { path?: string; error?: string };
     if (!res.ok || !isProofPath(json.path)) return { error: json.error ?? PROOF_TEXT.failed };
     return { proof: { path: json.path, preview: small.uri } };

@@ -29,6 +29,7 @@ import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { dayAndWeekday, homeGreeting, shortDate, todayIST } from "@/lib/format";
 import { collectorOf, collectSummary, homeSummary, isScheduled, ROLE_LABEL, toMyDues } from "@shared/teams";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Home" };
@@ -290,6 +291,7 @@ export default async function HomePage() {
   // The captain's Home keeps to what's next; his last match shows when nothing is coming up.
   const showLast = !!last && (!captainView || !next);
 
+  mustAnswer();
   return (
     <>
       {isNew && <WelcomeTour />}

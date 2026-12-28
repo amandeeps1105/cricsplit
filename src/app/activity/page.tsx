@@ -5,6 +5,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { UpdatesFrame } from "../notifications/UpdatesFrame";
 import { ActivityList, type ActivityRow } from "../dashboard/Activity";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Activity" };
@@ -22,6 +23,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   const { data } = await supabase.rpc("my_activity", { p_limit: PER_PAGE, p_waivers: true, p_before: from });
   const rows = ((data ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) }));
   const last = rows[rows.length - 1];
+  mustAnswer();
   return (
     <UpdatesFrame tab="activity" back={from ? "/activity" : "/dashboard"}>
         {rows.length === 0 ? (

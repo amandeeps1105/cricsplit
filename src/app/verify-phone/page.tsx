@@ -5,6 +5,7 @@ import { PageNote } from "@/components/PlainPage";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/redirect";
 import { VerifyPhoneForm } from "./VerifyPhoneForm";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Verify your number" };
@@ -17,6 +18,7 @@ export default async function VerifyPhonePage({ searchParams }: { searchParams: 
   // Already verified: changing a number has its own screen (email link + new-number code).
   if (data.claims.phone) redirect(change ? "/profile/number" : safeNext(next));
 
+  mustAnswer();
   return (
     <PhotoPage photo="aerial-low" label="One quick check" title="Verify Your Mobile Number">
       <VerifyPhoneForm next={safeNext(next)} />

@@ -73,6 +73,9 @@ Every line in Sentry -> Logs has labels to filter by (28 Dec 2026): `area` is `l
 `health`; the level is `warn` (refused on purpose, or puts itself right) or `error`. For `area:database`: `call` is the database function or table, `code` the
 error code, `about` the rule or column it named, `ms` how long it took. What the person typed is never there.
 
+**When Supabase goes silent** (28 Dec 2026, `src/lib/wait-limits.ts`): the server gives up after 12 s (files 30 s, the login check 8 s). A page then says
+"Something Went Wrong", or "That Took Too Long" when the login couldn't be checked; nobody is logged out. Look for `result:no_answer` in Sentry -> Logs.
+
 Phone numbers, emails, UPI IDs and UTRs are removed before anything goes to Sentry. The Vercel logs show numbers masked.
 
 ## 7. Afterwards

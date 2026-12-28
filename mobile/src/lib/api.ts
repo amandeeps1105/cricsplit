@@ -1,4 +1,5 @@
 import { APP_HEADER, CONFIG } from "./config";
+import { timedFetch } from "./net";
 import { supabase } from "./supabase";
 import { OFFLINE } from "@shared/errors";
 
@@ -16,7 +17,7 @@ export async function api<T extends object = { ok: true }>(
   const token = data.session?.access_token;
   if (!token) return { error: "Please log in again." };
   try {
-    const res = await fetch(`${CONFIG.site}${path}`, {
+    const res = await timedFetch(`${CONFIG.site}${path}`, {
       method: init.method ?? (init.body ? "POST" : "GET"),
       headers: {
         authorization: `Bearer ${token}`,

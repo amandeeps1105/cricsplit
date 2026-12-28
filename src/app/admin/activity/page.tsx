@@ -9,6 +9,7 @@ import { describeActivity } from "@/lib/admin-activity";
 import { AdminPage } from "../frames";
 import { OnlyTeam, PER_PAGE, Pager, ago, pageOf, withParams } from "../kit";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Activity | Admin" };
@@ -30,6 +31,7 @@ export default async function AdminActivityPage({ searchParams }: { searchParams
   const items = shown.map((r) => ({ id: r.id, at: r.created_at, who: r.actor_name, teamId: r.team_id, teamName: r.team_name, ...describeActivity(r) }));
   const teamName = team ? items[0]?.teamName ?? "This team" : null;
 
+  mustAnswer();
   return (
     <AdminPage line="Every change, newest first" title="Activity">
       {teamName && <div className="mb-4"><OnlyTeam name={teamName} href="/admin/activity" /></div>}

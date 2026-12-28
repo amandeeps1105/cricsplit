@@ -8,6 +8,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getMatch, getMatchDetail, getRoster, getTeam } from "@/lib/data";
 import { updateMatchPlayers } from "@/lib/actions/matches";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Edit match" };
@@ -25,6 +26,7 @@ export default async function EditMatchPage({ params }: { params: Promise<{ id: 
     .filter((r) => r.member_status === "active" || playing.has(r.player_id))
     .map((r) => ({ id: r.player_id, name: r.full_name, avatar: r.avatar_url }));
 
+  mustAnswer();
   return (
     <PhotoPage photo="coin" back={`/matches/${id}`} line={match.opponent ? `vs ${match.opponent}` : team?.name} title="Edit Match">
       <ActionForm action={updateMatchPlayers} keep className="">

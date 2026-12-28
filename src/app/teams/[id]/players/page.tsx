@@ -26,6 +26,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { PlayerName } from "@/components/PlayerCard";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { lastSeenText } from "@shared/admin";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +85,7 @@ export default async function PlayersPage({
 
   const treasurerFirst = treasurerName?.split(" ")[0];
 
+  mustAnswer();
   return (
     <div className="min-h-dvh pb-36">
       <OpenFromLink />

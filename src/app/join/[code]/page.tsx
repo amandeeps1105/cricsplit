@@ -11,6 +11,7 @@ import { askToJoin } from "@/lib/actions/join";
 import { longDate } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
     if (info.state === "member" && info.team_id) redirect(`/teams/${info.team_id}`);
   }
 
+  mustAnswer();
   return (
     <PhotoPage photo="aerial-low" label="Team invite" title={info.found ? "Join Your Team" : "This Link Doesn't Work"}>
         <div className={`${ui.card} p-6 text-center`}>

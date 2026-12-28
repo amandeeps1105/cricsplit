@@ -12,6 +12,7 @@ import { REPORT_LIMITS, REPORT_STATUS, reasonLabel, type ReportStatus, type Repo
 import { FilterPills } from "../kit";
 import { InboxFrame } from "../InboxFrame";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Reports | Admin" };
@@ -41,6 +42,7 @@ export default async function AdminReportsPage({ searchParams }: { searchParams:
   const { data } = await supabase.rpc("admin_reports", { p_filter: filter });
   const reports = (data ?? []) as AdminReport[];
 
+  mustAnswer();
   return (
     <InboxFrame tab="reports">
       <h2 className="sr-only">Reports</h2>

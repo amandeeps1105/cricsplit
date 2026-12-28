@@ -33,6 +33,7 @@ import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
 import { explainCosts, mySum, splitTable } from "@shared/split-explain";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Match" };
@@ -591,6 +592,7 @@ export default async function MatchPage({
 
   // A player (or the admin looking in).
   const pay = myLeft !== null && myLeft > 0 && !draft;
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="stumps" />

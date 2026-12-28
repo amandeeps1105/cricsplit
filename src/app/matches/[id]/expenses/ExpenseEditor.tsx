@@ -12,7 +12,7 @@ import { ui } from "@/components/ui";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@/lib/money/split";
 import { useSaveKey } from "@/components/useSaveKey";
 import { saveExpense, type ExpensePayload } from "@/lib/actions/matches";
-import { OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
+import { answerLost, OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 import { padPress, perHead } from "@shared/match-view";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
@@ -227,7 +227,7 @@ export function ExpenseEditor({
         if (result?.error) setError(result.error);
       } catch (e) {
         // The connection dropped: it may have been saved. The same number goes with the next try.
-        if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return setError(UNSURE_SAFE);
+        if (answerLost(e)) return setError(UNSURE_SAFE);
         throw e;
       }
     });

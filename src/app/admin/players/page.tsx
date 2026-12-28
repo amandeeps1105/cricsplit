@@ -16,6 +16,7 @@ import { ChevronIcon } from "@/components/icons";
 import { PLAYER_SORTS, lastSeenText, type PlayerSort } from "@shared/admin";
 import { LIMITS } from "@shared/text-rules";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Players | Admin" };
@@ -96,6 +97,7 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
   const line = dupMode ? "Same name, maybe the same person" : standingMode ? `${standings.length} on record` : filter === "owes" ? `${list.total} owe money`
     : `${list.total} ${q || grade || filter !== "all" ? "found" : "on CricSplit"}`;
 
+  mustAnswer();
   return (
     <AdminPage line={line} title="Players" wide>
       <SearchBox action="/admin/players" value={q} placeholder="Search by name or number" keep={keepParams} />

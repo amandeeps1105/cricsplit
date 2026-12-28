@@ -19,6 +19,7 @@ import { FilterTabs } from "../FilterTabs";
 import { Fig, SearchBox, ago, withParams } from "../kit";
 import { LIMITS } from "@shared/text-rules";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Teams | Admin" };
@@ -51,6 +52,7 @@ export default async function AdminTeamsPage({ searchParams }: { searchParams: P
   const closed = shown.filter((t) => t.closed_at).length;
   const line = q ? `${shown.length} found` : filter === "all" ? `${shown.length - closed} open, ${closed || "none"} closed` : `${shown.length} ${filter === "closed" ? "closed" : "open"}`;
 
+  mustAnswer();
   return (
     <AdminPage line={line} title="Teams" wide>
       <SearchBox action="/admin/teams" value={q} placeholder="Search by name or ID (T-…)" keep={keep} />

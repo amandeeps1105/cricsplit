@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/auth/redirect";
 import { getMyProfile } from "@/lib/profile";
 import { WelcomeForm } from "./WelcomeForm";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const { data: teams } = await supabase.rpc("player_dues");
   const addedByCaptain = Array.isArray(teams) && teams.length > 0;
 
+  mustAnswer();
   return (
     <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit" grass>
       <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} next={safeNext(next)} />

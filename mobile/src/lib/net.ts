@@ -32,10 +32,30 @@ function setLastLoadOffline(v: boolean) {
   listeners.forEach((l) => l());
 }
 
-/** fetch for the Supabase client: counts requests that never reached the server, then fails as before. */
-export const trackedFetch: typeof fetch = async (...args) => {
+/** How long the app waits for an answer (28 Dec 2026): 20 s, and 60 s for a photo or screenshot going up on a slow connection. */
+export const WAIT = { call: 20_000, file: 60_000 } as const;
+
+/** fetch that gives up instead of waiting for ever. Giving up reads as "aborted", which `isNetworkError` knows. */
+export async function timedFetch(input: RequestInfo | URL, init: RequestInit = {}, ms: number = WAIT.call): Promise<Response> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), ms);
+  const outer = init.signal;
+  const pass = () => stop.abort();
+  if (outer?.aborted) stop.abort();
+  outer?.addEventListener("abort", pass);
   try {
-    return await fetch(...args);
+    return await fetch(input, { ...init, signal: stop.signal });
+  } finally {
+    clearTimeout(timer);
+    outer?.removeEventListener("abort", pass);
+  }
+}
+
+/** fetch for the Supabase client: counts requests that never reached the server, then fails as before. */
+export const trackedFetch: typeof fetch = async (input, init) => {
+  try {
+    const url = input instanceof Request ? input.url : String(input);
+    return await timedFetch(input, init ?? undefined, url.includes("/storage/v1/") ? WAIT.file : WAIT.call);
   } catch (e) {
     if (isNetworkError(e as { message?: string })) failures += 1;
     throw e;

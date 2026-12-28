@@ -32,6 +32,7 @@ import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesT
 import { type ReportMatches, type ReportStatus, type ReportTarget } from "@shared/reports";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, teamPaymentsView, undoable as canUndo, whoLabel } from "@shared/payments";
 import { ShowMore } from "@/components/ShowMore";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payments" };
@@ -422,6 +423,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     </>
   );
 
+  mustAnswer();
   return (
     <>
       <GroundPreload photo="bails" />

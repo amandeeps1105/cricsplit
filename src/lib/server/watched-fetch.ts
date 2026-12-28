@@ -1,5 +1,7 @@
 import "server-only";
 import { isUnexpected } from "@shared/errors";
+import { WAIT_MS } from "@/lib/wait-limits";
+import { noteUnanswered } from "./answered";
 import { serverLog } from "./log";
 
 /**
@@ -8,6 +10,7 @@ import { serverLog } from "./log";
  *
  * Only what failed is logged: the database function or table, the error code, the rule or column it named, and the time it took.
  * Never the message itself (it can repeat what was typed), the address (it holds IDs) or the details.
+ * It also gives up when Supabase goes silent (WAIT_MS), and notes it so a page never shows made-up zeros (`mustAnswer`).
  * Refusals written for people ("Only the captain can remove players") and ended logins are normal, and not logged.
  */
 export const watchedFetch: typeof fetch = async (input, init) => {
@@ -15,15 +18,18 @@ export const watchedFetch: typeof fetch = async (input, init) => {
   const call = nameOf(input);
   let res: Response;
   try {
-    res = await fetch(input, init);
+    const limit = AbortSignal.timeout(call.startsWith("storage/") ? WAIT_MS.files : WAIT_MS.database);
+    res = await fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
   } catch (e) {
     // A page the person already left isn't a problem.
     if (!(e instanceof Error && e.name === "AbortError")) {
       serverLog(`${call} got no answer`, { area: "database", call, result: "no_answer", ms: Date.now() - started });
+      noteUnanswered();
     }
     throw e;
   }
   if (!res.ok) {
+    if (res.status >= 500 && res.url.includes("/rest/v1/")) noteUnanswered();
     const labels = await problemIn(res).catch(() => null);
     if (labels) serverLog(`${call} failed`, { area: "database", call, status: res.status, ms: Date.now() - started, ...labels });
   }

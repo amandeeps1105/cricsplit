@@ -16,6 +16,11 @@ export function friendly(error: { message?: string; code?: string } | null): str
 export const UNSURE = "The connection dropped, so we couldn't confirm this was saved. Check before you try again.";
 export const UNSURE_SAFE = "The connection dropped before we could confirm this. Try again: it won't be saved twice.";
 
+/** The save's answer never came back: the connection dropped, or the server took too long (Next's words for that). */
+export const answerLost = (e: unknown) =>
+  (e instanceof TypeError && /fetch|network|load failed/i.test(e.message))
+  || (e instanceof Error && /unexpected response was received/i.test(e.message));
+
 /** Shown when a save can't reach CricSplit (no signal). Nothing was saved (security round, group 4). */
 export const OFFLINE = "You're offline, so this wasn't saved. Check your internet and try again.";
 

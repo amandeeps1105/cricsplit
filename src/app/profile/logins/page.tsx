@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { myLogins } from "@/lib/server/sessions";
 import { LogOutEverywhere } from "./LogOutEverywhere";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your logins" };
@@ -20,10 +21,12 @@ const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", 
 export default async function LoginsPage() {
   const supabase = await createClient();
   const { data: me } = await supabase.rpc("me");
+  if (!me) mustAnswer();
   if (!me) redirect("/login");
   const logins = await myLogins(supabase);
   const others = logins.filter((l) => !l.this_one);
 
+  mustAnswer();
   return (
     <PlainPage back="/profile" label="Your account" title="Your Logins">
       <ul className={`${ui.card} divide-y divide-line px-[1.125rem]`}><Steady>

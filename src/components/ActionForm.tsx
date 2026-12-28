@@ -8,7 +8,7 @@ import { useRefreshOnOk } from "./useRefreshOnOk";
 import { useSaveKey } from "./useSaveKey";
 import { ui } from "./ui";
 import { toast } from "./Toaster";
-import { OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
+import { answerLost, OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 
 /** Shown when a form can't reach CricSplit (no signal). Nothing was saved. The words live in shared/ (the app uses them too). */
 export { OFFLINE };
@@ -67,7 +67,7 @@ export function ActionForm({
       if (sure) saveKey.renew();
       return told(sure || !once ? r : { ...r, error: UNSURE_SAFE });
     } catch (e) {
-      if (e instanceof TypeError && /fetch|network|load failed/i.test(e.message)) return told({ error: once ? UNSURE_SAFE : UNSURE });
+      if (answerLost(e)) return told({ error: once ? UNSURE_SAFE : UNSURE });
       throw e;
     }
   }, [action, onResult, once, saveKey]);

@@ -14,6 +14,7 @@ import { AdminPage } from "../frames";
 import { TeamLimit } from "../TeamLimit";
 import { TestErrorButtons } from "../TestErrorButtons";
 import { Steady } from "@/components/Steady";
+import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "App switches | Admin" };
@@ -30,6 +31,7 @@ export default async function AdminSwitchesPage() {
   ]);
   const max = (teamMax as number | null) ?? 30;
   const speed = (speedRows ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[];
+  mustAnswer();
   return (
     <AdminPage line="Changes work straight away" title="App Switches">
       <OpenFromLink />
