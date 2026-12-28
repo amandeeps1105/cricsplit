@@ -26,7 +26,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
-  const botCheck = useBotCheck();
+  // The bot check loads when he uses the number box, not for people only looking (owner, 28 Dec 2026).
+  const botCheck = useBotCheck(undefined, { onDemand: true });
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -117,7 +118,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
                 autoComplete="tel-national"
                 placeholder="98765 43210"
                 value={phoneInput}
-                onChange={(e) => setPhoneInput(e.target.value)}
+                onPointerDown={botCheck.start}
+                onChange={(e) => { botCheck.start(); setPhoneInput(e.target.value); }}
                 disabled={busy}
                 autoFocus
               />

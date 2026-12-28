@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef } from "react";
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 export const BOT_CHECK_ON = TURNSTILE_SITE_KEY !== "";
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-const WAIT_MS = 20_000;
+const WAIT_MS = 30_000;
 
 interface Turnstile {
   render(el: HTMLElement, options: Record<string, unknown>): string;
@@ -41,8 +41,10 @@ function loadTurnstile(): Promise<void> {
 /**
  * `element` goes on the page; `getToken()` gives one fresh answer (or "" if the
  * check failed, so Supabase refuses with a clear message; undefined when it's off).
+ * `onDemand` (login, 28 Dec 2026): Cloudflare's check is about 1.6 MB, so it waits for `start()` (the number box is used) or, at the
+ * latest, for `getToken()`. No code is ever sent without its answer.
  */
-export function useBotCheck(onAnswer?: (token: string | null) => void) {
+export function useBotCheck(onAnswer?: (token: string | null) => void, { onDemand = false }: { onDemand?: boolean } = {}) {
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   // The latest answer: a token, null if the check failed, or none yet.
@@ -60,12 +62,17 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
     all.forEach((resolve) => resolve(t));
   }, []);
 
-  useEffect(() => {
-    if (!BOT_CHECK_ON) return;
-    let gone = false;
+  const gone = useRef(false);
+  const starting = useRef(false);
+  /** Loads the check and starts it. Safe to call again: it only starts once, and tries again if it couldn't load. */
+  const start = useCallback(() => {
+    if (!BOT_CHECK_ON || starting.current || widget.current) return;
+    starting.current = true;
+    // It couldn't load earlier (a weak signal): that's no answer, so forget it and wait for this one.
+    if (latest.current?.token === null) latest.current = null;
     loadTurnstile()
       .then(() => {
-        if (gone || !box.current || !window.turnstile) return;
+        if (gone.current || !box.current || !window.turnstile) return;
         widget.current = window.turnstile.render(box.current, {
           sitekey: TURNSTILE_SITE_KEY,
           action: "login",
@@ -75,13 +82,19 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
           "error-callback": () => answer(null),
         });
       })
-      .catch(() => answer(null));
+      .catch(() => answer(null))
+      .finally(() => { starting.current = false; });
+  }, [answer]);
+
+  useEffect(() => {
+    gone.current = false;
+    if (!onDemand) start();
     return () => {
-      gone = true;
+      gone.current = true;
       if (widget.current) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
-  }, [answer]);
+  }, [onDemand, start]);
 
   const getToken = useCallback(async (): Promise<string | undefined> => {
     if (!BOT_CHECK_ON) return undefined;
@@ -92,6 +105,7 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
       latest.current = null;
       if (widget.current) window.turnstile?.reset(widget.current);
     }
+    start();
     let t = latest.current ? latest.current.token : null;
     if (!latest.current) {
       t = await new Promise<string | null>((resolve) => {
@@ -103,8 +117,8 @@ export function useBotCheck(onAnswer?: (token: string | null) => void) {
     latest.current = null;
     used.current = true;
     return t ?? "";
-  }, []);
+  }, [start]);
 
   const element = BOT_CHECK_ON ? <div ref={box} className="flex justify-center empty:hidden" data-testid="bot-check" /> : null;
-  return { element, getToken };
+  return { element, getToken, start };
 }

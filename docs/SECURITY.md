@@ -88,6 +88,7 @@ These rules are enforced **inside the database**, not just hidden in the app's s
   Turnstile answer with each code request; Supabase checks it before any code is sent. Off until
   `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in Vercel, then switched on in Supabase Auth (CAPTCHA protection,
   with the secret key). Order matters: site key first, then Supabase, Beta first.
+  Since 28 Dec 2026 (beta) it loads when the number box is used, or at the latest when "Send code" is tapped; no code request goes out without it.
 - **Internal helpers** `match_archived()` and `match_original_total()` can't be called by players (25 Nov 2026).
 - **Error relay** (`/monitoring`): our own pages only, 64 KB max, 30 reports a minute per sender.
 - **Time limits on outside services** (5 Dec 2026, `src/lib/wait-limits.ts`): the server stops waiting for Meta
