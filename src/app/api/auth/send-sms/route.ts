@@ -46,6 +46,21 @@ function limitCheck(): CodeLimitCheck | null {
   };
 }
 
+/**
+ * The login page calls this when someone taps the number box, so the first code of the day isn't slow: this server and the
+ * database's code check are awake by the time Supabase calls POST (28 Dec 2026). It sends, counts and tells nothing: a wrong
+ * key is refused before anything is read or written.
+ */
+export async function GET() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (url && anon) {
+    const db = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    await db.rpc("login_code_allowed", { p_phone: "", p_key: "wake" }).then(() => {}, () => {});
+  }
+  return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store" } });
+}
+
 function hookError(status: number, message: string) {
   // Supabase shows this message to the person signing in, so keep it friendly.
   // It must come back with HTTP 200: Supabase ignores the body of a 4xx/5xx

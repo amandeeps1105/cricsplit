@@ -264,6 +264,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - React #418 on `/teams`, 26 in 240 slow opens, from the new "Start a New Team" button; 0 in 240 after `HeadLink` (28 Dec 2026). A button passed to
   `GroundHead` must be a client component given plain words, not a `<Link>` with an icon and text built on the server.
 - Login: Cloudflare's bot check (about 1.6 MB) loads when the number box is used, not when the page opens (`start` in `BotCheck`, 28 Dec 2026).
+- Log in: the code screen comes at once and says "Sending your code to WhatsApp", then "Code sent"; a refusal goes back to the number with the
+  reason. Tapping the number box also wakes the code sender (`GET /api/auth/send-sms`, 28 Dec 2026).
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 

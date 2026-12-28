@@ -794,3 +794,8 @@ as rows to tap: `report_matches` (with the team for the captain, without for his
 
 After cropping, a new photo or team logo shows Saving, then Updated, or Not Saved with Try Again. Tapping your photo opens it large with Remove and
 Change Photo; a teammate's photo opens large from his player card. "Start a New Team" sits left of the bell on Teams.
+
+## 33. Log in: the code screen at once (owner, 28 Dec 2026) → next app build
+
+As on the website (`LoginForm.tsx`): after "Send code" the code screen opens immediately ("Sending your code to WhatsApp", then "Code sent"); if it's refused,
+back to the number with the reason. Call `GET /api/auth/send-sms` when the number box is tapped, to wake the code sender.

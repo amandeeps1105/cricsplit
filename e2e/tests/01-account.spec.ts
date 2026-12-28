@@ -195,6 +195,49 @@ test.describe("Profile", () => {
     await expect(page.getByText(/Bowler/).first()).toBeVisible();
   });
 
+  // Owner, 28 Dec 2026: WhatsApp takes about 4 seconds to accept the message; nobody should stare at a button for that long.
+  test("login: the code screen comes at once; a refusal brings him back to his number with the reason", async ({ as }) => {
+    const page = await as(null);
+    let answer: "wait" | "refuse" = "wait", let_go = () => {};
+    await page.route("**/auth/v1/otp**", async (route) => {
+      await new Promise<void>((done) => { let_go = done; });
+      if (answer === "wait") return route.fulfill({ json: { message_id: "x" } });
+      return route.fulfill({ status: 429, json: { code: "over_request_rate_limit", error_code: "over_request_rate_limit", msg: "Too many" } });
+    });
+    const woken = page.waitForRequest((r) => r.method() === "GET" && r.url().endsWith("/api/auth/send-sms"));
+    await page.goto("/login");
+    await page.getByLabel("Mobile number").fill("98123 45670");
+    expect((await (await woken).response())!.status()).toBe(204);
+    await page.getByRole("button", { name: "Send code on WhatsApp" }).click();
+    const code = page.getByLabel(/Enter the code sent to/), status = page.getByTestId("code-status");
+    await expect(code).toBeFocused();
+    await expect(status).toHaveText("Sending your code to WhatsApp");
+    await expect(page.getByRole("button", { name: /Resend/ })).toBeDisabled();
+    await code.fill("123456");
+    await expect(page.getByRole("button", { name: "Log in" })).toBeDisabled();
+    let_go();
+    await expect(status).toContainText("Code sent. Check WhatsApp");
+    await expect(page.getByRole("button", { name: "Log in" })).toBeEnabled();
+
+    // He changes the number while it's still going out: the old answer doesn't move him.
+    await page.getByRole("button", { name: "Change number" }).click();
+    await page.getByRole("button", { name: "Send code on WhatsApp" }).click();
+    await expect(status).toHaveText("Sending your code to WhatsApp");
+    answer = "refuse";
+    await page.getByRole("button", { name: "Change number" }).click();
+    let_go();
+    await page.waitForTimeout(600);
+    await expect(page.getByLabel("Mobile number")).toHaveValue("98123 45670");
+    await expect(page.locator("form [role=alert]")).toHaveCount(0);
+
+    // Refused: back at the number, with why.
+    await page.getByRole("button", { name: "Send code on WhatsApp" }).click();
+    await expect(code).toBeVisible();
+    let_go();
+    await expect(page.locator("form [role=alert]")).toHaveText("Too many attempts. Please wait a few minutes and try again.");
+    await expect(page.getByLabel("Mobile number")).toHaveValue("98123 45670");
+  });
+
   test("profile photo: pick, crop, a failed save and Try Again, view it large, then remove", async ({ as }) => {
     const me = newPerson("Photo Tester");
     sql(`update profiles set history_consent_at = now() where auth_user_id = '${me.auth}'`);

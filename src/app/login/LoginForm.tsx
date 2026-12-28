@@ -2,7 +2,7 @@
 
 import { Pending } from "@/components/forms";
 import { APP } from "@/config/app";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/components/ui";
@@ -25,9 +25,21 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const attempt = useRef(0);
+  const woken = useRef(false);
   const [resendIn, setResendIn] = useState(0);
   // The bot check loads when he uses the number box, not for people only looking (owner, 28 Dec 2026).
   const botCheck = useBotCheck(undefined, { onDemand: true });
+
+  /** He's about to ask for a code: start the bot check, and wake the code sender (it sleeps when nobody logs in). */
+  function getReady() {
+    botCheck.start();
+    if (woken.current) return;
+    woken.current = true;
+    void fetch("/api/auth/send-sms", { cache: "no-store" }).catch(() => {});
+  }
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -35,20 +47,27 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
     return () => clearTimeout(t);
   }, [resendIn]);
 
+  /** null when it went out; otherwise what to tell him. The latest try counts: he may have changed the number meanwhile. */
   async function sendCode(target: string) {
-    setBusy(true);
+    const mine = ++attempt.current;
+    setSending(true);
+    setSent(false);
     setError(null);
-    const captchaToken = await botCheck.getToken();
-    const { error } = await createClient().auth.signInWithOtp(codeRequest(target, captchaToken));
-    if (error) {
-      const text = await sendCodeErrorText(error, signupsOpen);
-      setBusy(false);
-      setError(text);
-      return false;
+    let text: string | null = null;
+    try {
+      const captchaToken = await botCheck.getToken();
+      const { error } = await createClient().auth.signInWithOtp(codeRequest(target, captchaToken));
+      if (error) text = await sendCodeErrorText(error, signupsOpen);
+    } catch {
+      text = LOGIN_TEXT.couldNotSend;
     }
-    setBusy(false);
-    setResendIn(RESEND_SECONDS);
-    return true;
+    if (mine !== attempt.current) return;
+    setSending(false);
+    if (text === null) {
+      setSent(true);
+      setResendIn(RESEND_SECONDS);
+    }
+    return text;
   }
 
   async function onPhoneSubmit(e: React.FormEvent) {
@@ -62,10 +81,15 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
       setError(LOGIN_TEXT.junkNumber);
       return;
     }
+    // The code screen comes at once, while WhatsApp is still taking the message, about 4 seconds (owner, 28 Dec 2026).
+    // If it couldn't go out, he's back at his number with the reason.
     setPhone(e164);
-    if (await sendCode(e164)) {
-      setCode("");
-      setStep("code");
+    setCode("");
+    setStep("code");
+    const problem = await sendCode(e164);
+    if (problem) {
+      setStep("phone");
+      setError(problem);
     }
   }
 
@@ -118,8 +142,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
                 autoComplete="tel-national"
                 placeholder="98765 43210"
                 value={phoneInput}
-                onPointerDown={botCheck.start}
-                onChange={(e) => { botCheck.start(); setPhoneInput(e.target.value); }}
+                onPointerDown={getReady}
+                onChange={(e) => { getReady(); setPhoneInput(e.target.value); }}
                 disabled={busy}
                 autoFocus
               />
@@ -128,7 +152,7 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
           <button className={ui.button} disabled={busy || phoneInput.trim() === ""}>
-            {busy ? <Pending>Sending…</Pending> : <span>Send code <span className="normal-case">on</span> WhatsApp</span>}
+            <span>Send code <span className="normal-case">on</span> WhatsApp</span>
           </button>
           {googleEnabled && (
             <>
@@ -165,10 +189,13 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               disabled={busy}
               autoFocus
             />
-            <p className={`${ui.hint} mt-2`}>Check WhatsApp for a message from CricSplit. The code expires in 5 minutes.</p>
+            <p className={`${ui.hint} mt-2 min-h-[2lh]`} role="status" data-testid="code-status">
+              {sending ? <Pending>Sending your code to WhatsApp</Pending>
+                : <>{sent && <span className="font-semibold text-pitch">Code sent. </span>}Check WhatsApp for a message from CricSplit. The code expires in 5 minutes.</>}
+            </p>
           </div>
           {error && <p className={ui.error} role="alert">{error}</p>}
-          <button className={ui.button} disabled={busy || code.length !== 6}>
+          <button className={ui.button} disabled={busy || sending || code.length !== 6}>
             {busy ? <Pending>Checking…</Pending> : "Log in"}
           </button>
           <div className="flex items-center justify-between text-sm">
@@ -176,6 +203,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
               type="button"
               className={ui.link}
               onClick={() => {
+                attempt.current++;
+                setSending(false);
                 setStep("phone");
                 setError(null);
               }}
@@ -185,8 +214,8 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
             <button
               type="button"
               className={`${ui.link} disabled:text-muted disabled:no-underline`}
-              disabled={busy || resendIn > 0}
-              onClick={() => sendCode(phone)}
+              disabled={busy || sending || resendIn > 0}
+              onClick={async () => { const problem = await sendCode(phone); if (problem) setError(problem); }}
             >
               {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
             </button>
