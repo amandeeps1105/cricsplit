@@ -146,8 +146,9 @@ async function openAs(browser: Browser, who: Who | null, screen: object = {}): P
   const page = await context.newPage();
   if (SAFARI) await forSafari(context, page);
   const problems: string[] = [];
-  // Safari reports every request that was cut off because the person moved on ("due to access control checks").
-  const movedOn = (text: string) => SAFARI && /due to access control checks|WebKit encountered an internal error/.test(text);
+  // Safari reports every request that was cut off because the person moved on ("due to access control checks", or just
+  // "Load failed"). A request that really fails still fails its test: what it should have shown or saved isn't there.
+  const movedOn = (text: string) => SAFARI && /due to access control checks|WebKit encountered an internal error|^TypeError: Load failed$/.test(text);
   page.on("pageerror", (e) => !movedOn(e.message) && problems.push(`page error on ${new URL(page.url()).pathname}: ${e.message}`));
   page.on("console", (m) => {
     // A refused sign-up is a 500 from the login service, as with Supabase; the app explains it.

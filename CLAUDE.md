@@ -89,7 +89,9 @@ then skips all tests and the commit can't be shipped. Docs-only and app-only pus
 
 **GitHub** runs everything on every push: code, unit and database tests, and the full browser set at normal and slow
 speed side by side (about 15 min); the app tests on every push (about 2 min); the full set again every night at 03:15
-India time on `main`. Don't sit waiting for it: push, tell the owner, and check the result before "ship it" (report a
+India time on `main`. The **Safari round** (`safari.yml`, 28 Dec 2026) runs the 105
+most important browser tests in Safari's engine as an iPhone, on pushes to `beta`; it reports but isn't part of the lock. Read it with the others
+before "ship it" (it can't run in the workspace: the engine can't be downloaded here). Don't sit waiting for it: push, tell the owner, and check the result before "ship it" (report a
 failed `beta` run at once). A failed nightly run on `main` is reported in the next session.
 
 **"Ship it":**
