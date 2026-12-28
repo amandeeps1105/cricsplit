@@ -805,3 +805,7 @@ back to the number with the reason. Call `GET /api/auth/send-sms` when the numbe
 No teams yet: a "Start a New Team" button in the box on Home and Teams. No "All square. Nothing to pay." under ₹0 on Home. The collected ring shows a dash until
 something is owed (`anythingOwed` from `collectSummary`). History, empty: "Every payment you approve, record or turn down is kept here." Who's Playing: In / Maybe /
 Out change on the tap and go back with the reason if not saved. Money buttons keep waiting for the server.
+
+## 35. Movement between screens (owner, 28 Dec 2026) → next app build
+
+Tabs fade (150 ms), opening slides in from the right, back the other way. The app's own navigation can do both; no movement with Reduce motion.

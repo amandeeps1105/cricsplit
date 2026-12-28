@@ -1,3 +1,4 @@
+import { PageMotion } from "@/components/PageMotion";
 import { Suspense } from "react";
 import { KeepChoices } from "@/components/KeepChoices";
 import { NavProgress } from "@/components/NavProgress";
@@ -82,6 +83,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Splash />
         <SpeedCheck />
         <NoLongPressMenu />
+        <PageMotion />
         <NavTracker />
         <RotateNotice />
       </body>

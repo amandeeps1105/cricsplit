@@ -732,3 +732,20 @@ img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; bord
 @media (prefers-reduced-motion: reduce) {
   .tabbar-body, .tabbar-body .tab-label, .tab-new { transition: none; }
 }
+
+/* Movement between screens (components/PageMotion.tsx). */
+body:has(> .app-root[data-move]) { overflow-x: clip; }
+.app-root[data-move="in"] { animation: page-in 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.app-root[data-move="back"] { animation: page-back 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* A sliding page would carry a pinned bottom button away with it, so those pages only fade. */
+.app-root[data-move]:has([data-bottom-bar]),
+.app-root[data-move="tab"] { animation: page-fade 150ms ease-out; }
+@keyframes page-in { from { opacity: 0.5; transform: translateX(26px); } }
+@keyframes page-back { from { opacity: 0.5; transform: translateX(-26px); } }
+@keyframes page-fade { from { opacity: 0.35; } }
+/* Named only while tabs fade: a name kept on would stop the bar's glass from blurring the page behind it. */
+:root[data-tab-fade] [data-tabbar] { view-transition-name: tabbar; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 150ms; }
+::view-transition-group(tabbar) { animation: none; z-index: 2; }
+::view-transition-old(tabbar) { display: none; }
+::view-transition-new(tabbar) { animation: none; }

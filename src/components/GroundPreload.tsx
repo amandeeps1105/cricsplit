@@ -23,13 +23,16 @@ const PHOTOS = {
  * Asks for the top photo together with the page's styles, instead of after them (about 0.2 s sooner on 4G). It goes by the
  * phone's own light/dark setting: a script that knew his choice in Profile would have to wait for the styles too. Someone
  * who picked the other look there downloads one extra photo (about 50 KB), once. Put it before <Ground>.
+ *
+ * In a hidden box on purpose: React moves the links to <head>, and without it Next takes them for the top of the new page and
+ * leaves the screen scrolled where the last one was (28 Dec 2026).
  */
 export function GroundPreload({ photo }: { photo: keyof typeof PHOTOS }) {
   const [day, night] = PHOTOS[photo];
   return (
-    <>
+    <div hidden>
       <link rel="preload" as="image" href={day} media="not (prefers-color-scheme: dark)" fetchPriority="high" />
       <link rel="preload" as="image" href={night} media="(prefers-color-scheme: dark)" fetchPriority="high" />
-    </>
+    </div>
   );
 }
