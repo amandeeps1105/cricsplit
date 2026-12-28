@@ -19,8 +19,8 @@ const PHOTOS = {
  * Headings are written as they show ("Start a Team"). A form or a short page under a photo (New Match, Ask Who's Playing, Start a Team,
  * Welcome, Join Your Team, not found): back arrow if there is somewhere to go back to, a line, the heading, the rest. `grass` ends it on the grass.
  */
-export function PhotoPage({ photo, back, label, line, title, actions, grass = false, children }: {
-  photo: keyof typeof PHOTOS; back?: string; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
+export function PhotoPage({ photo, back, start, label, line, title, actions, grass = false, children }: {
+  photo: keyof typeof PHOTOS; back?: string; /** Another back arrow instead (one that goes to wherever he came from). */ start?: React.ReactNode; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
 }) {
   const p = PHOTOS[photo];
   const picture = photo === "aerial-short" || photo === "aerial-low" ? "aerial" : photo;
@@ -28,7 +28,7 @@ export function PhotoPage({ photo, back, label, line, title, actions, grass = fa
     <>
       <GroundPreload photo={picture} />
       <Ground photo={picture} height={p.height} room={p.room} className={photo === "rope" ? "ground-soft" : ""} top={
-        <GroundHead back={back} bell={false} actions={actions} space={[...p.space]}>
+        <GroundHead back={back} start={start} bell={false} actions={actions} space={[...p.space]}>
           {(label || line) && <p className={`${label ? PHOTO_LABEL : PHOTO_LINE} pt-3.5`}>{label ?? line}</p>}
           <h1 className={`${PHOTO_TITLE} ${label || line ? "" : "pt-3.5"}`}>{title}</h1>
         </GroundHead>

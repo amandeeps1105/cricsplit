@@ -236,10 +236,15 @@ test.describe("Profile", () => {
     await page.getByRole("button", { name: "View your photo" }).click();
     const view = page.getByTestId("photo-view");
     await expect(view.getByRole("img", { name: "Photo Tester's photo" })).toBeVisible();
+    // The photo stays open under the phone's own menu; a picked photo goes to the crop window (owner, 28 Dec 2026).
     const chooser = page.waitForEvent("filechooser");
-    await view.getByRole("button", { name: "Change Photo" }).click();
-    await chooser;
+    await view.getByLabel("Change Photo").click();
+    const picker = await chooser;
+    await expect(view).toBeVisible();
+    await picker.setFiles(path.join(__dirname, "..", "fixtures", "photo.jpg"));
     await expect(view).toHaveCount(0);
+    await expect(page.getByTestId("crop-area")).toBeVisible();
+    await page.getByRole("button", { name: "Cancel" }).click();
     await page.getByRole("button", { name: "View your photo" }).click();
     await page.keyboard.press("Escape");
     await expect(view).toHaveCount(0);

@@ -19,6 +19,20 @@ async function squad() {
 }
 
 test.describe("Under Lights: New Match, Add a Cost, Ask, Start a Team", () => {
+  // Owner, 28 Dec 2026: the back arrow went to Home, whichever screen he came from.
+  test("Start a Team: the back arrow goes to Teams, or to the screen he came from", async ({ as }) => {
+    const page = await as("amandeep");
+    await page.goto("/teams");
+    await page.getByRole("link", { name: "Start a New Team" }).click();
+    await expect(page.getByRole("heading", { name: "Start a Team" })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+    // Opened straight from a link: Teams.
+    await page.goto("/teams/new");
+    await page.getByRole("button", { name: "Back" }).click();
+    await expect(page).toHaveURL(/\/teams$/);
+  });
+
   test("New Match: the ticket follows what is typed, and two Rahuls can be told apart", async ({ as }) => {
     const { cap, team, name } = await squad();
     const page = await as(cap);

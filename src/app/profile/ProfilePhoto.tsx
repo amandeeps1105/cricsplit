@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useRef, useState, useTransition } from "react";
-import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/kit";
 import { PlusIcon } from "@/components/icons";
@@ -73,7 +72,13 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
     {viewing && avatarUrl && (
       <PhotoView src={avatarUrl} name={name} onClose={() => setViewing(false)}>
         <button type="button" onClick={() => void onRemove()} disabled={busy} className="min-h-[3.25rem] rounded-full bg-white/15 font-semibold">{busy ? <Pending>Removing</Pending> : "Remove"}</button>
-        <button type="button" onClick={() => { flushSync(() => setViewing(false)); input.current?.click(); }} disabled={busy} className="min-h-[3.25rem] rounded-full bg-white font-semibold text-[#0b0f14]">Change Photo</button>
+        {/* The phone's own menu (Photo Library, Take Photo) opens beside this button, over the photo; both stay until one is picked. */}
+        <span className="relative grid min-h-[3.25rem] place-items-center rounded-full bg-white font-semibold text-[#0b0f14] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-white">
+          <span aria-hidden>Change Photo</span>
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Change Photo" disabled={busy}
+            onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; onFile(file); }}
+            className="absolute inset-0 h-full w-full cursor-pointer rounded-full text-[0] opacity-0 file:h-full file:w-full file:cursor-pointer" />
+        </span>
       </PhotoView>
     )}
     <div className="mt-[3px] flex shrink-0 flex-col items-center gap-1">

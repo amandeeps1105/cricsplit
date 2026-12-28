@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BackButton } from "@/components/BackButton";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
 import { PhotoPage } from "@/components/PhotoPage";
@@ -23,7 +24,7 @@ export default async function NewTeamPage() {
   const start = (data ?? null) as TeamStart | null;
   const asks = !canCreateTeam && canAskForTeam && !!start;
   return (
-    <PhotoPage photo={asks ? "aerial-short" : "aerial"} back="/dashboard" title="Start a Team">
+    <PhotoPage photo={asks ? "aerial-short" : "aerial"} start={<BackButton fallback="/teams" />} title="Start a Team">
       {canCreateTeam ? (
         <ActionForm action={createTeam} className="space-y-5">
           <div><Steady>
