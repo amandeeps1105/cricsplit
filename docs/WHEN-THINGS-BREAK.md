@@ -64,10 +64,14 @@ If the website now needs what the undo removes, roll the website back first (sec
 | Where | What | Kept |
 | --- | --- | --- |
 | Sentry -> Issues | Errors (these also email you) | 30 days |
-| Sentry -> Explore -> Logs | Handled problems: refused or failed login codes, failed uploads, failed daily run, "database didn't answer" | 30 days (search 7 days at a time) |
+| Sentry -> Explore -> Logs | Handled problems: refused or failed login codes, failed uploads, failed daily run, "database didn't answer", and every save or page the database failed in a way nobody planned for (someone saw "Something went wrong") | 30 days (search 7 days at a time) |
 | Admin -> Messages | Every WhatsApp message: sent, delivered, failed | in the database |
 | Vercel -> Logs | Everything the server wrote | about 1 hour |
 | Supabase -> Logs | Database and login service | about 1 day |
+
+Every line in Sentry -> Logs has labels to filter by (28 Dec 2026): `area` is `login`, `whatsapp`, `reminders`, `uploads`, `database`, `app-api` or
+`health`; the level is `warn` (refused on purpose, or puts itself right) or `error`. For `area:database`: `call` is the database function or table, `code` the
+error code, `about` the rule or column it named, `ms` how long it took. What the person typed is never there.
 
 Phone numbers, emails, UPI IDs and UTRs are removed before anything goes to Sentry. The Vercel logs show numbers masked.
 

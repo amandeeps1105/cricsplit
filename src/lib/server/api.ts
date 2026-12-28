@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { bearerToken, parseAppHeader, type AppInfo } from "./api-helpers";
 import { serverLog } from "./log";
+import { watchedFetch } from "./watched-fetch";
 
 /**
  * The mobile app's API (/api/v1/...). The app sends its Supabase login token as
@@ -36,7 +37,7 @@ const NOT_LOGGED_IN = "Please log in again.";
 export async function clientForToken(token: string): Promise<{ supabase: SupabaseClient; authUserId: string } | null> {
   const { url, key } = supabaseEnv();
   const supabase = createClient(url, key, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: { headers: { Authorization: `Bearer ${token}` }, fetch: watchedFetch },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   // Verifies the token (locally with the project's signing keys, or by asking Supabase Auth).
@@ -72,7 +73,7 @@ export function apiRoute(handler: (request: Request, ctx: ApiContext) => Promise
       const auth = token ? await clientForToken(token) : null;
       response = auth ? await handler(request, { ...auth, app }) : apiError(NOT_LOGGED_IN, 401);
     } catch (e) {
-      serverLog(`api/v1 error ${route} ${e instanceof Error ? e.name : "unknown"}`);
+      serverLog(`api/v1 error ${route} ${e instanceof Error ? e.name : "unknown"}`, { area: "app-api", route });
       response = apiError("Something went wrong. Please try again.", 500);
     }
     console.info(JSON.stringify({

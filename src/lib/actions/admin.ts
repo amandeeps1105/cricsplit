@@ -136,7 +136,7 @@ export async function adminTestError(): Promise<void> {
   const supabase = await createClient();
   const { data: isAdmin } = await supabase.rpc("is_admin");
   if (!isAdmin) return;
-  serverLog("test log line from the server (sent by the admin, safe to ignore)");
+  serverLog("test log line from the server (sent by the admin, safe to ignore)", { area: "health", result: "test" });
   throw new Error("CricSplit test error from the server (sent by the admin, safe to ignore)");
 }
 

@@ -22,7 +22,7 @@ export const BANNED_NUMBER = LOGIN_TEXT.banned;
 export async function codeLimitRefusal(
   phone: string,
   check: CodeLimitCheck | null,
-  log: (message: string) => void = console.error,
+  log: (message: string) => void,
 ): Promise<string | null> {
   if (!check) {
     log("[send-sms] code limit not checked: settings missing");

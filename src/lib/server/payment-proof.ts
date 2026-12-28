@@ -74,7 +74,7 @@ export async function uploadProof(
   const { error: upErr } = await supabase.storage.from(PROOF_BUCKET)
     .upload(path, clean, { contentType: "image/jpeg", upsert: false, cacheControl: "300" });
   if (upErr) {
-    serverLog(`payment proof upload failed: ${upErr.message}`);
+    serverLog(`payment proof upload failed: ${upErr.message}`, { area: "uploads" });
     return { ok: false, error: PROOF_TEXT.failed, status: 502 };
   }
   return { ok: true, path };

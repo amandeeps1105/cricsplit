@@ -236,7 +236,7 @@ export async function runReminders(supabase: SupabaseClient, key?: string) {
       p_amount_paise: Number(r.amount_paise), p_key: key ?? null },
     `teams/${r.team_id}/pay`));
   // The ones not tried aren't logged: they're still due, so the next run sends them.
-  if (line.down) serverLog(`reminders stopped: WhatsApp isn't answering, ${left.length} left for the next run`);
+  if (line.down) serverLog(`reminders stopped: WhatsApp isn't answering, ${left.length} left for the next run`, { area: "whatsapp", level: "warn", sent: line.counts.sent, waiting: left.length });
   return { ...line.counts, waiting: left.length };
 }
 

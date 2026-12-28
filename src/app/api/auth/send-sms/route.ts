@@ -71,7 +71,7 @@ function hookError(status: number, message: string) {
 export async function POST(request: Request) {
   const secret = process.env.SEND_SMS_HOOK_SECRET;
   if (!secret) {
-    serverLog("[send-sms] SEND_SMS_HOOK_SECRET is not set");
+    serverLog("[send-sms] SEND_SMS_HOOK_SECRET is not set", { area: "login" });
     return hookError(500, "Login codes are temporarily unavailable. Please try again later.");
   }
 
@@ -105,19 +105,19 @@ export async function POST(request: Request) {
   // G3: no code to a new number until the email link for it was tapped.
   const refusal = await phoneChangeRefusal(payload, change ? allowedCheck() : null);
   if (refusal) {
-    serverLog(`[send-sms] number change refused for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] number change refused for ${maskPhone(phone)}`, { area: "login", level: "warn", result: "number_change_refused" });
     return hookError(403, refusal);
   }
 
   // Too many codes for this number, or for the whole site (a bot cycling numbers).
-  const limited = await codeLimitRefusal(phone, limitCheck(), serverLog);
+  const limited = await codeLimitRefusal(phone, limitCheck(), (m) => serverLog(m, { area: "login", result: "limit_not_checked" }));
   if (limited === BANNED_NUMBER) {
     // A banned account (403, so the screen doesn't say "too many attempts").
-    serverLog(`[send-sms] code refused for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] code refused for ${maskPhone(phone)}`, { area: "login", level: "warn", result: "banned" });
     return hookError(403, limited);
   }
   if (limited) {
-    serverLog(`[send-sms] code limit reached for ${maskPhone(phone)}`);
+    serverLog(`[send-sms] code limit reached for ${maskPhone(phone)}`, { area: "login", level: "warn", result: "limit_reached" });
     return hookError(429, limited);
   }
 
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
   } catch (e) {
     const status = e instanceof WhatsAppSendError ? e.status : 500;
     const metaCode = e instanceof WhatsAppSendError ? e.metaCode : undefined;
-    serverLog(`[send-sms] failed for ${maskPhone(phone)}: ${(e as Error).message}`);
+    serverLog(`[send-sms] failed for ${maskPhone(phone)}: ${(e as Error).message}`, { area: "login", result: "code_not_sent", status, code: metaCode });
     return hookError(status >= 500 ? 502 : 400, friendlyWhatsAppError(metaCode));
   }
 

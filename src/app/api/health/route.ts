@@ -18,7 +18,7 @@ export async function GET() {
   if (!problem) {
     return Response.json({ ok: true }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
   }
-  serverLog(`health: ${problem}`);
+  serverLog(`health: ${problem}`, { area: "health" });
   return Response.json({ ok: false }, { status: 503, headers: { "Cache-Control": "no-store" } });
 }
 

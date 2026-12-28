@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { safeEqual } from "@/lib/auth/safe-equal";
 import { deliveryUpdates, failedDeliveries, metaSignatureOk } from "@/lib/whatsapp-webhook";
+import { watchedFetch } from "@/lib/server/watched-fetch";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ export async function POST(request: Request) {
   } catch {
     return new Response("Bad request", { status: 400 });
   }
-  const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: watchedFetch } });
   for (const f of failedDeliveries(body)) {
     await supabase.rpc("whatsapp_undeliverable", { p_key: key, p_meta_id: f.id, p_code: f.code });
   }

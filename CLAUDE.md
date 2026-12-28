@@ -114,7 +114,7 @@ could catch. Never open a UPI app with a pre-filled payment for a personal UPI I
 `gpay://` etc.): UPI apps refuse it. Paying is by QR code (`src/components/PayByQr.tsx`).
 
 Every new migration also gets an undo file with the same name in `supabase/undo` (rules in its README), sent to the owner
-with it. What to do when Live breaks: `docs/WHEN-THINGS-BREAK.md`. Server messages: use `serverLog()`
+with it. What to do when Live breaks: `docs/WHEN-THINGS-BREAK.md`. Server messages: use `serverLog(message, { area, level? })`
 (`src/lib/server/log.ts`), never `console.error`; it hides personal details and keeps the message 30 days in Sentry.
 
 After adding a migration: add new function names to the drop list in `supabase/dev/_reset_head.sql`, then run
