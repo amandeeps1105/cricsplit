@@ -844,3 +844,38 @@ The match's costs, the split text and extra costs say "you" to the person who pa
 
 Help and the welcome slides show the night pictures in Night (`guidePicture(id, c.dark)`; pictures come from the website, `/guide/<id>-night.webp`, so that
 site must have them first). Two Help steps reworded (slide Submit; Review, "in the app: In Review"). Look at Help once in Day and in Night on the phone.
+
+## 43. App 0.6.0: everything at once (owner, 29 Dec 2026) → planned, waiting for GO
+
+**One round, one build** (owner: no batches). Built start to finish on `beta`, pushed as it goes; the owner builds 0.6.0 once at the end.
+
+**The look:** the full Under Lights look on every app screen, copied from the **Live website** (the owner changed the approved design on the
+website, so the website wins over `docs/under-lights` pictures; pictures only where the website gives no answer). Run the website here with test
+data and take phone-sized pictures, light and dark, as the reference. The bottom bar stays the app's split dock (section 14, 0.5.7).
+
+**Features built straight into the new look:** sections 15 to 20, 22, 23, 25, 26, 27, 28, 30, 31, 32, 33, 34, 35, 38, 41 (already in the code:
+21, 24, 36, 37, 39, 40, 42).
+
+**Native touches (Claude's list, 29 Dec; owner to confirm which):**
+- Into 0.6.0: a vibration "language" (tick, tap, thunk, success, warning); Reanimated for animations; native screen movement with Android's
+  predictive back; bottom sheets instead of centre pop-ups; cricket-ball pull to refresh; long-press quick actions; full brightness and screen
+  awake while the Pay QR shows; app icon shortcuts (Pay, New match, Collect); add a match to the calendar.
+- After 0.6.0: ticket opening into the match; fingerprint before money actions; opening instantly from saved screens.
+- Later, each its own feature: home-screen widget; share a payment screenshot into CricSplit; code autofill; in-app update and review prompts.
+- Match sounds stay parked (CricSplit-MATCH-SOUNDS).
+
+**Push notifications (owner agreed 29 Dec, all five suggestions):**
+- The bell stays; every bell item also pops up on the phone (same `notify()` item, same rules). The app asks permission after log-in, registers the
+  phone (several per player; removed at log-out; dead ones cleaned up). A database webhook on new bell items tells our server, which sends through
+  Expo and Firebase. Tapping opens the right screen and marks it read. Unread count on the icon where the phone supports it.
+- 1. Four groups, each on or off in Profile and in Android settings: Payments (loudest), Matches and dues, Team, CricSplit (account safety can't be
+  switched off).
+- 2. Lock screen follows each phone's own privacy setting.
+- 3. WhatsApp keeps sending the important ones as now; decide after the Play Store launch whether app users still need it.
+- 4. Buttons on the notification (Approve / Not received) are a second step later; then they open the app at that payment to confirm, never
+  approve blind.
+- 5. Website pop-ups later; app first.
+- Owner's part: a free Firebase project and its key uploaded to Expo (guided, never pasted to Claude); two SQL files (phones list, webhook), Beta
+  then Live; a real pop-up test on his phone. Built last in the round so his setup doesn't hold up the rest.
+
+**At the end:** all checks, version 0.6.0, build commands, one phone checklist including the ₹1 payments on Beta and a push test.
