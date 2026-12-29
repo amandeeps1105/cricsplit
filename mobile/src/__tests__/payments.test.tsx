@@ -6,6 +6,7 @@ import PaymentsTab from "@/app/(tabs)/payments";
 import PayScreen from "@/app/team/[id]/pay";
 import TeamPayments from "@/app/team/[id]/payments";
 import { Asset, requestPermissionsAsync } from "expo-media-library";
+import { PROOF_TEXT } from "@shared/proof";
 import { renderScreen } from "../../test/render";
 
 const mockActions = {
@@ -67,11 +68,14 @@ describe("Pay your dues", () => {
     expect(decodeURIComponent(link.split("tn=")[1])).toBe("CS-DB559E Office XI v Royal Strikers 4 Nov");
     expect(screen.getByText("₹1,105 to Amandeep")).toBeOnTheScreen();
     expect(within(screen.getByTestId("pay-ref")).getByText("CS-DB559E")).toBeOnTheScreen();
-    expect(screen.getByText(/^Save QR to (gallery|Photos)$/)).toBeOnTheScreen();
-    expect(screen.getByText("Or copy the UPI ID")).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Save QR to (gallery|Photos)$/)).toBeOnTheScreen();
+    expect(screen.getByLabelText("Copy the UPI ID")).toBeOnTheScreen();
+    expect(screen.getByText("am•••@okhdfc")).toBeOnTheScreen();
     expect(screen.queryByText("Make Payment", { exact: false })).toBeNull();
     expect(screen.queryByTestId("upi-gpay")).toBeNull();
-    // Nothing is picked for "How did you pay?".
+    // Step 2: nothing is picked for "How did you pay?".
+    await userEvent.setup().press(screen.getByTestId("ive-paid"));
+    expect(screen.getByTestId("pay-step")).toHaveTextContent("Step 2 of 2");
     for (const v of ["gpay", "phonepe", "paytm", "cred", "other_upi", "cash"]) expect(screen.getByTestId(`how-${v}`)).not.toBeChecked();
   });
 
@@ -97,7 +101,7 @@ describe("Pay your dues", () => {
     await user.press(await screen.findByTestId("save-qr"));
     expect(requestPermissionsAsync).toHaveBeenCalledWith(true, ["photo"]);
     expect(Asset.create).toHaveBeenCalledWith("file:///tmp/qr.png");
-    expect(await screen.findByText("Saved. Now scan it in your UPI app")).toBeOnTheScreen();
+    expect(await screen.findByText("Saved. Now scan it in your UPI app.")).toBeOnTheScreen();
   });
 
   it("says so when the player doesn't allow adding photos", async () => {
@@ -106,14 +110,15 @@ describe("Pay your dues", () => {
     mockLoad.pay.mockResolvedValue(payData());
     await renderScreen(<PayScreen />);
     await user.press(await screen.findByTestId("save-qr"));
-    expect(await screen.findByText("Allow CricSplit to add photos, or take a screenshot")).toBeOnTheScreen();
+    expect(await screen.findByText("Allow CricSplit to add photos, or take a screenshot.")).toBeOnTheScreen();
   });
 
   it("UPI needs a screenshot or the UTR: the screenshot first, the UTR as the fallback (section T)", async () => {
     const user = userEvent.setup();
     mockLoad.pay.mockResolvedValue(payData());
     await renderScreen(<PayScreen />);
-    await user.press(await screen.findByTestId("how-gpay"));
+    await user.press(await screen.findByTestId("ive-paid"));
+    await user.press(screen.getByTestId("how-gpay"));
     expect(screen.getByText("Add payment screenshot")).toBeOnTheScreen();
     expect(screen.getByText(/The screenshot from your UPI app after paying/)).toBeOnTheScreen();
     expect(screen.getByTestId("proof-needed")).toHaveTextContent("Add your payment screenshot, or the UTR if you can't.");
@@ -130,7 +135,8 @@ describe("Pay your dues", () => {
     const user = userEvent.setup();
     mockLoad.pay.mockResolvedValue(payData());
     await renderScreen(<PayScreen />);
-    await user.press(await screen.findByTestId("how-phonepe"));
+    await user.press(await screen.findByTestId("ive-paid"));
+    await user.press(screen.getByTestId("how-phonepe"));
     await user.press(screen.getByTestId("proof-add"));
     expect(mockProof.uploadProof).toHaveBeenCalledWith("file:///picked.png", "t1", undefined);
     expect(await screen.findByText("Screenshot added")).toBeOnTheScreen();
@@ -152,7 +158,8 @@ describe("Pay your dues", () => {
     mockProof.uploadProof.mockResolvedValue({ error: "Pick a PNG or JPG screenshot." });
     mockLoad.pay.mockResolvedValue(payData());
     await renderScreen(<PayScreen />);
-    await user.press(await screen.findByTestId("how-gpay"));
+    await user.press(await screen.findByTestId("ive-paid"));
+    await user.press(screen.getByTestId("how-gpay"));
     await user.press(screen.getByTestId("proof-add"));
     expect(await screen.findByText("Pick a PNG or JPG screenshot.")).toBeOnTheScreen();
     expect(screen.getByTestId("submit-payment")).toBeDisabled();
@@ -190,8 +197,9 @@ describe("Pay your dues", () => {
     const d = payData();
     mockLoad.pay.mockResolvedValue(d);
     await renderScreen(<PayScreen />);
-    expect(await screen.findByText("Left to pay")).toBeOnTheScreen();
+    expect(await screen.findByText("To Amandeep Singh, captain")).toBeOnTheScreen();
     expect(screen.getByText("am•••@okhdfc")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("ive-paid"));
     // Not ready until it says how and the 12-digit UTR.
     expect(screen.getByTestId("submit-payment")).toBeDisabled();
     await user.press(screen.getByTestId("how-phonepe"));
@@ -200,7 +208,8 @@ describe("Pay your dues", () => {
     d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe", pay_ref: "CS-DB559E" })];
     fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
     expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012", proof: null });
-    expect(await screen.findByText("Sent for review")).toBeOnTheScreen();
+    expect(await screen.findByTestId("payment-steps")).toBeOnTheScreen();
+    expect(screen.getByText("Your payment time is locked.")).toBeOnTheScreen();
     expect(within(screen.getByTestId("receipt")).getByText("CS-DB559E")).toBeOnTheScreen();
   });
 
@@ -211,6 +220,7 @@ describe("Pay your dues", () => {
     await user.press(await screen.findByTestId("amount-part"));
     await user.type(screen.getByTestId("pay-amount-input"), "500");
     expect(screen.getByText("You'll still owe ₹605 after this.")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("ive-paid"));
     await user.press(screen.getByTestId("how-cash"));
     expect(screen.getByTestId("submit-payment")).not.toBeDisabled();
   });
@@ -247,7 +257,7 @@ describe("Take it back (4ac)", () => {
 
   it("only on his own UPI or cash payment while In Review; a taken-back one says Taken back on the Payments tab", async () => {
     mockLoad.tab.mockResolvedValue({
-      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(), waivers: [],
+      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(), waivers: [], openMatches: new Map(), sameName: new Map(),
       mine: [payment({ id: "a1" }), payment({ id: "a2", claimed_by_player: false }), payment({ id: "a3", status: "confirmed" }),
         payment({ id: "a4", status: "rejected", reject_kind: "withdrawn" })],
     });
@@ -258,6 +268,11 @@ describe("Take it back (4ac)", () => {
     expect(screen.getByText("Taken back")).toBeOnTheScreen();
   });
 });
+
+/** The team Payments screen's tabs (Review, Pay Back, Record), as on the website. */
+async function openTab(id: "review" | "pay-back" | "record") {
+  await userEvent.setup().press(await screen.findByTestId(`tab-${id}`));
+}
 
 describe("A team's Payments", () => {
   it("lists the team's money disputes for the captain and treasurer", async () => {
@@ -276,7 +291,7 @@ describe("A team's Payments", () => {
   it("no Disputes section when there are none", async () => {
     mockLoad.team.mockResolvedValue(teamPay());
     await renderScreen(<TeamPayments />);
-    await screen.findByText("Record a payment");
+    await screen.findByTestId("tab-record");
     expect(screen.queryByText("Disputes")).toBeNull();
   });
 
@@ -304,8 +319,8 @@ describe("A team's Payments", () => {
     }));
     await renderScreen(<TeamPayments />);
     const card = await screen.findByTestId("review-c1");
-    expect(within(card).getByText("Payment screenshot")).toBeOnTheScreen();
-    expect(within(card).getByText("Tap to open. Screenshot changed")).toBeOnTheScreen();
+    expect(within(card).getByRole("button", { name: /^Payment screenshot from / })).toBeOnTheScreen();
+    expect(within(card).getByText(PROOF_TEXT.changed)).toBeOnTheScreen();
     expect(within(screen.getByTestId("review-c2")).getByTestId("no-proof")).toHaveTextContent("No screenshot");
     await user.press(within(card).getByRole("button", { name: /^Payment screenshot from / }));
     expect(mockProof.proofLink).toHaveBeenCalledWith("c1");
@@ -331,6 +346,7 @@ describe("A team's Payments", () => {
     const user = userEvent.setup();
     mockLoad.team.mockResolvedValue(teamPay());
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     await user.press(await screen.findByTestId("cash-player"));
     await user.press(screen.getByText("Dev Patel, owes ₹400"));
     await user.type(screen.getByTestId("cash-amount"), "400");
@@ -352,6 +368,7 @@ describe("A team's Payments", () => {
       { player_id: "p1", full_name: "Rahul Sharma", net_paise: 90000, held_paise: 0, member_status: "active" },
     ] }));
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     await user.press(await screen.findByTestId("record-how-upi"));
     expect(screen.getByText("Pick the player first to add their payment screenshot (optional).")).toBeOnTheScreen();
     await user.press(screen.getByTestId("cash-player"));
@@ -388,6 +405,7 @@ describe("A team's Payments", () => {
       { player_id: "p1", full_name: "Rahul Sharma", net_paise: 30000, held_paise: 0, member_status: "active" },
     ] }));
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     await user.press(await screen.findByTestId("record-match"));
     expect(screen.getAllByText("Any match (clears the oldest first)").length).toBeGreaterThan(0);
     expect(screen.getByText("vs Royal Strikers, 28 Nov | ₹500 left (2 players)")).toBeOnTheScreen();
@@ -406,7 +424,8 @@ describe("A team's Payments", () => {
     const user = userEvent.setup();
     mockLoad.team.mockResolvedValue(teamPay());
     await renderScreen(<TeamPayments />);
-    expect(await screen.findByText("Record a payment")).toBeOnTheScreen();
+    await openTab("record");
+    expect(await screen.findByText("For cash, or UPI a player sent you directly.")).toBeOnTheScreen();
     expect(screen.getByTestId("record-cash")).toBeOnTheScreen();
     expect(screen.queryByTestId("record-upi-details")).toBeNull();
     await user.press(screen.getByTestId("cash-player"));
@@ -426,6 +445,7 @@ describe("A team's Payments", () => {
     mockLoad.team.mockResolvedValue(teamPay({ owed: [owedRow], payBackUpi: { p2: "dev@okaxis" },
       owedBack: [{ player_id: "p2", match_id: "m1", opponent: "Royal Strikers", match_date: "2026-11-04", owed_paise: 20000 }] }));
     await renderScreen(<TeamPayments />);
+    await openTab("pay-back");
     const card = await screen.findByTestId("payback-p2");
     expect(within(card).getByTestId("payback-screenshot-hint")).toHaveTextContent("Needed to mark it paid by UPI. It will also be sent to Dev on WhatsApp.");
     expect(within(card).getByTestId("payback-upi")).toBeDisabled();
@@ -438,7 +458,7 @@ describe("A team's Payments", () => {
     await user.press(screen.getByTestId("record-check-yes"));
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ playerId: "p2", direction: "out", method: "upi", amount: "200.00", proof: PROOF }));
 
-    await user.press(screen.getByTestId("other-refund"));
+    await user.press(screen.getByTestId("other-refund-head"));
     await user.press(screen.getByTestId("refund-player"));
     await user.press(screen.getByText("Dev Patel, team owes ₹200"));
     await user.type(screen.getByTestId("refund-amount"), "150");
@@ -454,6 +474,7 @@ describe("A team's Payments", () => {
     const owedRow = { player_id: "p2", full_name: "Dev Patel", net_paise: -20000, held_paise: 0, member_status: "active" };
     mockLoad.team.mockResolvedValue(teamPay({ owed: [owedRow], holding: 5000, payBackUpi: { p2: "dev@okaxis" } }));
     await renderScreen(<TeamPayments />);
+    await openTab("pay-back");
     const wait = await screen.findByTestId("payback-waiting");
     expect(within(wait).getByTestId("payback-disabled")).toBeDisabled();
     expect(within(wait).getByText("Team money in hand: ₹50 of the ₹200 needed. Pay back once the others pay.")).toBeOnTheScreen();
@@ -526,10 +547,14 @@ describe("A team's Payments", () => {
     }));
     const user = userEvent.setup();
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     const list = await screen.findByTestId("record-in-review");
     expect(within(list).getByText("₹500 In Review. Paid you another way? You can approve it as that.")).toBeOnTheScreen();
     expect(within(list).queryByText("Dev Patel")).toBeNull();
     await user.press(within(list).getByTestId("approve-instead-p1"));
+    // Over to Review, at his payment.
+    expect(await screen.findByTestId("review-c1")).toBeOnTheScreen();
+    await openTab("record");
     await user.press(screen.getByTestId("cash-player"));
     expect(screen.getByText("Dev Patel, owes ₹300 more (₹100 In Review)")).toBeOnTheScreen();
     expect(screen.queryByText(/^Rahul Sharma, owes/)).toBeNull();
@@ -541,6 +566,7 @@ describe("A team's Payments", () => {
       cashFrom: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 50000, held_paise: 0, member_status: "active" }],
     }));
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     expect(await screen.findByTestId("record-in-review")).toBeOnTheScreen();
     expect(screen.queryByTestId("record-none")).toBeNull();
     expect(screen.queryByTestId("cash-player")).toBeNull();
@@ -562,6 +588,7 @@ describe("A team's Payments", () => {
   it("Record a payment: only players who owe, or a note when nobody does (4z)", async () => {
     mockLoad.team.mockResolvedValue(teamPay({ owing: [], cashFrom: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 0, held_paise: 0, member_status: "active" }] }));
     await renderScreen(<TeamPayments />);
+    await openTab("record");
     const none = await screen.findByTestId("record-none");
     expect(within(none).getByText("Nobody owes the team anything right now.")).toBeOnTheScreen();
     expect(screen.queryByTestId("record-cash")).toBeNull();
@@ -597,9 +624,11 @@ describe("The Payments tab", () => {
       teams: [team], managed: [team], owing: [{ team_id: "t2", team_name: "Weekend Warriors", owe: 70000 }], owe: 70000,
       toConfirm: new Map([["t1", 2]]), mine: [payment({ id: "m1", status: "confirmed" })],
       paidFor: new Map([["m1", [{ opponent: "Royal Strikers", match_date: "2026-11-04" }]]]), waivers: [],
+      openMatches: new Map([["t2", [{ match_id: "x", opponent: "Wipro", match_date: "2026-12-20", left_paise: 70000 }]]]), sameName: new Map(),
     });
     await renderScreen(<PaymentsTab />);
     expect(await screen.findByText("2 In Review")).toBeOnTheScreen();
+    expect(screen.getByTestId("to-pay-for")).toHaveTextContent("vs Wipro, 20 Dec");
     // Which match each payment paid for (W1 item 4).
     expect(screen.getByText("For Royal Strikers | 4 Nov")).toBeOnTheScreen();
     await user.press(screen.getByTestId("pay-t2"));
@@ -611,7 +640,7 @@ describe("The Payments tab", () => {
   it("lists waived and reduced fees among Your payments, newest first, opening the match (4p)", async () => {
     const user = userEvent.setup();
     mockLoad.tab.mockResolvedValue({
-      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(),
+      teams: [team], managed: [], owing: [], owe: 0, toConfirm: new Map(), paidFor: new Map(), openMatches: new Map(), sameName: new Map(),
       mine: [payment({ id: "m1", status: "confirmed", paid_at: "2026-11-01T10:00:00Z" })],
       waivers: [{ match_id: "mw", team_id: "t1", team_name: "Office XI", match_date: "2026-12-06", title: "vs XPL 11", at: "2026-12-06T10:00:00Z",
         kind: "waived", saved_paise: 50000, reason: "Injured" }],

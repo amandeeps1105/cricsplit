@@ -683,7 +683,13 @@ async function loadPaymentsTabRaw() {
   const toConfirm = new Map<string, number>();
   for (const p of (claimed ?? []) as { team_id: string }[]) if (managedIds.has(p.team_id)) toConfirm.set(p.team_id, (toConfirm.get(p.team_id) ?? 0) + 1);
   const waivers = ((waiverRows ?? []) as WaiverRow[]).slice(0, 15).map((w) => ({ ...w, saved_paise: Number(w.saved_paise) }));
-  return { teams, managed, owing, owe, toConfirm, paidFor, waivers, mine: toPayments(pays) };
+  // Which match(es) each team's dues are for (owner, 23 Dec 2026), and whose team it is when two share a name.
+  const [openMatches, sameName] = await Promise.all([
+    Promise.all(owing.map(async (r) => [r.team_id, ((((await supabase.rpc("my_open_matches", { p_team: r.team_id })).data ?? []) as OpenMatch[])
+      .map((m) => ({ ...m, left_paise: Number(m.left_paise) })))] as const)).then((x) => new Map(x)),
+    sameNamesOf(teams, myId),
+  ]);
+  return { teams, managed, owing, owe, toConfirm, paidFor, waivers, mine: toPayments(pays), openMatches, sameName };
 }
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx). */

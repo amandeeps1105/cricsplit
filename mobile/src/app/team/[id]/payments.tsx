@@ -10,23 +10,23 @@ import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
 import { discardProof, type PickedProof } from "@/lib/proof";
 import { openMatchLabel, openMatches, recordCheckText, type OpenDue } from "@shared/record";
 import { PlayerName } from "@/components/PlayerCard";
-import { forMatchesText, owedForText, owedParts } from "@shared/dues-by-match";
+import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, undoable, whoLabel, type PaymentRow } from "@shared/payments";
 import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel, recordedApp } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
+import { Fold, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, Ticket } from "@/components/ground";
+import { CalendarIcon, CheckIcon } from "@/components/icons";
+import { success, warning } from "@/lib/haptics";
 import { DateField } from "@/components/match-kit";
 import { PayBackList } from "@/components/PayBackList";
-import {
-  Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, HeroAmount, HeroHeader, Hint, LabelMono, ListCard, Loading, Note,
-  ObsCard, ObsRule, PavilionScreen, SectionTitle, Select, SmallButton, T,
-} from "@/components/pavilion";
+import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, SectionTitle, Select, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { loadTeamPayments, type TeamDispute, type TeamPaymentsData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
-import { obs, useColors } from "@/theme/colors";
+import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
@@ -43,6 +43,8 @@ export default function TeamPayments() {
   return <Payments d={q.data} refetch={() => q.refetch()} />;
 }
 
+type Tab = "review" | "pay-back" | "record";
+
 function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<unknown> }) {
   const c = useColors();
   const { team, adminOnly, collector, myId, holding, owed, holders, cashFrom, owing } = d;
@@ -51,7 +53,9 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
   const photo = new Map(d.roster.map((r) => [r.player_id, r.avatar_url]));
   const pending = d.payments.filter((p) => p.status === "claimed");
   const history = d.payments.filter((p) => p.status !== "claimed");
-  const [shown, setShown] = useState(HISTORY_STEP);
+  // The latest 3, then 10 more at a time (owner, 25 Dec 2026).
+  const [shown, setShown] = useState(3);
+  const [tab, setTab] = useState<Tab>("review");
   // Money In Review counts as paid for Record a payment (4aa), as the database's advance check counts it.
   const inReviewBy = new Map<string, { paise: number; first: string }>();
   for (const p of pending) {
@@ -63,144 +67,165 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
   // Players who owe but sent all of it for review: approve that instead of recording it again.
   const waitingReview = cashFrom.filter((x) => x.net_paise > 0 && inReviewBy.has(x.player_id) && leftToPay(x) <= 0);
   const recordFrom = d.advanceOpen ? cashFrom : cashFrom.filter((x) => leftToPay(x) > 0);
-  // "Approve it instead": up to In Review and across to his card.
-  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const [bodyY, setBodyY] = useState(0);
-  const [reviewY, setReviewY] = useState(0);
+  // "Approve it instead": over to Review and across to his ticket.
   const [focus, setFocus] = useState<{ index: number; at: number } | null>(null);
   const showReview = (paymentId: string) => {
-    scrollRef.current?.scrollTo({ y: Math.max(0, bodyY + reviewY - 12), animated: true });
-    // `at` counts taps, so tapping the same player twice swipes again.
+    setTab("review");
     setFocus((f) => ({ index: Math.max(0, pending.findIndex((p) => p.id === paymentId)), at: (f?.at ?? 0) + 1 }));
   };
   const collectorName = name.get(collector) ?? "The treasurer";
+  const collectorFirst = collectorName.split(" ")[0];
   const iCollect = collector === myId;
   const [now] = useState(() => Date.now());
   const owedTotal = owed.reduce((s, x) => s - x.net_paise, 0);
+  const held0 = Math.max(0, holding);
+  const reviewFor = matchesInReview(d.openDues, pending);
+  // Where the team money stands, in a sentence (top of Pay Back).
+  const moneyNote = holding > 0
+    ? owed.length > 0 ? "Use it to pay back players who paid upfront." : "Team money, kept for the next match's costs."
+    : holding < 0 ? `The team still owes ${iCollect ? "you" : collectorFirst} ${formatRupees(-holding)}. It's covered as players pay.` : "All square.";
+  const quiet = (t: React.ReactNode, testID?: string) => <T testID={testID} style={{ textAlign: "center", color: c.muted, fontSize: 15 }}>{t}</T>;
 
-  return (
-    <PavilionScreen testID="team-payments-screen" onRefresh={refetch} tabBar="teams" scrollRef={scrollRef}>
-      <HeroHeader back eyebrow={team.name} title="Payments" bell={<HeaderBell />} />
-      <View onLayout={(e) => setBodyY(e.nativeEvent.layout.y)}>
-      <Body>
-        <ObsCard>
-          <LabelMono color={obs.muted}>{pending.length > 0 ? `To check | ${pending.length} payment${pending.length === 1 ? "" : "s"}` : "Nothing to check"}</LabelMono>
-          <View style={{ marginTop: 10 }}><HeroAmount paise={pending.reduce((t, p) => t + p.amount_paise, 0)} decimals={false} size={42} color={obs.ink} /></View>
-          <ObsRule />
-          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
-            <T style={{ color: obs.muted, fontSize: 14 }}>{iCollect ? "You're" : `${collectorName} is`} holding</T>
-            <T style={{ color: obs.ink, fontFamily: font.semibold, fontSize: 14 }}>{formatRupees(Math.max(0, holding))}</T>
-          </View>
-          <T style={{ color: obs.muted, fontSize: 13, marginTop: 6 }}>
-            {holding > 0
-              ? owed.length > 0 ? "Use it to pay back players who paid upfront, below." : "Team money, kept for the next match's costs."
-              : holding < 0
-                ? `The team still owes ${iCollect ? "you" : collectorName.split(" ")[0]} ${formatRupees(-holding)}. It's covered as players pay.`
-                : "All square."}
-          </T>
-        </ObsCard>
-        <Hint style={{ marginTop: 16 }}>Approve what players say they've paid, and record cash or refunds.</Hint>
-        {adminOnly && (
-          <View style={{ marginTop: 12 }}>
-            <Note>You're viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.</Note>
-          </View>
-        )}
+  const historySection = (
+    <>
+      <SectionTitle>History</SectionTitle>
+      {history.length === 0 ? <EmptyState title="No payments yet">Every payment you approve, record or turn down is kept here.</EmptyState> : (
+        <>
+          <Card>
+            {history.slice(0, shown).map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} teamId={teamId} now={now}
+              admin={d.admin} canReverse={d.admin || d.reverseOpen} until={d.reverseUntil.get(p.id)} forText={forMatchesText(d.paidFor.get(p.id) ?? [])} photo={photo.get(p.player_id) ?? null} />)}
+          </Card>
+          {history.length > shown && (
+            <Pressable onPress={() => setShown((n) => n + HISTORY_STEP)} accessibilityRole="button" testID="history-more"
+              style={({ pressed }) => ({ marginTop: 8, minHeight: 48, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, alignItems: "center", justifyContent: "center",
+                transform: [{ scale: pressed ? 0.98 : 1 }] })}>
+              <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{`Show ${Math.min(HISTORY_STEP, history.length - shown)} more`}</Text>
+            </Pressable>
+          )}
+          {d.reverseOpen && !adminOnly && <View style={{ marginTop: 12 }}>{quiet("Reverse a payment within 3 weeks if it was a mistake.")}</View>}
+        </>
+      )}
+    </>
+  );
 
-        <View onLayout={(e) => setReviewY(e.nativeEvent.layout.y)} />
-        <SectionTitle right={pending.length > 1 ? <LabelMono>Swipe for the next</LabelMono> : undefined} tip={<InfoTip id="inReview" label="In Review" />}>
-          <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6 }}>
-            In Review{pending.length > 0 ? <Text style={{ color: c.owe }}>{`  ${pending.length}`}</Text> : null}
-          </Text>
-        </SectionTitle>
-        {pending.length === 0 ? (
-          <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
-        ) : (
+  const review = (
+    <>
+      {pending.length === 0 ? (
+        <EmptyState title="Nothing in review">When a player submits a payment, it shows up here for you to check.</EmptyState>
+      ) : (
+        <>
+          {pending.length > 1 && <View style={{ marginBottom: 4 }}>{quiet(`${pending.length} payments to check. Swipe for the next one.`)}</View>}
           <Deck items={pending} focus={focus} render={(p, i) => (
             <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} photo={photo.get(p.player_id) ?? null}
-              thumb={d.proofThumbs.get(p.id) ?? null}
+              thumb={d.proofThumbs.get(p.id) ?? null} forText={reviewMatchesText(reviewFor.get(p.id) ?? [])} cashTo={iCollect ? "you" : collectorFirst}
               notReceived={d.notReceived.get(p.player_id) ?? 0} takenBack={d.takenBack.get(p.player_id) ?? 0} adminOnly={adminOnly} teamId={teamId} />
           )} />
-        )}
+        </>
+      )}
+      {historySection}
+      {d.disputes.length > 0 && <Disputes disputes={d.disputes} />}
+    </>
+  );
 
-        {!adminOnly && (
-          <>
-            {holders.length > 0 && (
-              <>
-                <SectionTitle>Team money held by others</SectionTitle>
-                <Hint style={{ marginBottom: 10 }}>
-                  Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back. When you receive it, record it here.
-                </Hint>
-                <View style={{ gap: 10 }}>{holders.map((h) => <Holder key={h.player_id} h={h} photo={photo.get(h.player_id) ?? null} teamId={teamId} />)}</View>
-              </>
-            )}
+  const payBackTab = (
+    <>
+      {quiet(<>{iCollect ? "You're" : `${collectorName} is`} holding <T style={{ fontFamily: font.semibold, fontSize: 15 }}>{formatRupees(held0)}</T>. {moneyNote}</>, "holding-note")}
+      {holders.length === 0 && owed.length === 0 && (
+        <View style={{ marginTop: 16 }}><EmptyState title="Nobody to pay back">Players who pay a cost upfront show up here.</EmptyState></View>
+      )}
+      {holders.length > 0 && (
+        <>
+          <SectionTitle>Team Money Held by Others</SectionTitle>
+          <Hint style={{ marginBottom: 10, paddingHorizontal: 6 }}>
+            Money a former treasurer (or anyone else) collected stays with them until they hand it over or pay players back. When you receive it, record it here.
+          </Hint>
+          <View style={{ gap: 10 }}>{holders.map((h) => <Holder key={h.player_id} h={h} photo={photo.get(h.player_id) ?? null} teamId={teamId} />)}</View>
+        </>
+      )}
+      {owed.length > 0 && (
+        <>
+          <SectionTitle>Pay Players Back</SectionTitle>
+          <Hint style={{ marginBottom: 10, paddingHorizontal: 6 }}>
+            {`The team owes these players for costs they paid upfront. Pay them from the team money${iCollect ? " you're holding" : ` ${collectorFirst} is holding`}, then mark it paid back.`}
+            {holding > 0 && holding < owedTotal ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.` : ""}
+          </Hint>
+          <PayBackList teamId={teamId} teamName={team.name} holdingHint={iCollect} upi={d.payBackUpi} holdingPaise={holding}
+            owed={owed.map((x) => ({ player_id: x.player_id, full_name: x.full_name, avatar_url: photo.get(x.player_id) ?? null, owed_paise: -x.net_paise,
+              for_text: owedForText(owedParts(d.owedBack, x.player_id)) }))} />
+          <OtherRefund teamId={teamId} owed={owed} />
+        </>
+      )}
+    </>
+  );
 
-            {owed.length > 0 && (
-              <>
-                <SectionTitle>Pay players back</SectionTitle>
-                <Hint style={{ marginBottom: 10 }}>
-                  {`The team owes these players for costs they paid upfront. Pay them from the team money${iCollect ? " you're holding" : ` ${collectorName.split(" ")[0]} is holding`}, then mark it paid back.`}
-                  {holding > 0 && holding < owedTotal ? ` Right now that's ${formatRupees(holding)}, so you may need to pay part now and the rest later.` : ""}
-                </Hint>
-                <PayBackList teamId={teamId} teamName={team.name} holdingHint={iCollect} upi={d.payBackUpi} holdingPaise={holding}
-                  owed={owed.map((x) => ({ player_id: x.player_id, full_name: x.full_name, avatar_url: photo.get(x.player_id) ?? null, owed_paise: -x.net_paise,
-                    for_text: owedForText(owedParts(d.owedBack, x.player_id)) }))} />
-                <OtherRefund teamId={teamId} owed={owed} />
-              </>
-            )}
+  const recordTab = (
+    <>
+      <View style={{ marginBottom: 16 }}>{quiet("For cash, or UPI a player sent you directly.")}</View>
+      {/* With "Players can pay in advance" off, only players who owe are listed, and with nobody owing the form gives way to a note. */}
+      {waitingReview.length > 0 && (
+        <Card style={{ marginBottom: 16, paddingHorizontal: 18 }} testID="record-in-review">
+          {waitingReview.map((x, i) => (
+            <View key={x.player_id} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
+              <Avatar name={x.full_name} src={photo.get(x.player_id) ?? null} size={46} />
+              <View style={{ flex: 1, minWidth: 160 }}>
+                <T style={{ fontFamily: font.semibold }}>{x.full_name}</T>
+                <T style={{ color: c.muted, fontSize: 14 }}>{`${formatRupees(inReviewBy.get(x.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.`}</T>
+              </View>
+              <SmallButton title="Approve it instead" onPress={() => showReview(inReviewBy.get(x.player_id)!.first)} testID={`approve-instead-${x.player_id}`} />
+            </View>
+          ))}
+        </Card>
+      )}
+      {!d.advanceOpen && recordFrom.length === 0 ? (
+        waitingReview.length > 0 ? null : (
+          <Card style={{ paddingHorizontal: 24, paddingVertical: 34 }} testID="record-none">
+            <T style={{ textAlign: "center", fontSize: 18, fontFamily: font.semibold }}>Nobody owes the team anything right now.</T>
+            <T style={{ textAlign: "center", color: c.muted, fontSize: 15, marginTop: 4 }}>You can record a payment once a match is finalized and someone owes.</T>
+          </Card>
+        )
+      ) : (
+        <RecordPayment teamId={teamId} cashFrom={recordFrom} owing={new Set(owing.map((x) => x.player_id))} dues={d.openDues}
+          inReviewTotal={new Map([...inReviewBy].map(([k, v]) => [k, v.paise]))}
+          inReview={pending.reduce((m, p) => (p.direction === "in" ? m.set(p.player_id, [...(m.get(p.player_id) ?? []), p.amount_paise]) : m), new Map<string, number[]>())} />
+      )}
+    </>
+  );
 
-            <SectionTitle>Record a payment</SectionTitle>
-            {/* 4z (owner, 13 Dec 2026): with "Players can pay in advance" off, only players who owe are listed, and
-                with nobody owing the form gives way to a note (the database refuses the rest anyway). */}
-            {waitingReview.length > 0 && (
-              <View testID="record-in-review" style={{ marginBottom: 10 }}><ListCard label="Already In Review">
-                {waitingReview.map((x, i) => (
-                  <View key={x.player_id} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                    <Avatar name={x.full_name} src={photo.get(x.player_id) ?? null} size={34} />
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 14 }}>{x.full_name}</T>
-                      <T style={{ color: c.muted, fontSize: 12 }}>{`${formatRupees(inReviewBy.get(x.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.`}</T>
-                    </View>
-                    <SmallButton title="Approve it instead" onPress={() => showReview(inReviewBy.get(x.player_id)!.first)} testID={`approve-instead-${x.player_id}`} />
-                  </View>
-                ))}
-              </ListCard></View>
-            )}
-            {!d.advanceOpen && recordFrom.length === 0 ? (
-              waitingReview.length > 0 ? null : (
-                <Card style={{ padding: 16 }} testID="record-none">
-                  <T style={{ fontFamily: font.semibold }}>Nobody owes the team anything right now.</T>
-                  <T style={{ color: c.muted, fontSize: 14, marginTop: 4 }}>You can record a payment once a match is finalized and someone owes.</T>
-                </Card>
-              )
-            ) : (
-              <RecordPayment teamId={teamId} cashFrom={recordFrom} owing={new Set(owing.map((x) => x.player_id))} dues={d.openDues}
-                inReviewTotal={new Map([...inReviewBy].map(([k, v]) => [k, v.paise]))}
-                inReview={pending.reduce((m, p) => (p.direction === "in" ? m.set(p.player_id, [...(m.get(p.player_id) ?? []), p.amount_paise]) : m), new Map<string, number[]>())} />
-            )}
-          </>
-        )}
-
-        {d.disputes.length > 0 && <Disputes disputes={d.disputes} />}
-
-        <SectionTitle>History</SectionTitle>
-        {history.length === 0 ? <EmptyState title="No payments yet" /> : (
-          <>
-            <ListCard label="History">
-              {history.slice(0, shown).map((p, i) => <HistoryRow key={p.id} p={p} first={i === 0} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} teamId={teamId} now={now}
-                admin={d.admin} canReverse={d.admin || d.reverseOpen} until={d.reverseUntil.get(p.id)} forText={forMatchesText(d.paidFor.get(p.id) ?? [])} />)}
-            </ListCard>
-            {history.length > shown && (
-              // Full width, soft grey, a small gap under the list (website ShowMore; owner, 17 Dec).
-              <Pressable onPress={() => setShown((n) => n + HISTORY_STEP)} accessibilityRole="button" testID="history-more"
-                style={({ pressed }) => ({ marginTop: 8, minHeight: 48, borderRadius: 16, backgroundColor: c.wash, alignItems: "center", justifyContent: "center",
-                  transform: [{ scale: pressed ? 0.99 : 1 }] })}>
-                <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{`Show ${Math.min(HISTORY_STEP, history.length - shown)} more`}</Text>
-              </Pressable>
-            )}
-          </>
-        )}
-      </Body>
-      </View>
+  const line = { color: c.ink, opacity: 0.85 };
+  return (
+    <PavilionScreen testID="team-payments-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
+      <Ground photo="bails" height={101} room={84} soft top={
+        <GroundHead back backTo={`/team/${teamId}`} bell={<HeaderBell />} space={[82, 173]}>
+          <View style={{ paddingTop: 14 }} accessibilityRole="header" accessibilityLabel={`Payments, ${team.name}`}>
+            {/* Nothing to check: the team money instead of a large ₹0 (owner, 24 Dec 2026). */}
+            <PhotoLine style={line}>
+              {pending.length > 0 ? `To check, ${pending.length} payment${pending.length === 1 ? "" : "s"}` : iCollect ? "Team money you're holding" : `Team money ${collectorFirst} is holding`}
+            </PhotoLine>
+            <PhotoAmount paise={pending.length > 0 ? pending.reduce((t, p) => t + p.amount_paise, 0) : held0} testID="collect-amount" />
+            <PhotoLine style={line}>
+              {pending.length > 0 ? `${iCollect ? "You're" : `${collectorFirst} is`} holding ${formatRupees(held0)}` : "Nothing to check"}
+            </PhotoLine>
+          </View>
+        </GroundHead>
+      }>
+        <GroundSheet>
+          {adminOnly ? (
+            <>
+              <View style={{ marginBottom: 16 }}>
+                <Note>You're viewing as admin. You can mark payments not received, reverse them, or undo either; approving and recording stay with the captain and treasurer.</Note>
+              </View>
+              {review}
+            </>
+          ) : (
+            <>
+              <GlassTabs value={tab} onChange={setTab} style={{ marginBottom: 16 }}
+                items={[{ id: "review", label: "Review", count: pending.length || undefined, testID: "tab-review" }, { id: "pay-back", label: "Pay Back", testID: "tab-pay-back" },
+                  { id: "record", label: "Record", testID: "tab-record" }]} />
+              {tab === "review" ? review : tab === "pay-back" ? payBackTab : recordTab}
+            </>
+          )}
+        </GroundSheet>
+      </Ground>
     </PavilionScreen>
   );
 }
@@ -222,9 +247,13 @@ function Deck<T>({ items, render, focus }: { items: T[]; render: (item: T, i: nu
   );
 }
 
-function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBack, adminOnly, teamId, thumb }: {
+function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBack, adminOnly, teamId, thumb, forText, cashTo }: {
   p: PaymentRow; index: number; total: number; name: string; known: boolean; photo: string | null; notReceived: number; takenBack: number;
   adminOnly: boolean; teamId: string; thumb: string | null;
+  /** Which match(es) the money is for: "Infosys, 21 Dec". */
+  forText: string | null;
+  /** Who the cash went to: "you" or the collector's first name. */
+  cashTo: string;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -238,8 +267,10 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
     if (r.error) {
       // He took it back just before the tap (4ad): say so and reload, so the card goes.
       if (tookItBack(r.error)) void refreshTeam(teamId, keys.teamPayments(teamId));
+      warning();
       return Alert.alert("Couldn't do that", r.error);
     }
+    success();
     setDone(true);
     void refreshTeam(teamId, "none");
   }
@@ -250,70 +281,70 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
       </Card>
     );
   }
+  const stubLine = { color: "rgba(255,255,255,0.85)", fontSize: 13, textAlign: "center" as const };
   return (
-    <Card style={{ padding: 16 }} testID={`review-${p.id}`}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={name} src={photo} size={44} />
-        <View style={{ flex: 1 }}>
-          {/* Tap a name for the player's card (4z); former players stay plain text. */}
-          <PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold }} testID={`review-name-${p.id}`} />
-          <T style={{ color: c.muted, fontSize: 12 }}>Paid {paidWhen(p.paid_at)}</T>
-        </View>
-        {total > 1 && <LabelMono>{index + 1} of {total}</LabelMono>}
+    <View testID={`review-${p.id}`}>
+      {/* Cash has its own line and its own ⓘ: there's no bank to look in (owner, 25 Dec 2026). */}
+      <View style={{ marginBottom: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap" }} testID="check-line">
+        <T style={{ color: c.muted, fontSize: 15, textAlign: "center" }}>
+          {p.method !== "cash" ? "Check it arrived, then approve" : cashTo === "you" ? "Got the cash in hand? Approve it" : `Has ${cashTo} got the cash? Approve it`}
+        </T>
+        {p.method === "cash" ? <InfoTip id="cashInReview" label="a cash payment In Review" /> : <InfoTip id="inReview" label="In Review" />}
       </View>
-      <View style={{ marginTop: 12, borderRadius: 16, backgroundColor: c.wash, padding: 14 }}>
-        {/* Cash has its own words and its own ⓘ: there's no bank to look in (owner, 25 Dec 2026). */}
-        {p.method === "cash" ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}><LabelMono>Cash handed over</LabelMono><InfoTip id="cashInReview" label="a cash payment In Review" /></View>
-        ) : <LabelMono>Look for this in your bank</LabelMono>}
-        <View style={{ marginTop: 8, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-          <HeroAmount paise={p.amount_paise} decimals={false} size={35} />
-          <View style={{ alignItems: "flex-end" }}>
-            <T style={{ fontFamily: font.semibold, fontSize: 13 }}>{paymentMethodLabel(p)}</T>
-            {p.utr ? <LabelMono style={{ letterSpacing: 1 }}>UTR {p.utr}</LabelMono> : null}
-            {p.pay_ref ? <LabelMono style={{ letterSpacing: 1, textTransform: "none" }}>{`Note ${p.pay_ref}`}</LabelMono> : null}
+      <Ticket stub={
+        <View style={{ alignItems: "center", gap: 10 }} testID={p.method === "upi" ? "proof-row" : undefined}>
+          <T style={{ color: "#fff", fontSize: 15, fontFamily: font.semibold, textAlign: "center" }}>{paymentMethodLabel(p)}</T>
+          {p.utr ? <T style={stubLine}>UTR{"\n"}<T style={{ color: "#fff", fontSize: 13, fontFamily: font.semibold, fontVariant: ["tabular-nums"] }}>{p.utr.replace(/(\d{6})(?=\d)/g, "$1\n")}</T></T> : null}
+          {p.pay_ref ? <T style={stubLine} testID="pay-ref">Note{"\n"}<T style={{ color: "#fff", fontSize: 13, fontFamily: font.semibold }}>{p.pay_ref}</T></T> : null}
+          {p.method === "upi" && (thumb
+            ? <ProofView paymentId={p.id} thumbUrl={thumb} label={`Payment screenshot from ${name}`} />
+            : <T style={stubLine} testID="no-proof">{PROOF_TEXT.none}</T>)}
+        </View>
+      }>
+        <T style={{ color: c.muted, fontSize: 14 }}>{p.method !== "cash" ? "Look for this in your bank" : `Cash given to ${cashTo}`}</T>
+        <Text style={{ marginTop: 6, color: c.ink, fontFamily: font.light, fontSize: 36, letterSpacing: -1.4, fontVariant: ["tabular-nums"] }}>{formatRupees(p.amount_paise)}</Text>
+        <View style={{ marginTop: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Avatar name={name} src={photo} size={36} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {/* Tap a name for the player's card (4z); former players stay plain text. */}
+            <PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold, fontSize: 15 }} testID={`review-name-${p.id}`} />
+            <T style={{ color: c.muted, fontSize: 14 }}>Paid {paidWhen(p.paid_at)}</T>
           </View>
         </View>
-      </View>
-      {p.method === "upi" && (
-        <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12 }} testID="proof-row">
-          {thumb ? (
-            <>
-              <ProofView paymentId={p.id} thumbUrl={thumb} label={`Payment screenshot from ${name}`} />
-              <View style={{ flex: 1 }}>
-                <T style={{ fontFamily: font.semibold, fontSize: 14 }}>Payment screenshot</T>
-                <T style={{ color: c.muted, fontSize: 12 }}>{`Tap to open${p.proof_changes ? `. ${PROOF_TEXT.changed}` : ""}`}</T>
-              </View>
-            </>
-          ) : (
-            <T style={{ color: c.muted, fontSize: 12 }} testID="no-proof">{PROOF_TEXT.none}</T>
-          )}
-        </View>
-      )}
+        {forText ? (
+          <T style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10, color: c.muted, fontSize: 14 }} testID="review-for">
+            For <T style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{forText}</T>
+          </T>
+        ) : null}
+        {total > 1 ? <T style={{ marginTop: 12, color: c.muted, fontSize: 14 }}>{index + 1} of {total}</T> : null}
+      </Ticket>
+      {p.method === "upi" && thumb && p.proof_changes ? <T style={{ marginTop: 8, textAlign: "center", color: c.muted, fontSize: 14 }}>{PROOF_TEXT.changed}</T> : null}
       {notReceived > 0 && (
-        <T style={{ marginTop: 8, color: c.owe, fontFamily: font.semibold, fontSize: 12 }}>
+        <T style={{ marginTop: 8, textAlign: "center", color: c.owe, fontFamily: font.semibold, fontSize: 14 }}>
           {notReceived} earlier payment{notReceived === 1 ? "" : "s"} not received
         </T>
       )}
-      {takenBack > 0 && <T style={{ marginTop: 4, color: c.muted, fontSize: 12 }} testID="taken-back-count">{takenBackText(takenBack)}</T>}
-      <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+      {takenBack > 0 && <T style={{ marginTop: 4, textAlign: "center", color: c.muted, fontSize: 14 }} testID="taken-back-count">{takenBackText(takenBack)}</T>}
+      <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
         {!adminOnly && (
           <Pressable onPress={() => void approve()} disabled={busy} accessibilityRole="button" accessibilityLabel="Approve" testID="approve"
-            style={({ pressed }) => ({ flex: 1, minHeight: 44, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-            <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15 }}>{busy ? "Approving…" : "Approve"}</Text>
+            style={({ pressed }) => ({ flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              {busy ? null : <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: c.ctaInk, alignItems: "center", justifyContent: "center" }}><CheckIcon size={14} strokeWidth={3} color={c.cta} /></View>}
+              <Text style={{ color: c.ctaInk, fontFamily: font.bold, fontSize: 17 }}>{busy ? "Approving…" : "Approve"}</Text>
+            </View>
           </Pressable>
         )}
         <Reject paymentId={p.id} teamId={teamId} label="Not received" />
       </View>
-      {/* He picked UPI but handed over cash, or the other way round (4aa): approve it as what really happened;
-          the amount and payment time stay the same. */}
+      {/* He picked UPI but handed over cash, or the other way round (4aa): approve it as what really happened. */}
       {!adminOnly && (p.method === "upi" || p.method === "cash") && (
-        <View style={{ marginTop: 10 }} testID="approve-other-way">
-          <Pressable onPress={() => setOtherWay((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: otherWay }} hitSlop={6}>
-            <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12 }}>{`Paid ${other === "cash" ? "in cash" : "by UPI"} instead?`}</T>
+        <View style={{ marginTop: 10, alignItems: "center" }} testID="approve-other-way">
+          <Pressable onPress={() => setOtherWay((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: otherWay }} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+            <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline" }}>{`Paid ${other === "cash" ? "in cash" : "by UPI"} instead?`}</T>
           </Pressable>
           {otherWay && (
-            <View style={{ marginTop: 6, gap: 8 }}>
+            <View style={{ marginTop: 6, gap: 8, alignSelf: "stretch" }}>
               <Hint>
                 {`${name.split(" ")[0]} said ${paymentMethodLabel(p)}. If you got the money ${other === "cash" ? "in cash" : "by UPI"}, approve it that way so the history is right. The amount and payment time stay the same.`}
               </Hint>
@@ -322,7 +353,7 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
           )}
         </View>
       )}
-    </Card>
+    </View>
   );
 }
 
@@ -475,12 +506,9 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
     void refreshTeam(teamId, "none");
   }
   return (
-    <Card style={{ marginTop: 10, padding: 16, gap: 12 }}>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="other-refund">
-        <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{open ? "▾" : "▸"}  Paid a different amount, or on another day?</Text>
-      </Pressable>
-      {open && (
-        <>
+    <Card style={{ marginTop: 12, overflow: "hidden" }}>
+      <Fold icon={<CalendarIcon size={20} color={open ? "#fff" : c.ink} />} title="Paid a Different Amount" hint="Or on another day" open={open} onToggle={() => setOpen((v) => !v)} testID="other-refund">
+        <View style={{ padding: 16, gap: 12 }}>
           <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={s.player} onChange={s.setPlayer} testID="refund-player"
             options={owed.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}, team owes ${formatRupees(-x.net_paise)}` }))} />
           <Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" testID="refund-amount" />
@@ -489,8 +517,8 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
           <ErrorText>{error}</ErrorText>
           <Button title="Record refund" disabled={s.uploading || (method === "upi" && !s.proof)} onPress={review} testID="refund-save" />
           <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
-        </>
-      )}
+        </View>
+      </Fold>
     </Card>
   );
 }
@@ -682,29 +710,31 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
 /** History shows 10 payments at a time (4y), like the website's ShowMore. */
 const HISTORY_STEP = 10;
 
-function HistoryRow({ p, first, name, known, teamId, now, admin, canReverse, until, forText }: {
+function HistoryRow({ p, first, name, known, teamId, now, admin, canReverse, until, forText, photo }: {
   p: PaymentRow; first: boolean; name: string; known: boolean; teamId: string; now: number; admin: boolean; canReverse: boolean; until?: string; forText: string | null;
+  photo: string | null;
 }) {
   const c = useColors();
   const gone = p.status === "rejected";
   const after = () => refreshTeam(teamId);
   return (
-    <View style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, opacity: gone ? 0.6 : 1 }}>
-        <View style={{ flex: 1 }}>
+    <View style={{ paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 8 }} testID="history-item">
+      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, opacity: gone ? 0.6 : 1 }}>
+        <Avatar name={name} src={photo} size={46} />
+        <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", minWidth: 0 }}>
             <View style={{ flexShrink: 1 }}><PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold }} testID={`history-name-${p.id}`} /></View>
             {p.direction === "out" ? <T style={{ color: c.muted }}> (paid back)</T> : null}
           </View>
-          <T style={{ color: c.muted, fontSize: 12 }}>
+          <T style={{ color: c.muted, fontSize: 14 }}>
             {paymentMethodLabel(p)}, {paidWhen(p.paid_at)}{p.utr ? `, UTR ${p.utr}` : ""}{p.pay_ref ? `, ref ${p.pay_ref}` : ""}{recordedApp(p).note ? `. ${recordedApp(p).note}` : ""}{p.rejected_reason ? `. ${p.rejected_reason}` : ""}
           </T>
-          {forText ? <T style={{ fontSize: 12, fontFamily: font.semibold }} testID="history-for">{forText}</T> : null}
+          {forText ? <T style={{ fontSize: 14, fontFamily: font.semibold }} testID="history-for">{forText}</T> : null}
           {proofStatus(p) === "kept" ? <ProofView paymentId={p.id} testID={`history-proof-${p.id}`} />
             : proofStatus(p) === "deleted" ? <T style={{ color: c.faint, fontSize: 12 }}>{PROOF_TEXT.deleted}</T> : null}
         </View>
         <View style={{ alignItems: "flex-end", gap: 4 }}>
-          <T style={{ fontFamily: font.bold, fontSize: 18, textDecorationLine: gone ? "line-through" : "none" }}>{p.direction === "out" ? "−" : ""}{formatRupees(p.amount_paise)}</T>
+          <T style={{ fontFamily: font.medium, fontSize: 18, fontVariant: ["tabular-nums"], textDecorationLine: gone ? "line-through" : "none" }}>{p.direction === "out" ? "−" : ""}{formatRupees(p.amount_paise)}</T>
           {gone ? <Chip tone={p.method === "write_off" ? "green" : p.reject_kind === "withdrawn" ? undefined : "red"}>{p.method === "write_off" ? "Paid later" : p.reject_kind === "withdrawn" ? "Taken back" : p.not_received ? "Not received" : "Reversed"}</Chip>
             : p.method === "write_off" ? <Chip tone={p.write_off_kind === "forgive" ? "neutral" : "gold"}>{p.write_off_kind === "forgive" ? "Forgiven" : "Given up"}</Chip>
             : <Chip tone="green">Paid</Chip>}
