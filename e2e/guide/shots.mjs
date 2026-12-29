@@ -35,7 +35,7 @@ const shots = [
   { id: "player-pay", who: "player", pad: 14, url: `/teams/${team}/pay`,
     el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
   // Section T: the payment screenshot added (a made-up "payment successful" picture).
-  { id: "player-utr", who: "player", pad: 14, url: `/teams/${team}/pay`, before: async (p) => {
+  { id: "player-utr", who: "player", square: ".ground-sheet", pad: 14, url: `/teams/${team}/pay`, before: async (p) => {
       // The made-up screenshot shows the same amount as the QR code's ticket and the Submit button.
       const ticket = p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first();
       const amount = (await ticket.innerText()).match(/Amount\s*(₹[\d,.]+)/i)?.[1];
@@ -46,7 +46,7 @@ const shots = [
       await p.getByTestId("proof-done").waitFor();
     },
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
-  { id: "player-form", who: "player", url: "/profile", before: async (p) => {
+  { id: "player-form", who: "player", square: "#form", url: "/profile", before: async (p) => {
       await p.locator("#form > summary").click();
       await p.waitForTimeout(600);
     },
@@ -73,7 +73,7 @@ const shots = [
         html, body { background: ${night ? "#121821" : "#ffffff"} !important; background-image: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
-  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 378, height: 454 } },
+  { id: "captain-approve", who: "captain", square: ".ground-sheet", url: `/teams/${team}/payments`, clip: { top: 378, height: 454 } },
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
   { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), gap: 6, clip: { height: 690 } },
 ];
@@ -108,6 +108,8 @@ for (const night of [false, true]) for (const s of shots) {
   // The QR code in a guide picture must never be scannable: the test UPI ID is made up, but a real
   // person could own it, and a player scanning Help would pay him (paying by QR, 3 Dec 2026).
   await page.addStyleTag({ content: "[data-testid='pay-qr'] img { filter: blur(7px) !important; }" });
+  // Help draws its own rounded frame around a picture: corners of the page's own inside it look like a second edge (owner, 29 Dec 2026).
+  if (s.square) await page.addStyleTag({ content: `${s.square} { border-radius: 0 !important; }` });
   let png;
   if (s.el) {
     await s.el(page).waitFor();
