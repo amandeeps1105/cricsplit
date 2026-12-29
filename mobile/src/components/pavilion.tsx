@@ -513,12 +513,15 @@ export function BetaStrip() {
 }
 
 /** A full-screen form page (login, welcome): sky, safe area, scroll, keyboard. */
-export function FormScreen({ children, testID }: { children: React.ReactNode; testID?: string }) {
+export function FormScreen({ children, testID, ground }: { children: React.ReactNode; testID?: string;
+  /** The screen draws its own photo ground (Under Lights): no sky, no bottom padding. */
+  ground?: boolean;
+}) {
   const c = useColors();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={["left", "right", "bottom"]} testID={testID}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 40 }}>
-        <Sky height={300} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: ground ? 0 : 40, flexGrow: 1 }}>
+        {ground ? null : <Sky height={300} />}
         {children}
       </ScrollView>
     </SafeAreaView>
@@ -707,6 +710,20 @@ export function ErrorText({ children }: { children: string | null | undefined })
 // ---------------------------------------------------------------------------
 // Buttons and inputs (ui.button, buttonGhost, buttonSmall...)
 
+const SMALL_WORDS = new Set(["on", "to", "of", "and", "or", "a", "an", "for", "in", "vs", "at", "by"]);
+/**
+ * "Send code on WhatsApp" shows as "Send Code on WhatsApp": every word capitalised but the small joining ones (website `normal-case`).
+ * Put inside a Text with `textTransform: "capitalize"`; the words themselves stay as written (screen readers, tests).
+ */
+export function titleCase(text: string): React.ReactNode {
+  const words = text.split(" ");
+  if (!words.some((w, i) => i > 0 && SMALL_WORDS.has(w))) return text;
+  return words.map((w, i) => {
+    const sep = i ? " " : "";
+    return i > 0 && SMALL_WORDS.has(w) ? <Text key={i} style={{ textTransform: "none" }}>{sep}{w}</Text> : `${sep}${w}`;
+  });
+}
+
 export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon, iconAfter }: {
   title: string; busyTitle?: string; onPress: () => void; busy?: boolean; disabled?: boolean;
   variant?: "primary" | "ghost" | "whatsapp" | "link"; testID?: string; icon?: React.ReactNode;
@@ -730,7 +747,7 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
       style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
         variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : null]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
-      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{label}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{titleCase(label)}</Text>
       {busy ? null : iconAfter}
     </Pressable>
   );
@@ -789,8 +806,8 @@ export function Field({ label, prefix, optional, style, inputRef, placeholderOnl
       </Text>}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {prefix ? (
-          <View style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.wash, borderRadius: 18, paddingHorizontal: 14, justifyContent: "center" }}>
-            <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 16 }}>{prefix}</Text>
+          <View style={{ minHeight: 54, paddingLeft: 2, paddingRight: 2, justifyContent: "center" }}>
+            <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 16 }}>{prefix}</Text>
           </View>
         ) : null}
         <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} maxFontSizeMultiplier={TEXT_SCALE.control} {...input}

@@ -5,7 +5,9 @@ import { APP_INFO } from "@shared/app";
 import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErrorText } from "@shared/login";
 import { isJunkMobile, toE164 } from "@shared/phone";
 import { useBotCheck } from "@/components/BotCheck";
-import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, LIFT, T, type InputRef } from "@/components/pavilion";
+import { Ground, GroundHead, GroundSheet, PhotoLine, PhotoTitle, useU } from "@/components/ground";
+import { Button, ErrorText, Field, FormScreen, Hint, T, type InputRef } from "@/components/pavilion";
+import { CONFIG } from "@/lib/config";
 import { useFocusAfterSplash } from "@/lib/splash";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -24,11 +26,16 @@ async function signupsOpen() {
  */
 export default function Login() {
   const c = useColors();
+  const u = useU();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const attempt = useRef(0);
+  const woken = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const codeRef = useRef<InputRef>(null);
@@ -43,20 +50,34 @@ export default function Login() {
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  async function sendCode(target: string) {
-    setBusy(true);
+  /** Wakes the code sender while he types his number, so the code goes out faster (website `getReady`). */
+  function getReady() {
+    if (woken.current) return;
+    woken.current = true;
+    void fetch(`${CONFIG.site}/api/auth/send-sms`, { cache: "no-store" }).catch(() => {});
+  }
+
+  /** Sends the code; the reason if it couldn't go out. A newer try (Change number) makes an older one's answer moot. */
+  async function sendCode(target: string): Promise<string | null> {
+    const mine = ++attempt.current;
+    setSending(true);
+    setSent(false);
     setError(null);
-    const captchaToken = await botCheck.getToken();
-    const { error: e } = await supabase.auth.signInWithOtp(codeRequest(target, captchaToken));
-    if (e) {
-      const text = await sendCodeErrorText(e, signupsOpen);
-      setBusy(false);
-      setError(text);
-      return false;
+    let text: string | null = null;
+    try {
+      const captchaToken = await botCheck.getToken();
+      const { error: e } = await supabase.auth.signInWithOtp(codeRequest(target, captchaToken));
+      if (e) text = await sendCodeErrorText(e, signupsOpen);
+    } catch {
+      text = LOGIN_TEXT.couldNotSend;
     }
-    setBusy(false);
-    setResendIn(RESEND_SECONDS);
-    return true;
+    if (mine !== attempt.current) return null;
+    setSending(false);
+    if (text === null) {
+      setSent(true);
+      setResendIn(RESEND_SECONDS);
+    }
+    return text;
   }
 
   async function onSendCode() {
@@ -70,11 +91,16 @@ export default function Login() {
       setError(LOGIN_TEXT.junkNumber);
       return;
     }
+    // The code screen comes at once, while WhatsApp is still taking the message (owner, 28 Dec 2026, section 33).
+    // If it couldn't go out, he's back at his number with the reason.
     setPhone(e164);
-    if (await sendCode(e164)) {
-      setCode("");
-      setStep("code");
-      setTimeout(() => codeRef.current?.focus(), 50);
+    setCode("");
+    setStep("code");
+    setTimeout(() => codeRef.current?.focus(), 50);
+    const problem = await sendCode(e164);
+    if (problem) {
+      setStep("phone");
+      setError(problem);
     }
   }
 
@@ -94,53 +120,70 @@ export default function Login() {
   }
 
   return (
-    <FormScreen testID="login-screen">
-      <HeroHeader eyebrow="No password needed" title="Log in" />
-      <View style={{ paddingHorizontal: 16, gap: 20 }}>
-      {/* Lifts over the sky with a soft shadow (website login; owner, 17 Dec). */}
-      <Card style={[{ padding: 20, gap: 16, marginTop: -80 }, LIFT]}>
-        {step === "phone" ? (
-          <>
-            <Field inputRef={phoneRef} label="Mobile number" prefix="+91" value={phoneInput} onChangeText={setPhoneInput}
-              keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="98765 43210"
-              editable={!busy} returnKeyType="send" onSubmitEditing={onSendCode} testID="phone-input" />
-            <Hint>We'll send a 6-digit code to this number on WhatsApp.</Hint>
-            <ErrorText>{error}</ErrorText>
-            <Button title="Send code on WhatsApp" busyTitle="Sending…" busy={busy} disabled={phoneInput.trim() === ""}
-              onPress={onSendCode} testID="send-code" />
-          </>
-        ) : (
-          <>
-            <Field inputRef={codeRef} label={`Enter the code sent to ${codeScreenNumber(phone)}`} value={code}
-              onChangeText={(t) => setCode(t.replace(/[^0-9]/g, "").slice(0, 6))}
-              keyboardType="number-pad" maxLength={6} placeholder="••••••" editable={!busy}
-              // The phone offers the code from the message (iOS: from Messages; Android: SMS retriever / autofill).
-              textContentType="oneTimeCode" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
-              returnKeyType="done" onSubmitEditing={onLogIn} testID="code-input"
-              style={{ textAlign: "center", fontSize: 26, letterSpacing: 12, fontFamily: font.medium }} />
-            <Hint>
-              It's on WhatsApp from {APP_INFO.name} ({APP_INFO.whatsappNumber}). Save the number so you always recognise it.
-              The code expires in 5 minutes.
-            </Hint>
-            <ErrorText>{error}</ErrorText>
-            <Button title="Log in" busyTitle="Checking…" busy={busy} disabled={code.length !== 6} onPress={onLogIn} testID="log-in" />
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Button variant="link" title="Change number" onPress={() => { setStep("phone"); setError(null); botCheck.prepare(); }} testID="change-number" />
-              <Button variant="link" title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} disabled={busy || resendIn > 0}
-                onPress={() => sendCode(phone)} testID="resend-code" />
-            </View>
-          </>
-        )}
-        {botCheck.element}
-      </Card>
-      <Hint>Your captain may have already added you. Use the same number they have, and your matches will be waiting.</Hint>
-      <T style={{ color: c.muted, fontSize: 14, lineHeight: 21 }}>
-        By continuing you agree to our{" "}
-        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => router.push("/legal/terms")}>Terms of Service</Text>
-        {" "}and{" "}
-        <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline", textTransform: "capitalize" }} accessibilityRole="link" onPress={() => router.push("/legal/privacy")}>privacy notice</Text>.
-      </T>
-      </View>
+    <FormScreen testID="login-screen" ground>
+      <Ground photo="aerial" height={153.85} room={83} top={<>
+        <GroundHead back backTo="/welcome" space={[0, 0]}>
+          <View style={{ paddingTop: 14 }}>
+            <PhotoTitle>Log In</PhotoTitle>
+            <PhotoLine style={{ marginTop: 6 }}>No password needed.</PhotoLine>
+          </View>
+        </GroundHead>
+        <View style={{ height: Math.max(0, u * 92 - 190) }} />
+      </>}>
+        <GroundSheet grass>
+          <View style={{ gap: 16 }}>
+            {step === "phone" ? (
+              <>
+                <View>
+                  <Field inputRef={phoneRef} label="Mobile number" prefix="+91" value={phoneInput}
+                    onChangeText={(t) => { getReady(); setPhoneInput(t); }} onFocus={getReady}
+                    keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" placeholder="98765 43210"
+                    editable={!busy} returnKeyType="send" onSubmitEditing={onSendCode} testID="phone-input" />
+                  <Hint style={{ marginTop: 8 }}>We'll send a 6-digit code to this number on WhatsApp. No password.</Hint>
+                </View>
+                <ErrorText>{error}</ErrorText>
+                <Button title="Send code on WhatsApp" disabled={busy || phoneInput.trim() === ""} onPress={onSendCode} testID="send-code" />
+                <T style={{ color: c.muted, fontSize: 15, textAlign: "center", lineHeight: 21 }}>
+                  Already added by your captain? Use the same number and your matches will be waiting.
+                </T>
+              </>
+            ) : (
+              <>
+                <View>
+                  <Field inputRef={codeRef} label={`Enter the code sent to ${codeScreenNumber(phone)}`} value={code}
+                    onChangeText={(t) => setCode(t.replace(/[^0-9]/g, "").slice(0, 6))}
+                    keyboardType="number-pad" maxLength={6} placeholder="••••••" editable={!busy}
+                    // The phone offers the code from the message (iOS: from Messages; Android: SMS retriever / autofill).
+                    textContentType="oneTimeCode" autoComplete={Platform.OS === "android" ? "sms-otp" : "one-time-code"}
+                    returnKeyType="done" onSubmitEditing={onLogIn} testID="code-input"
+                    style={{ textAlign: "center", fontSize: 26, letterSpacing: 12, fontFamily: font.medium }} />
+                  <Hint style={{ marginTop: 8 }}>
+                    It's on WhatsApp from {APP_INFO.name} ({APP_INFO.whatsappNumber}). Save the number so you always recognise it.
+                  </Hint>
+                  <T testID="code-status" accessibilityLiveRegion="polite" style={{ marginTop: 6, color: c.muted, fontSize: 14, lineHeight: 20, minHeight: 40 }}>
+                    {sending ? "Sending your code to WhatsApp…"
+                      : <>{sent ? <Text style={{ color: c.pitch, fontFamily: font.semibold }}>Code sent. </Text> : null}Check WhatsApp for a message from CricSplit. The code expires in 5 minutes.</>}
+                  </T>
+                </View>
+                <ErrorText>{error}</ErrorText>
+                <Button title="Log in" busyTitle="Checking…" busy={busy} disabled={sending || code.length !== 6} onPress={onLogIn} testID="log-in" />
+                <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                  <Button variant="link" title="Change number" onPress={() => { attempt.current++; setSending(false); setStep("phone"); setError(null); botCheck.prepare(); }} testID="change-number" />
+                  <Button variant="link" title={resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"} disabled={busy || sending || resendIn > 0}
+                    onPress={async () => { const problem = await sendCode(phone); if (problem) setError(problem); }} testID="resend-code" />
+                </View>
+              </>
+            )}
+            {botCheck.element}
+            <T style={{ color: c.muted, fontSize: 15, lineHeight: 21, textAlign: "center", marginTop: 4 }}>
+              By continuing you agree to our{" "}
+              <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => router.push("/legal/terms")}>Terms of Service</Text>
+              {" "}and{" "}
+              <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={() => router.push("/legal/privacy")}>Privacy Notice</Text>.
+            </T>
+          </View>
+        </GroundSheet>
+      </Ground>
     </FormScreen>
   );
 }

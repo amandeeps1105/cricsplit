@@ -71,6 +71,7 @@ export const SCREENS = [
   ...["players", "teams", "matches", "activity", "messages", "logins", "announcements"].map((x) => [`admin-${x}`, "admin", `/admin?s=${x}`, `/admin/${x}`]),
   ["number", "player", "/account/number", "/profile/number"],
   ["delete", "player", "/account/delete", "/profile/delete"],
+  ["login", "visitor", "/login", "/login"],
   ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],
 ];
 
@@ -93,17 +94,17 @@ function session(who) {
 async function shoot(browser, url, who, scheme, isApp, splash = false, slow = false, tapLabel = null) {
   const ctx = await browser.newContext({ viewport: splash ? { width: W, height: 860 } : { width: W, height: H }, deviceScaleFactor: 2, colorScheme: scheme,
     reducedMotion: splash ? "no-preference" : "reduce", isMobile: true, hasTouch: true });
-  const s = session(who);
-  const raw = JSON.stringify(s);
+  // A visitor (Log in, Welcome): no session at all.
+  const raw = who === "visitor" ? null : JSON.stringify(session(who));
   await ctx.addInitScript(([raw, splash]) => {
     try {
       // The opening animation only when it's the picture being taken (the app's 10-minute rule: lib/splash.ts).
       if (!splash) { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-preview-no-splash", "1"); }
       localStorage.setItem("cs-tour-done", "1");
-      localStorage.setItem("sb-localhost-auth-token", raw);
+      if (raw) localStorage.setItem("sb-localhost-auth-token", raw);
     } catch { /* ignore */ }
   }, [raw, splash]);
-  await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(raw).toString("base64url"), domain: "localhost", path: "/" }]);
+  if (raw) await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(raw).toString("base64url"), domain: "localhost", path: "/" }]);
   const page = await ctx.newPage();
   // The loading outline (skeleton): hold the app's database answers back for a while.
   // Only the screen's own reads (the login check must answer, or nothing shows at all).

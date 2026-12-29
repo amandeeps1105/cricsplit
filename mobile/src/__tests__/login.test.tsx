@@ -56,6 +56,23 @@ describe("Login", () => {
     expect(screen.getByRole("button", { name: /Resend in \d+s/ })).toBeDisabled();
   });
 
+  it("the code screen opens at once, says Sending, then Code sent (section 33)", async () => {
+    let finish: (v: { error: null }) => void = () => {};
+    mockAuth.signInWithOtp.mockReturnValue(new Promise((r) => { finish = r; }));
+    await enterNumber("98110 22334");
+    expect(await screen.findByTestId("code-status")).toHaveTextContent(/Sending your code to WhatsApp/);
+    await act(async () => finish({ error: null }));
+    expect(screen.getByTestId("code-status")).toHaveTextContent(/^Code sent\./);
+  });
+
+  it("a code that can't go out takes him back to his number with the reason (section 33)", async () => {
+    mockAuth.signInWithOtp.mockResolvedValue({ error: { message: "WhatsApp is down", status: 500 } });
+    await enterNumber("98110 22334");
+    expect(await screen.findByLabelText("Mobile number")).toBeOnTheScreen();
+    expect(screen.queryByTestId("code-input")).toBeNull();
+    expect(screen.getByText("WhatsApp is down")).toBeOnTheScreen();
+  });
+
   it("bot check switched off: no answer is sent, and the check isn't shown", async () => {
     await enterNumber("9811022334");
     expect(mockAuth.signInWithOtp).toHaveBeenCalledWith({ phone: "+919811022334" });
