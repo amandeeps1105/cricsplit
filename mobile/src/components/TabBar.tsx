@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import type { BottomTabBarProps } from "expo-router/build/layouts/Tabs";
 import { tap } from "@/lib/haptics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -9,7 +9,9 @@ import { loadManagesTeam, loadNewMatch, loadNewMatchChooser } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { HomeIcon, PeopleIcon, PlusIcon, UserIcon, WalletIcon } from "./icons";
+import { ChevronIcon, HomeIcon, PeopleIcon, PlusIcon, RefreshIcon, UserIcon, WalletIcon } from "./icons";
+import { Sheet } from "./Sheet";
+import { TeamBadge } from "./pavilion";
 
 /**
  * The floating tab bar (owner, 18 Dec 2026: "split dock", ink): a dark four-tab bar (Home, Teams, Payments, Profile)
@@ -110,7 +112,27 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
   useEffect(() => {
     if (only) void queryClient.prefetchQuery({ queryKey: keys.newMatch(only), queryFn: () => loadNewMatch(only), staleTime: 60_000 });
   }, [only]);
-  const openNew = () => { tap(); router.push(only ? `/team/${only}/match/new` : "/new"); };
+  // "New match" menu (website NewMatchMenu, owner 20 Dec 2026): the ways to start a match in a sheet from the bottom; with only
+  // one way, the "+" goes straight there. On a team's screens it's for that team.
+  const path = usePathname();
+  const [menu, setMenu] = useState(false);
+  const here = /^\/team\/([0-9a-f-]{36})(?:\/|$)/.exec(path)?.[1];
+  const managed = chooser?.managed ?? [];
+  const one = managed.find((t) => t.id === here) ?? (managed.length === 1 ? managed[0] : null);
+  const among = one ? [one] : managed;
+  const canMake = !!chooser?.access.canCreateMatch;
+  const ways = [
+    { href: one && canMake ? `/team/${one.id}/match/new` : "/new", title: "New match", hint: "Pick who played, then add the costs", icon: PlusIcon },
+    { href: canMake && among.some((t) => t.played) ? (one ? `/team/${one.id}/match/new?repeat=1` : "/new?do=repeat") : null,
+      title: "Repeat last match", hint: "Same players, ground and shared costs", icon: RefreshIcon },
+    { href: chooser?.access.availabilityOpen && among.some((t) => t.role === "captain") ? (one ? `/new?do=ask&team=${one.id}` : "/new?do=ask") : null,
+      title: "Ask who's playing", hint: "Players reply In, Maybe or Out", icon: PeopleIcon },
+  ].filter((w): w is typeof w & { href: string } => !!w.href);
+  const openNew = () => {
+    tap();
+    if (ways.length > 1) return setMenu(true);
+    router.push(only ? `/team/${only}/match/new` : "/new");
+  };
   const insets = useSafeAreaInsets();
   const reduceMotion = useA11yFlag(AccessibilityInfo.isReduceMotionEnabled, "reduceMotionChanged");
   const hidden = useBarHidden() && !reduceMotion;
@@ -181,6 +203,35 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
           <PlusIcon size={28} color={plusInk} strokeWidth={2.2} />
         </Pressable>
       ) : null}
+      <Sheet open={menu} onClose={() => setMenu(false)} testID="new-menu">
+        {one ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.line }}>
+            <TeamBadge name={one.name} logoUrl={one.logo_url} size={28} />
+            <Text style={{ flex: 1, color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{one.name}</Text>
+          </View>
+        ) : (
+          <Text style={{ color: c.muted, fontFamily: font.regular, fontSize: 14, paddingHorizontal: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.line }}>
+            You&apos;ll pick the team next.
+          </Text>
+        )}
+        <View style={{ marginTop: 4 }}>
+          {ways.map((w) => (
+            <Pressable key={w.title} accessibilityRole="button" testID={`new-${w.title.split(" ")[0].toLowerCase()}`}
+              onPress={() => { setMenu(false); router.push(w.href as never); }}
+              style={({ pressed }) => ({ minHeight: 64, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 16, paddingHorizontal: 10, paddingVertical: 10,
+                backgroundColor: pressed ? c.wash : "transparent" })}>
+              <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: c.wash, alignItems: "center", justifyContent: "center" }}>
+                <w.icon size={21} color={c.ink} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 16 }}>{w.title}</Text>
+                <Text style={{ color: c.muted, fontFamily: font.regular, fontSize: 14 }}>{w.hint}</Text>
+              </View>
+              <ChevronIcon size={18} color={c.muted} />
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
     </Animated.View>
   );
 }

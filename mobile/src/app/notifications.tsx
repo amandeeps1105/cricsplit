@@ -5,7 +5,7 @@ import { Pressable, View } from "react-native";
 import type { ComponentType } from "react";
 import { shortDateTime } from "@shared/format";
 import {
-  AlertIcon, BellIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon, RefreshIcon, ShieldIcon, UserIcon,
+  AddPersonIcon, AlertIcon, BellIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon, RefreshIcon, ShieldIcon, UserIcon,
   WalletIcon,
 } from "@/components/icons";
 import { Card, EmptyState, Loading, SectionTitle, T } from "@/components/pavilion";
@@ -41,6 +41,9 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
     case "report_closed": return { icon: CheckIcon, ...plain };
     case "team_closed": return { icon: LockIcon, ...plain };
     case "role_changed": return { icon: UserIcon, ...plain };
+    case "team_request_approved": return { icon: CheckIcon, ...green };
+    case "team_request_waitlisted": return { icon: ClockIcon, ...gold };
+    case "join_request": case "team_request": return { icon: AddPersonIcon, ...gold };
     default: return { icon: PeopleIcon, ...plain };
   }
 }

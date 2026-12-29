@@ -665,7 +665,7 @@ export function GradeBadge({ grade, size = 28 }: { grade: string | null; size?: 
 export function SectionTitle({ children, right, first, tip }: { children: React.ReactNode; right?: React.ReactNode; first?: boolean; tip?: React.ReactNode }) {
   const c = useColors();
   const title = typeof children === "string"
-    ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, textTransform: "capitalize" }}>{children}</Text>
+    ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, textTransform: "capitalize" }}>{titleCase(children)}</Text>
     : children;
   return (
     <View style={{ marginTop: first ? 8 : 26, marginBottom: 11, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>

@@ -479,6 +479,7 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
   const [method, setMethod] = useState<"upi" | "cash">("upi");
   const [date, setDate] = useState(todayIST());
   const [check, setCheck] = useState<RecordCheckWords | null>(null);
+  const [saved, setSaved] = useState<{ title: string; line: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -499,11 +500,12 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
     saveKey.after(r);
     setBusy(false);
     if (r.error) return setCheckError(r.error);
+    setSaved({ title: "Pay-Back Recorded", line: `${formatRupees(parseRupees(amount) ?? 0)} to ${name(s.player)}` });
     setCheck(null);
     s.setProof(null);
     s.setPlayer("");
     setAmount("");
-    Alert.alert("Refund recorded.");
+    success();
     void refreshTeam(teamId, "none");
   }
   return (
@@ -517,7 +519,8 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
           <DateField label="Date" value={date} onChange={setDate} />
           <ErrorText>{error}</ErrorText>
           <Button title="Record refund" disabled={s.uploading || (method === "upi" && !s.proof)} onPress={review} testID="refund-save" />
-          <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
+          <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)}
+            done={saved} onDoneClose={() => setSaved(null)} />
         </View>
       </Fold>
     </Card>
@@ -612,6 +615,7 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
   const [details, setDetails] = useState("");
   const [date, setDate] = useState(todayIST());
   const [check, setCheck] = useState<RecordCheckWords | null>(null);
+  const [saved, setSaved] = useState<{ title: string; line: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -655,12 +659,15 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
     saveKey.after(r);
     setBusy(false);
     if (r.error) return setCheckError(r.error);
+    // The form empties at once, so a second tap can't record the money twice (APP-ROUND 38).
+    setSaved({ title: "Payment Recorded", line: `${formatRupees(parseRupees(amount) ?? 0)} from ${name(s.player)}` });
     setCheck(null);
     s.setProof(null);
     s.setPlayer("");
     setAmount("");
     setDetails("");
     setOk(true);
+    success();
     void refreshTeam(teamId, "none");
   }
   return (
@@ -697,7 +704,8 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
       <ErrorText>{error}</ErrorText>
       {ok && <Note tone="green" role="status">Payment recorded.</Note>}
       <Button title="Record payment" disabled={s.uploading} onPress={review} testID="cash-save" />
-      <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)} />
+      <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)}
+        done={saved} onDoneClose={() => setSaved(null)} />
     </Card>
   );
 }

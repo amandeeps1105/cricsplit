@@ -458,7 +458,7 @@ export function Fold({ title, hint, icon, open, onToggle, children, testID }: {
       {icon ? <View style={[styles.iconTile, { backgroundColor: open ? "rgba(255,255,255,0.18)" : c.dark ? "rgba(242,244,247,0.08)" : "rgba(11,15,20,0.08)" }]}>{icon}</View> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === "string"
-          ? <T style={{ fontFamily: font.semibold, color: open ? "#fff" : c.ink, textTransform: "capitalize" }}>{title}</T> : title}
+          ? <T style={{ fontFamily: font.semibold, color: open ? "#fff" : c.ink, textTransform: "capitalize" }}>{titleCase(title)}</T> : title}
         {hint ? <T style={{ fontSize: 14, color: open ? "rgba(255,255,255,0.82)" : c.muted }}>{hint}</T> : null}
       </View>
       <View style={[styles.foldArrow, { backgroundColor: open ? "#fff" : c.dark ? "rgba(242,244,247,0.09)" : "rgba(11,15,20,0.09)",

@@ -362,6 +362,11 @@ describe("A team's Payments", () => {
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ teamId: "t1", playerId: "p2", direction: "in", method: "cash", amount: "400", proof: null }));
     expect(await screen.findByText("Payment recorded.")).toBeOnTheScreen();
     expect(screen.queryByTestId("record-check")).toBeNull();
+    // Saved, said at once (APP-ROUND 38), and the form is empty so it can't be recorded twice.
+    const done = screen.getByTestId("done-box");
+    expect(within(done).getByText("Payment Recorded")).toBeOnTheScreen();
+    expect(within(done).getByText("₹400 from Dev Patel")).toBeOnTheScreen();
+    expect(screen.getByTestId("cash-amount")).toHaveDisplayValue("");
   });
 
   it("UPI with the player's screenshot; picking another player drops it; Go back saves nothing (T2)", async () => {

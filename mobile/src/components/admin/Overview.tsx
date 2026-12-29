@@ -15,14 +15,17 @@ import { StatCard } from "./kit";
 type Data = Awaited<ReturnType<typeof loadAdminOverview>>;
 export type Go = (s: string, extra?: Record<string, string | undefined>) => void;
 
-const KIND: Record<AdminAttention["kind"], { chip: string; tone: "gold" | "red" | "neutral"; action: string }> = {
+const KIND: Partial<Record<string, { chip: string; tone: "gold" | "red" | "neutral"; action: string }>> = {
   review: { chip: "In Review", tone: "gold", action: "Open payments" },
   captain: { chip: "Captain", tone: "red", action: "Fix team" },
   draft: { chip: "Old draft", tone: "neutral", action: "Open match" },
   deletion: { chip: "Deletion", tone: "neutral", action: "Open player" },
   question: { chip: "Questioned", tone: "red", action: "Open match" },
   report: { chip: "Report", tone: "red", action: "Open on website" },
+  team_request: { chip: "Team request", tone: "gold", action: "Open on website" },
 };
+/** A kind this app doesn't know yet (added on the website later): shown plainly, never a crash (APP-ROUND 19). */
+const OTHER = { chip: "To check", tone: "neutral" as const, action: "Open on website" };
 
 /** The admin Overview (src/app/admin/page.tsx). */
 export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: () => Promise<unknown> }) {
@@ -38,7 +41,9 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
     else if (a.kind === "deletion") go("players", { filter: "deletion_pending", q: a.ref_id });
     // Reports and disputes (3b) are handled on the website for now: Admin, Reports.
     else if (a.kind === "report") Alert.alert("Reports", "Open Admin, Reports on the website to look at it.");
-    else router.push(`/match/${a.ref_id}`);
+    else if (a.kind === "draft" || a.kind === "question") router.push(`/match/${a.ref_id}`);
+    // Team requests are answered on the website (WhatsApp and email go out from there).
+    else Alert.alert(KIND[a.kind]?.chip ?? "To check", "Open Admin on the website to answer it.");
   }
 
   return (
@@ -79,7 +84,7 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
       ) : (
         <ListCard label="Needs attention">
           {attention.map((a, i) => {
-            const k = KIND[a.kind];
+            const k = KIND[a.kind] ?? OTHER;
             const Icon = a.kind === "review" ? ClockIcon : a.kind === "captain" ? PeopleIcon : a.kind === "draft" ? DocIcon : a.kind === "deletion" ? TrashIcon : AlertIcon;
             return (
               <Pressable key={`${a.kind}-${a.ref_id}`} onPress={() => open(a)} accessibilityRole="button"

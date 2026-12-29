@@ -35,7 +35,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     id: "player-utr",
     title: "Tell the captain you've paid",
     steps: [
-      "Come back to CricSplit, tap I've Paid (on the website) and choose the app you used.",
+      "Come back to CricSplit, tap I've Paid and choose the app you used.",
       "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead.",
       "Slide Submit to the end. It shows In Review until the captain or treasurer approves it.",
     ],
@@ -58,7 +58,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     steps: [
       "Tap + in the bottom bar. If a menu opens, choose New match.",
       "Enter the opponent and date. Last match's players are already ticked.",
-      "Untick anyone who didn't play, then Create match. On the website, Repeat last match also fills in the ground and the costs everyone shared.",
+      "Untick anyone who didn't play, then Create match. Repeat last match (in the + menu) also fills in the ground and the costs everyone shared.",
     ],
   },
   {
@@ -92,7 +92,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     id: "captain-team",
     title: "Run your squad",
     steps: [
-      "Team profile: add players by mobile number; new players get a WhatsApp invite. A green tick shows they're Verified (logged in). Quicker for a whole squad: on the website, post the Team join link in your WhatsApp group, then approve who asks to join.",
+      "Team profile: add players by mobile number; new players get a WhatsApp invite. A green tick shows they're Verified (logged in). Quicker for a whole squad: post the Team join link in your WhatsApp group, then approve who asks to join.",
       "Pick a treasurer if someone else collects the money. He needs a UPI ID in his Profile first, because players pay him by it.",
       "Switch automatic WhatsApp reminders on or off for your team.",
     ],
@@ -123,17 +123,17 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     id: "start-team",
     q: "I'm a captain. How do I start my team?",
-    a: "On the website, open Teams and tap Start a team. For now we're letting teams in a few at a time, so you may see a short request first: your team's name and city, roughly how many players you have, and how you heard about CricSplit. We answer by notification, WhatsApp and email (if you've added one). Approved: open Start a team again and set it up. Not yet: you're on our list, and we'll message you when you can start. Declined: we tell you why. You can have one request open at a time and send up to 3 in 7 days. There's a limit on how many players a team can have: the form shows it. If you need more, email hello@cricsplit.com.",
+    a: "Open Teams and tap Start a team. For now we're letting teams in a few at a time, so you may see a short request first: your team's name and city, roughly how many players you have, and how you heard about CricSplit. We answer by notification, WhatsApp and email (if you've added one). Approved: open Start a team again and set it up. Not yet: you're on our list, and we'll message you when you can start. Declined: we tell you why. You can have one request open at a time and send up to 3 in 7 days. There's a limit on how many players a team can have: the form shows it. If you need more, email hello@cricsplit.com.",
   },
   {
     id: "whos-playing",
     q: "My captain asked who's playing. What do I do?",
-    a: "Open the link from your team's WhatsApp group, or tap the question on your Home or team page on the website, and choose In, Maybe or Out. You can change your answer until the reply-by time; after that, tell your captain, who can still change it. Your captain can also answer for you, and it says so. Your whole team sees the answers. Saying In doesn't mean you owe anything: you pay only for a match you're added to, once it's finalized.",
+    a: "Open the link from your team's WhatsApp group, or tap the question on your Home or team page, and choose In, Maybe or Out. You can change your answer until the reply-by time; after that, tell your captain, who can still change it. Your captain can also answer for you, and it says so. Your whole team sees the answers. Saying In doesn't mean you owe anything: you pay only for a match you're added to, once it's finalized.",
   },
   {
     id: "ask-whos-playing",
     q: "I'm the captain. How do I ask who's playing?",
-    a: "On the website, tap the + in the bottom bar, then Ask who's playing. Enter the opponent, ground, date, start time, how many players you need and when to reply by. Your team gets a notification; share the link in your WhatsApp group too. You can ask about 3 matches at a time. After the match, open the question and tap Create match: everyone who said In is already ticked, so untick anyone who didn't turn up. If you change the details, share the link again, because players aren't told. If the match isn't happening, tap Call off this match and your team is told.",
+    a: "Tap the + in the bottom bar, then Ask who's playing. Enter the opponent, ground, date, start time, how many players you need and when to reply by. Your team gets a notification; share the link in your WhatsApp group too. You can ask about 3 matches at a time. After the match, open the question and tap Create match: everyone who said In is already ticked, so untick anyone who didn't turn up. If you change the details, share the link again, because players aren't told. If the match isn't happening, tap Call off this match and your team is told.",
   },
   {
     q: "When do I owe money?",
@@ -153,7 +153,7 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "I paid in cash. What do I do?",
-    a: "On the Pay screen, tap I've Paid (on the website), choose Cash and submit. The captain or treasurer approves it once they have the money.",
+    a: "On the Pay screen, tap I've Paid, choose Cash and submit. The captain or treasurer approves it once they have the money.",
   },
   {
     q: "I sent a payment with a mistake. Can I change it?",

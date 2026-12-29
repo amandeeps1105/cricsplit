@@ -1,3 +1,4 @@
+import type { TeamStart } from "@shared/team-requests";
 import type { ReportMatches } from "@shared/reports";
 import type { Category } from "@/components/icons";
 import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability";
@@ -123,13 +124,24 @@ async function myTeams(myId: string | null) {
 }
 
 async function loadAccessRaw() {
-  const [{ data: rows }, admin, { data: mayStart }] = await Promise.all([
+  const [{ data: rows }, admin, { data: mayStart }, { data: stops }, { data: approved }] = await Promise.all([
     supabase.from("app_settings").select("key, on_value"),
     adminAccount(),
     supabase.rpc("can_i_create_teams"),
+    // One team per captain (W29) and team requests (W30), as the website's getCreationAccess.
+    supabase.rpc("one_team_stops_me"),
+    supabase.rpc("team_start_approved"),
   ]);
-  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], admin === true, (mayStart as boolean | null) ?? null);
+  return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], admin === true, (mayStart as boolean | null) ?? null, Boolean(stops), Boolean(approved));
 }
+
+/** Start a team (src/app/teams/new/page.tsx): where his request stands (W30) and the players-per-team limit. */
+async function loadNewTeamRaw() {
+  const [access, { data: start }, { data: max }] = await Promise.all([
+    loadAccess(), supabase.rpc("my_team_start"), supabase.rpc("default_team_max")]);
+  return { access, start: (start ?? null) as TeamStart | null, maxPlayers: (max as number | null) ?? 30 };
+}
+export const loadNewTeam = offlineSafe(loadNewTeamRaw);
 
 /** Home (src/app/dashboard/page.tsx). */
 async function loadHomeRaw() {
@@ -411,7 +423,7 @@ async function loadSquadRaw(teamId: string) {
     }));
     return options;
   });
-  const [team, myId, role, players, notReceivedRows, dues, life, leaving, former, allowance, lastSeenRows, coverOptions] = await Promise.all([
+  const [team, myId, role, players, notReceivedRows, dues, life, leaving, former, allowance, lastSeenRows, coverOptions, join, access] = await Promise.all([
     teamP, meP, roleP,
     roster(teamId),
     ifManager(() => supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true).then((r) => r.data), [] as unknown[] | null),
@@ -426,6 +438,14 @@ async function loadSquadRaw(teamId: string) {
     ifManager(() => supabase.rpc("team_last_seen", { p_team: teamId }).then((r) => (r.data ?? []) as { player_id: string; last_seen: string | null }[]),
       [] as { player_id: string; last_seen: string | null }[]),
     coverP,
+    // Team join link (W27, APP-ROUND 16): the captain's link and who's waiting to be let in.
+    Promise.all([roleP, teamP]).then(async ([r, t]) => {
+      if (r !== "captain" || !t || t.closed_at) return null;
+      const [{ data: link }, { data: requests }] = await Promise.all([
+        supabase.rpc("team_join_link", { p_team: teamId }), supabase.rpc("team_join_requests_list", { p_team: teamId })]);
+      return { link: ((link ?? []) as { token: string; expires_at: string }[])[0] ?? null, requests: (requests ?? []) as JoinRequest[] };
+    }),
+    loadAccess(),
   ]);
   if (!team) return null;
   const manager = role !== "player";
@@ -434,10 +454,15 @@ async function loadSquadRaw(teamId: string) {
   const notReceived = new Map<string, number>();
   for (const r of (notReceivedRows ?? []) as { player_id: string }[]) notReceived.set(r.player_id, (notReceived.get(r.player_id) ?? 0) + 1);
   return {
-    team, myId, role, manager, captain, roster: players, notReceived, dues, life, coverOptions, allowance, lastSeen,
+    team, myId, role, manager, captain, roster: players, notReceived, dues, life, coverOptions, allowance, lastSeen, join, access,
     leaving: new Map(leaving.map((l) => [l.player_id, { ...l, owes_paise: Number(l.owes_paise), holds_paise: Number(l.holds_paise) }])),
     former: former.map((f) => ({ ...f, owes_paise: Number(f.owes_paise), owed_paise: Number(f.owed_paise) })),
   };
+}
+
+/** Someone who asked to join through the team's link (team_join_requests_list). The number comes masked. */
+export interface JoinRequest {
+  id: string; full_name: string; avatar_url: string | null; phone_masked: string; played_before: boolean; asked_at: string;
 }
 
 export interface ProfileData {
@@ -558,11 +583,25 @@ async function loadManagesTeamRaw() {
   return !!myId && ((data ?? []) as { captain_id: string; treasurer_id: string | null }[]).some((t) => t.captain_id === myId || t.treasurer_id === myId);
 }
 
-/** The "+" chooser (src/app/new/page.tsx): the teams you run. */
+/**
+ * The "+" menu and chooser (website TabBar + src/app/new/page.tsx): the teams you run, which have played a match (Repeat last
+ * match) and how many open "Who's playing" questions each has (3 at a time).
+ */
 async function loadNewMatchChooserRaw() {
   const myId = await me();
   const [teams, access] = await Promise.all([myTeams(myId), loadAccess()]);
-  return { managed: teams.filter((t) => !t.closed_at && t.role !== "player"), access };
+  const managed = teams.filter((t) => !t.closed_at && t.role !== "player");
+  const ids = managed.map((t) => t.id);
+  const [{ data: played }, asked] = await Promise.all([
+    ids.length ? supabase.from("teams").select("id, matches(id)").in("id", ids).limit(1, { referencedTable: "matches" }) : Promise.resolve({ data: [] }),
+    access.availabilityOpen && managed.some((t) => t.role === "captain") ? loadAvailability() : Promise.resolve([] as AvailabilityRow[]),
+  ]);
+  const hasMatch = new Set(((played ?? []) as { id: string; matches: { id: string }[] }[]).filter((t) => t.matches.length > 0).map((t) => t.id));
+  const today = todayIST();
+  return {
+    managed: managed.map((t) => ({ ...t, played: hasMatch.has(t.id), asking: asked.filter((q) => q.team_id === t.id && q.match_date >= today).length })),
+    access,
+  };
 }
 
 /**

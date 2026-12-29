@@ -7,6 +7,7 @@ import { renderScreen } from "../../test/render";
 const mockActions = {
   addPlayer: jest.fn(), setTreasurer: jest.fn(), removePlayer: jest.fn(), transferCaptaincy: jest.fn(), setAutoReminders: jest.fn(),
   renameTeam: jest.fn(), closeTeam: jest.fn(), reopenTeam: jest.fn(), deleteTeam: jest.fn(), writeOffDues: jest.fn(),
+  answerJoinRequest: jest.fn(), shareJoinLink: jest.fn(), stopJoinLink: jest.fn(),
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
@@ -28,6 +29,8 @@ const squad = (role: "captain" | "player") => ({
   leaving: new Map(), former: [], coverOptions: new Map(),
   allowance: role === "captain" ? { team_max: 50, team_count: 3, hour_left: 20, day_left: 30, paused_until: null } as { team_max: number; team_count: number; hour_left: number; day_left: number; paused_until: string | null } : null,
   lastSeen: new Map<string, string>(),
+  access: { signupsOpen: true, giveUpOpen: true },
+  join: role === "captain" ? { link: null as { token: string; expires_at: string } | null, requests: [] as Record<string, unknown>[] } : null,
 });
 
 beforeEach(() => {
@@ -64,9 +67,11 @@ describe("Team profile (captain)", () => {
     const user = userEvent.setup();
     mockSquad.mockResolvedValue(squad("captain"));
     await renderScreen(<Squad />);
+    expect(await screen.findByText("3 of 50 places used")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("fold-add-head"));
     await user.type(await screen.findByLabelText("Name"), "Kabir Mehta");
     await user.type(screen.getByLabelText("Mobile number"), "9876543210");
-    expect(screen.getByText("English letters, spaces and . ' - only. New to CricSplit? They show as Verified once they log in with this number. Send them the invite from their row below."))
+    expect(screen.getByText("New to CricSplit? They show as Verified once they log in with this number. Tap Invite in their row to send them the link."))
       .toBeOnTheScreen();
     expect(screen.getByText("3 of 50 places used. You can add 20 more right now (up to 20 an hour and 30 a day).")).toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Add to team" }));
@@ -89,20 +94,21 @@ describe("Team profile (captain)", () => {
     expect(await screen.findByText("3 players, 1 not verified yet")).toBeOnTheScreen();
     const rahul = screen.getByTestId("player-p1");
     expect(within(rahul).getByRole("button", { name: "Verified" })).toBeOnTheScreen();
-    expect(within(rahul).getByText("+91 ••••• •0000 | Batter")).toBeOnTheScreen();
-    expect(within(rahul).getByText("Form A, Excellent")).toBeOnTheScreen();
+    expect(within(rahul).getByTestId("player-what")).toHaveTextContent("Batter  |  +91 ••••• •0000");
+    expect(within(rahul).getByLabelText("Form A")).toBeOnTheScreen();
     expect(within(rahul).getByText("Not on WhatsApp")).toBeOnTheScreen();
     expect(within(rahul).queryByText("Registered")).toBeNull();
     await user.press(within(rahul).getByRole("button", { name: "Verified" }));
     expect(await screen.findByText(/has logged in with his WhatsApp number\./)).toBeOnTheScreen();
     const dev = screen.getByTestId("player-p2");
     expect(within(dev).queryByRole("button", { name: "Verified" })).toBeNull();
-    expect(within(dev).getByText("New, no history yet")).toBeOnTheScreen();
-    expect(within(dev).getByRole("button", { name: "Invite on WhatsApp" })).toBeOnTheScreen();
-    expect(within(rahul).queryByRole("button", { name: "Invite on WhatsApp" })).toBeNull();
+    expect(within(dev).getByLabelText("New, no history yet")).toBeOnTheScreen();
+    expect(within(dev).getByTestId("player-what")).toHaveTextContent(/^Not verified yet/);
+    expect(within(dev).getByRole("button", { name: "Invite on WhatsApp: Dev Patel" })).toBeOnTheScreen();
+    expect(within(rahul).queryByRole("button", { name: /Invite on WhatsApp/ })).toBeNull();
     // No ⋮ on your own card.
     expect(within(screen.getByTestId("player-me")).queryByRole("button", { name: /More options/ })).toBeNull();
-    expect(screen.getByText("• 1 draft match to finalize or delete")).toBeOnTheScreen();
+    expect(screen.getByText("•  1 draft match to finalize or delete")).toBeOnTheScreen();
   });
 
   it("the ⋮ menu: Make treasurer, Make captain (verified only), Remove from team with its question", async () => {
@@ -165,6 +171,8 @@ describe("Team profile (captain)", () => {
     const d = squad("captain");
     mockSquad.mockResolvedValue({ ...d, allowance: { ...d.allowance!, paused_until: "2026-11-27T16:10:00Z" } });
     await renderScreen(<Squad />);
+    expect(await screen.findByText("Paused until 27 Nov, 9:40 pm")).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByTestId("fold-add-head"));
     expect(await screen.findByText("Adding players is paused until 27 Nov, 9:40 pm: 3 numbers you added couldn't get WhatsApp messages. Check the numbers with your players."))
       .toBeOnTheScreen();
   });
@@ -195,11 +203,11 @@ describe("Team profile (player)", () => {
     await renderScreen(<Squad />);
     expect(await screen.findByText("Rahul Sharma")).toBeOnTheScreen();
     expect(within(screen.getByTestId("player-p1")).getByText("(You)")).toBeOnTheScreen();
-    expect(screen.getByText("Form A, Excellent")).toBeOnTheScreen();
-    expect(screen.queryByText("Add a player")).not.toBeOnTheScreen();
+    expect(within(screen.getByTestId("player-p1")).getByLabelText("Form A")).toBeOnTheScreen();
+    expect(screen.queryByTestId("team-sections")).not.toBeOnTheScreen();
     expect(within(screen.getByTestId("player-p1")).queryByRole("button", { name: /More options/ })).not.toBeOnTheScreen();
     expect(within(screen.getByTestId("player-p2")).queryByText("+91 ••••• •0000")).toBeNull();
-    expect(screen.queryByText("WhatsApp reminders")).not.toBeOnTheScreen();
+    expect(screen.queryByTestId("auto-reminders")).not.toBeOnTheScreen();
   });
 });
 
@@ -212,5 +220,36 @@ describe("Payments not received (captain)", () => {
     await renderScreen(<Squad />);
     expect(await screen.findByText("2 payments not received")).toBeOnTheScreen();
     expect(screen.queryByText("1 payment not received")).toBeNull();
+  });
+});
+
+describe("Team join link (APP-ROUND 16)", () => {
+  it("the captain approves who asked to join, and makes the link", async () => {
+    const user = userEvent.setup();
+    const d = squad("captain");
+    d.join = { link: null, requests: [{ id: "j1", full_name: "Kabir Mehta", avatar_url: null, phone_masked: "+91 ••••• •0042", played_before: true, asked_at: "2026-12-28T10:00:00Z" }] };
+    mockSquad.mockResolvedValue(d);
+    await renderScreen(<Squad />);
+    const box = await screen.findByTestId("join-requests");
+    expect(within(box).getByText("Wants to Join (1)")).toBeOnTheScreen();
+    expect(within(box).getByText("+91 ••••• •0042 | Was in this team before")).toBeOnTheScreen();
+    await user.press(within(box).getByRole("button", { name: "Approve Kabir Mehta" }));
+    expect(mockActions.answerJoinRequest).toHaveBeenCalledWith("j1", true);
+    await user.press(screen.getByTestId("fold-join-head"));
+    await user.press(await screen.findByTestId("make-join-link"));
+    expect(mockActions.shareJoinLink).toHaveBeenCalledWith("t1");
+  });
+
+  it("a live link: Share, Copy and Switch off", async () => {
+    const user = userEvent.setup();
+    const d = squad("captain");
+    d.join = { link: { token: "abc123", expires_at: "2027-01-04T10:00:00Z" }, requests: [] };
+    mockSquad.mockResolvedValue(d);
+    await renderScreen(<Squad />);
+    expect(await screen.findByText("Works until 4 Jan, 3:30 pm")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("fold-join-head"));
+    await user.press(await screen.findByTestId("stop-join-link"));
+    await user.press(await screen.findByText("Switch off"));
+    expect(mockActions.stopJoinLink).toHaveBeenCalledWith("t1");
   });
 });

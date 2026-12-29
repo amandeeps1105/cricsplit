@@ -1,3 +1,4 @@
+import { playersLimitText, TEAM_REQUEST_LIMITS } from "@shared/team-requests";
 import { codeRequest } from "@shared/login";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
@@ -560,4 +561,29 @@ export async function adminSetStanding(what: keyof typeof STANDING, playerId: st
   const text = reason.trim();
   if (text.length < 5) return { error: what === "lift" ? "Add a short note (at least 5 characters)." : "Give a reason (at least 5 characters)." };
   return rpc(step.fn, { p_player: playerId, [step.arg]: text });
+}
+
+/** Team join link (W27): make it (or keep the live one), switch it off, and answer who asked to join. Direct calls. */
+export const shareJoinLink = (teamId: string) => rpc("share_join_link", { p_team: teamId });
+export const stopJoinLink = (teamId: string) => rpc("stop_join_link", { p_team: teamId });
+export async function answerJoinRequest(requestId: string, approve: boolean): Promise<Result & { gone?: boolean }> {
+  const { data, error } = await supabase.rpc("answer_join_request", { p_request: requestId, p_approve: approve });
+  if (error) return { error: friendly(error) };
+  if (data === false) return { error: "That request was already answered.", gone: true };
+  return { ok: true };
+}
+
+/** Ask to start a team (W30; website askToStartTeam): checked here first, then by the database. */
+export async function askToStartTeam(input: { name: string; city: string; players: string; heard: string }): Promise<Result> {
+  const name = input.name.trim();
+  const city = input.city.trim();
+  const bad = checkText("teamName", name) ?? checkText("text", city, TEAM_REQUEST_LIMITS.city);
+  if (bad) return { error: bad };
+  if (!city) return { error: "Enter your city." };
+  const n = /^[0-9]{1,3}$/.test(input.players.trim()) ? Number(input.players.trim()) : 0;
+  if (n < TEAM_REQUEST_LIMITS.minPlayers) return { error: "Enter roughly how many players you have (at least 2)." };
+  if (!input.heard) return { error: "Choose how you heard about CricSplit." };
+  const { data: max } = await supabase.rpc("default_team_max");
+  if (typeof max === "number" && n > max) return { error: `${playersLimitText(max)}.` };
+  return rpc("ask_to_start_team", { p_team_name: name, p_city: city, p_players: n, p_heard: input.heard });
 }
