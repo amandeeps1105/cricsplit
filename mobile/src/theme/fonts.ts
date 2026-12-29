@@ -1,4 +1,5 @@
 import {
+  Urbanist_200ExtraLight,
   Urbanist_300Light,
   Urbanist_400Regular,
   Urbanist_500Medium,
@@ -13,6 +14,7 @@ import {
  * (Urbanist has none). Loaded once at start, behind the splash screen.
  */
 export const FONT_FILES = {
+  Urbanist_200ExtraLight,
   Urbanist_300Light,
   Urbanist_400Regular,
   Urbanist_500Medium,
@@ -24,6 +26,8 @@ export const FONT_FILES = {
 };
 
 export const font = {
+  /** The big amounts on a photo (website weight 250). */
+  thin: "Urbanist_200ExtraLight",
   light: "Urbanist_300Light",
   regular: "Urbanist_400Regular",
   medium: "Urbanist_500Medium",

@@ -110,13 +110,13 @@ export function Sky({ height }: { height: number }) {
   return <Image source={c.dark ? SKY.dark : SKY.light} resizeMode="stretch" style={{ position: "absolute", top: 0, left: 0, right: 0, height }} />;
 }
 
-/** A round frosted button on the sky (back, bell). */
+/** A round glass button at the top of a screen: back, bell (website `.sky-btn`, Under Lights). */
 export function SkyButton({ onPress, label, children, testID }: { onPress: () => void; label: string; children: React.ReactNode; testID?: string }) {
   const c = useColors();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} testID={testID}
-      style={({ pressed }) => [styles.skyBtn, { backgroundColor: c.dark ? "rgba(16,21,28,0.8)" : "rgba(255,255,255,0.8)",
-        borderColor: c.dark ? "rgba(16,21,28,0.9)" : "rgba(255,255,255,0.9)", transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
+    <Pressable onPress={withTap(onPress)} accessibilityRole="button" accessibilityLabel={label} hitSlop={6} testID={testID}
+      style={({ pressed }) => [styles.skyBtn, { backgroundColor: c.dark ? "rgba(16,24,34,0.55)" : "rgba(255,255,255,0.55)",
+        borderColor: c.dark ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.85)", transform: [{ scale: pressed ? 0.95 : 1 }] }]}>
       {children}
     </Pressable>
   );
@@ -528,10 +528,18 @@ export function FormScreen({ children, testID }: { children: React.ReactNode; te
 // ---------------------------------------------------------------------------
 // Cards, chips, avatars
 
-/** A white card (`ui.card`): rounded, hairline border, soft shadow. */
+/**
+ * The standard card (website `.card-surface`, Under Lights): 26 round, one thin edge, a soft shadow. At night it is clearly
+ * lighter than the page, from a lighter top to a darker bottom.
+ */
 export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   const c = useColors();
-  return <View testID={testID} style={[styles.card, { backgroundColor: c.card, borderColor: c.line }, style]}>{children}</View>;
+  return (
+    <View testID={testID} style={[styles.card, c.dark ? styles.cardShadowDark : styles.cardShadow, { backgroundColor: c.card1, borderColor: c.cardEdge }, style]}>
+      {c.dark ? <LinearGradient pointerEvents="none" colors={[c.card1, c.card2]} style={[StyleSheet.absoluteFill, { borderRadius: 25 }]} /> : null}
+      {children}
+    </View>
+  );
 }
 
 /** A card holding rows divided by lines (`ui.card divide-y`). */
@@ -572,9 +580,14 @@ export function ChevronRight({ color }: { color?: string }) {
   );
 }
 
-export type Tone = "neutral" | "green" | "gold" | "red";
+export type Tone = "neutral" | "plain" | "green" | "gold" | "red";
 export function tone(c: ReturnType<typeof useColors>, t: Tone) {
-  return { neutral: [c.wash, c.muted], green: [c.turf, c.pitch], gold: [c.goldSoft, c.goldInk], red: [c.ballSoft, c.owe] }[t];
+  return {
+    neutral: [c.wash, c.muted],
+    // Grey and clear on a card at night too (your role in a team).
+    plain: [c.dark ? "rgba(242,244,247,0.09)" : "rgba(11,15,20,0.09)", c.dark ? "rgba(242,244,247,0.8)" : "rgba(11,15,20,0.8)"],
+    green: [c.turf, c.pitch], gold: [c.goldSoft, c.goldInk], red: [c.ballSoft, c.owe],
+  }[t];
 }
 
 export function Chip({ children, tone: t = "neutral" }: { children: React.ReactNode; tone?: Tone }) {
@@ -617,9 +630,15 @@ export function TeamBadge({ name, logoUrl, size = 46, tone = "green" }: { name: 
   if (logoUrl) {
     return <Image source={{ uri: logoUrl }} accessibilityLabel={`${name} logo`} style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} />;
   }
+  return <TeamInitials name={name} size={size} radius={radius} colors={tone === "green" ? null : BADGE_TONES[tone]} />;
+}
+
+/** The plain mark: Under Lights' ink tile (logo-1 → logo-2), or a fixed tone for the opponent. */
+function TeamInitials({ name, size, radius, colors }: { name: string; size: number; radius: number; colors: readonly [string, string] | null }) {
+  const c = useColors();
   return (
     <View style={[{ width: size, height: size, borderRadius: radius }, styles.badgeShadow]} accessibilityLabel={name}>
-      <LinearGradient colors={BADGE_TONES[tone]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
+      <LinearGradient colors={colors ?? [c.logo1, c.logo2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0.85 }}
         style={{ flex: 1, borderRadius: radius, alignItems: "center", justifyContent: "center", borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.25)" }}>
         <Text allowFontScaling={false} style={{ color: "#fff", fontFamily: font.bold, fontSize: size * 0.34 }}>{teamInitials(name)}</Text>
       </LinearGradient>
@@ -643,10 +662,10 @@ export function GradeBadge({ grade, size = 28 }: { grade: string | null; size?: 
 export function SectionTitle({ children, right, first, tip }: { children: React.ReactNode; right?: React.ReactNode; first?: boolean; tip?: React.ReactNode }) {
   const c = useColors();
   const title = typeof children === "string"
-    ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 21, letterSpacing: -0.6, textTransform: "capitalize" }}>{children}</Text>
+    ? <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, textTransform: "capitalize" }}>{children}</Text>
     : children;
   return (
-    <View style={{ marginTop: first ? 8 : 32, marginBottom: 12, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+    <View style={{ marginTop: first ? 8 : 26, marginBottom: 11, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
       {tip ? <View style={{ flexDirection: "row", alignItems: "center", flexShrink: 1 }}>{title}{tip}</View> : title}
       {right}
     </View>
@@ -656,10 +675,10 @@ export function SectionTitle({ children, right, first, tip }: { children: React.
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   const c = useColors();
   return (
-    <View style={{ borderRadius: 24, borderWidth: 1.5, borderStyle: "dashed", borderColor: c.line, backgroundColor: c.dark ? "rgba(16,21,28,0.6)" : "rgba(255,255,255,0.6)", paddingHorizontal: 20, paddingVertical: 34, alignItems: "center" }}>
-      <T style={{ fontFamily: font.semibold, textTransform: "capitalize", textAlign: "center" }}>{title}</T>
-      {children ? <T style={{ marginTop: 4, color: c.muted, fontSize: 14, textAlign: "center", maxWidth: 300 }}>{children}</T> : null}
-    </View>
+    <Card style={{ paddingHorizontal: 24, paddingVertical: 34, alignItems: "center" }}>
+      <T style={{ fontFamily: font.semibold, fontSize: 18, textTransform: "capitalize", textAlign: "center" }}>{title}</T>
+      {children ? <T style={{ marginTop: 4, color: c.muted, fontSize: 15, textAlign: "center", maxWidth: 320 }}>{children}</T> : null}
+    </Card>
   );
 }
 
@@ -708,10 +727,10 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   const fg = variant === "primary" ? c.ctaInk : variant === "whatsapp" ? "#fff" : c.ink;
   return (
     <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-        variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : styles.buttonShadow]}>
+      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
+        variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : null]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
-      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 16.5, textTransform: "capitalize" }}>{label}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{label}</Text>
       {busy ? null : iconAfter}
     </Pressable>
   );
@@ -727,10 +746,10 @@ export function SmallButton({ title, onPress, primary, danger, whatsapp, disable
   const fg = whatsapp || danger ? "#fff" : primary ? c.ctaInk : c.ink;
   return (
     <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
-      style={({ pressed }) => [{ minHeight: 40, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
-        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+      style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
+        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
-      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{title}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{title}</Text>
     </Pressable>
   );
 }
@@ -765,19 +784,19 @@ export function Field({ label, prefix, optional, style, inputRef, placeholderOnl
   if (placeholderOnly && !input.placeholder) input = { ...input, placeholder: label };
   return (
     <View style={{ gap: 6 }}>
-      {!placeholderOnly && <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>
+      {!placeholderOnly && <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>
         {label}{optional ? <Text style={{ fontFamily: font.regular }}> (optional)</Text> : null}
       </Text>}
       <View style={{ flexDirection: "row", gap: 8 }}>
         {prefix ? (
-          <View style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.wash, borderRadius: 16, paddingHorizontal: 14, justifyContent: "center" }}>
+          <View style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.wash, borderRadius: 18, paddingHorizontal: 14, justifyContent: "center" }}>
             <Text style={{ color: c.muted, fontFamily: font.medium, fontSize: 16 }}>{prefix}</Text>
           </View>
         ) : null}
         <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} maxFontSizeMultiplier={TEXT_SCALE.control} {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
-          style={[{ flex: 1, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.card, borderRadius: 16,
-            paddingHorizontal: 16, fontSize: 16, fontFamily: font.medium, color: c.ink }, style]} />
+          style={[{ flex: 1, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.field, borderRadius: 18,
+            paddingHorizontal: 16, fontSize: 17, fontFamily: font.medium, color: c.ink }, style]} />
       </View>
     </View>
   );
@@ -822,10 +841,12 @@ export function Shortcut({ icon, label, onPress, badge, testID }: { icon: React.
 }
 
 /** The red count bubble (bell, shortcuts, tabs). */
-export function Badge({ n, text, ring, style, testID }: { n?: number; text?: string; ring: string; style?: StyleProp<ViewStyle>; testID?: string }) {
+/** The count bubble (bell, tabs): ink on the page, as on the website (Under Lights). `ring` is kept for older callers. */
+export function Badge({ n, text, ring: _ring, style, testID }: { n?: number; text?: string; ring: string; style?: StyleProp<ViewStyle>; testID?: string }) {
+  const c = useColors();
   return (
-    <View testID={testID} style={[{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, backgroundColor: "#c9392d", alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: ring }, style]}>
-      <Text allowFontScaling={false} style={{ color: "#fff", fontFamily: font.bold, fontSize: 10.5 }}>{text ?? n}</Text>
+    <View testID={testID} style={[{ minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }, style]}>
+      <Text allowFontScaling={false} style={{ color: c.ctaInk, fontFamily: font.bold, fontSize: 11 }}>{text ?? n}</Text>
     </View>
   );
 }
@@ -858,14 +879,16 @@ export function IconWell({ children, bg, size = 44, radius = 16 }: { children: R
 
 const styles = StyleSheet.create({
   h1: { fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9 },
-  skyBtn: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1,
+  skyBtn: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: 1,
     shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   skyPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1,
     shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   obsShadow: { borderRadius: 28, shadowColor: "#101828", shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 24 }, elevation: 10 },
   obs: { borderRadius: 28, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
-  card: { borderRadius: 24, borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: "#101828", shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  card: { borderRadius: 26, borderWidth: 1 },
+  // Website --card-shadow: "0 10px 24px -16px rgb(18 40 58 / .35)" by day, "0 14px 26px -14px #000" at night.
+  cardShadow: { shadowColor: "#12283a", shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 2 },
+  cardShadowDark: { shadowColor: "#000", shadowOpacity: 0.55, shadowRadius: 12, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
   button: { minHeight: 56, borderRadius: 999, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   buttonShadow: { shadowColor: "#0b0f14", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 4 },
   tileShadow: { shadowColor: "#101828", shadowOpacity: 0.12, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 2 },

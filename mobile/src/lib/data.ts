@@ -3,7 +3,8 @@ import { batches, onlyTeams } from "@shared/batches";
 import { todayIST } from "@shared/format";
 import { toProgressMap, type MatchLite, type MatchProgress } from "@shared/matches";
 import {
-  byName, collectorOf, creationAccess, homeSummary, roleOf, toDuesRows, toMyDues, type DuesRow, type MyDues, type Role,
+  byName, collectorOf, collectSummary, creationAccess, homeSummary, isScheduled, roleOf, sameNameLabels, teamsSharingAName, toDuesRows, toMyDues,
+  type DuesRow, type MyDues, type Role,
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
@@ -127,66 +128,109 @@ async function loadAccessRaw() {
 
 /** Home (src/app/dashboard/page.tsx). */
 async function loadHomeRaw() {
+  // As the website's Home (src/app/dashboard/page.tsx, Under Lights, 29 Dec 2026): the same data, asked the same way.
   const today = todayIST();
   const myId = await me();
   const teamsP = myTeams(myId);
   // My teams' matches and payments only: without that the database checks every row in the app (28 Dec 2026).
   const idsP = teamsP.then((ts) => ts.map((t) => t.id));
-  // Which of these few matches I play in, asked afterwards: with the list itself, the database reads every match's players.
+  // Who plays in these few matches, asked afterwards: with the list itself, the database reads every match's players.
   type WithPlayers = MatchLite & { match_participants: { player_id: string }[] };
-  const withMe = async ({ data }: { data: unknown }): Promise<WithPlayers[]> => {
+  const withPlayers = async ({ data }: { data: unknown }): Promise<WithPlayers[]> => {
     const list = (data ?? []) as MatchLite[];
-    if (list.length === 0 || !myId) return list.map((m) => ({ ...m, match_participants: [] }));
-    const { data: rows } = await supabase.from("match_participants").select("match_id, player_id").eq("player_id", myId).in("match_id", list.map((m) => m.id));
-    const mine = new Set(((rows ?? []) as { match_id: string }[]).map((p) => p.match_id));
-    return list.map((m) => ({ ...m, match_participants: mine.has(m.id) ? [{ player_id: myId }] : [] }));
+    if (list.length === 0) return [];
+    const { data: rows } = await supabase.from("match_participants").select("match_id, player_id").in("match_id", list.map((m) => m.id));
+    const all = (rows ?? []) as { match_id: string; player_id: string }[];
+    return list.map((m) => ({ ...m, match_participants: all.filter((p) => p.match_id === m.id) }));
   };
-  const [profile, teams, { data: dues }, upcoming, recent, { data: claimed }, { data: questioned },
-    { data: notice }, { data: activity }, access] = await Promise.all([
+  const duesP = supabase.rpc("player_dues").then((r) => toMyDues(r.data));
+  const recentP = idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).lte("match_date", today)
+    .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10)).then(withPlayers)
+    .then((ms) => ms.filter((m) => !isScheduled(m, today)));
+  // Team by team: how much of each match is paid (asked once per team).
+  const progressAsked = new Map<string, Promise<Map<string, MatchProgress>>>();
+  const progressOf = (teamId: string) => {
+    if (!progressAsked.has(teamId)) {
+      progressAsked.set(teamId, Promise.resolve(supabase.rpc("team_match_progress", { p_team: teamId })).then((r) => toProgressMap(r.data) as Map<string, MatchProgress>));
+    }
+    return progressAsked.get(teamId)!;
+  };
+  // Matches he plays in, or any match of a team he runs (owner, 7 Dec 2026).
+  const mineOnly = (rows: WithPlayers[], managedIds: Set<string>) => rows
+    .filter((m) => managedIds.has(m.team_id) || (m.match_participants ?? []).some((x) => x.player_id === myId));
+  const managedOf = <T extends Team & { role: Role }>(ts: T[]) => ts.filter((t) => t.role !== "player" && !t.closed_at);
+
+  const [profile, teams, dues, upcoming, recent, { data: claimed }, { data: questioned }, { data: notice }, { data: activity },
+    access, { data: asked }, collecting, rosters, sameName, lastProgress, owingProgress] = await Promise.all([
     myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade, history_consent_at").eq("id", myId).single().then((r) => r.data) : null,
     teamsP,
-    supabase.rpc("player_dues"),
-    idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).gte("match_date", today).order("match_date").order("created_at", { ascending: false }).limit(10)).then(withMe),
-    idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).lt("match_date", today).order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10)).then(withMe),
-    teamsP.then((ts) => onlyTeams(supabase.from("payments").select("team_id"), ts.filter((t) => t.role !== "player").map((t) => t.id)).eq("status", "claimed")),
+    duesP,
+    idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).gte("match_date", today).order("match_date")
+      .order("created_at", { ascending: false }).limit(10)).then(withPlayers),
+    recentP,
+    teamsP.then((ts) => onlyTeams(supabase.from("payments").select("team_id"), managedOf(ts).map((t) => t.id)).eq("status", "claimed")),
     supabase.rpc("my_questioned_adjustments"),
     supabase.rpc("current_announcement", { p_place: "home" }),
     supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
     loadAccess(),
+    // Teams I've asked to join (W27), still waiting for the captain.
+    supabase.rpc("my_join_requests"),
+    // Captains and treasurers: what each team's players still owe, as on the team page.
+    teamsP.then((ts) => Promise.all(managedOf(ts).map(async (t) => ({ team: t, ...collectSummary(await teamDues(t.id), collectorOf(t)) })))),
+    // How many players and who collects, for the first few teams and any team that owes him (who pays him back).
+    Promise.all([teamsP, duesP]).then(async ([ts, ds]) => {
+      const { active, rows } = homeSummary(ds, ts, myId);
+      const ids = [...new Set([...active.slice(0, 4), ...rows.filter((r) => r.owedToMe > 0 && !r.collects)].map((r) => r.team_id))];
+      return new Map(await Promise.all(ids.map(async (id) =>
+        [id, ((await supabase.rpc("team_roster", { p_team: id })).data ?? []) as { player_id: string; full_name: string; member_status: string }[]] as const)));
+    }),
+    // Two of my teams with the same name say whose they are (W31).
+    teamsP.then(async (ts) => {
+      const ask = teamsSharingAName(ts).filter((t) => t.captain_id !== myId);
+      const found = await Promise.all(ask.map(async (t) => {
+        const { data } = await supabase.rpc("team_roster", { p_team: t.id });
+        const cap = ((data ?? []) as { player_id: string; full_name: string }[]).find((r) => r.player_id === t.captain_id);
+        return cap ? [[t.id, cap.full_name] as const] : [];
+      }));
+      return sameNameLabels(ts, new Map(found.flat()), myId);
+    }),
+    // The last match: his share, and how many have paid.
+    Promise.all([teamsP, recentP]).then(async ([ts, rec]) => {
+      const m = mineOnly(rec, new Set(managedOf(ts).map((t) => t.id)))[0];
+      return m?.status === "finalized" ? (await progressOf(m.team_id)).get(m.id) : undefined;
+    }),
+    // Which match(es) each debt is for (the first few teams).
+    Promise.all([teamsP, duesP]).then(([ts, ds]) => {
+      const { owing } = homeSummary(ds, ts, myId);
+      return Promise.all(owing.slice(0, 4).map(async (t) => [t.team_id, await progressOf(t.team_id)] as const)).then((l) => new Map(l));
+    }),
   ]);
-  const managed = teams.filter((t) => t.role !== "player" && !t.closed_at);
+  const managed = managedOf(teams);
   const managedIds = new Set(managed.map((t) => t.id));
   const inReview = new Map<string, number>();
   for (const r of (claimed ?? []) as { team_id: string }[]) {
     if (managedIds.has(r.team_id)) inReview.set(r.team_id, (inReview.get(r.team_id) ?? 0) + 1);
   }
-  // Home's next/last match: matches he plays in, or any match of a team he runs (4p, W3 item 1).
-  const mineOnly = (rows: WithPlayers[]) => rows
-    .filter((m) => managedIds.has(m.team_id) || (m.match_participants ?? []).some((x) => x.player_id === myId))
-    .map(({ match_participants: _p, ...m }) => m as MatchLite);
-  const myUpcoming = mineOnly(upcoming);
-  const next = myUpcoming[0] ?? mineOnly(recent)[0];
-  // Who pays him back, per team that owes him (owner, 10 Dec 2026, W9). Names come from each team's roster
-  // (teammates' profiles aren't readable directly); usually one team.
-  const myDues = toMyDues(dues);
-  const owedRows = homeSummary(myDues, teams, myId).rows.filter((r) => r.owedToMe > 0 && !r.collects);
-  const payBack = await Promise.all(owedRows.map(async (r) => {
-    const t = teams.find((x) => x.id === r.team_id);
-    const col = t ? collectorOf(t) : null;
-    const { data: roster } = col ? await supabase.rpc("team_roster", { p_team: r.team_id }) : { data: [] };
-    const name = ((roster ?? []) as { player_id: string; full_name: string }[]).find((p) => p.player_id === col)?.full_name.split(" ")[0];
-    return { team_id: r.team_id, team_name: r.team_name, collector: name ?? "The collector" };
-  }));
+  const strip = ({ match_participants: _p, ...m }: WithPlayers) => m as MatchLite;
+  const nextRow = mineOnly(upcoming, managedIds).find((m) => isScheduled(m, today));
+  const lastRow = mineOnly(recent, managedIds)[0];
   return {
     myId,
-    payBack,
     profile: profile as { id: string; full_name: string; avatar_url: string | null; pay_grade: string | null; history_consent_at: string | null } | null,
     teams,
     managed,
-    dues: myDues,
+    dues,
     inReview,
-    next: next ?? null,
-    nextIsUpcoming: myUpcoming.length > 0,
+    /** Only a match still to be played (`isScheduled`); none scheduled, no Next Match. */
+    next: nextRow ? { ...strip(nextRow), players: nextRow.match_participants.length } : null,
+    last: lastRow ? { ...strip(lastRow), players: lastRow.match_participants.length } : null,
+    lastProgress,
+    owingProgress,
+    recentMatches: recent.map(strip),
+    collecting,
+    rosters,
+    sameName,
+    joinRequests: (asked ?? []) as { team_name: string; logo_url: string | null }[],
     questioned: (questioned ?? []) as { match_id: string; team_name: string; reason: string }[],
     announcement: ((notice ?? []) as Announcement[])[0] ?? null,
     activity: ((activity ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) })),

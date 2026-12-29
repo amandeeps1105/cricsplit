@@ -28,7 +28,7 @@ export function HeaderBell() {
   return (
     <SkyButton label={n > 0 ? `Notifications, ${n} new` : "Notifications"} testID="bell" onPress={() => router.push("/notifications")}>
       <BellIcon size={21} />
-      {n > 0 ? <Badge testID="bell-count" text={badgeText(n)} ring={c.card} style={{ position: "absolute", right: -2, top: -2 }} /> : null}
+      {n > 0 ? <Badge testID="bell-count" text={badgeText(n)} ring={c.card} style={{ position: "absolute", right: 0, top: 0 }} /> : null}
     </SkyButton>
   );
 }

@@ -3,21 +3,21 @@ import { useColors } from "@/theme/colors";
 
 /**
  * The website's icons (src/components/icons.tsx), the same lines for the app.
- * Generated from the website's file: keep them in step when an icon changes there.
+ * Generated from the website's file (29 Dec 2026, Under Lights): keep them in step when an icon changes there.
  */
 export type IconProps = { size?: number; color?: string; strokeWidth?: number };
 
-function Svg({ size = 20, color, strokeWidth = 1.8, children }: IconProps & { children: React.ReactNode }) {
+function Svg({ size = 20, color, strokeWidth = 1.8, solid, children }: IconProps & { solid?: boolean; children: React.ReactNode }) {
   const c = useColors();
   return (
-    <RNSvg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" color={color ?? c.ink}
+    <RNSvg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={solid ? "none" : "currentColor"} color={color ?? c.ink}
       strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {children}
     </RNSvg>
   );
 }
 
-// The Pavilion icon set: thin 1.8 px lines, round ends, drawn on a 24 x 24 grid.
+// The CricSplit icon set: thin 1.8 px lines, round ends, drawn on a 24 x 24 grid.
 export const BackIcon = (p: IconProps) => <Svg {...p}><Path d="M15 6l-6 6 6 6" /></Svg>;
 export const PlusIcon = (p: IconProps) => <Svg {...p}><Path d="M12 5v14M5 12h14" /></Svg>;
 export const ChevronIcon = (p: IconProps) => <Svg {...p}><Path d="M9 6l6 6-6 6" /></Svg>;
@@ -37,6 +37,18 @@ export const HomeIcon = (p: IconProps) => <Svg {...p}><Path d="M4 10.5L12 4l8 6.
 export const PeopleIcon = (p: IconProps) => <Svg {...p}><Circle cx="9" cy="8" r="3.2" /><Path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><Circle cx="17" cy="9" r="2.5" /><Path d="M16.5 14.2c2.6.3 4.5 2.6 4.5 5.8" /></Svg>;
 export const UserIcon = (p: IconProps) => <Svg {...p}><Circle cx="12" cy="8.5" r="3.8" /><Path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6" /></Svg>;
 export const WalletIcon = (p: IconProps) => <Svg {...p}><Rect x="3" y="6" width="18" height="13" rx="3" /><Path d="M3 10h18M7 15h4" /></Svg>;
+export const RupeeIcon = (p: IconProps) => <Svg {...p}><Path d="M7 4h10M7 8.5h10M7 13h3.5a4.5 4.5 0 000-9M7 13l7 7" /></Svg>;
+// Where a payment stands (owner, 25 Dec 2026; these were umpire's signals, too small to read): a solid circle with the sign cut out
+// of it, so it works on any background. No sign = not paid yet.
+const Solid = ({ d, ...p }: IconProps & { d: string }) => (
+  <Svg {...p} solid><Path fillRule="evenodd" clipRule="evenodd" fill="currentColor" d={`M12 1.5a10.5 10.5 0 100 21 10.5 10.5 0 000-21z${d}`} /></Svg>
+);
+/** A tick: Paid, or all good. */
+export const PaidIcon = (p: IconProps) => <Solid {...p} d="M10.3 17.1l-4.7-4.7 1.8-1.8 2.9 2.9 6.3-6.3 1.8 1.8z" />;
+/** A clock: In Review. */
+export const ReviewIcon = (p: IconProps) => <Solid {...p} d="M10.8 6.2h2.4v5.2l3.7 2.1-1.2 2.1-4.9-2.8z" />;
+/** A cross: Not received. */
+export const NotReceivedIcon = (p: IconProps) => <Solid {...p} d="M8.7 6.9L12 10.2l3.3-3.3 1.8 1.8L13.8 12l3.3 3.3-1.8 1.8L12 13.8l-3.3 3.3-1.8-1.8L10.2 12 6.9 8.7z" />;
 export const HistoryIcon = (p: IconProps) => <Svg {...p}><Path d="M3 12h4l3-7 4 14 3-7h4" /></Svg>;
 export const BellIcon = (p: IconProps) => <Svg {...p}><Path d="M6 16v-5a6 6 0 0112 0v5l1.5 2h-15z" /><Path d="M10 20.5a2 2 0 004 0" /></Svg>;
 export const ClockIcon = (p: IconProps) => <Svg {...p}><Circle cx="12" cy="12" r="8.5" /><Path d="M12 7.5V12l3 2" /></Svg>;
@@ -54,7 +66,6 @@ export const EditIcon = (p: IconProps) => <Svg {...p}><Path d="M4 20h4L19 9l-4-4
 export const SunIcon = (p: IconProps) => <Svg {...p}><Circle cx="12" cy="12" r="4" /><Path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></Svg>;
 export const MoonIcon = (p: IconProps) => <Svg {...p}><Path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /></Svg>;
 export const PhoneIcon = (p: IconProps) => <Svg {...p}><Rect x="6.5" y="2.5" width="11" height="19" rx="3" /><Path d="M11 18.5h2" /></Svg>;
-export const CameraIcon = (p: IconProps) => <Svg strokeWidth={2.2} {...p}><Path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><Circle cx="12" cy="13" r="3.5" /></Svg>;
 export const MegaphoneIcon = (p: IconProps) => <Svg {...p}><Path d="M3.5 10v4l11 5V5zM14.5 8.5a3.5 3.5 0 010 7M6.5 14.5l1.5 5h3l-1.2-4" /></Svg>;
 export const RefreshIcon = (p: IconProps) => <Svg {...p}><Path d="M20 11a8 8 0 10-2.3 6.3M20 4v7h-7" /></Svg>;
 export const AlertIcon = (p: IconProps) => <Svg {...p}><Path d="M12 4l9 16H3z" /><Path d="M12 10v4M12 17h.01" /></Svg>;
@@ -105,3 +116,6 @@ export const CATEGORY_META = {
 } as const;
 
 export type Category = keyof typeof CATEGORY_META;
+
+/** App only: the camera on a photo (Profile). */
+export const CameraIcon = (p: IconProps) => <Svg strokeWidth={2.2} {...p}><Path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><Circle cx="12" cy="13" r="3.5" /></Svg>;
