@@ -319,7 +319,7 @@ test.describe("Payments", () => {
     await rahul.getByRole("tab", { name: "Squad" }).click();
     await expect(rahul.getByRole("heading", { name: /Who pays what/ })).toBeVisible();
     // How many have paid and who collects, on their own lines; the (i) sits beside the waived line (owner, 24 Dec 2026).
-    await expect(rahul.getByTestId("squad-paid")).toHaveText("1 of 2 players have paidAmandeep collects the money for this match");
+    await expect(rahul.getByTestId("squad-paid")).toHaveText("2 of 3 players have paidAmandeep collects the money for this match");
     await expect(rahul.getByTestId("waived-line").getByRole("button")).toBeVisible();
     // Who pays what rows (the cost list can now open to show names too).
     const row = (who: string) => rahul.getByTestId("who-owes").getByRole("listitem").filter({ hasText: who });
@@ -421,7 +421,7 @@ test.describe("Team page", () => {
     const row = (t: string) => cap.getByRole("link").filter({ hasText: t });
     await expect(row("Dues FC")).toHaveAttribute("data-stage", "collecting");
     await expect(row("Dues FC")).toContainText("Collecting, ₹900 total");
-    await expect(row("Dues FC")).toContainText("0 of 2 paid");
+    await expect(row("Dues FC")).toContainText("1 of 3 paid");
     await expect(row("Dues FC")).toContainText("To collect");
     await expect(row("Dues FC")).toContainText("₹600");
     const oldBoys = (p: typeof cap) => p.getByRole("listitem").filter({ hasText: "Old Boys" });

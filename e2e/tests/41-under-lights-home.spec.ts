@@ -39,7 +39,7 @@ test.describe("Under Lights: Home", () => {
     await expect(page.getByText(/^Home XI .*, for the Lions match$/)).toBeVisible();
     const strip = page.getByRole("navigation", { name: "At a glance" });
     await expect(strip.getByRole("link")).toHaveCount(3);
-    await expect(strip).toContainText("vs Lions0 of 1 paid");
+    await expect(strip).toContainText("vs Lions1 of 2 paid");
     await expect(page.getByTestId("home-pay")).toHaveText("Pay ₹300");
     await expect(page.getByTestId("home-pay")).toHaveAttribute("href", `/teams/${team}/pay`);
     await expect(actions(page).getByRole("link", { name: "See why" })).toHaveAttribute("href", `/matches/${m}`);
@@ -70,6 +70,12 @@ test.describe("Under Lights: Home", () => {
     await expect(boss.getByRole("tab", { name: /Dues/ })).toHaveAttribute("aria-selected", "true");
     const pays = sqlValue(`select id from payments where team_id = '${team}'`);
     await rpc(cap, "confirm_payment", { p_payment: pays });
+    // The captain has a share too, so he counts: 2 played, both have paid (owner, 29 Dec 2026).
+    await boss.goto("/dashboard");
+    await expect(boss.getByTestId("last-match")).toContainText("Your share₹300Everyone paid");
+    await expect(boss.getByRole("navigation", { name: "At a glance" })).toContainText("vs LionsEveryone paid");
+    await boss.goto(`/matches/${m}`);
+    await expect(boss.locator(".board")).toContainText("Paid2 of 2");
     await page.goto("/dashboard");
     await expect(page.getByTestId("home-label")).toHaveText("You owe nothing");
     await expect(amount(page)).toHaveText("₹0");
@@ -146,7 +152,7 @@ test.describe("Under Lights: Home", () => {
     await expect(page.getByText("Next Match")).toHaveCount(0);
     await expect(page.getByTestId("next-match")).toHaveCount(0);
     await expect(strip.getByRole("link")).toHaveCount(2);
-    await expect(strip).toContainText("vs Hawks0 of 1 paid");
+    await expect(strip).toContainText("vs Hawks1 of 2 paid");
     await expect(page.getByText(/, for the Hawks match$/)).toBeVisible();
   });
 

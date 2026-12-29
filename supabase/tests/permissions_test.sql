@@ -1159,10 +1159,36 @@ begin
 
   perform test.eq((select due_paise from public.team_match_progress(v_team) where match_id = m1), 20000::bigint, 'old match: players owe ₹200 (not the collector)');
   perform test.eq((select paid_paise from public.team_match_progress(v_team) where match_id = m1), 10000::bigint, 'old match: ₹100 in');
-  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m1), '1/2', 'old match: 1 of 2 paid');
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m1), '2/3', 'old match: 2 of 3 paid, the collector counted');
   perform test.eq((select paid_paise from public.team_match_progress(v_team) where match_id = m2), 5000::bigint, 'new match: the other ₹50');
-  perform test.eq((select players_paid from public.team_match_progress(v_team) where match_id = m2), 0, 'new match: nobody fully paid');
+  perform test.eq((select players_paid from public.team_match_progress(v_team) where match_id = m2), 1, 'new match: only the collector counts as paid');
   perform test.eq((select due_paise from public.team_match_progress(v_team) where match_id = m3), 0::bigint, 'draft: nothing due yet');
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m3), '0/0', 'draft: nobody counted yet');
+end $$;
+
+-- Whoever collects counts as paid when he has a share, and never when he has none (owner, 29 Dec 2026).
+do $$
+declare
+  v_team uuid := public.create_team('Counting XI');
+  a uuid := test.id('Amandeep');
+  r uuid := public.add_player(v_team, 'Vikram', '9000000002');
+  z uuid := public.add_player(v_team, 'Zed Newbie', '9123400099');
+  m1 uuid; m2 uuid;
+begin
+  -- Vikram pays the ground upfront; the captain (who collects) played too. ₹100 each.
+  m1 := public.create_match(v_team, current_date - 3, 'Upfront Match', 'Test Ground', array[a, r, z]);
+  perform public.save_expense(null, m1, 30000, 'ground', '', r, 'all', '[]');
+  perform public.finalize_match(m1);
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m1), '2/3', 'the upfront payer and the collector count as paid');
+  perform test.eq((select due_paise || '/' || paid_paise from public.team_match_progress(v_team) where match_id = m1), '20000/10000', 'the amounts still leave the collector out');
+  perform public.record_payment(v_team, z, 10000, 'in', 'cash', now(), null);
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m1), '3/3', 'everyone paid: all three');
+  -- The captain didn't play: no share, not counted.
+  m2 := public.create_match(v_team, current_date - 1, 'Without Captain', 'Test Ground', array[r, z]);
+  perform public.save_expense(null, m2, 20000, 'ground', '', a, 'all', '[]');
+  perform public.finalize_match(m2);
+  perform test.eq((select players_paid || '/' || players_due from public.team_match_progress(v_team) where match_id = m2), '1/2',
+    'a collector without a share is not counted; what the team owes Vikram covers his share');
 end $$;
 
 reset role;

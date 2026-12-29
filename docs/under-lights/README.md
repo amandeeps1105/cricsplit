@@ -291,6 +291,9 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - React #418 once more, on `/admin`, in GitHub's slow round (run 51571751906, 24 Dec): the Overview's six tiles and the strip had no `Steady`; added.
   Not reproduced here (0 in 250 slow opens before the change, 0 in 250 after), so the cause isn't proven. If it comes back, look at `/admin` again.
 
+- Paid counts include whoever collects, when he has a share (owner, 29 Dec 2026, SQL `20261229120000_count_the_collector.sql`): "3 of 11 paid", and
+  Home says "Everyone paid" once all have (`paidCount` in `shared/matches.ts`). A waived player has no share, so he isn't counted.
+
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team
 initials are green by day and cobalt blue at night (black and steel since 25 Dec); the bottom bar keeps showing on inner pages and still slims while scrolling.

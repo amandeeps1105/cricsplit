@@ -28,6 +28,7 @@ import { Announcement, type AnnouncementData } from "@/components/Announcement";
 import { formatRupees } from "@/lib/money/split";
 import { GRADE_LABELS } from "@/lib/money/payScore";
 import { dayAndWeekday, homeGreeting, shortDate, todayIST } from "@/lib/format";
+import { paidCount } from "@shared/matches";
 import { collectorOf, collectSummary, homeSummary, isScheduled, ROLE_LABEL, toMyDues } from "@shared/teams";
 import { mustAnswer } from "@/lib/server/answered";
 
@@ -213,7 +214,7 @@ export default async function HomePage() {
         nextFact,
         form,
         last && lastProgress && lastProgress.players_due > 0
-          ? { label: last.opponent ? `vs ${last.opponent}` : "Last Match", value: `${lastProgress.players_paid} of ${lastProgress.players_due} paid`, href: `/matches/${last.id}` } : null,
+          ? { label: last.opponent ? `vs ${last.opponent}` : "Last Match", value: paidCount(lastProgress), href: `/matches/${last.id}` } : null,
       ]).filter(Boolean) as { label: string; value: string; href: string; money?: boolean }[];
 
   // One clear main button, and one quieter one beside it.
@@ -276,7 +277,7 @@ export default async function HomePage() {
           title={<>{team?.name ?? "Your team"} <span className="text-base text-muted">vs</span> {m.opponent ?? "Opponent"}</>}
           stub={!isNext && share > 0
             ? <TicketStub amount top="Your share" main={<span className="private">{formatRupees(share)}</span>}
-                bottom={collects ? `${p!.players_paid} of ${p!.players_due} paid` : (p!.my_left_paise ?? 0) <= 0 ? paid : p!.my_in_review ? "In Review" : "Not paid"} />
+                bottom={collects ? paidCount(p!) : (p!.my_left_paise ?? 0) <= 0 ? paid : p!.my_in_review ? "In Review" : "Not paid"} />
             : <TicketStub {...dateParts(m.match_date)} />}>
           {m.venue && <span className="block break-words">{m.venue}</span>}
           <span className="block">{dayAndWeekday(m.match_date)}</span>

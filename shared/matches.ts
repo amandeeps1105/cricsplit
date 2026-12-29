@@ -37,6 +37,11 @@ export function isArchived(m: Pick<MatchLite, "status" | "archived_at" | "first_
   return m.status === "finalized" && !!first && now - new Date(first).getTime() >= 14 * 24 * 3600 * 1000;
 }
 
+/** "8 of 11 paid", or "Everyone paid". Whoever collects counts too, when he has a share (owner, 29 Dec 2026). */
+export function paidCount(p: Pick<MatchProgress, "players_due" | "players_paid">) {
+  return p.players_due > 1 && p.players_paid === p.players_due ? "Everyone paid" : `${p.players_paid} of ${p.players_due} paid`;
+}
+
 /** Everyone has paid this match (team-wide, the collector aside). */
 export function matchSettled(p: Pick<MatchProgress, "due_paise" | "paid_paise"> | undefined) {
   return !!p && p.paid_paise >= p.due_paise;

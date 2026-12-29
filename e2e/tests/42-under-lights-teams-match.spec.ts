@@ -222,7 +222,7 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await expect(page.getByText("Finalized", { exact: true })).toBeVisible();
     await expect(page.getByRole("tab", { name: "Who Owes" })).toHaveAttribute("aria-selected", "true");
     await expect(strip(page)).toContainText("To Collect₹400");
-    await expect(strip(page)).toContainText("Paid0 of 1");
+    await expect(strip(page)).toContainText("Paid1 of 2");
     await expect(page.getByTestId("match-actions").getByRole("link")).toHaveText([/Remind\s*1/, "Share dues"]);
 
     // Reopened from the Adjust tab: that tab is gone, so the draft opens on Costs, never on an empty page.
