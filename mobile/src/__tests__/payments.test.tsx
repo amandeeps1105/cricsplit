@@ -234,7 +234,7 @@ describe("Pay your dues", () => {
 });
 
 const teamPay = (o: Record<string, unknown> = {}) => ({
-  team, allowed: true, adminOnly: false, admin: false, reverseUntil: new Map<string, string>(), myId: "cap", collector: "cap",
+  team, allowed: true, adminOnly: false, admin: false, reverseUntil: new Map<string, string>(), disputeMatches: new Map(), myId: "cap", collector: "cap",
   roster: [{ player_id: "p1", full_name: "Rahul Sharma", avatar_url: null }, { player_id: "p2", full_name: "Dev Patel", avatar_url: null }],
   payments: [payment({ id: "c1" }), payment({ id: "h1", status: "confirmed", player_id: "p2", pay_app: "cash", method: "cash", utr: null, claimed_by_player: false })],
   holding: 120000, owing: [{ player_id: "p2", full_name: "Dev Patel", net_paise: 40000, held_paise: 0, member_status: "active" }], owed: [], holders: [],
@@ -283,9 +283,12 @@ describe("A team's Payments", () => {
     await renderScreen(<TeamPayments />);
     expect(await screen.findByText("Disputes")).toBeOnTheScreen();
     const d = screen.getByTestId("dispute-d1");
-    expect(within(d).getByText("Dev Patel: I paid, but it isn't counted")).toBeOnTheScreen();
-    expect(within(d).getByText("Looking into it")).toBeOnTheScreen();
+    expect(within(d).getByText("Dev Patel reported, 30 Nov")).toBeOnTheScreen();
+    expect(within(d).getByText("“I paid, but it isn't counted”")).toBeOnTheScreen();
     expect(within(d).getByText("“Paid on Sunday”")).toBeOnTheScreen();
+    expect(within(d).getByText("CricSplit is checking")).toBeOnTheScreen();
+    expect(within(d).getByText("No decision yet")).toBeOnTheScreen();
+    expect(within(d).getByText("Nothing changes until we decide")).toBeOnTheScreen();
   });
 
   it("no Disputes section when there are none", async () => {

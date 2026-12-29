@@ -1,3 +1,4 @@
+import type { ReportMatches } from "@shared/reports";
 import type { Category } from "@/components/icons";
 import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability";
 import { toPayBacks } from "@shared/pay-back";
@@ -808,7 +809,12 @@ async function loadTeamPaymentsRaw(teamId: string) {
     supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true),
     supabase.rpc("team_reverse_until", { p_team: teamId }),
     // The team's money disputes (security round 3b): the captain and treasurer see them; CricSplit decides.
-    Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player" ? (await supabase.rpc("team_disputes", { p_team: teamId })).data as unknown : [])),
+    Promise.all([teamP, meP]).then(async ([t, id]) => {
+      if (!t || roleOf(t, id) === "player") return { rows: [] as unknown, matches: [] as ReportMatches[] };
+      const [{ data: rows }, { data: matches }] = await Promise.all([
+        supabase.rpc("team_disputes", { p_team: teamId }), supabase.rpc("report_matches", { p_team: teamId })]);
+      return { rows: rows as unknown, matches: (matches ?? []) as ReportMatches[] };
+    }),
     payBackP,
     // "For which match?" (T3): what each player still owes per match (captain/treasurer only).
     Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player"
@@ -842,7 +848,7 @@ async function loadTeamPaymentsRaw(teamId: string) {
     ? await proofLinks(payments.filter((p) => p.status === "claimed" && proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>())
     : new Map<string, string>();
   return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, takenBack, payBackUpi,
-    disputes: (disputeRows ?? []) as TeamDispute[], proofThumbs,
+    disputes: (disputeRows.rows ?? []) as TeamDispute[], disputeMatches: new Map(disputeRows.matches.map((m) => [m.report_id, m])), proofThumbs,
     openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })),
     owedBack, paidFor, reverseOpen: access.reverseOpen, advanceOpen: access.advanceOpen };
 }

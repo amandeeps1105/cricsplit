@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Image, Modal, Pressable, Text, View } from "react-native";
 import { GRADE_LABELS, PROVISIONAL_BELOW, streakText, type Grade } from "@shared/money/payScore";
 import { playerTypesLabel } from "@shared/profile";
 import { loadPlayerCard, type PlayerCardData } from "@/lib/data";
 import { obs } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { FlameIcon } from "./icons";
+import { CloseIcon, FlameIcon } from "./icons";
 import { Avatar, LabelMono, ModalBackdrop, ObsCard, ObsChip, T } from "./pavilion";
 
 /** "Same day", "2.5 days" (average time to pay). */
@@ -76,6 +76,8 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<PlayerCardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // His photo, large (section 32): tap it on the card.
+  const [big, setBig] = useState(false);
   if (!playerId) return <T numberOfLines={1} style={style} testID={testID}>{name}</T>;
 
   async function show() {
@@ -94,7 +96,11 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
         <ModalBackdrop onClose={() => setOpen(false)}>
           <View accessibilityViewIsModal accessibilityLabel={`${name}'s card`} testID="player-card">
             <ObsCard overlap={false}>
-              {card ? <FormCardBody p={card} you={false} photo={<Avatar name={card.full_name} src={card.avatar_url} size={56} />} />
+              {card ? <FormCardBody p={card} you={false} photo={card.avatar_url
+                ? <Pressable onPress={() => setBig(true)} accessibilityRole="button" accessibilityLabel={`Open ${card.full_name}'s photo`} testID="player-card-photo">
+                    <Avatar name={card.full_name} src={card.avatar_url} size={56} />
+                  </Pressable>
+                : <Avatar name={card.full_name} src={card.avatar_url} size={56} />} />
                 : <T style={{ color: obs.muted, textAlign: "center", paddingVertical: 24 }} accessibilityRole={error ? "alert" : "text"}>{error ?? "Loading…"}</T>}
               <Pressable onPress={() => setOpen(false)} accessibilityRole="button" testID="player-card-close"
                 style={{ marginTop: 20, borderRadius: 16, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", paddingVertical: 10, alignItems: "center" }}>
@@ -103,6 +109,14 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
             </ObsCard>
           </View>
         </ModalBackdrop>
+        {big && card?.avatar_url ? (
+          <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 20 }} testID="player-photo-view">
+            <Pressable onPress={() => setBig(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
+              <CloseIcon size={26} color="#fff" />
+            </Pressable>
+            <Image source={{ uri: card.avatar_url }} accessibilityLabel={`${card.full_name}'s photo`} style={{ width: "100%", aspectRatio: 1, borderRadius: 24 }} />
+          </View>
+        ) : null}
       </Modal>
     </>
   );

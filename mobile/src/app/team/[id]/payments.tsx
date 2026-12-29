@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { shortDateTime, todayIST } from "@shared/format";
+import { todayIST } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
 import { ProofPicker, ProofView } from "@/components/Proof";
@@ -13,7 +13,6 @@ import { PlayerName } from "@/components/PlayerCard";
 import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, undoable, whoLabel, type PaymentRow } from "@shared/payments";
-import { REPORT_STATUS, reasonLabel } from "@shared/reports";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel, recordedApp } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -22,8 +21,10 @@ import { CalendarIcon, CheckIcon } from "@/components/icons";
 import { success, warning } from "@/lib/haptics";
 import { DateField } from "@/components/match-kit";
 import { PayBackList } from "@/components/PayBackList";
-import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, SectionTitle, Select, SmallButton, T } from "@/components/pavilion";
+import { Avatar, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, Loading, Note, PavilionScreen, SectionTitle, Select, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
+import { ReportSteps } from "@/components/ReportSteps";
+import type { ReportMatches } from "@shared/reports";
 import { loadTeamPayments, type TeamDispute, type TeamPaymentsData } from "@/lib/data";
 import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
@@ -123,7 +124,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
         </>
       )}
       {historySection}
-      {d.disputes.length > 0 && <Disputes disputes={d.disputes} />}
+      {d.disputes.length > 0 && <Disputes disputes={d.disputes} matches={d.disputeMatches} />}
     </>
   );
 
@@ -523,26 +524,20 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
   );
 }
 
-/** The team's money disputes (the website's Disputes list). CricSplit decides; the captain fixes amounts with an adjustment. */
-function Disputes({ disputes }: { disputes: TeamDispute[] }) {
-  const c = useColors();
+/** The team's money disputes, step by step (website Disputes list, 27 Dec 2026). CricSplit decides; the captain fixes amounts with an adjustment. */
+function Disputes({ disputes, matches }: { disputes: TeamDispute[]; matches: Map<string, ReportMatches> }) {
   return (
     <>
       <SectionTitle>Disputes</SectionTitle>
-      <ListCard label="Disputes">
-        {disputes.map((x, i) => (
-          <View key={x.id} testID={`dispute-${x.id}`} style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <T style={{ fontFamily: font.semibold, flexShrink: 1 }}>{`${x.reporter_name}: ${reasonLabel(x.target_kind, x.reason)}`}</T>
-              <Chip tone={REPORT_STATUS[x.status].tone}>{REPORT_STATUS[x.status].label}</Chip>
-            </View>
-            <T style={{ color: c.muted, fontSize: 14 }}>{`${x.label}. Raised ${shortDateTime(x.created_at)}.`}</T>
-            {x.note ? <T style={{ fontSize: 14 }}>{`“${x.note}”`}</T> : null}
-            {x.resolution ? <T style={{ fontSize: 14 }}><T style={{ fontFamily: font.semibold, fontSize: 14 }}>CricSplit:</T> {x.resolution}</T> : null}
-          </View>
+      <Hint style={{ marginTop: -8, marginBottom: 12 }}>Problems players reported to CricSplit</Hint>
+      <View style={{ gap: 12 }} accessibilityLabel="Disputes">
+        {disputes.map((x) => (
+          <Card key={x.id} testID={`dispute-${x.id}`} style={{ padding: 18 }}>
+            <ReportSteps who={x.reporter_name} dispute report={x} more={matches.get(x.id)} />
+          </Card>
         ))}
-      </ListCard>
-      <Hint style={{ marginTop: 8 }}>CricSplit looks into each dispute and decides; nothing changes by itself. If an amount needs fixing, fix it with an adjustment.</Hint>
+      </View>
+      <Hint style={{ marginTop: 12, textAlign: "center" }}>If an amount needs fixing, use an adjustment.</Hint>
     </>
   );
 }

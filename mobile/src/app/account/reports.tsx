@@ -2,58 +2,56 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { shortDateTime } from "@shared/format";
-import { REPORT_SENT, REPORT_STATUS, reasonLabel, type ReportStatus, type ReportTarget } from "@shared/reports";
+import { REPORT_SENT, type ReportMatches, type ReportStatus, type ReportTarget } from "@shared/reports";
+import { GroundHead, PhotoLabel, PhotoTitle } from "@/components/ground";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Card, Chip, HeroHeader, ConfirmButton, EmptyState, Hint, ListCard, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
+import { Card, ConfirmButton, EmptyState, Hint, Loading, Note, PavilionScreen } from "@/components/pavilion";
+import { ReportSteps } from "@/components/ReportSteps";
 import { withdrawReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
-import { useColors } from "@/theme/colors";
-import { font } from "@/theme/fonts";
 
 export interface MyReport {
   id: string; kind: "report" | "dispute"; target_kind: ReportTarget; reason: string; note: string | null;
   status: ReportStatus; resolution: string | null; created_at: string; closed_at: string | null; label: string | null;
 }
 
-async function loadMyReports(): Promise<MyReport[]> {
-  const { data, error } = await supabase.rpc("my_reports");
+const waiting = (r: MyReport) => r.status === "open" || r.status === "looking";
+
+async function loadMyReports() {
+  const [{ data, error }, { data: m }] = await Promise.all([supabase.rpc("my_reports"), supabase.rpc("report_matches")]);
   if (error) throw error;
-  return (data ?? []) as MyReport[];
+  // Still being checked first, then the decided ones; newest first in each.
+  const reports = ((data ?? []) as MyReport[]).sort((a, b) => Number(waiting(b)) - Number(waiting(a)));
+  return { reports, matches: new Map(((m ?? []) as ReportMatches[]).map((x) => [x.report_id, x])) };
 }
 
-/** The reports and disputes you sent, and what came of them (src/app/profile/reports/page.tsx; security round 3b). */
+/** The reports and disputes you sent, step by step (website src/app/profile/reports/page.tsx, 27 Dec 2026). */
 export default function MyReports() {
-  const c = useColors();
   const { sent } = useLocalSearchParams<{ sent?: string }>();
   const q = useQuery({ queryKey: ["my-reports"], queryFn: loadMyReports });
   const [takenBack, setTakenBack] = useState(false);
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back hero={false} rows={3} />;
-  const reports = q.data;
+  const { reports, matches } = q.data;
 
   return (
-    <PavilionScreen tabBar="profile" testID="reports-screen" onRefresh={() => q.refetch()}>
-      <HeroHeader back bell={<HeaderBell />} eyebrow="Your account" title="Your reports" />
-      <Body style={{ gap: 12, marginTop: -80 }}>
+    <PavilionScreen tabBar="profile" testID="reports-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+      <GroundHead back backTo="/profile" bell={<HeaderBell />} space={[0, 0]}>
+        <View style={{ paddingTop: 14 }}><PhotoLabel>Your account</PhotoLabel><PhotoTitle>Your Reports</PhotoTitle></View>
+      </GroundHead>
+      <View style={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: 140, gap: 12 }}>
         {sent && !takenBack && <Note tone="green" role="status">{REPORT_SENT}</Note>}
         {takenBack && <Note tone="green" role="status">Taken back.</Note>}
         {reports.length === 0 ? (
           <Card><EmptyState title="Nothing reported">To report a problem, open the payment, match or player and tap Report a problem.</EmptyState></Card>
         ) : (
-          <ListCard label="Your reports">
-            {reports.map((r, i) => {
-              const s = REPORT_STATUS[r.status];
-              return (
-                <View key={r.id} testID={`report-${r.id}`} style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 4, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                    <T style={{ fontFamily: font.semibold, flexShrink: 1 }}>{`${r.kind === "dispute" ? "Dispute" : "Report"}: ${reasonLabel(r.target_kind, r.reason)}`}</T>
-                    <Chip tone={s.tone}>{s.label}</Chip>
-                  </View>
-                  <T style={{ color: c.muted, fontSize: 14 }}>{`${r.label ?? "Removed"}. Sent ${shortDateTime(r.created_at)}.`}</T>
-                  {r.note ? <T style={{ fontSize: 14 }}>{`“${r.note}”`}</T> : null}
-                  {r.resolution ? <T style={{ fontSize: 14 }}><T style={{ fontFamily: font.semibold, fontSize: 14 }}>CricSplit:</T> {r.resolution}</T> : null}
-                  {(r.status === "open" || r.status === "looking") && (
-                    <View style={{ flexDirection: "row", paddingTop: 4 }}>
+          <>
+            <Hint>Problems you reported to CricSplit</Hint>
+            <View style={{ gap: 12 }} accessibilityLabel="Your reports">
+              {reports.map((r) => (
+                <Card key={r.id} testID={`report-${r.id}`} style={{ padding: 18 }}>
+                  <ReportSteps who="You" dispute={r.kind === "dispute"} report={r} more={matches.get(r.id)} own />
+                  {waiting(r) && (
+                    <View style={{ flexDirection: "row", paddingLeft: 32, paddingTop: 12 }}>
                       <ConfirmButton title="Take it back" confirmLabel="Take it back" question="Sure?" testID="withdraw-report"
                         run={async () => {
                           const res = await withdrawReport(r.id);
@@ -65,15 +63,15 @@ export default function MyReports() {
                         }} />
                     </View>
                   )}
-                </View>
-              );
-            })}
-          </ListCard>
+                </Card>
+              ))}
+            </View>
+          </>
         )}
-        <Hint>
+        <Hint style={{ textAlign: "center", alignSelf: "center", maxWidth: 360, marginTop: 4 }}>
           A money problem (a dispute) never changes any amount by itself. If something needs fixing, the captain fixes it with an adjustment.
         </Hint>
-      </Body>
+      </View>
     </PavilionScreen>
   );
 }

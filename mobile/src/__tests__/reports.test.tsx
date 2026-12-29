@@ -105,11 +105,10 @@ describe("Your reports", () => {
       status: "resolved", resolution: "We removed the account.", label: "Dev Patel" })] });
     await renderScreen(<MyReports />);
     expect(await screen.findByText("Sent. CricSplit will look into it, and you'll get a notification with the outcome.")).toBeOnTheScreen();
-    expect(screen.getByText("Dispute: I paid, but it isn't counted")).toBeOnTheScreen();
-    expect(screen.getByText("Sent")).toBeOnTheScreen();
-    expect(screen.getByText("Report: This isn't a real player")).toBeOnTheScreen();
-    expect(screen.getByText("Resolved")).toBeOnTheScreen();
-    expect(screen.getByText(/We removed the account\./)).toBeOnTheScreen();
+    expect(screen.getByText("“I paid, but it isn't counted”")).toBeOnTheScreen();
+    expect(screen.getByText("CricSplit will check it")).toBeOnTheScreen();
+    expect(screen.getByText("“This isn't a real player”")).toBeOnTheScreen();
+    expect(screen.getByText("We removed the account.")).toBeOnTheScreen();
     expect(screen.getAllByTestId("withdraw-report")).toHaveLength(1);
     await user.press(screen.getByTestId("withdraw-report"));
     expect(mockActions.withdrawReport).toHaveBeenCalledWith("r1");
