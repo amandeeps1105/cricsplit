@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions,
   type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
 import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
-import { tap } from "@/lib/haptics";
+import { tap, thunk } from "@/lib/haptics";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackIcon, ChevronDownIcon } from "./icons";
@@ -292,11 +292,13 @@ const NOTCH = 9;
  * dashed tear line and two half-circle notches. `look`: plain paper, the team's mark behind (Next Match), bat and stumps (Last
  * Match), or a ground in fine lines (a finished match).
  */
-export function Ticket({ title, children, stub, look = "plain", mark, onPress, testID, accessibilityLabel, minHeight }: {
+export function Ticket({ title, children, stub, look = "plain", mark, onPress, onLongPress, testID, accessibilityLabel, minHeight }: {
   title?: React.ReactNode; children?: React.ReactNode; stub: React.ReactNode; look?: TicketLook;
   /** What stands faintly behind the words (TeamMark), for the "team" look. */
   mark?: React.ReactNode;
   onPress?: () => void; testID?: string; accessibilityLabel?: string; minHeight?: number;
+  /** Hold for quick actions (0.6.0): a firm buzz, then the sheet. */
+  onLongPress?: () => void;
 }) {
   const c = useColors();
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -335,7 +337,10 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, t
   );
   if (!onPress) return <View testID={testID} accessibilityLabel={accessibilityLabel}>{body}</View>;
   return (
-    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}
+    <Pressable onPress={() => { tap(); onPress(); }} onLongPress={onLongPress ? () => { thunk(); onLongPress(); } : undefined} delayLongPress={380}
+      accessibilityRole="button" accessibilityLabel={accessibilityLabel} testID={testID}
+      accessibilityActions={onLongPress ? [{ name: "longpress", label: "More actions" }] : undefined}
+      onAccessibilityAction={onLongPress ? (e) => { if (e.nativeEvent.actionName === "longpress") onLongPress(); } : undefined}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
       {body}
     </Pressable>

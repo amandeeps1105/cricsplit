@@ -78,6 +78,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: env.id,
+      // Android's predictive back (0.6.0): swiping back shows the screen behind before letting go.
+      predictiveBackGestureEnabled: true,
       adaptiveIcon: {
         backgroundColor: "#0c1016",
         foregroundImage: "./assets/android-icon-foreground.png",
@@ -101,6 +103,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-secure-store",
       "expo-font",
       "expo-web-browser",
+      // App icon shortcuts (Pay, New match, Collect); set while the app runs (src/lib/native.ts).
+      "expo-quick-actions",
       // Profile photos come from the photo library only (no camera or microphone).
       ["expo-image-picker", { photosPermission: "CricSplit uses your photos so you can choose a profile picture.", cameraPermission: false, microphonePermission: false }],
       // Paying by QR: "Save QR to gallery" only adds a picture (never reads other photos or their locations).

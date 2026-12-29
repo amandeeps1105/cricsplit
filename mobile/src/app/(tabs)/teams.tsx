@@ -10,9 +10,10 @@ import { ChevronIcon, PlusIcon, SearchIcon } from "@/components/icons";
 import { NoTeams } from "@/components/NoTeams";
 import { Card, Chip, Loading, PavilionScreen, SmallButton, T, TeamBadge } from "@/components/pavilion";
 import { loadTeams } from "@/lib/data";
-import { tap } from "@/lib/haptics";
+import { tap, thunk } from "@/lib/haptics";
 import { keys } from "@/lib/query";
 import { useScreenTiming } from "@/lib/speed";
+import { QuickSheet } from "@/components/QuickSheet";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
@@ -94,6 +95,7 @@ function TeamCard({ team: t, sameName, players, money, closed }: {
   sameName?: SameName; players: number; money?: TeamMoney; closed: boolean;
 }) {
   const c = useColors();
+  const [held, setHeld] = useState(false);
   const row = closed || !money ? null
     : money.owe > 0 ? { label: "You owe", amount: money.owe, path: `/team/${t.id}/pay`, action: "Pay" }
     : money.holding > 0 ? { label: "You hold", amount: money.holding, path: `/team/${t.id}/payments`, action: "Payments" }
@@ -101,7 +103,17 @@ function TeamCard({ team: t, sameName, players, money, closed }: {
     : null;
   return (
     <Card style={{ paddingHorizontal: 18 }} testID="team-card">
-      <Pressable onPress={() => { tap(); router.push(`/team/${t.id}`); }} accessibilityRole="button" accessibilityLabel={t.name}
+      {/* Hold for the team's next steps (0.6.0). */}
+      <QuickSheet open={held} onClose={() => setHeld(false)} title={t.name} actions={[
+        { label: "Open team", onPress: () => router.push(`/team/${t.id}`), testID: "quick-team" },
+        ...(!closed && money && money.owe > 0 ? [{ label: `Pay ${formatRupees(money.owe)}`, onPress: () => router.push(`/team/${t.id}/pay`), testID: "quick-pay" }] : []),
+        ...(t.role !== "player" ? [{ label: "Team payments", onPress: () => router.push(`/team/${t.id}/payments`), testID: "quick-payments" }] : []),
+        { label: "Team profile", onPress: () => router.push(`/team/${t.id}/squad`), testID: "quick-squad" },
+      ]} />
+      <Pressable onPress={() => { tap(); router.push(`/team/${t.id}`); }} onLongPress={() => { thunk(); setHeld(true); }} delayLongPress={380}
+        accessibilityActions={[{ name: "longpress", label: "More actions" }]}
+        onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "longpress") setHeld(true); }}
+        accessibilityRole="button" accessibilityLabel={t.name}
         style={({ pressed }) => ({ minHeight: 80, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, opacity: pressed ? 0.7 : 1 })}>
         <TeamBadge name={t.name} size={48} logoUrl={t.logo_url} />
         <View style={{ flex: 1, minWidth: 0 }}>

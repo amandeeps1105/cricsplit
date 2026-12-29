@@ -13,6 +13,7 @@ import { Avatar, Button, Card, Hint, Loading, Note, PavilionScreen, SectionTitle
 import { cancelAvailability } from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
 import { loadAccess, loadAvailabilityQuestion } from "@/lib/data";
+import { calendarLink } from "@/lib/native";
 import { queryClient } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -95,6 +96,12 @@ export default function Playing() {
           <Hint style={{ marginTop: 12, textAlign: "center", alignSelf: "center", maxWidth: 320 }}>
             {`${d.replies_open ? `Reply by ${shortDateTime(d.reply_by)}.` : `Replies closed ${shortDateTime(d.reply_by)}.`}${open ? " Nobody owes anything from this." : ""}`}
           </Hint>
+          {open && !past && (
+            <View style={{ alignItems: "center", marginTop: 8 }}>
+              <SmallButton title="Add to calendar" testID="playing-calendar" onPress={() => void Linking.openURL(calendarLink({
+                title: `${d.team_name} vs ${d.opponent}`, date: d.match_date, time: d.start_time.slice(0, 5), place: d.venue, details: `${CONFIG.site}/playing/${d.id}` }))} />
+            </View>
+          )}
 
           {open && (d.is_captain || canMakeMatch) && (
             <View style={{ marginTop: 20, gap: 12 }}>

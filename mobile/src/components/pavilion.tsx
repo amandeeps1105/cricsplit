@@ -11,7 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { BETA_STRIP, GRADE_COLORS, OnObsidian, useColors } from "@/theme/colors";
-import { withTap } from "@/lib/haptics";
+import { withTap, tick } from "@/lib/haptics";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
 import { BAR_TRAVEL, reportScroll, StackTabBar, useBarHidden, type TabName } from "./TabBar";
@@ -312,7 +312,9 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
           reportScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
         } : undefined}
-        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.muted} onRefresh={async () => {
+        // Pull to refresh in the ball's red, with a tick as it catches (0.6.0).
+        refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.ball} colors={[c.ball]} progressBackgroundColor={c.card} onRefresh={async () => {
+          tick();
           setRefreshing(true);
           try { await onRefresh(); } finally { setRefreshing(false); }
         }} /> : undefined}>

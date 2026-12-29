@@ -11,6 +11,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { ChevronIcon, HomeIcon, PeopleIcon, PlusIcon, RefreshIcon, UserIcon, WalletIcon } from "./icons";
 import { Sheet } from "./Sheet";
+import { setAppShortcuts } from "@/lib/native";
 import { TeamBadge } from "./pavilion";
 
 /**
@@ -128,6 +129,12 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
     { href: chooser?.access.availabilityOpen && among.some((t) => t.role === "captain") ? (one ? `/new?do=ask&team=${one.id}` : "/new?do=ask") : null,
       title: "Ask who's playing", hint: "Players reply In, Maybe or Out", icon: PeopleIcon },
   ].filter((w): w is typeof w & { href: string } => !!w.href);
+  // App icon shortcuts (0.6.0): Pay for everyone; New match and Collect for whoever runs a team.
+  const collect = managed.length === 1 ? `/team/${managed[0].id}/payments` : "/teams";
+  useEffect(() => {
+    if (manages === undefined || (manages && !chooser)) return;
+    void setAppShortcuts(manages ? { newMatch: only ? `/team/${only}/match/new` : "/new", collect } : null);
+  }, [manages, chooser, only, collect]);
   const openNew = () => {
     tap();
     if (ways.length > 1) return setMenu(true);

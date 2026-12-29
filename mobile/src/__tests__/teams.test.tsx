@@ -37,6 +37,15 @@ describe("Teams", () => {
     expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
   });
 
+  it("hold a team card for its next steps (0.6.0)", async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Teams />);
+    await user.longPress((await screen.findAllByRole("button", { name: "Office XI" }))[0]);
+    expect(await screen.findByTestId("quick-payments")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("quick-squad"));
+    expect(router.push).toHaveBeenCalledWith("/team/t2/squad");
+  });
+
   it("Start a New Team sits by the bell; with no teams it's in the empty box", async () => {
     await renderScreen(<Teams />);
     expect(await screen.findByTestId("new-team")).toHaveTextContent("Start a New Team");

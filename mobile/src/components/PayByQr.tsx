@@ -8,6 +8,7 @@ import { formatRupees } from "@shared/money/split";
 import { upiLink, type UpiPayment } from "@shared/upi";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { useQrScreen } from "@/lib/native";
 import { Ticket, TicketStub } from "./ground";
 import { Button, Hint, SmallButton, T } from "./pavilion";
 
@@ -43,6 +44,8 @@ export function PayByQr({ payment, payTo, compactLabel, onSaved, ticket }: {
 }) {
   const c = useColors();
   const [open, setOpen] = useState(!compactLabel);
+  // Full brightness and no sleeping while the code shows, so another phone scans it first time (0.6.0).
+  useQrScreen(open);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<"yes" | "no" | "denied" | null>(null);
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);

@@ -5,6 +5,7 @@ import { updateRequired } from "@shared/version";
 import { api } from "./api";
 import { CONFIG } from "./config";
 import { gateFor, type Gate } from "./gate";
+import { clearAppShortcuts } from "@/lib/native";
 import { supabase } from "./supabase";
 
 export interface Me {
@@ -168,6 +169,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     refresh();
   }, [refresh]);
   const signOut = useCallback(async () => {
+    clearAppShortcuts();
     await supabase.auth.signOut({ scope: "local" });
   }, []);
 

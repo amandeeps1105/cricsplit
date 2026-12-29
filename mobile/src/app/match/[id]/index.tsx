@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
-import { longDate, matchTitle } from "@shared/format";
+import { longDate, matchTitle, todayIST } from "@shared/format";
+import { calendarLink } from "@/lib/native";
 import { isArchived, lockLabel } from "@shared/matches";
 import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus } from "@shared/match-view";
 import { payBackView } from "@shared/pay-back";
@@ -144,6 +145,9 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
     <MoreMenu title={matchTitle(match)} items={[
       ...(editable ? [{ label: "Edit Match Details", onPress: () => router.push(`/match/${id}/edit`), testID: "edit-match" }] : []),
       ...(table ? [{ label: "Understand the Split Better", onPress: () => router.push(`/match/${id}/split`), testID: "split-better" }] : []),
+      // A match still to come: into the phone's calendar (0.6.0).
+      ...(match.match_date >= todayIST() ? [{ label: "Add to Calendar", testID: "add-calendar", onPress: () => void Linking.openURL(calendarLink({
+        title: `${team.name} vs ${match.opponent || "Match"}`, date: match.match_date, place: match.venue, details: `${CONFIG.site}/matches/${id}` })) }] : []),
       { label: "Report a Problem", onPress: () => router.push(`/report?match=${id}` as never), testID: "report-match" },
       ...(editable ? [{ label: "Delete This Draft Match", onPress: deleteDraft, testID: "delete-match" }] : []),
     ]} />

@@ -18,6 +18,8 @@ import { ArrowIcon, ClockIcon, PaidIcon, WhatsAppIcon } from "@/components/icons
 import { HeaderBell } from "@/components/HeaderBell";
 import { InfoTip } from "@/components/InfoTip";
 import { MatchStack } from "@/components/MatchStack";
+import { QuickSheet, type QuickAction } from "@/components/QuickSheet";
+import { calendarLink } from "@/lib/native";
 import { MoreMenu } from "@/components/MoreMenu";
 import { Notice } from "@/components/NoTeams";
 import { VerifiedBadge } from "@/components/PlayerMenu";
@@ -239,7 +241,7 @@ export default function TeamScreen() {
                 {open.length > 0 && <StageHeading help>Open</StageHeading>}
                 {open.length > 0 && (
                   <View accessibilityLabel={manager ? "Open matches" : "Matches to pay for"} style={{ gap: 12 }}>
-                    {open.map((r) => <MatchRow key={r.m.id} r={r} manager={manager} />)}
+                    {open.map((r) => <MatchRow key={r.m.id} r={r} manager={manager} teamId={id} teamName={team.name} />)}
                   </View>
                 )}
                 {done.length > 0 && (
@@ -349,8 +351,9 @@ function StageHeading({ help, pad, children }: { help: boolean; pad?: boolean; c
 type MatchRowData = { m: MatchLite; stage: Stage; total: number; p: MatchProgress | undefined; share: MyPart | undefined };
 
 /** An open match as a ticket: its stage and amount; the stub says what's left to collect or to pay. */
-function MatchRow({ r, manager }: { r: MatchRowData; manager: boolean }) {
+function MatchRow({ r, manager, teamId, teamName }: { r: MatchRowData; manager: boolean; teamId: string; teamName: string }) {
   const c = useColors();
+  const [held, setHeld] = useState(false);
   const { m, stage, total, p } = r;
   const share = r.share?.paise;
   const date = dateParts(m.match_date);
@@ -364,8 +367,19 @@ function MatchRow({ r, manager }: { r: MatchRowData; manager: boolean }) {
     : asks ? (myLeft < myShare ? `${formatRupees(myShare - myLeft)} of ${formatRupees(myShare)} paid` : null)
     : share !== undefined ? formatRupees(share) : null;
   const line = { color: c.ink, opacity: 0.82, fontSize: 14, lineHeight: 20 };
+  // Hold the ticket for its next steps (0.6.0).
+  const quick: QuickAction[] = [
+    { label: "Open match", onPress: () => router.push(`/match/${m.id}`), testID: "quick-open" },
+    ...(!manager && stage === "collecting" && myLeft > 0 ? [{ label: `Pay ${formatRupees(myLeft)}`, onPress: () => router.push(`/team/${teamId}/pay`), testID: "quick-pay" }] : []),
+    ...(manager && asks ? [{ label: "Collect: team payments", onPress: () => router.push(`/team/${teamId}/payments`), testID: "quick-collect" }] : []),
+    ...(stage !== "draft" ? [{ label: "Every player's split", onPress: () => router.push(`/match/${m.id}/split`), testID: "quick-split" }] : []),
+    ...(m.match_date >= todayIST() ? [{ label: "Add to calendar", testID: "quick-calendar", onPress: () => void Linking.openURL(calendarLink({
+      title: `${teamName} vs ${m.opponent || "Match"}`, date: m.match_date, place: m.venue })) }] : []),
+  ];
   return (
-    <Ticket title={matchTitle(m)} onPress={() => router.push(`/match/${m.id}`)} testID={`match-${m.id}`}
+    <>
+    <QuickSheet open={held} onClose={() => setHeld(false)} title={matchTitle(m)} actions={quick} />
+    <Ticket title={matchTitle(m)} onPress={() => router.push(`/match/${m.id}`)} onLongPress={() => setHeld(true)} testID={`match-${m.id}`}
       accessibilityLabel={`${matchTitle(m)}, ${status}${amount ? `, ${amount}` : ""}`}
       stub={asks
         ? <TicketStub amount top={manager ? "To collect" : stage === "review" ? "In Review" : "You owe"} main={formatRupees(manager ? left : myLeft)} bottom={`${date.main} ${date.bottom}`} />
@@ -381,6 +395,7 @@ function MatchRow({ r, manager }: { r: MatchRowData; manager: boolean }) {
         </>
       )}
     </Ticket>
+    </>
   );
 }
 
