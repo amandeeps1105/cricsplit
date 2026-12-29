@@ -112,14 +112,56 @@ describe("Dues rows (0.5.5, owner 17 Dec)", () => {
 });
 
 describe("Team screen (batch 3)", () => {
-  it("a ₹0 match is tagged Waived for the player; the Team ID shows at the bottom (4p)", async () => {
+  it("a ₹0 match says Waived on its ticket for the player; the Team ID shows at the bottom (4p)", async () => {
     const t = { ...team("t2", "player", null), manager: false };
     t.team = { ...t.team, short_id: "T-K7Q2M" } as typeof t.team;
     t.matches = [{ id: "m1", team_id: "t1", match_date: "2026-11-04", opponent: "Lions", venue: null, status: "finalized", finalized_at: "2026-11-04T10:00:00Z" }] as never[];
-    t.mine = new Map([["m1", 0]]) as never;
+    t.mine = new Map([["m1", { paise: 0, played: true, waived: true, someWaived: false, reduced: false }]]) as never;
     mockTeam.mockResolvedValue(t);
     await renderScreen(<TeamScreen />);
-    expect(await screen.findByText("Waived")).toBeOnTheScreen();
+    expect(await screen.findByLabelText("Waived")).toBeOnTheScreen();
+    expect(screen.getByTestId("your-share")).toHaveTextContent("Your Share : ₹0");
     expect(screen.getByTestId("team-short-id")).toHaveTextContent("Team ID : T-K7Q2M");
+  });
+});
+
+describe("Team screen: Under Lights (0.6.0)", () => {
+  const settled = (id: string, date: string) => ({ id, team_id: "t1", match_date: date, opponent: `Opp ${id}`, venue: "Gymkhana", status: "finalized",
+    finalized_at: `${date}T10:00:00Z`, first_finalized_at: `${date}T10:00:00Z`, archived_at: null });
+  const paidUp = { due_paise: 1000, paid_paise: 1000, players_due: 2, players_paid: 2, my_left_paise: 0, my_share_paise: 500, my_in_review: false };
+
+  it("the captain's strip: To Collect, In Review, Collected; Remind opens Dues; More has Team Profile and Payments", async () => {
+    const user = userEvent.setup();
+    mockTeam.mockResolvedValue({ ...team("c1", "captain", null), dues: [due("t2", "Rahul Sharma", 30000)], joinRequests: 2 });
+    await renderScreen(<TeamScreen />);
+    expect(await screen.findByTestId("board-collect")).toHaveTextContent("To Collect₹300");
+    expect(screen.getByText("You're Captain & Treasurer")).toBeOnTheScreen();
+    expect(screen.getByText("Players want to join")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("team-remind"));
+    expect(await screen.findByTestId("dues-list")).toHaveTextContent(/Rahul Sharma/);
+    await user.press(screen.getByTestId("more-menu"));
+    await user.press(await screen.findByTestId("team-payments"));
+    expect(router.push).toHaveBeenCalledWith("/team/t1/payments");
+  });
+
+  it("settled matches are a pile: 1 of 3, See All lays them out", async () => {
+    const user = userEvent.setup();
+    const ms = [settled("m1", "2026-12-27"), settled("m2", "2026-12-26"), settled("m3", "2026-12-25")];
+    mockTeam.mockResolvedValue({ ...team("c1", "captain", null), matches: ms, progress: new Map(ms.map((m) => [m.id, paidUp])) });
+    await renderScreen(<TeamScreen />);
+    expect(await screen.findByTestId("stack-count")).toHaveTextContent("1 of 3");
+    await user.press(screen.getByTestId("stack-toggle"));
+    expect(screen.getByTestId("stack-count")).toHaveTextContent("3 matches");
+    expect(screen.getByText(/Opp m3/)).toBeOnTheScreen();
+  });
+
+  it("a player's strip shows what he owes, and Pay", async () => {
+    const user = userEvent.setup();
+    mockTeam.mockResolvedValue({ ...team("p9", "player", null), manager: false,
+      myRow: { team_id: "t1", team_name: "Sky Hawks", member_status: "active", owed_paise: 45000, paid_in_paise: 0, net_paise: 45000, pending_claims_paise: 0 } });
+    await renderScreen(<TeamScreen />);
+    expect(await screen.findByText("You Owe")).toBeOnTheScreen();
+    await user.press(screen.getByTestId("team-pay"));
+    expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
   });
 });

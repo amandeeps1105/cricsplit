@@ -1,3 +1,4 @@
+import type { MyPart } from "@shared/ticket-share";
 import { offlineSafe } from "./net";
 import { batches, onlyTeams } from "@shared/batches";
 import { todayIST } from "@shared/format";
@@ -185,15 +186,7 @@ async function loadHomeRaw() {
         [id, ((await supabase.rpc("team_roster", { p_team: id })).data ?? []) as { player_id: string; full_name: string; member_status: string }[]] as const)));
     }),
     // Two of my teams with the same name say whose they are (W31).
-    teamsP.then(async (ts) => {
-      const ask = teamsSharingAName(ts).filter((t) => t.captain_id !== myId);
-      const found = await Promise.all(ask.map(async (t) => {
-        const { data } = await supabase.rpc("team_roster", { p_team: t.id });
-        const cap = ((data ?? []) as { player_id: string; full_name: string }[]).find((r) => r.player_id === t.captain_id);
-        return cap ? [[t.id, cap.full_name] as const] : [];
-      }));
-      return sameNameLabels(ts, new Map(found.flat()), myId);
-    }),
+    teamsP.then((ts) => sameNamesOf(ts, myId)),
     // The last match: his share, and how many have paid.
     Promise.all([teamsP, recentP]).then(async ([ts, rec]) => {
       const m = mineOnly(rec, new Set(managedOf(ts).map((t) => t.id)))[0];
@@ -238,21 +231,33 @@ async function loadHomeRaw() {
   };
 }
 
+/** Two of my teams with the same name say whose they are (W31): asks for the captain's name only for those. */
+async function sameNamesOf(ts: Awaited<ReturnType<typeof myTeams>>, myId: string | null) {
+  const ask = teamsSharingAName(ts).filter((t) => t.captain_id !== myId);
+  const found = await Promise.all(ask.map(async (t) => {
+    const { data } = await supabase.rpc("team_roster", { p_team: t.id });
+    const cap = ((data ?? []) as { player_id: string; full_name: string }[]).find((r) => r.player_id === t.captain_id);
+    return cap ? [[t.id, cap.full_name] as const] : [];
+  }));
+  return sameNameLabels(ts, new Map(found.flat()), myId);
+}
+
 /** Teams tab (src/app/teams/(tab)/page.tsx). */
 async function loadTeamsRaw() {
   const myId = await me();
   const teamsP = myTeams(myId);
-  const [teams, { data: members }, access, { data: dues }] = await Promise.all([
+  const [teams, { data: members }, access, { data: dues }, sameName] = await Promise.all([
     teamsP,
     teamsP.then((ts) => onlyTeams(supabase.from("team_members").select("team_id, status"), ts.map((t) => t.id))),
     loadAccess(),
     supabase.rpc("player_dues"),
+    teamsP.then((ts) => sameNamesOf(ts, myId)),
   ]);
   const counts = new Map<string, number>();
   for (const m of (members ?? []) as { team_id: string; status: string }[]) {
     if (m.status === "active") counts.set(m.team_id, (counts.get(m.team_id) ?? 0) + 1);
   }
-  return { myId, teams, counts, access, dues: toMyDues(dues) };
+  return { myId, teams, counts, access, dues: toMyDues(dues), sameName };
 }
 
 async function roster(teamId: string): Promise<RosterRow[]> {
@@ -289,7 +294,7 @@ async function loadTeamRaw(teamId: string) {
     loadAccess(),
     Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? teamDues(teamId) : ([] as DuesRow[]))),
     idsP.then((ids) => matchTotals(ids)),
-    Promise.all([meP, idsP]).then(([id, ids]) => (id ? myShares(id, ids) : new Map<string, number>())),
+    Promise.all([meP, idsP]).then(([id, ids]) => (id ? myShares(id, ids) : new Map<string, MyPart>())),
     supabase.rpc("team_match_progress", { p_team: teamId }),
     // Dues by match (W14): what each player owes, and is owed, per match (captain/treasurer only).
     managerP.then(async (m) => (m ? (((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[])
@@ -297,6 +302,9 @@ async function loadTeamRaw(teamId: string) {
     managerP.then((m) => (m ? owedBackByMatch(teamId) : [] as OwedBack[])),
   ]);
   if (!team) return null;
+  // Waiting to be let in through the join link (W27): the captain only.
+  const joinRequests = roleOf(team, myId) === "captain" && !team.closed_at
+    ? (((await supabase.rpc("team_join_requests_list", { p_team: teamId })).data ?? []) as unknown[]).length : 0;
   const role = roleOf(team, myId);
   const manager = role !== "player";
   const myRow = toMyDues(dues).find((d: MyDues) => d.team_id === teamId);
@@ -315,7 +323,7 @@ async function loadTeamRaw(teamId: string) {
     totals,
     mine,
     progress: toProgressMap(progress) as Map<string, MatchProgress>,
-    openDues, owedBack,
+    openDues, owedBack, joinRequests,
   };
 }
 
@@ -329,15 +337,27 @@ async function matchTotals(ids: string[]) {
   return totals;
 }
 
+/** My part in each match: my share, whether I played, waived or reduced (website `getMySharesByMatch`, for "Your Share" on a ticket). */
 async function myShares(myId: string, ids: string[]) {
-  const totals = new Map<string, number>();
-  if (ids.length === 0) return totals;
-  const asked = await Promise.all(batches(ids).map((some) => supabase.from("expense_shares").select("amount_paise, expenses!inner(match_id)")
-    .eq("player_id", myId).in("expenses.match_id", some)));
-  for (const row of asked.flatMap((r) => r.data ?? []) as unknown as { amount_paise: number; expenses: { match_id: string } }[]) {
-    totals.set(row.expenses.match_id, (totals.get(row.expenses.match_id) ?? 0) + Number(row.amount_paise));
+  const mine = new Map<string, MyPart>();
+  if (ids.length === 0) return mine;
+  const asked = await Promise.all(batches(ids).map((some) => Promise.all([
+    supabase.from("expense_shares").select("amount_paise, adjustment, expenses!inner(match_id)").eq("player_id", myId).in("expenses.match_id", some),
+    supabase.from("match_participants").select("match_id, waived").eq("player_id", myId).in("match_id", some),
+  ])));
+  const of = (id: string) => {
+    const part = mine.get(id) ?? { paise: 0, played: false, waived: false, someWaived: false, reduced: false };
+    mine.set(id, part);
+    return part;
+  };
+  for (const p of asked.flatMap(([, x]) => x.data ?? []) as { match_id: string; waived: boolean }[]) Object.assign(of(p.match_id), { played: true, waived: p.waived });
+  for (const row of asked.flatMap(([x]) => x.data ?? []) as unknown as { amount_paise: number; adjustment: string; expenses: { match_id: string } }[]) {
+    const part = of(row.expenses.match_id);
+    part.paise += Number(row.amount_paise);
+    if (row.adjustment === "fixed") part.reduced = true;
+    if (row.adjustment === "waived") part.someWaived = true;
   }
-  return totals;
+  return mine;
 }
 
 export interface FormerPlayer {

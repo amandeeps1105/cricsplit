@@ -20,6 +20,14 @@ export const TIPS = {
     ],
     note: "Payments clear your oldest match first.",
   },
+  /** The pile of finished matches on a team (owner, 26 Dec 2026). */
+  stack: {
+    terms: [
+      { term: "Swipe left", text: "the next older match." },
+      { term: "Swipe right", text: "back to the one before." },
+      { term: "Tap a ticket", text: "opens the match." },
+    ],
+  },
   /** On the match itself: every state, with this match's own marked (owner, 24 Dec 2026). */
   matchStates: {
     terms: [

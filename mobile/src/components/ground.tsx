@@ -8,7 +8,7 @@ import { tap } from "@/lib/haptics";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackIcon, ChevronDownIcon } from "./icons";
-import { TEXT_SCALE, T, useCountUp } from "./pavilion";
+import { TEXT_SCALE, T, titleCase, useCountUp } from "./pavilion";
 
 /**
  * "Under Lights" (owner, 23 to 29 Dec 2026), the app's copy of the website's building blocks: the photo of the ground at the
@@ -238,16 +238,24 @@ export function Board({ facts, label = "At a glance" }: { facts: BoardFact[]; la
 }
 
 /** The one main button on a photo, and the quieter glass one beside it (website `ui.photoButton`, `ui.photoGlass`). */
-export function PhotoButton({ title, onPress, glass, testID, accessibilityLabel }: {
+export function PhotoButton({ title, onPress, glass, testID, accessibilityLabel, icon, iconAfter, wide }: {
   title: string; onPress: () => void; glass?: boolean; testID?: string; accessibilityLabel?: string;
+  /** Before the words (WhatsApp on Remind, the clock on Payment sent). */
+  icon?: React.ReactNode;
+  /** After the words (the arrow on a player's Pay). */
+  iconAfter?: React.ReactNode;
+  /** A glass button that takes the whole row. */
+  wide?: boolean;
 }) {
   const c = useColors();
   return (
     <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} testID={testID}
       style={({ pressed }) => [{ minHeight: 56, borderRadius: 999, alignItems: "center", justifyContent: "center", paddingHorizontal: glass ? 24 : 20,
-        transform: [{ scale: pressed ? 0.95 : 1 }] }, glass ? glassLook(c) : { flex: 1, backgroundColor: c.cta }]}>
+        flexDirection: "row", gap: 8, transform: [{ scale: pressed ? 0.95 : 1 }] }, glass ? [glassLook(c), wide ? { flex: 1 } : null] : { flex: 1, backgroundColor: c.cta }]}>
+      {icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} numberOfLines={1}
-        style={{ color: glass ? c.ink : c.ctaInk, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{title}</Text>
+        style={{ color: glass ? c.ink : c.ctaInk, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{titleCase(title)}</Text>
+      {iconAfter}
     </Pressable>
   );
 }
@@ -260,7 +268,7 @@ export function PhotoPill({ title, onPress, testID, icon }: { title: string; onP
       style={({ pressed }) => [{ minHeight: 46, borderRadius: 999, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 6,
         transform: [{ scale: pressed ? 0.95 : 1 }] }, glassLook(c), { backgroundColor: c.glassStrong }]}>
       {icon}
-      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{title}</Text>
+      <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{titleCase(title)}</Text>
     </Pressable>
   );
 }
