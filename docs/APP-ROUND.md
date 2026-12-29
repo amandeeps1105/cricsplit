@@ -833,3 +833,10 @@ The cost screen started on the captain even when he wasn't in the list, and save
 ## 40. "Paid by you" on the payer's own screen (owner, 29 Dec 2026) → done in the code, comes with the next app build
 
 The match's costs, the split text and extra costs say "you" to the person who paid; "(You)" has a capital Y. Look at it once on the phone.
+
+## 41. "Paid back" on the match, and "Match ID :" (owner, 29 Dec 2026) → next app build
+
+- "Match ID : M-..." and "Team ID : T-..." are done in the code.
+- To build: a player who paid upfront shows a sign beside his amount ("To Get ₹30", then "Paid Back"); a tap opens the details under the row, also on My
+  Share. The database gives it (`match_paybacks`, SQL `20261229150000_match_paybacks.sql`) and the words are shared (`shared/pay-back.ts`). Until then
+  the app still says "team owes him ₹30" after he has been paid back.

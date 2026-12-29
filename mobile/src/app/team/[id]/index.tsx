@@ -295,7 +295,7 @@ export default function TeamScreen() {
         {/* Team ID at the bottom, for everyone (4p, W4 item 7). */}
         {team.short_id ? (
           <T selectable style={{ marginTop: 32, textAlign: "center", color: c.faint, fontSize: 12 }} testID="team-short-id">
-            Team ID <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{team.short_id}</T>
+            Team ID : <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{team.short_id}</T>
           </T>
         ) : null}
       </Body>

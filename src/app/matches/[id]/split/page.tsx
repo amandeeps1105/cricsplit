@@ -8,6 +8,7 @@ import { getMatch, getMatchDetail, getMe, getRoster, getTeam } from "@/lib/data"
 import { formatRupees } from "@/lib/money/split";
 import { matchTitle } from "@/lib/format";
 import { splitTable } from "@shared/split-explain";
+import { toPayBacks } from "@shared/pay-back";
 import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +24,16 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
   const [match, me, { participants, expenses, shares }] = await Promise.all([getMatch(supabase, id), getMe(supabase), getMatchDetail(supabase, id)]);
   if (!match) notFound();
   if (match.status === "draft") redirect(`/matches/${id}`);
-  const [team, roster] = await Promise.all([getTeam(supabase, match.team_id), getRoster(supabase, match.team_id)]);
+  const [team, roster, payBacks] = await Promise.all([getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
+    supabase.rpc("match_paybacks", { p_match: id }).then(({ data }) => toPayBacks(data))]);
   if (!team) notFound();
   const names = new Map(roster.map((r) => [r.player_id, r.full_name]));
   const table = splitTable({ costs: expenses, shares, participants, name: (pid) => names.get(pid) ?? "Former player", me });
   if (table.columns.length === 0) redirect(`/matches/${id}`);
   const treasurer = roster.find((r) => r.player_id === (team.treasurer_id ?? team.captain_id));
   const mine = table.rows.find((r) => r.you);
+  // What the team still owes the reader for this match: gone once he's been paid back (owner, 29 Dec 2026).
+  const stillOwed = me && payBacks.has(me) ? payBacks.get(me)!.left_paise : Math.max(0, -(mine?.net ?? 0));
   const cell = "numerals whitespace-nowrap px-2 py-2.5 text-right";
   // The names stay in place while the table is swiped sideways; the card's own colour is behind them.
   const side = "sticky left-0 z-10 max-w-[9.5rem] break-words bg-card-1 py-2.5 pl-[1.125rem] pr-2 text-left font-semibold";
@@ -83,9 +87,9 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
           </div>
         </div>
         {/* Only for the reader when the team owes him and he isn't the one collecting (owner, 11 Dec 2026). */}
-        {mine && mine.net < 0 && treasurer && treasurer.player_id !== me && (
+        {stillOwed > 0 && treasurer && treasurer.player_id !== me && (
           <p className={`${ui.card} mt-3 px-[1.125rem] py-3.5 text-[15px] font-semibold text-pitch`} data-testid="split-table-payback">
-            {treasurer.full_name.split(" ")[0]} will collect what you&apos;re owed ({formatRupees(-mine.net)}) from the others, then pay you by UPI or cash.
+            {treasurer.full_name.split(" ")[0]} will collect what you&apos;re owed ({formatRupees(stillOwed)}) from the others, then pay you by UPI or cash.
           </p>
         )}
         <p className="mx-auto mt-3 max-w-[22rem] text-center text-[15px] text-muted">

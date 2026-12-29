@@ -345,7 +345,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
 
         {match.short_id ? (
           <T selectable style={{ marginTop: 24, textAlign: "center", color: c.faint, fontSize: 12 }} testID="match-short-id">
-            Match ID <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{match.short_id}</T>
+            Match ID : <T selectable style={{ color: c.faint, fontSize: 12, fontFamily: font.mono }}>{match.short_id}</T>
           </T>
         ) : null}
 

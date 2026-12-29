@@ -120,6 +120,6 @@ describe("Team screen (batch 3)", () => {
     mockTeam.mockResolvedValue(t);
     await renderScreen(<TeamScreen />);
     expect(await screen.findByText("Waived")).toBeOnTheScreen();
-    expect(screen.getByTestId("team-short-id")).toHaveTextContent("Team ID T-K7Q2M");
+    expect(screen.getByTestId("team-short-id")).toHaveTextContent("Team ID : T-K7Q2M");
   });
 });

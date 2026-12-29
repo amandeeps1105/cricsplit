@@ -294,6 +294,11 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Paid counts include whoever collects, when he has a share (owner, 29 Dec 2026, SQL `20261229120000_count_the_collector.sql`): "3 of 11 paid", and
   Home says "Everyone paid" once all have (`paidCount` in `shared/matches.ts`). A waived player has no share, so he isn't counted.
 
+- Match, a player who paid upfront (owner, 29 Dec 2026, SQL `20261229150000_match_paybacks.sql`): his row and My Share show only a sign, a clock with
+  "To Get ₹30" or a tick with "Paid Back" ("Settled" if it went to his other dues); a tap opens what he paid, his share, and each pay-back with its
+  day and mode (`PayBack.tsx`, words in `shared/pay-back.ts`). Teammates don't see the mode. Whoever collects keeps the plain sum. Without the SQL the
+  old sum shows. Opening it moves nothing sideways (test 51 measures every box, 320 to 1280 px). "Match ID : M-...", "Team ID : T-...".
+
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);
 team logos stay rounded squares (the design draws circles), and team
 initials are green by day and cobalt blue at night (black and steel since 25 Dec); the bottom bar keeps showing on inner pages and still slims while scrolling.

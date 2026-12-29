@@ -237,6 +237,34 @@ set role authenticated;
 select test.login('c9e00000-0000-0000-0000-000000000002');
 select test.expect_error(format($q$select * from public.team_owed_back_by_match(%L)$q$, test.id('team_ob')), 'captain or treasurer');
 select test.expect_error(format($q$select * from public.match_owed_message_data(%L)$q$, test.id('ob_m2')), 'not allowed');
+-- match_paybacks (29 Dec 2026): what the match page shows. Ravi himself: his money and how it came back.
+select test.eq((select upfront_paise || '/' || share_paise || '/' || left_paise from public.match_paybacks(test.id('ob_m1')) where player_id = test.id('Adv_Ravi')),
+  '90000/30000/0', 'paybacks: the first match is settled');
+select test.eq((select string_agg((x->>'amount_paise') || ':' || (x->>'method') || ':' || (x->>'date'), ',')
+                  from public.match_paybacks(test.id('ob_m1')) b, jsonb_array_elements(b.paid_back) x),
+  '50000:cash:' || (now() at time zone 'Asia/Kolkata')::date || ',8000:cash:' || (now() at time zone 'Asia/Kolkata')::date, 'paybacks: both parts, with day and mode');
+select test.eq((select left_paise::text || paid_back::text from public.match_paybacks(test.id('ob_m4'))), '20000[]', 'paybacks: the last match is still owed');
+-- The captain gets the same, and it always agrees with "Pay players back".
+select test.login('c9e00000-0000-0000-0000-000000000001');
+select test.eq((select count(*)::int from public.matches m cross join lateral public.match_paybacks(m.id) b
+                  left join public.team_owed_back_by_match(m.team_id) o on o.match_id = m.id and o.player_id = b.player_id
+                 where m.team_id in (test.id('team_ob'), test.id('team_adv')) and b.left_paise <> coalesce(o.owed_paise, 0)), 0, 'paybacks: agrees with what the team owes');
+select test.eq((select count(*)::int from public.matches m cross join lateral public.team_owed_back_by_match(m.team_id) o
+                 where m.team_id in (test.id('team_ob'), test.id('team_adv')) and o.match_id = m.id
+                   and not exists (select 1 from public.match_paybacks(m.id) b where b.player_id = o.player_id)), 0, 'paybacks: nobody the team owes is missing');
+select test.eq((select count(*)::int from public.match_paybacks(test.id('ob_m1')) where player_id = test.id('Adv_Captain')), 0, 'paybacks: never the collector');
+-- A teammate who played: the amount and the day, never how.
 reset role;
+insert into auth.users (id, phone, phone_confirmed_at, created_at, raw_user_meta_data) values
+  ('c9e00000-0000-0000-0000-000000000031', '919300940031', now(), now(), '{"full_name":"Ob Sam"}');
+set role authenticated;
+select test.login('c9e00000-0000-0000-0000-000000000031');
+select test.eq((select count(*)::int from public.match_paybacks(test.id('ob_m1')) b, jsonb_array_elements(b.paid_back) x
+                 where x->>'method' is null and (x->>'amount_paise')::int > 0 and x->>'date' is not null), 2, 'paybacks: a teammate sees amount and day, not the mode');
+select test.eq((select count(*)::int from public.match_paybacks(test.id('ob_m1')) b, jsonb_array_elements(b.paid_back) x where x->>'method' is not null), 0, 'paybacks: no mode for a teammate');
+select test.login(test.id('auth_kabir'));
+select test.expect_error(format($q$select * from public.match_paybacks(%L)$q$, test.id('ob_m1')), 'Only players in this match');
+reset role;
+select test.eq(has_function_privilege('anon', 'public.match_paybacks(uuid)', 'execute'), false, 'paybacks: not without a login');
 
 \echo 'advance_switch_test.sql: all checks passed'

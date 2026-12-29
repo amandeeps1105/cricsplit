@@ -316,9 +316,11 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: "How paying back works" }).click();
     await expect(page.locator("details#paid-back")).toHaveAttribute("open", "");
     await page.goto(`/matches/${m}`);
-    await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹300 − paid upfront ₹600 = the team owes you ₹300 for this match's costs.");
+    await expect(page.getByTestId("my-sum")).toHaveText("You paid ₹600 upfrontTo get ₹300");
     await openTab(page, "Squad");
-    await expect(page.getByTestId("owes-" + rahul).getByTestId("net-line")).toHaveText("₹300 share − ₹600 paid upfront = team owes you ₹300. Amandeep will pay you back");
+    await expect(page.getByTestId("owes-" + rahul).getByTestId("pay-back-sign")).toHaveText("To get ₹300");
+    await page.getByTestId("owes-" + rahul).getByTestId("pay-back-sign").click();
+    await expect(page.getByTestId("pay-back-details")).toHaveText("Paid upfront₹600 (Food)Your share₹300Still to pay back₹300Amandeep will pay you back");
     // Every player's split, on its own page: only this match's cost (Food); Rahul's row is his.
     await openTab(page, "Cost Split");
     await page.getByRole("link", { name: "Understand the Split Better" }).click();

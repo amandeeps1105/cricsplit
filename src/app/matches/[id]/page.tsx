@@ -31,6 +31,9 @@ import { MatchLog, type MatchLogLine } from "./MatchLog";
 import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus, type PayDetail } from "@shared/match-view";
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
+import { payBackView, toPayBacks } from "@shared/pay-back";
+import { PayBackDetails, PayBackRow, PayBackSign } from "./PayBack";
+import { TIPS } from "@/lib/tips";
 import { PAY_APP_LABEL } from "@shared/upi";
 import { explainCosts, mySum, onlyMine, splitTable } from "@shared/split-explain";
 import { mustAnswer } from "@/lib/server/answered";
@@ -56,7 +59,7 @@ export default async function MatchPage({
     supabase.rpc("is_admin"),
   ]);
   if (!match) notFound();
-  const [team, roster, adjustments, progress, payDetails] = await Promise.all([
+  const [team, roster, adjustments, progress, payDetails, payBacks] = await Promise.all([
     getTeam(supabase, match.team_id), getRoster(supabase, match.team_id),
     match.status === "finalized" ? getAdjustments(supabase, id) : Promise.resolve([]),
     // What's left for me to pay on this match (for the pinned Pay button).
@@ -67,6 +70,8 @@ export default async function MatchPage({
       ? supabase.rpc("match_pay_details", { p_match: id }).then(({ data }) =>
           ((data ?? []) as PayDetail[]).map((d) => ({ ...d, amt: Number(d.amt), paid: Number(d.paid) })))
       : Promise.resolve([] as PayDetail[]),
+    // Who paid more upfront than his share, and how he was paid back (owner, 29 Dec 2026).
+    match.status === "finalized" ? supabase.rpc("match_paybacks", { p_match: id }).then(({ data }) => toPayBacks(data)) : Promise.resolve(toPayBacks(null)),
   ]);
   if (!team) notFound();
 
@@ -137,6 +142,15 @@ export default async function MatchPage({
 
   const splitLabel = (e: (typeof expenses)[number]) => split(e, name);
 
+  /** For a player who paid upfront: the sign beside his amount and what a tap on it opens. */
+  const payBack = (pid: string | null) => {
+    const b = pid ? payBacks.get(pid) : undefined;
+    return b ? { upfront: b.upfront_paise, ...payBackView(b, {
+      you: pid === me, collector: treasurer?.full_name,
+      costs: [...new Set(costs.filter((e) => e.paid_by === pid && e.amount_paise > 0).map((e) => e.description || CAT_LABEL[e.category]))],
+    }) } : null;
+  };
+
   // "How the split works" for everyone who played, once the match is finalized (owner, 10 Dec 2026).
   const explained = draft ? [] : explainCosts({ costs, shares, participants, name, me });
   const mine = draft ? null : mySum({ costs, shares, me });
@@ -202,6 +216,20 @@ export default async function MatchPage({
   );
 
   // ---- What the tabs hold ----
+
+  // His own sum. If he paid upfront: a sign, and the details on a tap (owner, 29 Dec 2026).
+  const myBack = payBack(me);
+  const sumCard = mine && (myBack ? (
+    <div className={`${ui.card} mt-3 px-[1.125rem] py-3.5`} data-testid="my-sum">
+      <PayBackRow>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-[15px] font-semibold">You paid <span className="numerals">{formatRupees(myBack.upfront)}</span> upfront</p>
+          <PayBackSign label={myBack.label} done={myBack.done} who="you" />
+          <PayBackDetails lines={myBack.lines} note={myBack.note} />
+        </div>
+      </PayBackRow>
+    </div>
+  ) : <p className={`${ui.card} mt-3 px-[1.125rem] py-3.5 text-[15px] font-semibold`} data-testid="my-sum">{mine.text}</p>);
 
   const scorecard = (
     <>
@@ -282,7 +310,7 @@ export default async function MatchPage({
         </div>
       )}
       {explained.length > 0 && <p className={NOTE}>Tap a cost to see how it was split.</p>}
-      {mine && explained.length > 0 && (manager || myLines.length === 0) && <p className={`${ui.card} mt-3 px-[1.125rem] py-3.5 text-[15px] font-semibold`} data-testid="my-sum">{mine.text}</p>}
+      {explained.length > 0 && (manager || myLines.length === 0) && sumCard}
       {table && (
         // The whole match as a table, on its own page (owner, 23 Dec 2026).
         <p className="text-center">
@@ -302,28 +330,29 @@ export default async function MatchPage({
         adjustmentDates: new Map(adjustments.map((a) => [a.id, a.created_at])),
         appLabel: (app) => PAY_APP_LABEL[app],
         collector: treasurer ? { id: treasurer.player_id, name: treasurer.full_name } : null,
-      }).map((r) => (
+      }).map((r) => ({ r, back: payBack(r.player_id) })).map(({ r, back }) => (
         // Photo, name and amount start on the same line, however long the text under the name is; it goes around the amount
         // and then takes the full width (owner, 24 Dec 2026). Only a name: it stands beside the middle of the photo.
-        <li key={r.player_id} className="relative flex min-h-[4.5rem] flex-wrap items-start gap-3 py-3.5" data-testid={`owes-${r.player_id}`}>
+        <li key={r.player_id} className="relative flex min-h-[4.5rem] flex-wrap items-start gap-3 py-3.5" data-testid={`owes-${r.player_id}`}><PayBackRow>
           <Avatar name={r.name} src={photos.get(r.player_id)} size={44} />
           {/* On the smallest phones the Waive button gets its own line. */}
           <div className={`min-w-0 flex-1 ${editable ? "max-[359px]:basis-[calc(100%-3.5rem)]" : ""}`}><Steady>
             {/* While it's a draft, room for the Waive button beside the amount. */}
             <div className={`float-right ml-3 text-right ${editable ? "flex min-h-11 flex-col justify-center pr-[4.5rem] max-[359px]:pr-0" : ""}`}>
               {r.amount !== undefined && <span className="numerals text-[19px] font-medium leading-6">{formatRupees(r.amount)}</span>}
-              {r.status && <PaidSignal status={r.status} />}
+              {back ? <PayBackSign label={back.label} done={back.done} who={r.name} /> : r.status && <PaidSignal status={r.status} />}
               {r.partText && <p className="mt-0.5 max-w-[7.5rem] text-sm text-muted">{r.partText}</p>}
             </div>
-            <p className={`flex min-w-0 flex-wrap items-center gap-x-1 font-semibold ${bare(r) ? "min-h-11" : ""}`}>
+            {/* Beside a long "To get", the name keeps a readable width or goes under it. */}
+            <p className={`flex flex-wrap items-center gap-x-1 font-semibold ${back ? "min-w-[4.75rem]" : "min-w-0"} ${bare(r) ? "min-h-11" : ""}`}>
               {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
               {r.name === "Former player" ? <span className="truncate">{r.name}</span>
                 : <PlayerName teamId={match.team_id} playerId={r.player_id} {...who.get(r.player_id)} name={r.name} className="!whitespace-normal break-words" />}
               {r.you && <span className="shrink-0 font-normal text-muted">(You)</span>}
             </p>
             {r.notes.map((n) => <p key={n.text} className={`break-words text-sm ${n.gold ? "text-gold-ink" : "text-muted"}`}>{n.text}</p>)}
-            {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-sm text-muted">{t}</p>)}
-            {r.netText && <p className="text-sm font-semibold" data-testid="net-line">{r.netText}</p>}
+            {[r.paidText, r.reviewText, ...r.extras, back ? `Paid ${formatRupees(back.upfront)} upfront` : r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-sm text-muted">{t}</p>)}
+            {r.netText && !back && <p className="text-sm font-semibold" data-testid="net-line">{r.netText}</p>}
             {(proofsBy.get(r.player_id) ?? []).map((url, i, all) => (
               <p key={url} className="mt-1" data-testid="match-proof">
                 <ProofView url={url} variant="link" label={all.length > 1 ? `View screenshot ${i + 1}` : "View screenshot"} />
@@ -333,11 +362,13 @@ export default async function MatchPage({
           {editable && (everyoneCosts.length > 0 || r.waived) && (
             <WaiverControl matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} />
           )}
-        </li>
+          {back && <PayBackDetails lines={back.lines} note={back.note} />}
+        </PayBackRow></li>
       ))}
     </Steady></ul>
   );
-  const sharesTip = <Tip id="shares" label="waived, reduced and paid" />;
+  const sharesTip = <Tip label="waived, reduced and paid" content={payBacks.size === 0 ? TIPS.shares : { ...(TIPS.shares as { terms: { term: string; text: string }[] }),
+    terms: [...(TIPS.shares as { terms: { term: string; text: string }[] }).terms, { term: "Paid back / To get", text: "he paid more upfront than his share. Tap it to see the details." }] }} />;
   const waivers = waiverSummary === "Nobody waived" ? null : waiverSummary;
   // Above the list of players, for everyone: "11 Players" and "1 waived (i)".
   const waivedHeading = (
@@ -426,7 +457,7 @@ export default async function MatchPage({
         </Steady></ul>
         <TotalLine label="Your share" paise={share} />
       </div>
-      {mine && mine.upfront > 0 && !draft && <p className={`${ui.card} mt-3 px-[1.125rem] py-3.5 text-[15px] font-semibold`} data-testid="my-sum">{mine.text}</p>}
+      {mine && mine.upfront > 0 && !draft && sumCard}
       <p className={NOTE}>{draft ? "Costs can still change. You owe nothing until your captain finalizes the match." : `Looks wrong? Ask ${firstCaptain}, or report it from the menu at the top.`}</p>
       {adjusted}
     </>
@@ -474,7 +505,7 @@ export default async function MatchPage({
     </>
   );
   const matchId = match.short_id && (
-    <p className="mt-6 text-center text-[15px] text-muted">Match ID <span className="numerals select-all">{match.short_id}</span></p>
+    <p className="mt-6 text-center text-[15px] text-muted">Match ID : <span className="numerals select-all">{match.short_id}</span></p>
   );
   const played = myLines.length > 0 || added !== 0;
 

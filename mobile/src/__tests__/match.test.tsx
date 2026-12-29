@@ -175,7 +175,7 @@ describe("Match", () => {
     expect(screen.queryByText(/did thing 10/)).toBeNull();
     await user.press(screen.getByTestId("match-log-more"));
     expect(screen.getByText(/did thing 11/)).toBeOnTheScreen();
-    expect(screen.getByTestId("match-short-id")).toHaveTextContent("Match ID M-K7Q2MX");
+    expect(screen.getByTestId("match-short-id")).toHaveTextContent("Match ID : M-K7Q2MX");
     expect(screen.getByText("1 waived")).toBeOnTheScreen();
     expect(screen.queryByText(/Collected .* so far/)).toBeNull();
   });

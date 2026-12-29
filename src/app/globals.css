@@ -67,6 +67,8 @@
 }
 
 html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+/* Opening "Paid back" can make a tall computer window need a scrollbar: its room is kept, so the page doesn't jump sideways. */
+html:has(.pay-back-sign) { scrollbar-gutter: stable; }
 
 /* Light mode's glass, shadows and pictures (dark mode's are in the two dark blocks below: keep those two the same). */
 :root {

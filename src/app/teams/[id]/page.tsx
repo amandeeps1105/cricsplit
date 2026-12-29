@@ -376,7 +376,7 @@ export default async function TeamPage({ params, searchParams }: {
           ) },
         ]} />
         {team.short_id && (
-          <p className="mt-6 text-center text-[15px] text-muted">Team ID <span className="numerals select-all">{team.short_id}</span></p>
+          <p className="mt-6 text-center text-[15px] text-muted">Team ID : <span className="numerals select-all">{team.short_id}</span></p>
         )}
       </PageMain>
       </GroundSheet>
