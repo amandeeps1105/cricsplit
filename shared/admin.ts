@@ -44,7 +44,8 @@ export interface AdminMatch {
 }
 
 export interface AdminAttention {
-  kind: "review" | "captain" | "draft" | "deletion" | "question" | "report"; title: string; detail: string;
+  /** "team_request" comes from admin_team_requests, not admin_attention() (older apps don't know it). */
+  kind: "review" | "captain" | "draft" | "deletion" | "question" | "report" | "team_request"; title: string; detail: string;
   team_id: string | null; ref_id: string; since: string;
 }
 

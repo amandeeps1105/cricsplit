@@ -31,7 +31,7 @@ const overview = {
   },
   attention: [{ kind: "captain", title: "Office XI", detail: "The captain can't log in", team_id: "t1", ref_id: "t1", since: "2026-11-20T10:00:00Z" }],
   access: { teamsOpen: true, matchesOpen: true, signupsOpen: false, lastSeenCaptains: false },
-  speed: [], versions: [],
+  speed: [], versions: [], counts: { reports: 1, requests: 0, logins: 2, sent: 5, showing: null },
   weeks: [{ week: "2026-11-10", collected_paise: 100, dues_paise: 200 }, { week: "2026-11-17", collected_paise: 300, dues_paise: 100 }],
 };
 
@@ -59,8 +59,8 @@ describe("Admin", () => {
   it("is locked until a fresh WhatsApp code", async () => {
     mockLoad.check.mockResolvedValue({ admin: true, fresh_until: null, login_phone: "919205701105" });
     await renderScreen(<Admin />);
-    expect(await screen.findByText("Locked. Confirm it's you to open it.")).toBeOnTheScreen();
-    expect(screen.queryByTestId("admin-nav-players")).toBeNull();
+    expect(await screen.findByText("Locked")).toBeOnTheScreen();
+    expect(screen.queryByTestId("tile-players")).toBeNull();
     expect(mockLoad.overview).not.toHaveBeenCalled();
   });
 
@@ -76,7 +76,7 @@ describe("Admin", () => {
     await user.type(screen.getByTestId("email-code"), "123456");
     await user.press(screen.getByTestId("email-code-confirm"));
     expect(mockActions.checkMyEmailCode).toHaveBeenCalledWith("123456");
-    expect(await screen.findByText("42")).toBeOnTheScreen();
+    expect(await screen.findByText("18 of 42")).toBeOnTheScreen();
   });
 
   it("Overview: figures, needs attention, and the switches", async () => {
@@ -84,16 +84,24 @@ describe("Admin", () => {
     mockLoad.check.mockResolvedValue(OPEN);
     mockLoad.overview.mockResolvedValue(overview);
     await renderScreen(<Admin />);
-    expect(await screen.findByText("42")).toBeOnTheScreen();
-    expect(screen.getByText("80% collected")).toBeOnTheScreen();
-    await user.press(screen.getByText("Fix team"));
+    // The board (Active This Week), the tiles, Money and Needs Attention, as the website.
+    expect(await screen.findByText("18 of 42")).toBeOnTheScreen();
+    expect(screen.getByText("80% of costs")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Players: 49")).toBeOnTheScreen();
+    expect(screen.getByText("42 verified, 3 new")).toBeOnTheScreen();
+    await user.press(screen.getByText("Office XI"));
     expect(router.setParams).toHaveBeenCalledWith(expect.objectContaining({ s: "teams", team: "t1" }));
-    await act(async () => { fireEvent(screen.getByTestId("switch-signups_open"), "valueChange", true); });
+    await user.press(screen.getByTestId("admin-switches"));
+    expect(router.setParams).toHaveBeenCalledWith(expect.objectContaining({ s: "switches" }));
+  });
+
+  it("App Switches: the switches, as their own page", async () => {
+    (useLocalSearchParams as jest.Mock).mockReturnValue({ s: "switches" });
+    mockLoad.check.mockResolvedValue(OPEN);
+    mockLoad.overview.mockResolvedValue(overview);
+    await renderScreen(<Admin />);
+    await act(async () => { fireEvent(await screen.findByTestId("switch-signups_open"), "valueChange", true); });
     expect(mockActions.adminSetSwitch).toHaveBeenCalledWith("signups_open", true);
-    // Section Q: Active this week, and the fourth switch.
-    expect(screen.getByText("Players verified")).toBeOnTheScreen();
-    expect(screen.getByText("18 of 42")).toBeOnTheScreen();
-    expect(screen.getByText("verified players seen in 7 days, 3 new")).toBeOnTheScreen();
     expect(screen.getByText("Off: only you see when players last opened CricSplit.")).toBeOnTheScreen();
     await act(async () => { fireEvent(screen.getByTestId("switch-last_seen_captains"), "valueChange", true); });
     expect(mockActions.adminSetSwitch).toHaveBeenCalledWith("last_seen_captains", true);
@@ -106,7 +114,8 @@ describe("Admin", () => {
     mockLoad.players.mockResolvedValue(players());
     await renderScreen(<Admin />);
     expect(await screen.findByText("+91 ••••• •1105")).toBeOnTheScreen();
-    expect(screen.getByText("Office XI. Last seen 3 days ago")).toBeOnTheScreen();
+    expect(screen.getByText("Verified, Office XI")).toBeOnTheScreen();
+    expect(screen.getByText("Last seen 3 days ago")).toBeOnTheScreen();
     await user.press(screen.getByLabelText("Manage Kabir"));
     await user.press(screen.getByText("Stop starting teams"));
     expect(mockActions.adminSetCanCreateTeams).toHaveBeenCalledWith("p1", false);
@@ -118,6 +127,7 @@ describe("Admin", () => {
     mockLoad.check.mockResolvedValue(OPEN);
     mockLoad.players.mockResolvedValue(players());
     await renderScreen(<Admin />);
+    await user.press(await screen.findByTestId("admin-sort"));
     await user.press(await screen.findByText("Longest away"));
     expect(router.setParams).toHaveBeenCalledWith(expect.objectContaining({ s: "players", sort: "away" }));
   });

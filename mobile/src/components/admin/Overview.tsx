@@ -1,16 +1,15 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
-import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import { Alert, Pressable, View } from "react-native";
+import Svg, { Path } from "react-native-svg";
 import { ago, SPEED_SCREENS, type AdminAttention } from "@shared/admin";
 import { formatRupees } from "@shared/money/split";
-import { AlertIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
-import { Card, Chip, EmptyState, Field, HeroAmount, Hint, LabelMono, ListCard, ObsCard, ObsChip, ObsRule, SectionTitle, SmallButton, SwitchRow, T } from "@/components/pavilion";
+import { AlertIcon, CheckIcon, ChevronIcon, ClockIcon, DocIcon, PeopleIcon, TrashIcon } from "@/components/icons";
+import { Card, Chip, EmptyState, Field, Hint, ListCard, SectionTitle, SmallButton, SwitchRow, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import type { AppVersionRow, loadAdminOverview } from "@/lib/data";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { StatCard } from "./kit";
 
 type Data = Awaited<ReturnType<typeof loadAdminOverview>>;
 export type Go = (s: string, extra?: Record<string, string | undefined>) => void;
@@ -30,7 +29,7 @@ const OTHER = { chip: "To check", tone: "neutral" as const, action: "Open on web
 /** The admin Overview (src/app/admin/page.tsx). */
 export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: () => Promise<unknown> }) {
   const c = useColors();
-  const { o, attention, access, speed, weeks, versions } = data;
+  const { o, attention, weeks, counts } = data;
   const [now] = useState(() => Date.now());
   if (!o) return <EmptyState title="Couldn't load the numbers">Pull down to try again.</EmptyState>;
   const collectedShare = o.costs_paise > 0 ? Math.min(100, Math.round((o.collected_paise / o.costs_paise) * 100)) : 0;
@@ -46,70 +45,178 @@ export function Overview({ data, go, refresh }: { data: Data; go: Go; refresh: (
     else Alert.alert(KIND[a.kind]?.chip ?? "To check", "Open Admin on the website to answer it.");
   }
 
+  const k3 = (n: number) => String(n);
   return (
     <View>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 }}>
-        <StatCard label="Players verified" value={String(o.players_registered)} sub={`${o.players_not_registered} not verified yet`}
-          onPress={() => go("players", { filter: "registered" })} />
-        <StatCard label="Active this week" value={`${o.active_players_7d} of ${o.players_registered}`}
-          sub={`verified players seen in 7 days, ${o.new_players_7d} new`} onPress={() => go("players", { filter: "registered" })} />
-        <StatCard label="Teams" value={String(o.teams_active)} sub={o.teams_closed ? `${o.teams_closed} closed` : "None closed"} onPress={() => go("teams")} />
-        <StatCard label="Matches completed" value={String(o.matches_finalized)} onPress={() => go("matches", { status: "finalized" })}
-          sub={`${o.matches_draft} draft${o.matches_draft === 1 ? "" : "s"}, ${o.matches_7d} this week`} />
-      </View>
-
-      <ObsCard overlap={false} style={{ marginTop: 12 }} testID="admin-money">
-        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
-          <View>
-            <LabelMono>Money</LabelMono>
-            <View style={{ marginTop: 8 }}><HeroAmount paise={o.collected_paise} decimals={false} size={38} /></View>
-            <T style={{ marginTop: 4, color: c.muted, fontSize: 13 }}>collected across every team</T>
-          </View>
-          <View style={{ marginTop: 4 }}><ObsChip>{`${collectedShare}% collected`}</ObsChip></View>
-        </View>
-        <WeeklyChart rows={weeks} />
-        <ObsRule />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 12 }}>
-          <Money label="Match costs" value={formatRupees(o.costs_paise)} />
-          <Money label="Collected" value={formatRupees(o.collected_paise)} />
-          <Money label="Still owed" value={formatRupees(o.outstanding_paise)} tone={o.outstanding_paise > 0 ? "owe" : undefined} />
-          <Money label="In Review" value={formatRupees(o.in_review_paise)} sub={`${o.in_review} payment${o.in_review === 1 ? "" : "s"}`}
-            tone={o.in_review > 0 ? "gold" : undefined} />
-        </View>
-      </ObsCard>
-
-      <SectionTitle right={attention.length > 0 ? <Chip tone="gold">{attention.length}</Chip> : undefined}>Needs attention</SectionTitle>
       {attention.length === 0 ? (
-        <EmptyState title="All clear">Old payments In Review, old drafts, captains who can&apos;t log in and pending deletions show up here.</EmptyState>
+        <Card style={{ padding: 18, flexDirection: "row", alignItems: "center", gap: 14 }} testID="admin-all-clear">
+          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: c.pitch, alignItems: "center", justifyContent: "center" }}>
+            <CheckIcon size={16} color="#fff" strokeWidth={3} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontFamily: font.semibold }}>All Clear</T>
+            <T style={{ color: c.muted, fontSize: 14 }}>Nothing needs you right now. Old payments, old drafts, team requests, captains who can&apos;t log in and deletions show up here.</T>
+          </View>
+        </Card>
       ) : (
-        <ListCard label="Needs attention">
-          {attention.map((a, i) => {
-            const k = KIND[a.kind] ?? OTHER;
-            const Icon = a.kind === "review" ? ClockIcon : a.kind === "captain" ? PeopleIcon : a.kind === "draft" ? DocIcon : a.kind === "deletion" ? TrashIcon : AlertIcon;
-            return (
-              <Pressable key={`${a.kind}-${a.ref_id}`} onPress={() => open(a)} accessibilityRole="button"
-                style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14,
-                  borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: pressed ? c.wash : undefined })}>
-                <View style={{ width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center",
-                  backgroundColor: k.tone === "red" ? c.ballSoft : k.tone === "gold" ? c.goldSoft : c.wash }}>
-                  <Icon size={19} color={k.tone === "red" ? c.owe : k.tone === "gold" ? c.goldInk : c.ink} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Chip tone={k.tone}>{k.chip}</Chip>
-                    <T style={{ color: c.muted, fontSize: 12 }}>{ago(a.since, now)}</T>
+        <>
+          <View style={{ marginBottom: 11, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
+            <T style={{ fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4 }}>Needs Attention</T>
+            <Chip tone="gold">{String(attention.length)}</Chip>
+          </View>
+          <Card style={{ paddingHorizontal: 18 }} testID="admin-attention">
+            {attention.map((a, i) => {
+              const k = KIND[a.kind] ?? OTHER;
+              const Icon = a.kind === "review" ? ClockIcon : a.kind === "captain" || a.kind === "team_request" ? PeopleIcon : a.kind === "draft" ? DocIcon : a.kind === "deletion" ? TrashIcon : AlertIcon;
+              return (
+                <Pressable key={`${a.kind}-${a.ref_id}`} onPress={() => open(a)} accessibilityRole="button"
+                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, opacity: pressed ? 0.7 : 1,
+                    borderTopWidth: i ? 1 : 0, borderTopColor: c.line })}>
+                  <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center",
+                    backgroundColor: k.tone === "red" ? c.ballSoft : k.tone === "gold" ? c.goldSoft : c.wash }}>
+                    <Icon size={20} color={k.tone === "red" ? c.owe : k.tone === "gold" ? c.goldInk : c.ink} />
                   </View>
-                  <T style={{ marginTop: 4, fontFamily: font.semibold }}>{a.title}</T>
-                  <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>{a.detail}</T>
-                </View>
-                <T style={{ fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline", textTransform: "capitalize" }}>{k.action}</T>
-              </Pressable>
-            );
-          })}
-        </ListCard>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <T style={{ fontFamily: font.semibold }}>{a.title}</T>
+                    <T style={{ color: c.muted, fontSize: 14 }}>{a.detail}</T>
+                    <View style={{ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <Chip tone={k.tone}>{k.chip}</Chip>
+                      <T style={{ color: c.muted, fontSize: 13 }}>{ago(a.since, now)}</T>
+                    </View>
+                  </View>
+                  <ChevronIcon size={18} color={c.muted} />
+                </Pressable>
+              );
+            })}
+          </Card>
+        </>
       )}
 
-      <SectionTitle>App switches</SectionTitle>
+      <View style={{ marginTop: 14, flexDirection: "row", flexWrap: "wrap", gap: 10 }} accessibilityLabel="Admin sections">
+        <Tile label="Players" value={k3(o.players_registered + o.players_not_registered)} sub={`${o.players_registered} verified, ${o.new_players_7d} new`} onPress={() => go("players")} />
+        <Tile label="Teams" value={k3(o.teams_active)} sub={o.teams_closed ? `${o.teams_closed} closed` : "None closed"} onPress={() => go("teams")} />
+        <Tile label="Matches" value={k3(o.matches_finalized + o.matches_draft)} sub={`${o.matches_draft} draft${o.matches_draft === 1 ? "" : "s"}, ${o.matches_7d} this week`} onPress={() => go("matches")} />
+        <Tile label="Reports" value={k3(counts.reports)} sub="To look at" onPress={() => Alert.alert("Reports", "Open Admin, Reports on the website to look at them.")} />
+        <Tile label="Team Requests" value={k3(counts.requests)} sub="To answer" onPress={() => Alert.alert("Team Requests", "Open Admin, Team Requests on the website to answer them.")} />
+        <Tile label="Login Changes" value={k3(counts.logins)} sub="30 days" onPress={() => go("logins")} />
+      </View>
+
+      <SectionTitle>Money</SectionTitle>
+      <Card style={{ padding: 18 }} testID="admin-money">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 14, marginBottom: 16 }}>
+          <Fig label="Match Costs" value={formatRupees(o.costs_paise)} />
+          <Fig label="Collected" value={formatRupees(o.collected_paise)} sub={`${collectedShare}% of costs`} />
+          <Fig label="Still Owed" value={formatRupees(o.outstanding_paise)} tone={o.outstanding_paise > 0 ? "owe" : undefined} />
+          {o.in_review > 0 && <Fig label="In Review" value={formatRupees(o.in_review_paise)} sub={`${o.in_review} payment${o.in_review === 1 ? "" : "s"}`} tone="gold" />}
+        </View>
+        <WeeklyLines rows={weeks} />
+      </Card>
+
+      <SectionTitle>Run the App</SectionTitle>
+      <Card style={{ paddingHorizontal: 18 }}>
+        <RunRow title="App Switches" hint="Switches, app versions, speed and tools" onPress={() => go("switches")} first testID="admin-switches" />
+        <RunRow title="Announcements" hint={counts.showing ? `Showing: ${counts.showing}` : "None showing"} onPress={() => go("announcements")} />
+        <RunRow title="WhatsApp Messages" hint={`${counts.sent} sent in 30 days`} onPress={() => go("messages")} />
+        <RunRow title="Activity" hint="Every change, newest first" onPress={() => go("activity")} />
+      </Card>
+    </View>
+  );
+}
+
+/** A square on the Admin home that opens a section (website `Tile`). */
+function Tile({ label, value, sub, onPress }: { label: string; value: string; sub: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} testID={`tile-${label.toLowerCase().replace(/ /g, "-")}`}
+      style={({ pressed }) => ({ flexBasis: "30%", flexGrow: 1, minHeight: 124, borderRadius: 24, backgroundColor: c.card, padding: 14, opacity: pressed ? 0.8 : 1,
+        borderWidth: 1, borderColor: c.line })}>
+      <T style={{ fontSize: 30, fontFamily: font.regular, fontVariant: ["tabular-nums"] }}>{value}</T>
+      <T style={{ marginTop: 6, fontFamily: font.medium, fontSize: 15 }}>{label}</T>
+      <T style={{ color: c.muted, fontSize: 13 }}>{sub}</T>
+    </Pressable>
+  );
+}
+
+function Fig({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "owe" | "gold" }) {
+  const c = useColors();
+  return (
+    <View style={{ width: "50%", paddingRight: 8 }}>
+      <T style={{ color: c.muted, fontSize: 14 }}>{label}</T>
+      <T style={{ fontSize: 22, fontFamily: font.medium, color: tone === "owe" ? c.owe : tone === "gold" ? c.goldInk : c.ink, fontVariant: ["tabular-nums"] }}>{value}</T>
+      {sub ? <T style={{ color: c.muted, fontSize: 13 }}>{sub}</T> : null}
+    </View>
+  );
+}
+
+function RunRow({ title, hint, onPress, first, testID }: { title: string; hint: string; onPress: () => void; first?: boolean; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" testID={testID}
+      style={({ pressed }) => ({ minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1, borderTopWidth: first ? 0 : 1, borderTopColor: c.line })}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={{ fontFamily: font.semibold }}>{title}</T>
+        <T style={{ color: c.muted, fontSize: 14 }}>{hint}</T>
+      </View>
+      <ChevronIcon size={18} color={c.muted} />
+    </Pressable>
+  );
+}
+
+/** Collected and new dues each week, as the website's chart: two lines on a light card. */
+function WeeklyLines({ rows }: { rows: Data["weeks"] }) {
+  const c = useColors();
+  if (rows.length < 2) return null;
+  const top = Math.max(1, ...rows.map((r) => Math.max(r.collected_paise, r.dues_paise)));
+  // A round top line, with a round half way (₹20,000 and ₹10,000), as the website's chart.
+  const step = 10 ** Math.floor(Math.log10(top));
+  let max = Math.ceil(top / step) * step;
+  if ((max / step) % 2) max += step;
+  const w = 300;
+  const h = 150;
+  const x = (i: number) => (i / (rows.length - 1)) * w;
+  const y = (v: number) => h - (v / max) * h;
+  const line = (k: "collected_paise" | "dues_paise") => rows.map((r, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(r[k]).toFixed(1)}`).join(" ");
+  const blue = "#2f6fdf";
+  const orange = "#e8742c";
+  const last = rows[rows.length - 1];
+  return (
+    <View accessible accessibilityLabel={`Collected each week for the last ${rows.length} weeks; this week ${formatRupees(last.collected_paise)}`}>
+      <View style={{ flexDirection: "row", gap: 16, marginBottom: 10 }}>
+        {[["Collected", blue], ["New Dues", orange]].map(([t, col]) => (
+          <View key={t} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ width: 14, height: 3, borderRadius: 2, backgroundColor: col }} /><T style={{ color: c.muted, fontSize: 14 }}>{t}</T>
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ height: h, justifyContent: "space-between", paddingRight: 8 }}>
+          <T style={{ color: c.muted, fontSize: 11 }}>{formatRupees(max)}</T>
+          <T style={{ color: c.muted, fontSize: 11 }}>{formatRupees(max / 2)}</T>
+          <T style={{ color: c.muted, fontSize: 11 }}> </T>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none">
+            <Path d={`M0 0.5H${w}M0 ${h / 2}H${w}`} stroke={c.line} strokeWidth={1} fill="none" />
+            <Path d={line("dues_paise")} stroke={orange} strokeWidth={2} fill="none" />
+            <Path d={line("collected_paise")} stroke={blue} strokeWidth={2} fill="none" />
+          </Svg>
+          <View style={{ marginTop: 6, flexDirection: "row", justifyContent: "space-between" }}>
+            <T style={{ color: c.muted, fontSize: 12 }}>{shortWeek(rows[0].week)}</T>
+            <T style={{ color: c.muted, fontSize: 12 }}>This week</T>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Admin → App Switches (website /admin/switches): the switches, app versions, speed on your phone and tools. */
+export function Switches({ data, refresh }: { data: Data; refresh: () => Promise<unknown> }) {
+  const c = useColors();
+  const { access, speed, versions } = data;
+  return (
+    <View>
+      <SectionTitle first>App Switches</SectionTitle>
       <AppSwitches access={access} refresh={refresh} />
 
       <SectionTitle>Mobile app versions</SectionTitle>
@@ -247,88 +354,8 @@ function AppVersion({ platform, row, first, refresh }: { platform: "android" | "
   );
 }
 
-function Money({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "owe" | "gold" }) {
-  const c = useColors();
-  return (
-    <View style={{ width: "50%", paddingRight: 12 }}>
-      <LabelMono style={{ fontSize: 10 }}>{label}</LabelMono>
-      <Text style={{ marginTop: 2, fontFamily: font.semibold, fontSize: 18, color: tone === "owe" ? c.owe : tone === "gold" ? c.goldInk : c.ink, fontVariant: ["tabular-nums"] }}>{value}</Text>
-      {sub ? <T style={{ color: c.muted, fontSize: 12 }}>{sub}</T> : null}
-    </View>
-  );
-}
-
-
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 
-// The weekly chart (src/app/admin/WeeklyChart.tsx): collected (solid, filled) against new dues (dashed).
-const W = 320, H = 120, PAD_T = 26, PAD_B = 4;
+// The weekly chart: week labels.
 const shortWeek = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
 
-function smooth(pts: [number, number][]) {
-  if (pts.length < 2) return "";
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  const clamp = (y: number) => Math.min(H - PAD_B, Math.max(PAD_T, y));
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
-    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-    d += ` C${c1[0].toFixed(1)} ${clamp(c1[1]).toFixed(1)} ${c2[0].toFixed(1)} ${clamp(c2[1]).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
-  }
-  return d;
-}
-
-export function WeeklyChart({ rows }: { rows: Data["weeks"] }) {
-  const c = useColors();
-  const [width, setWidth] = useState(0);
-  if (rows.length < 2) return null;
-  const max = Math.max(1, ...rows.map((r) => Math.max(r.collected_paise, r.dues_paise)));
-  const x = (i: number) => (i / (rows.length - 1)) * W;
-  const y = (v: number) => H - PAD_B - (v / max) * (H - PAD_T - PAD_B);
-  const col = rows.map((r, i) => [x(i), y(r.collected_paise)] as [number, number]);
-  const due = rows.map((r, i) => [x(i), y(r.dues_paise)] as [number, number]);
-  const last = col[col.length - 1];
-  const lastRow = rows[rows.length - 1];
-  const tipLeft = Math.min(0.84, Math.max(0.16, last[0] / W));
-  return (
-    <View style={{ marginTop: 16 }} accessible accessibilityLabel={`Collected each week for the last ${rows.length} weeks; this week ${formatRupees(lastRow.collected_paise)}`}>
-      <View style={{ height: H }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id="wk-area" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#fff" stopOpacity={0.22} /><Stop offset="1" stopColor="#fff" stopOpacity={0} />
-            </LinearGradient>
-          </Defs>
-          <Path d={`M0 ${y(max / 2)}H${W}M0 ${y(max)}H${W}`} stroke="rgba(255,255,255,0.08)" strokeWidth={1} fill="none" />
-          <Path d={`${smooth(col)} L${W} ${H} L0 ${H}Z`} fill="url(#wk-area)" />
-          <Path d={smooth(due)} stroke="rgba(255,255,255,0.4)" strokeWidth={1.4} strokeDasharray="3 4" fill="none" />
-          <Path d={smooth(col)} stroke="#fff" strokeWidth={2} fill="none" />
-        </Svg>
-        {width > 0 && (
-          <>
-            <View style={{ position: "absolute", left: (last[0] / W) * width - 5, top: (last[1] / H) * H - 5, width: 10, height: 10, borderRadius: 5,
-              backgroundColor: "#fff", borderWidth: 6, borderColor: "rgba(255,255,255,0.18)", transform: [{ scale: 1 }] }} />
-            <View style={{ position: "absolute", top: -8, left: tipLeft * width, transform: [{ translateX: -40 }], width: 80, alignItems: "center" }}>
-              <Text style={{ backgroundColor: "#fff", color: "#0b0f14", borderRadius: 999, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 4, fontSize: 12, fontFamily: font.bold }}>
-                {formatRupees(lastRow.collected_paise)}
-              </Text>
-            </View>
-          </>
-        )}
-      </View>
-      <View style={{ marginTop: 8, flexDirection: "row", justifyContent: "space-between" }}>
-        <LabelMono style={{ fontSize: 10 }}>{shortWeek(rows[0].week)}</LabelMono>
-        <LabelMono style={{ fontSize: 10 }}>{shortWeek(rows[Math.floor(rows.length / 2)].week)}</LabelMono>
-        <LabelMono style={{ fontSize: 10 }} color={c.ink}>This week</LabelMono>
-      </View>
-      <View style={{ marginTop: 10, flexDirection: "row", gap: 16 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ height: 2, width: 16, borderRadius: 1, backgroundColor: "#fff" }} /><T style={{ color: c.muted, fontSize: 12 }}>Collected</T>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ width: 16, borderTopWidth: 1, borderStyle: "dashed", borderColor: "rgba(255,255,255,0.5)" }} /><T style={{ color: c.muted, fontSize: 12 }}>New dues</T>
-        </View>
-      </View>
-    </View>
-  );
-}

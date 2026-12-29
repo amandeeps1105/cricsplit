@@ -16,7 +16,7 @@ import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
 import { leftToPay, payPosition, teamPaymentsView, type PaidFor, type PaymentRow } from "@shared/payments";
 import type { OpenMatch } from "@shared/upi";
-import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminPlayer, type PlayerSort } from "@shared/admin";
+import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminAttention, type AdminPlayer, type PlayerSort } from "@shared/admin";
 import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
 import { supabase } from "./supabase";
@@ -937,13 +937,22 @@ async function loadAdminCheckRaw(): Promise<AdminCheck> {
 export interface AppVersionRow { platform: "android" | "ios"; min_supported_version: string; latest_version: string; update_message: string | null; update_url: string | null }
 
 async function loadAdminOverviewRaw() {
-  const [o, attention, access, { data: speed }, { data: weeks }, { data: versions }] = await Promise.all([
+  const [o, attention, access, { data: speed }, { data: weeks }, { data: versions }, { data: asking }, { data: reports }, { data: logins }, { data: announcements }, { data: totals }] = await Promise.all([
     getAdminOverview(supabase), getAdminAttention(supabase), loadAccess(), supabase.rpc("admin_nav_timings"),
     supabase.rpc("admin_weekly_money", { p_weeks: 12 }),
     supabase.from("app_config").select("platform, min_supported_version, latest_version, update_message, update_url"),
+    // As the website's Admin (Under Lights): team requests on their own, and the counts for the tiles and Run the App.
+    supabase.rpc("admin_team_requests", { p_filter: "open" }), supabase.rpc("admin_reports", { p_filter: "open" }),
+    supabase.rpc("admin_contact_changes"), supabase.rpc("admin_announcements"), supabase.rpc("admin_message_totals", { p_days: 30 }),
   ]);
+  const requests = ((asking ?? []) as { id: string; team_name: string; full_name: string; city: string; asked_at: string }[]).map((r) => (
+    { kind: "team_request" as const, title: `Wants to start ${r.team_name}`, detail: `${r.full_name}, ${r.city}`, team_id: null, ref_id: r.id, since: r.asked_at }));
+  const count = (rows: unknown) => (Array.isArray(rows) ? rows.length : 0);
   return {
-    o, attention, access,
+    o, attention: [...requests, ...attention] as AdminAttention[], access,
+    counts: { reports: count(reports), requests: requests.length, logins: count(logins),
+      sent: Number(((totals ?? []) as { sent: number }[])[0]?.sent ?? 0),
+      showing: ((announcements ?? []) as { title: string; showing: boolean }[]).find((a) => a.showing)?.title ?? null },
     speed: (speed ?? []) as { route: string; taps: number; typical_ms: number; slow_ms: number }[],
     weeks: ((weeks ?? []) as { week: string; collected_paise: number; dues_paise: number }[])
       .map((w) => ({ ...w, collected_paise: Number(w.collected_paise), dues_paise: Number(w.dues_paise) })),

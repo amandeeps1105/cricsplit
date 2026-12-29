@@ -74,11 +74,17 @@ export function Players({ params, go }: { params: Record<string, string | undefi
       <View style={{ marginTop: 4, gap: 8 }}>
         <FilterPills label="Status" options={STATUS} active={filter} onChange={(v) => set({ filter: v === "all" ? undefined : v })} />
         {!dupMode && !standingMode && (
-          <FilterPills label="Sort" options={[...PLAYER_SORTS]} active={sort} onChange={(v) => set({ sort: v === "recent" ? undefined : v })} />
-        )}
-        {!dupMode && !standingMode && (
-          <FilterPills label="Form" active={grade ?? "any"} onChange={(v) => set({ grade: v === "any" ? undefined : v })}
-            options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))} />
+          // Form and sort as two drop-downs side by side, as the website.
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Select label="Form" value={grade ?? "any"} onChange={(v) => set({ grade: v === "any" ? undefined : v })} testID="admin-grade"
+                options={GRADES.map((g) => ({ value: g, label: g === "any" ? "Any Form" : g === "unrated" ? "New, no history" : g }))} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Select label="Sort" value={sort} onChange={(v) => set({ sort: v === "recent" ? undefined : v })} testID="admin-sort"
+                options={PLAYER_SORTS.map((x) => ({ value: x.value, label: x.label }))} />
+            </View>
+          </View>
         )}
       </View>
     </View>
@@ -199,35 +205,34 @@ function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, 
   return (
     <View testID={`admin-player-${p.player_id}`} style={{ paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line,
       backgroundColor: isKeep || isRemove ? c.goldSoft : undefined }}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-        <Avatar name={p.full_name} src={p.avatar_url} size={40} />
+      {/* As the website's player list (Under Lights): name, "Verified, teams", "number. Last seen"; what he owes and his Form on the right.
+          Tap the row for the tools. */}
+      <Pressable onPress={gone ? undefined : () => setOpen(!open)} accessibilityRole="button" accessibilityLabel={`Manage ${p.full_name}`}
+        accessibilityState={{ expanded: showTools }} disabled={gone}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.75 : 1 })}>
+        <Avatar name={p.full_name} src={p.avatar_url} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
-            <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{p.full_name}</T>
-            <Chip tone={chip.tone}>{chip.text}</Chip>
-            {blocked && !gone && <Chip tone="red">Can&apos;t start teams</Chip>}
-            {standing && !gone && <StandingChips row={standing} />}
-          </View>
-          <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", columnGap: 12, rowGap: 2 }}>
+          <T style={{ fontFamily: font.semibold, fontSize: 16.5 }}>{p.full_name}</T>
+          <T style={{ color: c.muted, fontSize: 14 }}>{`${chip.text}, ${p.teams || "No teams"}`}</T>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10 }}>
             <Contact value={p.phone} verified={p.phone_verified} empty="No number" />
             {p.email ? <Contact value={p.email} verified={p.email_verified} /> : null}
           </View>
-          <T numberOfLines={1} style={{ marginTop: 2, color: c.muted, fontSize: 12 }}>
-            {p.teams || "No teams"}{p.rated && p.status !== "not_registered" ? `. ${lastSeenText(p.last_active, now)}` : ""}
-          </T>
+          {p.rated && p.status !== "not_registered" ? <T style={{ color: c.muted, fontSize: 13 }}>{lastSeenText(p.last_active, now)}</T> : null}
+          {(blocked || standing) && !gone ? (
+            <View style={{ marginTop: 4, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {blocked && <Chip tone="red">Can&apos;t start teams</Chip>}
+              {standing && <StandingChips row={standing} />}
+            </View>
+          ) : null}
         </View>
-        <View style={{ alignItems: "flex-end", gap: 4 }}>
-          {p.rated && <GradeBadge grade={p.pay_grade} size={30} />}
-          {p.owes_paise > 0 && <T style={{ color: c.owe, fontSize: 12, fontFamily: font.semibold }}>Owes {formatRupees(p.owes_paise)}</T>}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          {p.owes_paise > 0 && <T style={{ color: c.owe, fontSize: 17, fontFamily: font.medium, fontVariant: ["tabular-nums"] }} accessibilityLabel={`Owes ${formatRupees(p.owes_paise)}`}>{formatRupees(p.owes_paise)}</T>}
+          <GradeBadge grade={p.rated ? p.pay_grade : null} size={34} />
         </View>
-      </View>
+      </Pressable>
       {!gone && (
-        <View style={{ marginTop: 6, paddingLeft: 52 }}>
-          <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={`Manage ${p.full_name}`} accessibilityState={{ expanded: showTools }}
-            style={{ alignSelf: "flex-start", paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <T style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>Manage</T>
-            <T style={{ color: c.pitch, fontSize: 11, transform: [{ rotate: showTools ? "180deg" : "0deg" }] }}>▾</T>
-          </Pressable>
+        <View style={{ paddingLeft: 56 }}>
           {showTools && (
             <View style={{ marginTop: 6, flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               <SmallButton title="Fix details" onPress={onEdit} />
