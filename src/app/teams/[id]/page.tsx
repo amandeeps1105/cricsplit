@@ -359,7 +359,7 @@ export default async function TeamPage({ params, searchParams }: {
                 <p className="relative flex min-w-0 flex-wrap items-center gap-x-1 font-semibold">
                   <PlayerName teamId={id} playerId={r.player_id} name={r.full_name} role={r.role} verified={r.verified} className="!whitespace-normal break-words" />
                   {r.verified && <VerifiedBadge />}
-                  {r.player_id === me && <span className="shrink-0 font-normal text-muted">(you)</span>}
+                  {r.player_id === me && <span className="shrink-0 font-normal text-muted">(You)</span>}
                 </p>
                 <p className="text-sm text-muted">
                   {[r.role === "player" ? null : ROLE_LABEL[r.role], r.verified ? playerTypesLabel(r.player_types) : "Not verified yet"].filter(Boolean).join(", ") || "Player"}

@@ -312,7 +312,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: "Understand the Split Better" }).click();
     const table = page.getByTestId("split-table");
     await expect(table.getByRole("columnheader")).toHaveText(["Player", "Food", "Share", "Paid upfront", "Owes / owed"]);
-    await expect(table.getByRole("row", { name: /Rahul Sharma \(you\)/ })).toContainText("₹300₹300₹600owed ₹300");
+    await expect(table.getByRole("row", { name: /Rahul Sharma \(You\)/ })).toContainText("₹300₹300₹600owed ₹300");
     await expect(table.getByRole("row", { name: /^Total/ })).toContainText("₹600₹600₹600");
     await expect(page.getByTestId("split-table-payback")).toHaveText("Amandeep will collect what you're owed (₹300) from the others, then pay you by UPI or cash.");
     await page.goto("/notifications");

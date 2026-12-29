@@ -79,7 +79,7 @@ export default function Profile() {
         <ListCard label="What Form means">
           {GRADES.map((g, i) => (
             <Row key={g} first={i === 0} tint={g === grade ? c.wash : undefined} left={<GradeBadge grade={g} size={30} />}
-              title={<T style={{ fontFamily: font.semibold, fontSize: 16 }}>{GRADE_LABELS[g]}{g === grade ? <T style={{ color: c.muted, fontSize: 12 }}>  (you)</T> : null}</T>}
+              title={<T style={{ fontFamily: font.semibold, fontSize: 16 }}>{GRADE_LABELS[g]}{g === grade ? <T style={{ color: c.muted, fontSize: 12 }}>  (You)</T> : null}</T>}
               right={<T numberOfLines={2} style={{ color: c.muted, fontSize: 13, textAlign: "right", maxWidth: 170 }}>{GRADE_HINTS[g]}</T>} />
           ))}
         </ListCard>

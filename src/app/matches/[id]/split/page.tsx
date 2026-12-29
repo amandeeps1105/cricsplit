@@ -57,7 +57,7 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
               <tbody><Steady>
                 {table.rows.map((r) => (
                   <tr key={r.player_id} className="border-t border-line"><Steady>
-                    <th scope="row" className={side}>{r.name}{r.you && <span className="font-normal text-muted"> (you)</span>}</th>
+                    <th scope="row" className={side}>{r.name}{r.you && <span className="font-normal text-muted"> (You)</span>}</th>
                     {r.cells.map((c, i) => (
                       <td key={table.columns[i].id} className={cell}>
                         {c.amount === null ? <span className="text-muted">–</span> : formatRupees(c.amount)}

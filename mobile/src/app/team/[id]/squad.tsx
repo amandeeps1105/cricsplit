@@ -321,7 +321,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, upiReminder, notRece
             <View style={{ flexShrink: 1 }}>
               <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} style={{ fontFamily: font.semibold, fontSize: 16.5 }} testID={`name-${r.player_id}`} />
             </View>
-            {isMe ? <T style={{ color: c.muted, paddingLeft: 4 }}>(you)</T> : null}
+            {isMe ? <T style={{ color: c.muted, paddingLeft: 4 }}>(You)</T> : null}
             {r.verified && <VerifiedBadge />}
           </View>
           {details ? <T style={{ color: c.muted, fontSize: 12, marginTop: 2 }}>{details}</T> : null}

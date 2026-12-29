@@ -249,7 +249,7 @@ test.describe("Under Lights: Teams, Team, Match", () => {
     await openTab(page, "Squad");
     await expect(page.getByTestId("squad-list").getByRole("listitem")).toHaveCount(2);
     // Verified is a seal beside the name, not a word; the player's card has it too, with his role.
-    const mine = page.getByTestId("squad-list").getByRole("listitem").filter({ hasText: "(you)" });
+    const mine = page.getByTestId("squad-list").getByRole("listitem").filter({ hasText: "(You)" });
     await expect(mine.getByRole("button", { name: "Verified" })).toBeVisible();
     await expect(mine).toContainText("Captain");
     await mine.locator("[aria-haspopup=dialog]").click();

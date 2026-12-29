@@ -243,7 +243,7 @@ export default async function MatchPage({
                           {x.people.map((person) => (
                             <li key={person.player_id} className="flex items-start justify-between gap-3 px-3 py-2">
                               <span className="min-w-0">
-                                <span className="block font-medium">{person.name}{person.you && <span className="text-muted"> (you)</span>}</span>
+                                <span className="block font-medium">{person.name}{person.you && <span className="text-muted"> (You)</span>}</span>
                                 {person.note && <span className="block text-sm text-gold-ink">{person.note}</span>}
                               </span>
                               <b className="numerals shrink-0 font-semibold">{formatRupees(person.amount)}</b>
@@ -319,7 +319,7 @@ export default async function MatchPage({
               {/* Tap the name for his Profile card (owner, 7 Dec 2026). */}
               {r.name === "Former player" ? <span className="truncate">{r.name}</span>
                 : <PlayerName teamId={match.team_id} playerId={r.player_id} {...who.get(r.player_id)} name={r.name} className="!whitespace-normal break-words" />}
-              {r.you && <span className="shrink-0 font-normal text-muted">(you)</span>}
+              {r.you && <span className="shrink-0 font-normal text-muted">(You)</span>}
             </p>
             {r.notes.map((n) => <p key={n.text} className={`break-words text-sm ${n.gold ? "text-gold-ink" : "text-muted"}`}>{n.text}</p>)}
             {[r.paidText, r.reviewText, ...r.extras, r.upfrontText].filter(Boolean).map((t) => <p key={t} className="text-sm text-muted">{t}</p>)}

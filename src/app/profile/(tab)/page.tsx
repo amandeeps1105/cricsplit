@@ -178,7 +178,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
                     <li key={g} className={`flex min-h-14 items-center gap-3 px-2.5 py-2.5 ${g === grade ? "rounded-2xl !border-transparent bg-ink/[0.06]" : ""}`}>
                       <GradeBadge grade={g} size={34} />
                       <span className="min-w-0 leading-snug">
-                        <span className="block font-semibold capitalize">{GRADE_LABELS[g]}{g === grade && " (you)"}</span>
+                        <span className="block font-semibold capitalize">{GRADE_LABELS[g]}{g === grade && " (You)"}</span>
                         <span className="block text-sm text-muted">{GRADE_HINTS[g]}</span>
                       </span>
                     </li>

@@ -282,7 +282,7 @@ function PlayerRow({
           <p className="relative flex min-w-0 flex-wrap items-center gap-x-1 font-semibold">
             <PlayerName teamId={teamId} playerId={r.player_id} name={r.full_name} role={r.role} verified={r.verified} className="!whitespace-normal break-words" />
             {r.verified && <VerifiedBadge />}
-            {isMe && <span className="shrink-0 font-normal text-muted">(you)</span>}
+            {isMe && <span className="shrink-0 font-normal text-muted">(You)</span>}
           </p>
           {number ? (
             // "Batter | number". Where the number moves to its own line, the bar slides out of sight on the left.

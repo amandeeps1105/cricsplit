@@ -76,7 +76,7 @@ export function TeamAnswers({ question, players, me, canAnswer, children }: {
             <div className="flex items-center gap-3">
               <Avatar name={p.full_name} src={p.avatar_url} size={44} />
               <span className="min-w-0 flex-1">
-                <span className="block break-words font-[550]">{p.full_name}{p.player_id === me ? " (you)" : ""}</span>
+                <span className="block break-words font-[550]">{p.full_name}{p.player_id === me ? " (You)" : ""}</span>
                 {p.by_captain && <span className="block text-sm text-muted">Answered by the captain</span>}
               </span>
               {p.answer ? <b className={`shrink-0 font-semibold ${SAYS[p.answer].tone}`}>{SAYS[p.answer].text}</b>

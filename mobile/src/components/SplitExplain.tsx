@@ -30,7 +30,7 @@ export function ExplainedCost({ row, x, first, testID }: { row: React.ReactNode;
               <View key={p.player_id} style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12,
                 paddingHorizontal: 12, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <T style={{ fontFamily: font.medium, fontSize: 14 }}>{p.name}{p.you ? <T style={{ color: c.muted }}> (you)</T> : null}</T>
+                  <T style={{ fontFamily: font.medium, fontSize: 14 }}>{p.name}{p.you ? <T style={{ color: c.muted }}> (You)</T> : null}</T>
                   {p.note ? <T style={{ color: c.goldInk, fontSize: 12 }}>{p.note}</T> : null}
                 </View>
                 <T style={{ fontFamily: font.bold, fontSize: 14 }}>{formatRupees(p.amount)}</T>
@@ -91,7 +91,7 @@ export function SplitTableCard({ table, collectorFirst }: {
               </View>
               {table.rows.map((r) => (
                 <View key={r.player_id} style={{ height: ROW_H, justifyContent: "center", paddingHorizontal: 12, borderTopWidth: 1, borderTopColor: c.line, backgroundColor: rowBg(r.you) }}>
-                  <T numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontSize: 13, fontFamily: font.medium }}>{r.name}{r.you ? <T style={{ color: c.muted }}> (you)</T> : null}</T>
+                  <T numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ fontSize: 13, fontFamily: font.medium }}>{r.name}{r.you ? <T style={{ color: c.muted }}> (You)</T> : null}</T>
                 </View>
               ))}
               <View style={{ height: ROW_H, justifyContent: "center", paddingHorizontal: 12, borderTopWidth: 2, borderTopColor: c.line }}>

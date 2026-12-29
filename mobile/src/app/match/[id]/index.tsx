@@ -289,7 +289,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                       <PlayerName teamId={team.id} playerId={names.has(r.player_id) ? r.player_id : null} name={r.name}
                         style={{ fontFamily: font.medium, fontSize: 16 }} testID={`name-${r.player_id}`} />
                     </View>
-                    {r.you ? <T style={{ color: c.muted, fontSize: 16 }}> (you)</T> : null}
+                    {r.you ? <T style={{ color: c.muted, fontSize: 16 }}> (You)</T> : null}
                   </View>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6, marginTop: 3 }}>
                     {r.notes.map((n) => <Chip key={n.text} tone={n.gold ? "gold" : undefined}>{n.text}</Chip>)}

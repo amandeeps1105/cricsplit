@@ -100,7 +100,7 @@ test.describe("Under Lights: Profile, Updates, Are You Playing", () => {
     await expect(page.getByRole("heading", { name: "Are You Playing?" })).toBeVisible();
     await page.getByRole("button", { name: "In", exact: true }).click();
     const rows = page.getByRole("list", { name: "Everyone's answers" }).getByRole("listitem");
-    await expect(rows.first()).toContainText(`${bob.name} (you)`);
+    await expect(rows.first()).toContainText(`${bob.name} (You)`);
     await expect(rows.first()).toContainText("In");
     await expect(rows.last()).toContainText("Hasn't replied");
     expect(idOf(bob)).toBeTruthy();

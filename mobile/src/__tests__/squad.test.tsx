@@ -194,7 +194,7 @@ describe("Team profile (player)", () => {
     mockSquad.mockResolvedValue(squad("player"));
     await renderScreen(<Squad />);
     expect(await screen.findByText("Rahul Sharma")).toBeOnTheScreen();
-    expect(within(screen.getByTestId("player-p1")).getByText("(you)")).toBeOnTheScreen();
+    expect(within(screen.getByTestId("player-p1")).getByText("(You)")).toBeOnTheScreen();
     expect(screen.getByText("Form A, Excellent")).toBeOnTheScreen();
     expect(screen.queryByText("Add a player")).not.toBeOnTheScreen();
     expect(within(screen.getByTestId("player-p1")).queryByRole("button", { name: /More options/ })).not.toBeOnTheScreen();
