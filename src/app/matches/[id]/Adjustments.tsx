@@ -12,17 +12,19 @@ const dayTime = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 /** Extra costs and refunds on an archived match, with what each person can do about them. */
-export function AdjustmentList({ items, matchId, captain, admin }: {
+export function AdjustmentList({ items, matchId, myName, captain, admin }: {
+  /** So the payer reads "you" (onlyMine in shared/split-explain.ts). */
+  myName: string | null;
   items: Adjustment[]; matchId: string; captain: boolean; admin: boolean;
 }) {
   return (
     <ul className={`${ui.card} divide-y divide-line`} aria-label="Adjustments"><Steady>
-      {items.map((a) => <Row key={a.id} a={a} matchId={matchId} captain={captain} admin={admin} />)}
+      {items.map((a) => <Row key={a.id} a={a} myName={myName} matchId={matchId} captain={captain} admin={admin} />)}
     </Steady></ul>
   );
 }
 
-function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; captain: boolean; admin: boolean }) {
+function Row({ a, myName, matchId, captain, admin }: { a: Adjustment; myName: string | null; matchId: string; captain: boolean; admin: boolean }) {
   const gone = a.status === "cancelled" || a.status === "corrected";
   const waiting = a.status === "pending" && new Date(a.counts_from).getTime() > Date.now();
   const sign = a.kind === "extra" ? "+" : "−";
@@ -39,7 +41,7 @@ function Row({ a, matchId, captain, admin }: { a: Adjustment; matchId: string; c
         <div className="min-w-0 flex-1"><Steady>
           <p className={`font-semibold ${gone ? "text-muted line-through" : ""}`}>{a.reason}</p>
           <p className="text-sm text-muted">
-            {what} {formatRupees(a.amount_paise)}, shared by {a.players}. {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name}. Added {day(a.created_at)}.
+            {what} {formatRupees(a.amount_paise)}, shared by {a.players}. {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name === myName ? "you" : a.paid_by_name}. Added {day(a.created_at)}.
           </p>
           {a.my_part !== null && !gone && (
             <p className="text-sm font-semibold">Your part: {sign}{formatRupees(a.my_part)}</p>

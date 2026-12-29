@@ -59,6 +59,18 @@ test.describe("Matches and costs", () => {
     // The captain collects Ravi's 150 and pays Neha back her 150; he owes nothing himself.
     const owed = await rpc<{ player_id: string; owed_paise: number }[]>(cap, "players_owed", { p_team: team });
     expect(owed.map((o) => [o.player_id, Number(o.owed_paise)])).toEqual([[profileId(neha.auth), 15000]]);
+    // On the payer's own screen the cost speaks to her (owner, 29 Dec 2026); everyone else reads her name.
+    for (const [reader, by, text] of [[neha, "Paid by you", "You paid ₹300 for it, so the team pays you back."],
+      [ravi, `Paid by ${neha.name}`, `${neha.name} paid ₹300 for it, so the team pays him back.`]] as const) {
+      const p = await as(reader);
+      await p.goto(`/matches/${match}`);
+      await openTab(p, "Cost Split");
+      const cost = p.getByTestId("split-explained");
+      await expect(cost).toContainText(by);
+      await cost.getByText("Ground Fee", { exact: true }).click();
+      await expect(cost.getByText(text)).toBeVisible();
+      await expect(cost).toContainText(`${reader.name} (You)`);
+    }
     for (const manager of [cap, tre]) {
       const p = await as(manager);
       await p.goto(`/teams/${team}`);
@@ -175,7 +187,7 @@ test.describe("Matches and costs", () => {
     await expect(explained).toContainText("Shared by everyone who played.");
     await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
     await expect(explained).toContainText("Match fee waived: Took five wickets");
-    await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): Amandeep Singh pays all of it.");
+    await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): You pay all of it.");
     await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
     await page.getByRole("link", { name: "Understand the Split Better" }).click();
     await expect(page).toHaveURL(/\/split$/);

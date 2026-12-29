@@ -14,16 +14,16 @@ const dayTime = (s: string) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(s));
 
 /** Extra costs and refunds on an archived match, with what each person can do about them (Adjustments.tsx). */
-export function AdjustmentList({ items, captain, admin, after }: { items: MatchAdjustment[]; captain: boolean; admin: boolean; after: () => Promise<unknown> }) {
+export function AdjustmentList({ items, myName, captain, admin, after }: { items: MatchAdjustment[]; myName: string | null; captain: boolean; admin: boolean; after: () => Promise<unknown> }) {
   const [now] = useState(() => Date.now());
   return (
     <ListCard label="Adjustments">
-      {items.map((a, i) => <Item key={a.id} a={a} first={i === 0} captain={captain} admin={admin} after={after} now={now} />)}
+      {items.map((a, i) => <Item key={a.id} a={a} myName={myName} first={i === 0} captain={captain} admin={admin} after={after} now={now} />)}
     </ListCard>
   );
 }
 
-function Item({ a, first, captain, admin, after, now }: { a: MatchAdjustment; first: boolean; captain: boolean; admin: boolean; after: () => Promise<unknown>; now: number }) {
+function Item({ a, myName, first, captain, admin, after, now }: { a: MatchAdjustment; myName: string | null; first: boolean; captain: boolean; admin: boolean; after: () => Promise<unknown>; now: number }) {
   const c = useColors();
   const [showShares, setShowShares] = useState(false);
   const gone = a.status === "cancelled" || a.status === "corrected";
@@ -41,7 +41,7 @@ function Item({ a, first, captain, admin, after, now }: { a: MatchAdjustment; fi
       <View style={{ flex: 1, gap: 4 }}>
         <T style={{ fontFamily: font.semibold, color: gone ? c.muted : c.ink, textDecorationLine: gone ? "line-through" : "none" }}>{a.reason}</T>
         <T style={{ color: c.muted, fontSize: 14 }}>
-          {what} {formatRupees(a.amount_paise)}, shared by {a.players}. {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name}. Added {day(a.created_at)}.
+          {what} {formatRupees(a.amount_paise)}, shared by {a.players}. {a.kind === "extra" ? "Paid by" : "Received by"} {a.paid_by_name === myName ? "you" : a.paid_by_name}. Added {day(a.created_at)}.
         </T>
         {a.my_part !== null && !gone && <T style={{ fontFamily: font.semibold, fontSize: 14 }}>Your part: {sign}{formatRupees(a.my_part)}</T>}
         <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>

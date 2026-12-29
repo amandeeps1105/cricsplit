@@ -829,3 +829,7 @@ empties the record form. In the app: the same ticks, and check that the form is 
 ## 39. "Who paid for it?" when the captain isn't playing (owner, 29 Dec 2026) → done in the code, comes with the next app build
 
 The cost screen started on the captain even when he wasn't in the list, and saved him. Now it asks (`shared/payers.ts`, used by `CostEditor`).
+
+## 40. "Paid by you" on the payer's own screen (owner, 29 Dec 2026) → done in the code, comes with the next app build
+
+The match's costs, the split text and extra costs say "you" to the person who paid; "(You)" has a capital Y. Look at it once on the phone.

@@ -23,7 +23,7 @@ export function ExplainedCost({ row, x, first, testID }: { row: React.ReactNode;
       </Pressable>
       {open && (
         <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }} testID={testID ? `${testID}-how` : undefined}>
-          <T style={{ fontSize: 14 }}>{`${x.paidBy} paid ${formatRupees(x.amount)} for it, so the team pays him back.`}</T>
+          <T style={{ fontSize: 14 }}>{x.paidText}</T>
           {x.sentences.map((t) => <T key={t} style={{ fontSize: 14 }}>{t}</T>)}
           <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.line }}>
             {x.people.map((p, i) => (

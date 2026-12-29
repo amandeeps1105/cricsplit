@@ -20,7 +20,8 @@ export interface CostExplain {
   id: string;
   title: string;
   amount: number;
-  paidBy: string;
+  /** "You paid ₹3 for it, so the team pays you back." The reader is "you", everyone else by name (owner, 29 Dec 2026). */
+  paidText: string;
   /** One or two sentences: who shared it, then the sum. */
   sentences: string[];
   people: ExplainPerson[];
@@ -29,6 +30,12 @@ export interface CostExplain {
 const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
 const players = (n: number) => `${n} player${n === 1 ? "" : "s"}`;
 const list = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/** One person as the start of a sentence with what he does: "You pay", "Rahul pays". */
+const doer = (p: ExplainPerson) => (p.you ? "You pay" : `${p.name} pays`);
+/** Names inside a sentence, the reader as "you". */
+const names = (who: ExplainPerson[]) => list(who.map((p) => (p.you ? "you" : p.name)));
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function explainCosts(opts: {
   costs: MatchExpense[]; shares: MatchShare[]; participants: MatchParticipant[];
@@ -53,7 +60,7 @@ export function explainCosts(opts: {
 
     const sentences: string[] = [];
     if (e.split_type === "single") {
-      sentences.push(`Charged to ${people[0]?.name ?? "one player"} only: ${formatRupees(e.amount_paise)}.`);
+      sentences.push(`Charged to ${people.length ? names(people.slice(0, 1)) : "one player"} only: ${formatRupees(e.amount_paise)}.`);
     } else {
       // The names are in the list under it (owner, 10 Dec 2026).
       sentences.push(e.split_type === "all" ? "Shared by everyone who played." : `Shared by ${people.length} of the ${played} who played.`);
@@ -74,7 +81,7 @@ export function explainCosts(opts: {
         const counts = new Map<number, ExplainPerson[]>();
         for (const p of payers) counts.set(p.amount, [...(counts.get(p.amount) ?? []), p]);
         if (n === 1) {
-          sentences.push(`${start}: ${payers[0].name} pays all of it.`);
+          sentences.push(`${start}: ${doer(payers[0])} all of it.`);
         } else if (counts.size === 1) {
           sentences.push(`${start}: ${formatRupees(payers[0].amount)} each.`);
         } else {
@@ -84,16 +91,16 @@ export function explainCosts(opts: {
           const odd = payers.filter((p) => p.amount !== base);
           const more = odd.every((p) => p.amount > base);
           const diff = odd.reduce((t, p) => t + Math.abs(p.amount - base), 0);
-          const oddNames = list(odd.map((p) => p.name));
+          const oddPay = odd.length === 1 ? doer(odd[0]) : `${capital(names(odd))} pay`;
           // Leftover rupees shared out ₹1 each (owner, 18 Dec 2026): everyone is within ₹1 of the rounded-down share,
           // the captain also takes the paise. One player with all of the extra reads as before.
           const sharedOut = !(more && odd.length === 1) && payers.every((p) => p.amount >= down && p.amount < down + 200);
           sentences.push(sharedOut
-            ? `${start}: about ${formatRupees(exact)} each. ${list([...counts.entries()].sort((a, b) => b[0] - a[0]).map(([amount, who]) =>
-                `${who.length <= 2 ? list(who.map((p) => p.name)) : players(who.length)} ${who.length === 1 ? "pays" : "pay"} ${formatRupees(amount)}`))}, so it adds up.`
+            ? `${start}: about ${formatRupees(exact)} each. ${capital(list([...counts.entries()].sort((a, b) => b[0] - a[0]).map(([amount, who]) =>
+                `${who.length <= 2 ? names(who) : players(who.length)} ${who.length === 1 && !who[0].you ? "pays" : "pay"} ${formatRupees(amount)}`)))}, so it adds up.`
             : more
-            ? `${start}: ${formatRupees(exact)} each, rounded down to ${formatRupees(base)}. ${oddNames} ${odd.length === 1 ? "pays" : "pay"} the extra ${formatRupees(diff)} so it adds up.`
-            : `${start}: ${formatRupees(exact)} each, rounded up to ${formatRupees(base)}. ${oddNames} ${odd.length === 1 ? "pays" : "pay"} ${formatRupees(diff)} less so it adds up.`);
+            ? `${start}: ${formatRupees(exact)} each, rounded down to ${formatRupees(base)}. ${oddPay} the extra ${formatRupees(diff)} so it adds up.`
+            : `${start}: ${formatRupees(exact)} each, rounded up to ${formatRupees(base)}. ${oddPay} ${formatRupees(diff)} less so it adds up.`);
         }
       }
     }
@@ -101,7 +108,8 @@ export function explainCosts(opts: {
       id: e.id,
       title: e.description || CAT_LABEL[e.category],
       amount: e.amount_paise,
-      paidBy: name(e.paid_by),
+      paidText: e.paid_by === me ? `You paid ${formatRupees(e.amount_paise)} for it, so the team pays you back.`
+        : `${name(e.paid_by)} paid ${formatRupees(e.amount_paise)} for it, so the team pays him back.`,
       sentences,
       people,
     };
@@ -173,4 +181,10 @@ export function splitTable(opts: {
       upfront: own.reduce((t, e) => t + e.amount_paise, 0),
     },
   };
+}
+
+/** The reader's own name when nobody else in the team has the same one: extra costs carry only the payer's name. */
+export function onlyMine(roster: { player_id: string; full_name: string }[], me: string | null): string | null {
+  const mine = roster.find((r) => r.player_id === me)?.full_name ?? null;
+  return mine && roster.filter((r) => r.full_name === mine).length === 1 ? mine : null;
 }

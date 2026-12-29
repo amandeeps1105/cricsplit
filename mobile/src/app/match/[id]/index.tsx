@@ -5,7 +5,7 @@ import { Alert, Linking, Modal, Pressable, Text, View } from "react-native";
 import { longDate } from "@shared/format";
 import { isArchived, lockLabel } from "@shared/matches";
 import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes } from "@shared/match-view";
-import { explainCosts, mySum, splitTable } from "@shared/split-explain";
+import { explainCosts, mySum, onlyMine, splitTable } from "@shared/split-explain";
 import { UNDO_PICKS, WAIVE_PICKS, undoReasonProblem, waiverReasonProblem } from "@shared/waiver-reasons";
 import { ProofView } from "@/components/Proof";
 import { PAY_APP_LABEL } from "@shared/upi";
@@ -242,7 +242,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 16 }}>{e.description || meta.label}</T>
                     <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>{v.splitLabel(e, name)}</T>
-                    <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>Paid by <T style={{ color: c.ink, fontFamily: font.medium, fontSize: 14 }}>{name(e.paid_by)}</T></T>
+                    <T numberOfLines={1} style={{ color: c.muted, fontSize: 14 }}>Paid by <T style={{ color: c.ink, fontFamily: font.medium, fontSize: 14 }}>{e.paid_by === d.myId ? "you" : name(e.paid_by)}</T></T>
                   </View>
                   <T style={{ fontFamily: font.bold, fontSize: 18 }}>{formatRupees(e.amount_paise)}</T>
                   {editable ? <ChevronIcon size={18} color={c.muted} /> : null}
@@ -477,7 +477,7 @@ function Adjustments({ d, total, after }: { d: MatchData; total: number; after: 
             {d.captain ? "Forgot a cost, or got money back? Add it here with a reason. Players are told on WhatsApp." : "None. Extra costs or refunds the captain adds show here."}
           </T>
         </Card>
-      ) : <AdjustmentList items={d.adjustments} captain={d.captain} admin={d.admin} after={after} />}
+      ) : <AdjustmentList items={d.adjustments} myName={onlyMine(d.roster, d.myId)} captain={d.captain} admin={d.admin} after={after} />}
     </>
   );
 }

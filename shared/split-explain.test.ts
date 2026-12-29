@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explainCosts, mySum, splitTable } from "./split-explain";
+import { explainCosts, onlyMine, mySum, splitTable } from "./split-explain";
 import type { MatchExpense, MatchParticipant, MatchShare } from "./match-view";
 
 const N: Record<string, string> = { cap: "Amandeep Singh", a: "Test Player Eight", b: "Test Player New", c: "Test Player One", d: "Test Player Two" };
@@ -56,10 +56,24 @@ describe("how the split works", () => {
     expect(out[0].people.find((p) => p.player_id === "c")!.note).toBe("Match fee waived: Player of the match");
     expect(out[0].sentences[1]).toBe("₹40 for 4 players (1 waived): ₹10 each.");
     expect(out[1].sentences).toEqual(["Shared by 3 of the 5 who played.", "₹30 for 3 players: ₹10 each."]);
-    expect(out[2].sentences).toEqual(["Charged to Test Player One only: ₹50."]);
+    expect(out[2].sentences).toEqual(["Charged to you only: ₹50."]);
     expect(mySum({ costs: [cost("g", 40, "all"), cost("f", 30, "selected", "a", "food"), cost("d", 50, "single", "c", "drinks")],
       shares: [share("f", "c", 10), share("d", "c", 50), share("g", "c", 0)], me: "c" })!.text)
       .toBe("Your share ₹60 − paid upfront ₹50 = you owe ₹10 for this match's costs.");
+  });
+
+  it("speaks to the reader: you paid, you pay; everyone else by name (owner, 29 Dec 2026)", () => {
+    const of = (me: string | null, amounts: Record<string, number>, by = "cap") => explainCosts({ costs: [cost("g", Object.values(amounts).reduce((t, v) => t + v, 0), "all", by)],
+      participants: played, name, me, shares: Object.entries(amounts).map(([p, v]) => share("g", p, v)) })[0];
+    const equal = { cap: 10, a: 10, b: 10, c: 10, d: 10 };
+    expect(of("cap", equal)).toMatchObject({ paidText: "You paid ₹50 for it, so the team pays you back." });
+    expect(of("a", equal)).toMatchObject({ paidText: `${name("cap")} paid ₹50 for it, so the team pays him back.` });
+    expect(of("a", { cap: 0, a: 50, b: 0, c: 0, d: 0 }).sentences[1]).toContain("You pay all of it.");
+    expect(of("cap", { cap: 14, a: 11, b: 11, c: 11, d: 11 }).sentences[1]).toContain("You pay the extra ₹3 so it adds up.");
+    expect(of("d", { cap: 10.99, a: 10, b: 10, c: 10, d: 9 }).sentences[1]).toContain(`${name("cap")} pays ₹10.99, 3 players pay ₹10 and you pay ₹9, so it adds up.`);
+    expect(of("cap", { cap: 12, a: 12, b: 11, c: 11, d: 11 }).sentences[1]).toContain("pay ₹12 and 3 players pay ₹11");
+    expect(onlyMine([{ player_id: "a", full_name: "Sam" }, { player_id: "b", full_name: "Tom" }], "a")).toBe("Sam");
+    expect(onlyMine([{ player_id: "a", full_name: "Sam" }, { player_id: "b", full_name: "Sam" }], "a")).toBeNull();
   });
 
   it("the payer who is owed back", () => {

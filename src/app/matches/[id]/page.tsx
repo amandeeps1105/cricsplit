@@ -32,7 +32,7 @@ import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type Pa
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
 import { PAY_APP_LABEL } from "@shared/upi";
-import { explainCosts, mySum, splitTable } from "@shared/split-explain";
+import { explainCosts, mySum, onlyMine, splitTable } from "@shared/split-explain";
 import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
@@ -219,7 +219,7 @@ export default async function MatchPage({
                   {draft && <Icon size={22} className="shrink-0 text-muted" />}
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold">{e.description || meta.label}</span>
-                    <span className="block break-words text-sm text-muted">Paid by {name(e.paid_by)}</span>
+                    <span className="block break-words text-sm text-muted">Paid by {e.paid_by === me ? "you" : name(e.paid_by)}</span>
                     {/* Finalized: opening the cost says who shared it, so not twice (owner, 24 Dec 2026). */}
                     {!x && <span className="block break-words text-sm text-muted">{splitLabel(e)}</span>}
                   </span>
@@ -237,7 +237,7 @@ export default async function MatchPage({
                         <ChevronDownIcon size={16} className="shrink-0 text-muted transition-transform duration-300 group-open:rotate-180" />
                       </summary>
                       <div className="space-y-2 pb-4 text-[15px] text-muted"><Steady>
-                        <p>{x.paidBy} paid {formatRupees(x.amount)} for it, so the team pays him back.</p>
+                        <p>{x.paidText}</p>
                         {x.sentences.map((t) => <p key={t}>{t}</p>)}
                         <ul className="divide-y divide-line rounded-2xl border border-line text-ink"><Steady>
                           {x.people.map((person) => (
@@ -361,7 +361,7 @@ export default async function MatchPage({
           {captain ? "Forgot a cost, or got money back? Add it here with a reason. Players are told on WhatsApp." : "None. Extra costs or refunds the captain adds show here."}
         </p>
       ) : (
-        <AdjustmentList items={adjustments} matchId={id} captain={captain} admin={Boolean(adminUnlocked)} />
+        <AdjustmentList items={adjustments} myName={onlyMine(roster, me)} matchId={id} captain={captain} admin={Boolean(adminUnlocked)} />
       )}
     </>
   );
