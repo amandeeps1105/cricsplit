@@ -16,6 +16,7 @@ import { answerLost, OFFLINE, UNSURE, UNSURE_SAFE } from "@shared/errors";
 import { padPress, perHead } from "@shared/match-view";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
+import type { Payer } from "@shared/payers";
 import { ReasonPicker } from "@/components/ReasonPicker";
 import { Tip } from "@/components/Tip";
 
@@ -58,12 +59,15 @@ export function ExpenseEditor({
   teamId,
   roundingTo,
   players,
+  payers,
   initial,
 }: {
   matchId: string;
   teamId: string;
   roundingTo: string | null;
   players: EditorPlayer[];
+  /** Who may have paid: the players, and a captain or treasurer who isn't playing. */
+  payers: Payer[];
   initial: EditorInitial;
 }) {
   const [amount, setAmount] = useState(initial.amount);
@@ -190,6 +194,7 @@ export function ExpenseEditor({
     setError(null);
     if (!category) return setError("Pick what it was for, at the top.");
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
+    if (!paidBy) return setError("Choose who paid for it.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
     if (selfPaid) return setError(selfPaid);
@@ -355,7 +360,8 @@ export function ExpenseEditor({
         <div className="mt-4">
           <label htmlFor="paidBy" className={ui.label}>Who paid for it?</label>
           <select id="paidBy" value={paidBy} onChange={(e) => setPaidBy(e.target.value)} className={ui.select}>
-            {players.map((p) => (
+            {!paidBy && <option value="" disabled>Choose who paid</option>}
+            {payers.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>

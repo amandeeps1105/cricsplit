@@ -19,7 +19,7 @@ export default function NewCost() {
     <PavilionScreen tabBar={false} testID="new-cost-screen">
       <HeroHeader back eyebrow={d.team.name} title="Add a cost" tall={false} bell={<HeaderBell />} />
       <Body>
-        <CostEditor matchId={id} roundingTo={e.roundingTo} players={e.players} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
+        <CostEditor matchId={id} roundingTo={e.roundingTo} players={e.players} payers={e.payers} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
       </Body>
     </PavilionScreen>
   );

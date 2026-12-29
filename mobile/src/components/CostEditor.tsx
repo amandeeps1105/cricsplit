@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
 import { padPress, perHead } from "@shared/match-view";
+import { payersFor, type Payer } from "@shared/payers";
 import { byPlayerOrder } from "@shared/player-order";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
@@ -38,8 +39,8 @@ const TAB_FOR: Partial<Record<Category, SplitType>> = {
 const plural = (n: number) => `${n} player${n === 1 ? "" : "s"}`;
 
 /** Add or change a cost (src/app/matches/[id]/expenses/ExpenseEditor.tsx): the same split rules as the database. */
-export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
-  matchId: string; roundingTo: string | null; players: EditorPlayer[]; initial: EditorInitial; onSaved: () => Promise<unknown>;
+export function CostEditor({ matchId, roundingTo, players, payers, initial, onSaved }: {
+  matchId: string; roundingTo: string | null; players: EditorPlayer[]; payers: Payer[]; initial: EditorInitial; onSaved: () => Promise<unknown>;
 }) {
   const c = useColors();
   const [amount, setAmount] = useState(initial.amount);
@@ -144,6 +145,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
   async function save() {
     setError(null);
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
+    if (!paidBy) return setError("Choose who paid for it.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
     if (preview.problem) return setError(preview.problem);
     if (selfPaid) return setError(selfPaid);
@@ -173,7 +175,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
   }
 
   const label = (t: string) => <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize", marginBottom: 8 }}>{t}</Text>;
-  const payer = byId.get(paidBy);
+  const payer = payers.find((p) => p.id === paidBy);
 
   return (
     <View style={{ gap: 20 }} testID="cost-editor">
@@ -247,7 +249,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
         </Pressable>
         {pickPayer && (
           <View style={{ marginTop: 6, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
-            {players.map((p, i) => (
+            {payers.map((p, i) => (
               <Pressable key={p.id} onPress={() => { setPaidBy(p.id); setPickPayer(false); }} accessibilityRole="button" accessibilityState={{ selected: p.id === paidBy }}
                 style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: p.id === paidBy ? c.wash : "transparent" }}>
                 <Text style={{ color: c.ink, fontFamily: p.id === paidBy ? font.semibold : font.medium, fontSize: 15 }}>{p.name}</Text>
@@ -360,7 +362,7 @@ export function CostEditor({ matchId, roundingTo, players, initial, onSaved }: {
 
 /** The editor's starting values (src/app/matches/[id]/expenses/load.ts). Null when the cost isn't on this match. */
 export function editorFor(d: {
-  myId: string | null; team: { captain_id: string }; roster: { player_id: string; full_name: string; avatar_url: string | null }[];
+  myId: string | null; team: { captain_id: string; treasurer_id?: string | null }; roster: { player_id: string; full_name: string; avatar_url: string | null }[];
   participants: { player_id: string; waived: boolean }[];
   expenses: { id: string; amount_paise: number; category: string; description: string | null; paid_by: string; split_type: SplitType }[];
   shares: { expense_id: string; player_id: string; adjustment: string; fixed_paise?: number | null; adjustment_reason?: string | null }[];
@@ -371,7 +373,7 @@ export function editorFor(d: {
     .sort(byPlayerOrder); // the order leftover rupees go out in, same as the database
   let initial: EditorInitial = {
     expenseId: null, amount: "", category: d.expenses.length === 0 ? "ground" : "food", description: "",
-    paidBy: d.myId ?? d.team.captain_id, splitType: d.expenses.length === 0 ? "all" : "selected",
+    paidBy: "", splitType: d.expenses.length === 0 ? "all" : "selected",
     selected: players.map((p) => p.id), adjustments: {},
   };
   if (expenseId) {
@@ -386,5 +388,11 @@ export function editorFor(d: {
       ])),
     };
   }
-  return { players, initial, roundingTo: d.team.captain_id };
+  const named = (id: string) => ({ id, name: byId.get(id)?.full_name ?? "Former player" });
+  const { payers, start } = payersFor({
+    playing: players, me: d.myId, saved: expenseId ? named(initial.paidBy) : null,
+    managers: { captain: named(d.team.captain_id), treasurer: d.team.treasurer_id ? named(d.team.treasurer_id) : null },
+  });
+  initial.paidBy = start;
+  return { players, payers, initial, roundingTo: d.team.captain_id };
 }

@@ -825,3 +825,7 @@ no connection. Nothing to draw.
 
 The website shows a green tick the moment a slide or a recorded payment is saved ("Dues Shared", "Payment Sent", "Payment Recorded, ₹300 from Neha") and
 empties the record form. In the app: the same ticks, and check that the form is empty after recording, so a second tap can't record the money twice.
+
+## 39. "Who paid for it?" when the captain isn't playing (owner, 29 Dec 2026) → done in the code, comes with the next app build
+
+The cost screen started on the captain even when he wasn't in the list, and saved him. Now it asks (`shared/payers.ts`, used by `CostEditor`).

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { confirm, expect, makeTeam, openFold, openMore, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
+import { confirm, expect, makeTeam, newPerson, openFold, openMore, openTab, PEOPLE, press, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const profileId = (auth: string) => sqlValue(`select id from profiles where auth_user_id = '${auth}'`);
 /** Each player's total share of a match, in rupees. */
@@ -26,6 +26,50 @@ async function addCost(page: Page, matchUrl: string, o: { amount: string; catego
 }
 
 test.describe("Matches and costs", () => {
+  test("captain not playing: the cost asks who paid, that player is credited, and captain and treasurer still see the match", async ({ as }) => {
+    const [cap, tre, ravi, neha] = ["Cap", "Tre", "Ravi", "Neha"].map((n) => newPerson(`${n} ${uid()}`));
+    for (const p of [cap, tre, ravi, neha]) sql(`update profiles set history_consent_at = now() - interval '30 days' where auth_user_id = '${p.auth}'`);
+    const { team } = await makeTeam(cap, "Bench XI " + uid(), [tre, ravi, neha]);
+    await rpc(tre, "update_my_profile", { p_full_name: tre.name, p_upi_id: "bench.tre@okaxis" });
+    await rpc(cap, "set_treasurer", { p_team: team, p_player: profileId(tre.auth) });
+    const match = await rpc<string>(cap, "create_match", { p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Sitters", p_venue: "Test Ground", p_players: [profileId(ravi.auth), profileId(neha.auth)] });
+
+    const page = await as(cap);
+    await page.goto(`/matches/${match}/expenses/new`);
+    await page.getByLabel("Amount").fill("300");
+    await page.getByRole("button", { name: "Ground Fee", exact: true }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    const who = page.getByLabel("Who paid for it?");
+    await expect(who).toHaveValue(""); // it used to show the first player and save the captain (owner, 29 Dec 2026)
+    await expect(who.locator("option")).toHaveText(["Choose who paid", neha.name, ravi.name, `${cap.name} (captain, not playing)`, `${tre.name} (treasurer, not playing)`]);
+    await page.getByRole("button", { name: /^Add ₹/ }).click();
+    await expect(page.getByText("Choose who paid for it.")).toBeVisible();
+    await who.selectOption({ label: neha.name });
+    await page.getByRole("button", { name: /^Add ₹/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${match}$`), { timeout: 15_000 });
+    await expect(page.getByRole("link", { name: `Paid by ${neha.name}` })).toBeVisible();
+    expect(sqlValue(`select paid_by from expenses where match_id = '${match}'`)).toBe(profileId(neha.auth));
+
+    // Changing the cost shows the player saved on it.
+    await page.goto(`/matches/${match}/expenses/${sqlValue(`select id from expenses where match_id = '${match}'`)}`);
+    await expect(page.locator("#paidBy")).toHaveValue(profileId(neha.auth));
+
+    await rpc(cap, "finalize_match", { p_match: match });
+    expect(shares(match)).toEqual({ [ravi.name]: 150, [neha.name]: 150 });
+    // The captain collects Ravi's 150 and pays Neha back her 150; he owes nothing himself.
+    const owed = await rpc<{ player_id: string; owed_paise: number }[]>(cap, "players_owed", { p_team: team });
+    expect(owed.map((o) => [o.player_id, Number(o.owed_paise)])).toEqual([[profileId(neha.auth), 15000]]);
+    for (const manager of [cap, tre]) {
+      const p = await as(manager);
+      await p.goto(`/teams/${team}`);
+      await expect(p.getByText(/Sitters/).first()).toBeVisible();
+      await p.goto("/dashboard");
+      await expect(p.getByText(/Sitters/).first()).toBeVisible();
+      await p.goto(`/matches/${match}`);
+      await expect(p.getByRole("heading", { name: /Sitters/ })).toBeVisible();
+    }
+  });
+
   test("full match: who played, every split, reduced fee, waiver, rounding, finalize, lock, reopen", async ({ as }) => {
     const tag = uid();
     const { team } = await makeTeam("amandeep", "Match Test " + tag, [

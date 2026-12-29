@@ -33,7 +33,7 @@ export default function EditCost() {
     <PavilionScreen tabBar={false} testID="edit-cost-screen">
       <HeroHeader back eyebrow={d.team.name} title="Edit cost" tall={false} bell={<HeaderBell />} />
       <Body>
-        <CostEditor key={costId} matchId={id} roundingTo={e.roundingTo} players={e.players} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
+        <CostEditor key={costId} matchId={id} roundingTo={e.roundingTo} players={e.players} payers={e.payers} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
         <Pressable onPress={remove} accessibilityRole="button" testID="delete-cost" style={{ alignSelf: "center", marginTop: 24, minHeight: 44, justifyContent: "center" }}>
           <Text style={{ color: c.owe, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>Delete this cost</Text>
         </Pressable>
