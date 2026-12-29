@@ -916,8 +916,10 @@ const styles = StyleSheet.create({
  * Slide to submit (the website's SlideSubmit): drag the knob to the end to send, so a
  * stray tap never submits a payment. Screen readers get a plain "activate" action.
  */
-export function SlideSubmit({ title, busyTitle, busy, disabled, onSubmit, testID }: {
+export function SlideSubmit({ title, busyTitle, busy, disabled, onSubmit, testID, ghost }: {
   title: string; busyTitle?: string; busy?: boolean; disabled?: boolean; onSubmit: () => void; testID?: string;
+  /** The light one, with a dark knob (website: Slide to Share Dues). */
+  ghost?: boolean;
 }) {
   const c = useColors();
   const [x] = useState(() => new Animated.Value(0));
@@ -944,12 +946,13 @@ export function SlideSubmit({ title, busyTitle, busy, disabled, onSubmit, testID
       accessible accessibilityRole="button" accessibilityLabel={busy ? busyTitle ?? title : title} accessibilityHint="Slide right to send"
       accessibilityState={{ disabled: off, busy: !!busy }} accessibilityActions={[{ name: "activate" }]}
       onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "activate" && !off) onSubmit(); }}
-      style={[{ height: 64, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: off && !busy ? 0.5 : 1 }, styles.buttonShadow]}>
-      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: 52, height: 52, borderRadius: 26, backgroundColor: c.ctaInk, alignItems: "center",
+      style={[{ height: 64, borderRadius: 999, backgroundColor: ghost ? c.card : c.cta, borderWidth: ghost ? 1 : 0, borderColor: c.line,
+        alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: off && !busy ? 0.5 : 1 }, ghost ? null : styles.buttonShadow]}>
+      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: 52, height: 52, borderRadius: 26, backgroundColor: ghost ? c.cta : c.ctaInk, alignItems: "center",
         justifyContent: "center", transform: [{ translateX: x }] }}>
-        {busy ? <ActivityIndicator color={c.cta} /> : <ArrowIcon size={22} color={c.cta} strokeWidth={2.2} />}
+        {busy ? <ActivityIndicator color={ghost ? c.ctaInk : c.cta} /> : <ArrowIcon size={22} color={ghost ? c.ctaInk : c.cta} strokeWidth={2.2} />}
       </Animated.View>
-      <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 15.5, paddingLeft: 48 }}>{busy ? busyTitle ?? title : title}</Text>
+      <Text style={{ color: ghost ? c.ink : c.ctaInk, fontFamily: font.semibold, fontSize: 17, paddingLeft: 48 }}>{busy ? busyTitle ?? title : title}</Text>
     </View>
   );
 }

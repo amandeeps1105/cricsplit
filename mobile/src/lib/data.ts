@@ -1,3 +1,4 @@
+import { toPayBacks } from "@shared/pay-back";
 import type { MyPart } from "@shared/ticket-share";
 import { offlineSafe } from "./net";
 import { batches, onlyTeams } from "@shared/batches";
@@ -589,7 +590,7 @@ async function loadMatchRaw(matchId: string) {
   const expenses = ((exps ?? []) as MatchExpense[]).map((e) => ({ ...e, amount_paise: Number(e.amount_paise) }));
   const ids = expenses.map((e) => e.id);
   const finalized = match.status === "finalized";
-  const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }, { data: unpaidRows }, { data: admin }, isAdminAccount] = await Promise.all([
+  const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }, { data: unpaidRows }, { data: admin }, isAdminAccount, payBacks] = await Promise.all([
     teamRow(match.team_id),
     roster(match.team_id),
     ids.length
@@ -602,6 +603,8 @@ async function loadMatchRaw(matchId: string) {
     finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
     finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
     finalized ? adminAccount() : Promise.resolve(false),
+    // Who paid more upfront than his share, and how he was paid back (APP-ROUND 41).
+    finalized ? supabase.rpc("match_paybacks", { p_match: matchId }).then(({ data }) => toPayBacks(data)) : Promise.resolve(toPayBacks(null)),
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
@@ -632,6 +635,7 @@ async function loadMatchRaw(matchId: string) {
       .filter((u) => !u.in_review).map((u) => ({ name: u.full_name, leftPaise: Number(u.left_paise) })),
     proofsBy,
     log,
+    payBacks,
   };
 }
 export interface MatchLogLine { at: string; who: string; what: string; tone: "green" | "gold" | "red" | "neutral" }

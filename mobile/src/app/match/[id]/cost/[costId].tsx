@@ -1,9 +1,9 @@
+import { CostHead } from "@/components/ground";
 import { useQuery } from "@tanstack/react-query";
-import { HeaderBell } from "@/components/HeaderBell";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { Alert, Pressable, Text } from "react-native";
 import { CostEditor, editorFor } from "@/components/CostEditor";
-import { Body, HeroHeader, Loading, PavilionScreen } from "@/components/pavilion";
+import { Body, Loading, PavilionScreen } from "@/components/pavilion";
 import { deleteExpense } from "@/lib/actions";
 import { loadMatch } from "@/lib/data";
 import { keys, refreshMatch } from "@/lib/query";
@@ -30,8 +30,8 @@ export default function EditCost() {
     } },
   ]);
   return (
-    <PavilionScreen tabBar={false} testID="edit-cost-screen">
-      <HeroHeader back eyebrow={d.team.name} title="Edit cost" tall={false} bell={<HeaderBell />} />
+    <PavilionScreen tabBar={false} testID="edit-cost-screen" skyHeight={0}>
+      <CostHead title="Edit Cost" team={d.team.name} backTo={`/match/${id}`} />
       <Body>
         <CostEditor key={costId} matchId={id} roundingTo={e.roundingTo} players={e.players} payers={e.payers} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
         <Pressable onPress={remove} accessibilityRole="button" testID="delete-cost" style={{ alignSelf: "center", marginTop: 24, minHeight: 44, justifyContent: "center" }}>

@@ -1,10 +1,10 @@
+import { PhotoPage } from "@/components/ground";
 import { useQuery } from "@tanstack/react-query";
-import { HeaderBell } from "@/components/HeaderBell";
 import { Redirect, router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { ChevronIcon } from "@/components/icons";
 import { MatchesPaused } from "@/components/match-kit";
-import { Body, EmptyState, HeroHeader, Loading, PavilionScreen, T, TeamBadge } from "@/components/pavilion";
+import { Card, EmptyState, Loading, PavilionScreen, T, TeamBadge } from "@/components/pavilion";
 import { loadNewMatchChooser } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { useColors } from "@/theme/colors";
@@ -18,28 +18,27 @@ export default function NewMatchChooser() {
   const { managed, access } = q.data;
   if (access.canCreateMatch && managed.length === 1) return <Redirect href={`/team/${managed[0].id}/match/new`} />;
   return (
-    <PavilionScreen tabBar="none" testID="new-chooser">
-      <HeroHeader bell={<HeaderBell />} back eyebrow="New match" title={access.canCreateMatch ? "Which team played?" : "New match"} tall={false} />
-      <Body>
+    <PavilionScreen tabBar="none" testID="new-chooser" skyHeight={0}>
+      <PhotoPage photo="coin" back backTo="/home" label="New Match" title={access.canCreateMatch ? "Which Team Played?" : "New Match"}>
         {!access.canCreateMatch ? <MatchesPaused onBack={() => router.back()} />
           : managed.length === 0 ? (
             <EmptyState title="You don't run a team yet">
               {access.canCreateTeam ? "Create a team to start adding matches." : "Only captains can add matches."}
             </EmptyState>
           ) : (
-            <View style={{ gap: 10 }}>
-              {managed.map((t) => (
+            <Card style={{ paddingHorizontal: 18 }}>
+              {managed.map((t, i) => (
                 <Pressable key={t.id} onPress={() => router.replace(`/team/${t.id}/match/new`)} accessibilityRole="button"
-                  style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 24, borderWidth: 1, borderColor: c.line,
-                    backgroundColor: c.card, paddingHorizontal: 16, paddingVertical: 14, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
-                  <TeamBadge name={t.name} logoUrl={t.logo_url} size={42} />
-                  <T style={{ flex: 1, fontFamily: font.semibold, fontSize: 16 }}>{t.name}</T>
+                  style={({ pressed }) => ({ minHeight: 72, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, opacity: pressed ? 0.7 : 1,
+                    borderTopWidth: i ? 1 : 0, borderTopColor: c.line })}>
+                  <TeamBadge name={t.name} logoUrl={t.logo_url} size={46} />
+                  <T style={{ flex: 1, fontFamily: font.semibold }}>{t.name}</T>
                   <ChevronIcon size={18} color={c.muted} />
                 </Pressable>
               ))}
-            </View>
+            </Card>
           )}
-      </Body>
+      </PhotoPage>
     </PavilionScreen>
   );
 }

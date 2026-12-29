@@ -19,12 +19,12 @@ export function ExplainedCost({ row, x, first, testID }: { row: React.ReactNode;
       <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }}
         accessibilityHint="Shows how this cost was split" testID={testID} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, flexDirection: "row", alignItems: "center" })}>
         <View style={{ flex: 1 }}>{row}</View>
-        <View style={{ paddingRight: 16, transform: [{ rotate: open ? "90deg" : "0deg" }] }}><ChevronIcon size={18} color={c.muted} /></View>
+        <View style={{ paddingLeft: 8, transform: [{ rotate: open ? "270deg" : "90deg" }] }}><ChevronIcon size={16} color={c.muted} /></View>
       </Pressable>
       {open && (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 8 }} testID={testID ? `${testID}-how` : undefined}>
-          <T style={{ fontSize: 14 }}>{x.paidText}</T>
-          {x.sentences.map((t) => <T key={t} style={{ fontSize: 14 }}>{t}</T>)}
+        <View style={{ paddingBottom: 16, gap: 8 }} testID={testID ? `${testID}-how` : undefined}>
+          <T style={{ fontSize: 15, color: c.muted }}>{x.paidText}</T>
+          {x.sentences.map((t) => <T key={t} style={{ fontSize: 15, color: c.muted }}>{t}</T>)}
           <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.line }}>
             {x.people.map((p, i) => (
               <View key={p.player_id} style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12,
@@ -51,13 +51,16 @@ const CELL_W = 92;
  * "Understand the Split Better" (4u): the whole match as a table, closed until tapped. Names stay on the left while the
  * costs scroll sideways; your row is highlighted; Total row and the same footnote as the website.
  */
-export function SplitTableCard({ table, collectorFirst }: {
+export function SplitTableCard({ table, collectorFirst, page }: {
   table: SplitTable;
+  /** On its own screen (Every Player's Split): always open, no heading row. */
+  page?: boolean;
   /** The collector's first name when the team owes the reader and he isn't the collector; null otherwise. */
   collectorFirst: string | null;
 }) {
   const c = useColors();
-  const [open, setOpen] = useState(false);
+  const [opened, setOpen] = useState(false);
+  const open = page || opened;
   const mine = table.rows.find((r) => r.you);
   const heads = [...table.columns.map((k) => k.label), "Share", "Paid upfront", "Owes / owed"];
   const cell = (text: React.ReactNode, key: string, opts: { bold?: boolean; color?: string; mark?: string | null } = {}) => (
@@ -70,16 +73,16 @@ export function SplitTableCard({ table, collectorFirst }: {
   const rowBg = (you: boolean) => (you ? c.turf : c.card);
 
   return (
-    <Card style={{ marginTop: 12, padding: 0, overflow: "hidden" }} testID="split-table">
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="split-table-open"
+    <Card style={{ marginTop: page ? 0 : 12, padding: 0, overflow: "hidden" }} testID="split-table">
+      {page ? null : <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="split-table-open"
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14 }}>
         <T style={{ fontFamily: font.semibold }}>Understand the Split Better</T>
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><ChevronIcon size={18} color={c.muted} /></View>
-      </Pressable>
+      </Pressable>}
       {open && (
         <>
           {table.columns.length > 1 && (
-            <T style={{ borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 16, paddingVertical: 8, fontSize: 12, color: c.muted }} testID="split-swipe">
+            <T style={{ borderTopWidth: page ? 0 : 1, borderTopColor: c.line, paddingHorizontal: 16, paddingVertical: 8, fontSize: 12, color: c.muted }} testID="split-swipe">
               Swipe sideways to see every cost and the totals →
             </T>
           )}

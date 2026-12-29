@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { LIMITS } from "@shared/text-rules";
 import { WAIVE_PICKS, waiverReasonProblem } from "@shared/waiver-reasons";
 import { padPress, perHead } from "@shared/match-view";
@@ -9,10 +9,13 @@ import { byPlayerOrder } from "@shared/player-order";
 import { allocate, formatRupees, parseRupees, SplitError, type Adjustment } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
 import { saveExpense, type ExpenseInput } from "@/lib/actions";
-import { obs, useColors } from "@/theme/colors";
+import { useColors } from "@/theme/colors";
+import { tick } from "@/lib/haptics";
+import { Fold, GlassTabs } from "./ground";
+import { Faces } from "./match-kit";
 import { font } from "@/theme/fonts";
-import { BackspaceIcon, CATEGORY_META, CheckIcon, ChevronDownIcon, type Category } from "./icons";
-import { Avatar, Button, ErrorText, Hint, LabelMono, ObsCard, T } from "./pavilion";
+import { BackspaceIcon, CATEGORY_META, ChevronDownIcon, PeopleIcon, type Category } from "./icons";
+import { Avatar, Button, Card, ErrorText, Field, Hint, T } from "./pavilion";
 import { InfoTip } from "./InfoTip";
 import { ReasonPicker } from "./ReasonPicker";
 
@@ -43,8 +46,10 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
   matchId: string; roundingTo: string | null; players: EditorPlayer[]; payers: Payer[]; initial: EditorInitial; onSaved: () => Promise<unknown>;
 }) {
   const c = useColors();
+  const { width } = useWindowDimensions();
   const [amount, setAmount] = useState(initial.amount);
-  const [category, setCategory] = useState<Category>(initial.category);
+  // Nothing is picked for a new cost: what it was for and the amount come first, and "Next" waits for both (owner, 25 Dec 2026).
+  const [category, setCategory] = useState<Category | null>(initial.expenseId ? initial.category : null);
   const [description, setDescription] = useState(initial.description);
   const [paidBy, setPaidBy] = useState(initial.paidBy);
   const [pickPayer, setPickPayer] = useState(false);
@@ -57,6 +62,8 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
   const [pad, setPad] = useState(!initial.expenseId);
   const [phoneKeys, setPhoneKeys] = useState(false);
   const [openMode, setOpenMode] = useState<string | null>(null);
+  // Who already pays less, or nothing: "Each Player's Share" opens by itself then.
+  const [sharesOpen, setSharesOpen] = useState(() => players.some((p) => p.waivedForMatch) || Object.keys(initial.adjustments).length > 0);
   // Reduce fee / Waive only on Everyone (4q). An older Some/One player cost that already has one keeps it
   // (and its dropdown), so editing it changes nothing by surprise.
   const legacy = useMemo(() => new Set(initial.splitType === "all" ? [] : Object.entries(initial.adjustments)
@@ -100,6 +107,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
 
   // One line under the tabs saying what is about to happen (4q, website ExpenseEditor).
   const summary = (() => {
+    if (!category) return "Pick what it was for, at the top";
     const what = CATEGORY_META[category].label;
     if (splitType === "single") {
       const who = byId.get(sharerIds[0] ?? "")?.name;
@@ -144,6 +152,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
   const saveKey = useSaveKey();
   async function save() {
     setError(null);
+    if (!category) return setError("Pick what it was for, at the top.");
     if (amountPaise <= 0) return setError("Enter the amount, like 1200.");
     if (!paidBy) return setError("Choose who paid for it.");
     if (splitType !== "all" && sharerIds.length === 0) return setError("Pick who this cost is for.");
@@ -154,7 +163,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
       const a = adj[id];
       if (modeOf(id) !== "fixed" && modeOf(id) !== "waived") continue;
       const problem = waiverReasonProblem(a.reason);
-      if (problem) return setError(`${byId.get(id)?.name ?? "A player"}: ${problem}`);
+      if (problem) { setSharesOpen(true); return setError(`${byId.get(id)?.name ?? "A player"}: ${problem}`); }
     }
     const sharers: ExpenseInput["sharers"] = sharerIds
       .map((id) => {
@@ -174,188 +183,194 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
     router.back();
   }
 
-  const label = (t: string) => <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize", marginBottom: 8 }}>{t}</Text>;
+  const ready = amountPaise > 0 && category !== null;
   const payer = payers.find((p) => p.id === paidBy);
+  // The amount with its commas; with the phone's own keyboard, just as typed.
+  const [whole, ...rest] = amount.replace(/,/g, "").split(".");
+  const written = phoneKeys || !amount ? amount : [whole ? Number(whole).toLocaleString("en-IN") : "", ...rest].join(".");
+  // How large the amount is written, so a long one still fits.
+  const size = Math.min(pad ? 56 : 74, (84 / (0.58 * Math.max(1, (written || "0").length) + 0.6)) * (Math.min(width, 470) / 100));
+  const heading = (t: string, tip?: React.ReactNode) => (
+    <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10, paddingHorizontal: 6 }}>
+      <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4, textTransform: "capitalize" }}>{t}</Text>
+      {tip}
+    </View>
+  );
+  const fieldBox = { minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 18, paddingHorizontal: 16 } as const;
 
-  return (
-    <View style={{ gap: 20 }} testID="cost-editor">
-      <Pressable onPress={() => { if (!phoneKeys) setPad(true); }} accessibilityRole="button" accessibilityLabel={`Amount ${amount || "0"} rupees. Change`} testID="amount">
-        <ObsCard overlap={false}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <LabelMono color={obs.muted}>Amount</LabelMono>
-            {each !== null && <LabelMono color={obs.muted}>{formatRupees(each)} each</LabelMono>}
+  // One player's share, with Normal share / Reduce fee / Waive.
+  const shareRow = (p: EditorPlayer, i: number) => {
+    const a = adj[p.id] ?? { mode: "none" as Mode, fixed: "", reason: "" };
+    const share = preview.shares?.get(p.id);
+    const matchWaived = p.waivedForMatch && splitType === "all";
+    const modes: { v: Mode; t: string }[] = [
+      { v: "none", t: matchWaived ? "Waived (match fee)" : "Normal share" }, { v: "fixed", t: "Reduce fee" }, { v: "waived", t: "Waive" },
+      ...(matchWaived ? [{ v: "charged" as Mode, t: "Charge anyway" }] : []),
+    ];
+    return (
+      <View key={p.id} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`sharer-${p.id}`}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <Avatar name={p.name} src={p.avatar} size={40} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <T style={{ fontFamily: font.semibold }}>{p.name}</T>
+            {p.waivedForMatch && <T style={{ color: c.goldInk, fontSize: 14 }}>{splitType !== "all" ? "Match fee waived | pays this cost" : "Match fee waived"}</T>}
           </View>
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 4, marginTop: 8 }}>
-            <Text style={{ color: obs.muted, fontFamily: font.light, fontSize: 30 }}>₹</Text>
-            {phoneKeys ? (
-              <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.,]/g, ""))} keyboardType="decimal-pad" autoFocus placeholder="0"
-                placeholderTextColor="rgba(255,255,255,0.25)" accessibilityLabel="Amount" testID="amount-input"
-                style={{ flex: 1, color: "#fff", fontFamily: font.light, fontSize: 53, letterSpacing: -1.5, padding: 0 }} />
-            ) : (
-              <Text style={{ color: amount ? "#fff" : "rgba(255,255,255,0.25)", fontFamily: font.light, fontSize: 53, letterSpacing: -1.5 }} testID="amount-text">{amount || "0"}</Text>
+          <T style={{ fontSize: 18, fontFamily: font.semibold, color: share === 0 ? c.muted : c.ink, fontVariant: ["tabular-nums"] }}>{share !== undefined ? formatRupees(share) : "–"}</T>
+        </View>
+        <View style={{ marginTop: 8, paddingLeft: 52, gap: 8 }}>
+          <View style={{ alignSelf: "flex-start" }}>
+            <Pressable onPress={() => setOpenMode(openMode === p.id ? null : p.id)} accessibilityRole="button" accessibilityLabel={`Fee for ${p.name}: ${modes.find((m) => m.v === a.mode)?.t}`}
+              style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.field }}>
+              <Text style={{ color: c.ink, fontFamily: font.medium, fontSize: 14 }}>{modes.find((m) => m.v === a.mode)?.t}</Text>
+              <ChevronDownIcon size={14} color={c.ink} />
+            </Pressable>
+            {openMode === p.id && (
+              <View style={{ marginTop: 4, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
+                {modes.map((m, mi) => (
+                  <Pressable key={m.v} onPress={() => { setPlayer(p.id, { mode: m.v }); setOpenMode(null); }} accessibilityRole="button" accessibilityState={{ selected: a.mode === m.v }}
+                    style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderTopWidth: mi ? 1 : 0, borderTopColor: c.line, backgroundColor: a.mode === m.v ? c.wash : "transparent" }}>
+                    <Text style={{ color: c.ink, fontFamily: a.mode === m.v ? font.semibold : font.medium, fontSize: 14 }}>{m.t}</Text>
+                  </Pressable>
+                ))}
+              </View>
             )}
           </View>
-        </ObsCard>
-      </Pressable>
-      {pad && !phoneKeys && (
-        <View style={{ marginTop: -8, borderRadius: 24, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, padding: 8 }} accessibilityLabel="Number pad">
-          <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
-              <Pressable key={k} onPress={() => setAmount((v) => padPress(v, k))} accessibilityRole="button" accessibilityLabel={k === "back" ? "Delete" : k} testID={`key-${k}`}
-                style={({ pressed }) => ({ width: "33.33%", height: 50, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? c.wash : "transparent" })}>
-                {k === "back" ? <BackspaceIcon size={22} color={c.ink} /> : <Text style={{ color: c.ink, fontFamily: font.regular, fontSize: 24 }}>{k}</Text>}
-              </Pressable>
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 6, paddingBottom: 4, marginTop: 6 }}>
-            <Pressable onPress={() => { setPhoneKeys(true); setPad(false); }} accessibilityRole="button" hitSlop={6}>
-              <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline", textDecorationColor: c.line, textTransform: "capitalize" }}>Use phone keyboard</Text>
-            </Pressable>
-            <Pressable onPress={() => setPad(false)} accessibilityRole="button" testID="pad-done"
-              style={{ minHeight: 40, paddingHorizontal: 24, borderRadius: 999, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 14 }}>Done</Text>
-            </Pressable>
-          </View>
-        </View>
-      )}
-
-      <View>
-        {label("What was it for?")}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>
-          {(Object.keys(CATEGORY_META) as Category[]).map((k) => {
-            const on = k === category;
-            const Icon = CATEGORY_META[k].icon;
-            return (
-              <Pressable key={k} onPress={() => pickCategory(k)} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`cat-${k}`}
-                style={{ width: "23.5%", alignItems: "center", gap: 4, paddingVertical: 10, borderRadius: 16, borderWidth: 1,
-                  borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : c.card }}>
-                <Icon size={22} color={on ? c.ctaInk : c.ink} />
-                <Text style={{ color: on ? c.ctaInk : c.ink, fontFamily: font.semibold, fontSize: 12 }}>{CATEGORY_META[k].label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <TextInput value={description} onChangeText={setDescription} maxLength={LIMITS.costDescription} placeholder="Note (optional), e.g. Lunch at the canteen"
-          placeholderTextColor={c.muted + "b3"} accessibilityLabel="Note" testID="note"
-          style={{ marginTop: 8, minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, fontSize: 16, fontFamily: font.medium, color: c.ink }} />
-      </View>
-
-      <View>
-        {label("Who paid for it?")}
-        <Pressable onPress={() => setPickPayer((v) => !v)} accessibilityRole="button" accessibilityLabel={`Who paid: ${payer?.name ?? "choose"}`} testID="paid-by"
-          style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Text style={{ flex: 1, color: c.ink, fontFamily: font.medium, fontSize: 16 }}>{payer?.name ?? "Choose who paid"}</Text>
-          <ChevronDownIcon size={18} color={c.muted} />
-        </Pressable>
-        {pickPayer && (
-          <View style={{ marginTop: 6, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
-            {payers.map((p, i) => (
-              <Pressable key={p.id} onPress={() => { setPaidBy(p.id); setPickPayer(false); }} accessibilityRole="button" accessibilityState={{ selected: p.id === paidBy }}
-                style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: p.id === paidBy ? c.wash : "transparent" }}>
-                <Text style={{ color: c.ink, fontFamily: p.id === paidBy ? font.semibold : font.medium, fontSize: 15 }}>{p.name}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-        <Hint style={{ marginTop: 6 }}>They'll be credited this amount, so the team pays them back.</Hint>
-      </View>
-
-      <View>
-        <View style={{ flexDirection: "row", alignItems: "flex-start" }}>{label("Split between")}<InfoTip id="split" label="splitting" /></View>
-        <View style={{ flexDirection: "row", gap: 4, borderRadius: 16, backgroundColor: c.wash, padding: 4 }}>
-          {SPLITS.map((s) => {
-            const on = splitType === s.value;
-            return (
-              <Pressable key={s.value} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`split-${s.value}`}
-                onPress={() => { setTabPicked(true); pickTab(s.value); }}
-                style={[{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-                  on && { backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 1 }]}>
-                <Text style={{ color: on ? c.ink : c.muted, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>{s.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <Hint style={{ marginTop: 6 }} testID="split-summary">{summary}</Hint>
-        {selfPaid ? <T style={{ marginTop: 6, color: c.owe, fontSize: 13 }} testID="self-paid">{selfPaid}</T> : null}
-        {dropped ? <T style={{ marginTop: 4, color: c.goldInk, fontSize: 13 }}>Reduced and waived fees only work on Everyone, so they were removed.</T> : null}
-      </View>
-
-      <View style={{ borderRadius: 24, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
-        {players.map((p, i) => {
-          const included = splitType === "all" || selected.has(p.id);
-          const a = adj[p.id] ?? { mode: "none" as Mode, fixed: "", reason: "" };
-          const share = preview.shares?.get(p.id);
-          const matchWaived = p.waivedForMatch && splitType === "all";
-          const modes: { v: Mode; t: string }[] = [
-            { v: "none", t: matchWaived ? "Waived (match fee)" : "Normal share" }, { v: "fixed", t: "Reduce fee" }, { v: "waived", t: "Waive" },
-            ...(matchWaived ? [{ v: "charged" as Mode, t: "Charge anyway" }] : []),
-          ];
-          return (
-            <View key={p.id} style={{ paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, opacity: included ? 1 : 0.55 }}>
-              <Pressable onPress={() => splitType !== "all" && toggle(p.id)} disabled={splitType === "all"}
-                accessibilityRole={splitType === "single" ? "radio" : splitType === "selected" ? "checkbox" : undefined}
-                accessibilityState={{ checked: selected.has(p.id) }} accessibilityLabel={`Include ${p.name}`} testID={`sharer-${p.id}`}
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-                {splitType !== "all" && (
-                  <View style={{ width: 22, height: 22, borderRadius: splitType === "single" ? 11 : 5, borderWidth: 2, borderColor: selected.has(p.id) ? c.cta : c.line,
-                    backgroundColor: selected.has(p.id) ? c.cta : "transparent", alignItems: "center", justifyContent: "center" }}>
-                    {selected.has(p.id) ? (splitType === "single"
-                      ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ctaInk }} />
-                      : <CheckIcon size={14} strokeWidth={3} color={c.ctaInk} />) : null}
-                  </View>
-                )}
-                <Avatar name={p.name} src={p.avatar} size={34} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text numberOfLines={1} style={{ color: c.ink, fontFamily: font.medium, fontSize: 15 }}>{p.name}</Text>
-                  {p.waivedForMatch && (
-                    <Text style={{ color: c.goldInk, fontSize: 12 }}>{splitType !== "all" && included ? "Match fee waived | pays this cost" : "Match fee waived"}</Text>
-                  )}
-                </View>
-                <Text style={{ width: 84, textAlign: "right", color: share === 0 ? c.muted : c.ink, fontFamily: font.bold, fontSize: 18 }}>
-                  {included && share !== undefined ? formatRupees(share) : included ? "–" : ""}
-                </Text>
-              </Pressable>
-              {included && showsOptions(p.id) && (
-                <View style={{ marginTop: 8, paddingLeft: splitType !== "all" ? 80 : 46, gap: 8 }}>
-                  <View style={{ alignSelf: "flex-start" }}>
-                    <Pressable onPress={() => setOpenMode(openMode === p.id ? null : p.id)} accessibilityRole="button" accessibilityLabel={`Fee for ${p.name}: ${modes.find((m) => m.v === a.mode)?.t}`}
-                      style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
-                      <Text style={{ color: c.ink, fontFamily: font.medium, fontSize: 13.5 }}>{modes.find((m) => m.v === a.mode)?.t}</Text>
-                      <ChevronDownIcon size={14} color={c.ink} />
-                    </Pressable>
-                    {openMode === p.id && (
-                      <View style={{ marginTop: 4, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
-                        {modes.map((m, mi) => (
-                          <Pressable key={m.v} onPress={() => { setPlayer(p.id, { mode: m.v }); setOpenMode(null); }} accessibilityRole="button" accessibilityState={{ selected: a.mode === m.v }}
-                            style={{ paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: mi ? 1 : 0, borderTopColor: c.line, backgroundColor: a.mode === m.v ? c.wash : "transparent" }}>
-                            <Text style={{ color: c.ink, fontFamily: a.mode === m.v ? font.semibold : font.medium, fontSize: 13.5 }}>{m.t}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    )}
-                  </View>
-                  {a.mode === "fixed" && (
-                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                      {/* What he pays for this cost (not how much is taken off). */}
-                      <Text style={{ color: c.ink, fontSize: 14 }}>Pays ₹</Text>
-                      <TextInput value={a.fixed} onChangeText={(t) => setPlayer(p.id, { fixed: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="300"
-                        placeholderTextColor={c.muted} accessibilityLabel={`What ${p.name} pays`}
-                        style={{ width: 80, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 6, color: c.ink, fontFamily: font.medium }} />
-                    </View>
-                  )}
-                  {(a.mode === "fixed" || a.mode === "waived") && (
-                    <ReasonPicker picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`} onChange={(reason) => setPlayer(p.id, { reason })} />
-                  )}
-                </View>
-              )}
+          {a.mode === "fixed" && (
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+              {/* What he pays for this cost (not how much is taken off). */}
+              <Text style={{ color: c.ink, fontSize: 14 }}>Pays ₹</Text>
+              <TextInput value={a.fixed} onChangeText={(t) => setPlayer(p.id, { fixed: t.replace(/[^0-9.]/g, "") })} keyboardType="decimal-pad" placeholder="300"
+                placeholderTextColor={c.muted} accessibilityLabel={`What ${p.name} pays`}
+                style={{ width: 80, minHeight: 44, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingHorizontal: 10, backgroundColor: c.field, color: c.ink, fontFamily: font.medium }} />
             </View>
+          )}
+          {(a.mode === "fixed" || a.mode === "waived") && (
+            <ReasonPicker picks={WAIVE_PICKS} value={a.reason} label={`Reason for ${p.name}`} onChange={(reason) => setPlayer(p.id, { reason })} />
+          )}
+        </View>
+      </View>
+    );
+  };
+  // On Some players or One player only an older cost has these.
+  const olderRows = splitType === "all" ? [] : players.filter((p) => selected.has(p.id) && showsOptions(p.id));
+  const waivedButPays = splitType === "all" ? [] : players.filter((p) => selected.has(p.id) && p.waivedForMatch && !showsOptions(p.id));
+
+  return (
+    <View testID="cost-editor">
+      {heading("What was it for?")}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }} accessibilityLabel="What was it for?">
+        {(Object.keys(CATEGORY_META) as Category[]).map((k) => {
+          const on = k === category;
+          const Icon = CATEGORY_META[k].icon;
+          return (
+            <Pressable key={k} onPress={() => { tick(); pickCategory(k); }} accessibilityRole="button" accessibilityState={{ selected: on }} testID={`cat-${k}`}
+              style={({ pressed }) => ({ width: "23.5%", minHeight: 58, alignItems: "center", justifyContent: "center", gap: 2, borderRadius: 18, borderWidth: 1,
+                borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : c.card, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+              <Icon size={22} color={on ? c.ctaInk : c.ink} />
+              <Text style={{ color: on ? c.ctaInk : c.ink, fontFamily: font.semibold, fontSize: 13 }}>{CATEGORY_META[k].label}</Text>
+            </Pressable>
           );
         })}
       </View>
 
-      <ErrorText>{preview.problem ?? (error !== selfPaid ? error : null)}</ErrorText>
-      <Button title={initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`} busyTitle="Saving…" busy={saving}
-        onPress={save} testID="save-cost" />
+      {/* The amount: large, in the middle. */}
+      <Pressable onPress={() => { if (!phoneKeys) setPad(true); }} accessibilityRole="button" accessibilityLabel={`Amount ${amount || "0"} rupees. Change`} testID="amount"
+        style={{ marginTop: 18, alignItems: "center", paddingHorizontal: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "center" }}>
+          <Text style={{ color: c.ink, fontFamily: font.light, fontSize: size * 0.5, marginTop: size * 0.12, marginRight: size * 0.06 }}>₹</Text>
+          {phoneKeys ? (
+            <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.,]/g, ""))} keyboardType="decimal-pad" autoFocus placeholder="0"
+              placeholderTextColor={c.ink} accessibilityLabel="Amount" testID="amount-input"
+              style={{ minWidth: 40, color: c.ink, fontFamily: font.thin, fontSize: size, letterSpacing: -size * 0.04, padding: 0 }} />
+          ) : (
+            <Text maxFontSizeMultiplier={1} style={{ color: c.ink, fontFamily: font.thin, fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * 0.04 }} testID="amount-text">{written || "0"}</Text>
+          )}
+        </View>
+        <T accessibilityLiveRegion="polite" style={{ marginTop: 6, color: c.muted, fontSize: 17, fontFamily: font.medium, textAlign: "center" }}>
+          {pad
+            ? amountPaise <= 0 ? "How much was it?" : !category ? "Now pick what it was for"
+              : each !== null && splitType === "all" ? `${CATEGORY_META[category].label}, ${formatRupees(each)} each if everyone shares` : CATEGORY_META[category].label
+            : `${each !== null ? `${formatRupees(each)} each. ` : ""}${phoneKeys ? "" : "Tap the amount to change it"}`}
+        </T>
+      </Pressable>
+
+      {pad && !phoneKeys && (
+        <View style={{ marginTop: 14 }} accessibilityLabel="Number pad">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"].map((k) => (
+              <Pressable key={k} onPress={() => { tick(); setAmount((v) => padPress(v, k)); }} accessibilityRole="button" accessibilityLabel={k === "back" ? "Delete" : k} testID={`key-${k}`}
+                style={({ pressed }) => ({ width: "32.3%", minHeight: 52, borderRadius: 24, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: c.cardEdge,
+                  backgroundColor: c.card1, opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] })}>
+                {k === "back" ? <BackspaceIcon size={22} color={c.ink} /> : <Text style={{ color: c.ink, fontFamily: font.regular, fontSize: 27 }}>{k}</Text>}
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ marginTop: 12 }}><Button title="Next" disabled={!ready} onPress={() => setPad(false)} testID="pad-done" /></View>
+          <Pressable onPress={() => { setPhoneKeys(true); setPad(false); }} accessibilityRole="button" hitSlop={6} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", marginTop: 8 }}>
+            <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline", textDecorationColor: c.line, textTransform: "capitalize" }}>Use phone keyboard</Text>
+          </Pressable>
+        </View>
+      )}
+
+      {!pad || phoneKeys ? (
+        <View accessibilityLabel="Details">
+          <View style={{ marginTop: 18 }}>
+            <Field label="Note (optional)" value={description} onChangeText={setDescription} maxLength={LIMITS.costDescription} placeholder="Lunch at the canteen" testID="note" />
+          </View>
+          <View style={{ marginTop: 16 }}>
+            <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, marginBottom: 8, textTransform: "capitalize" }}>Who paid for it?</Text>
+            <Pressable onPress={() => setPickPayer((v) => !v)} accessibilityRole="button" accessibilityLabel={`Who paid: ${payer?.name ?? "choose"}`} testID="paid-by"
+              style={[fieldBox, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
+              <Text style={{ flex: 1, color: c.ink, fontSize: 17 }}>{payer?.name ?? "Choose who paid"}</Text>
+              <ChevronDownIcon size={18} color={c.muted} />
+            </Pressable>
+            {pickPayer && (
+              <View style={{ marginTop: 6, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
+                {payers.map((p, i) => (
+                  <Pressable key={p.id} onPress={() => { setPaidBy(p.id); setPickPayer(false); }} accessibilityRole="button" accessibilityState={{ selected: p.id === paidBy }}
+                    style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: p.id === paidBy ? c.wash : "transparent" }}>
+                    <Text style={{ color: c.ink, fontFamily: p.id === paidBy ? font.semibold : font.regular, fontSize: 16 }}>{p.name}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+            <Hint style={{ marginTop: 6 }}>They'll be credited this amount, so the team pays them back.</Hint>
+          </View>
+
+          <View style={{ marginTop: 28 }}>
+            {heading("Split between", <InfoTip id="split" label="splitting" />)}
+            <GlassTabs items={SPLITS.map((x) => ({ id: x.value, label: x.label, testID: `split-${x.value}` }))} value={splitType}
+              onChange={(v) => { setTabPicked(true); pickTab(v); }} />
+            <T style={{ marginTop: 14, textAlign: "center", color: c.muted, fontSize: 15 }} testID="split-summary" accessibilityLiveRegion="polite">{summary}</T>
+            {selfPaid ? <T style={{ marginTop: 12, color: c.owe, fontSize: 14 }} testID="self-paid">{selfPaid}</T> : null}
+            {dropped ? <T style={{ marginTop: 8, textAlign: "center", color: c.goldInk, fontSize: 14 }}>Reduced and waived fees only work on Everyone, so they were removed.</T> : null}
+          </View>
+
+          {splitType === "all" ? (
+            <Card style={{ marginTop: 16, overflow: "hidden" }}>
+              <Fold icon={<PeopleIcon size={20} color={sharesOpen ? "#fff" : c.ink} />} title="Each Player's Share" hint="Reduce or waive someone's fee"
+                open={sharesOpen} onToggle={() => setSharesOpen((v) => !v)} testID="player-shares">
+                <View style={{ paddingHorizontal: 14 }}>{players.map(shareRow)}</View>
+              </Fold>
+            </Card>
+          ) : (
+            <View style={{ marginTop: 20 }}>
+              <Faces players={players} picked={selected} onToggle={toggle} one={splitType === "single"} label={(n) => `Include ${n}`} testPrefix="sharer"
+                under={(id) => { const x = selected.has(id) ? preview.shares?.get(id) : undefined; return x === undefined ? null : formatRupees(x); }} />
+              {waivedButPays.length > 0 && (
+                <T style={{ marginTop: 16, textAlign: "center", color: c.goldInk, fontSize: 14 }}>Match fee waived, but pays this cost: {waivedButPays.map((p) => p.name).join(", ")}.</T>
+              )}
+              {olderRows.length > 0 && <Card style={{ marginTop: 16, paddingHorizontal: 16 }}>{olderRows.map(shareRow)}</Card>}
+            </View>
+          )}
+
+          <View style={{ marginTop: 24 }}>
+            <ErrorText>{preview.problem ?? (error !== selfPaid ? error : null)}</ErrorText>
+            <Button title={initial.expenseId ? "Save changes" : `Add ${amountPaise > 0 ? formatRupees(amountPaise) : "cost"}`} busyTitle="Saving…" busy={saving}
+              onPress={save} testID="save-cost" />
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

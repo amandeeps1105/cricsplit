@@ -1,10 +1,10 @@
+import { PhotoPage } from "@/components/ground";
 import { useQuery } from "@tanstack/react-query";
-import { HeaderBell } from "@/components/HeaderBell";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { HINTS, LIMITS } from "@shared/text-rules";
-import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen, T } from "@/components/pavilion";
+import { Button, Card, ErrorText, Field, Hint, Loading, PavilionScreen, T } from "@/components/pavilion";
 import { createTeam } from "@/lib/actions";
 import { loadAccess } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
@@ -35,9 +35,9 @@ export default function NewTeam() {
   }
 
   return (
-    <PavilionScreen tabBar={false} testID="new-team-screen">
-      <HeroHeader bell={<HeaderBell />} back eyebrow="New team" title="Start a team" tall={false} />
-      <Body style={{ gap: 14 }}>
+    <PavilionScreen tabBar={false} testID="new-team-screen" skyHeight={0}>
+      <PhotoPage photo="aerial" back backTo="/teams" title="Start a Team">
+        <View style={{ gap: 14 }}>
         {!access.data.canCreateTeam ? (
           <Card style={{ padding: 18, gap: 14 }}>
             {access.data.teamsOpen && access.data.teamsBlocked ? (
@@ -66,7 +66,8 @@ export default function NewTeam() {
             </Card>
           </>
         )}
-      </Body>
+        </View>
+      </PhotoPage>
     </PavilionScreen>
   );
 }

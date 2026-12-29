@@ -1,11 +1,10 @@
+import { PhotoPage } from "@/components/ground";
 import { useQuery } from "@tanstack/react-query";
-import { HeaderBell } from "@/components/HeaderBell";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
-import { HINTS, LIMITS } from "@shared/text-rules";
-import { DateField, PlayerPicker } from "@/components/match-kit";
-import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, PavilionScreen } from "@/components/pavilion";
+import { MatchFields, PlayerPicker } from "@/components/match-kit";
+import { Button, ErrorText, Hint, Loading, PavilionScreen } from "@/components/pavilion";
 import { updateMatch } from "@/lib/actions";
 import { loadMatch, type MatchData } from "@/lib/data";
 import { keys, refreshMatch } from "@/lib/query";
@@ -44,27 +43,18 @@ function Form({ d }: { d: MatchData }) {
   }
 
   return (
-    <PavilionScreen tabBar={false} testID="edit-match-screen">
-      <HeroHeader back eyebrow="Edit match" title={match.opponent ? `vs ${match.opponent}` : "Match"} tall={false} bell={<HeaderBell />} />
-      <Body style={{ gap: 18 }}>
-        <Card style={{ padding: 16, gap: 16 }}>
-          <View style={{ gap: 6 }}>
-            <Field label="Opponent" value={opponent} onChangeText={setOpponent} maxLength={LIMITS.opponent} testID="opponent" />
-            <Hint>{HINTS.teamName}</Hint>
-          </View>
-          <DateField label="Date" value={date} onChange={setDate} testID="match-date" />
-          <View style={{ gap: 6 }}>
-            <Field label="Ground" value={venue} onChangeText={setVenue} maxLength={LIMITS.ground} testID="venue" />
-            <Hint>{HINTS.ground}</Hint>
-          </View>
-        </Card>
-        <Card style={{ padding: 16, gap: 12 }}>
+    <PavilionScreen tabBar={false} testID="edit-match-screen" skyHeight={0}>
+      <PhotoPage photo="coin" back backTo={`/match/${match.id}`} line={match.opponent ? `vs ${match.opponent}` : undefined} title="Edit Match">
+        <View style={{ gap: 18 }}>
+        <MatchFields teamName={d.team.name} opponent={opponent} setOpponent={setOpponent} date={date} setDate={setDate} venue={venue} setVenue={setVenue} played={picked.size} />
+        <View style={{ marginTop: 10, gap: 12 }}>
           <PlayerPicker players={players} picked={picked} onChange={setPicked} />
           <Hint>Expenses split among everyone update automatically when you change who played.</Hint>
-        </Card>
+        </View>
         <ErrorText>{error}</ErrorText>
         <Button title="Save changes" busyTitle="Saving…" busy={busy} onPress={save} testID="save-match" />
-      </Body>
+      </View>
+      </PhotoPage>
     </PavilionScreen>
   );
 }

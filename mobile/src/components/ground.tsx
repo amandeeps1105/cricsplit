@@ -522,3 +522,57 @@ const styles = StyleSheet.create({
   foldArrow: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   iconTile: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
 });
+
+// ---------------------------------------------------------------------------
+// A form or short page under a photo (website `PhotoPage`)
+
+const PAGE_PHOTOS = {
+  coin: { photo: "coin", height: 92.31, room: 85, space: [84, 153] },
+  aerial: { photo: "aerial", height: 153.85, room: 108, space: [107, 141] },
+  /** The same ground from above, cut shorter: for a longer form. */
+  "aerial-short": { photo: "aerial", height: 153.85, room: 84, space: [83, 141] },
+  /** Shorter still: Welcome, email check, join link. */
+  "aerial-low": { photo: "aerial", height: 153.85, room: 68, space: [66, 141] },
+  stumps: { photo: "stumps", height: 110.26, room: 100, space: [100, 141] },
+  rope: { photo: "rope", height: 92.31, room: 72, space: [72, 141] },
+} as const;
+export type PagePhoto = keyof typeof PAGE_PHOTOS;
+
+/**
+ * The top of a form or short page (New Match, Edit Match, Start a Team, Welcome): back arrow if there's somewhere to go back to, a
+ * line or a label in capitals, the heading; then the rest on the sheet. `grass` ends it on the grass. Put it inside the screen.
+ */
+export function PhotoPage({ photo, back, backTo, label, line, title, actions, grass, children }: {
+  photo: PagePhoto; back?: boolean; backTo?: string; label?: string; line?: React.ReactNode; title: React.ReactNode;
+  actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
+}) {
+  const p = PAGE_PHOTOS[photo];
+  return (
+    <Ground photo={p.photo} height={p.height} room={p.room} soft={photo === "rope"} top={
+      <GroundHead back={back} backTo={backTo} actions={actions} space={[p.space[0], p.space[1]]}>
+        <View style={{ paddingTop: 14 }}>
+          {label ? <PhotoLabel>{label}</PhotoLabel> : line ? <PhotoLine>{line}</PhotoLine> : null}
+          <PhotoTitle>{title}</PhotoTitle>
+        </View>
+      </GroundHead>
+    }>
+      <GroundSheet grass={grass}>{children}</GroundSheet>
+    </Ground>
+  );
+}
+
+/** Add a Cost and Edit Cost (website `CostPage`): no photo, the name beside the back arrow, so the number pad fits on one screen. */
+export function CostHead({ title, team, backTo }: { title: string; team: string; backTo?: string }) {
+  const c = useColors();
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 14 }}>
+      <View style={{ minHeight: 46, flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <BackSky fallback={backTo} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 18, lineHeight: 22 }}>{title}</Text>
+          <T style={{ color: c.muted, fontSize: 14, fontFamily: font.medium, lineHeight: 18 }}>{team}</T>
+        </View>
+      </View>
+    </View>
+  );
+}
