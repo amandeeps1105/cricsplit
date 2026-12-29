@@ -153,7 +153,7 @@ export default async function MatchPage({
 
   // "How the split works" for everyone who played, once the match is finalized (owner, 10 Dec 2026).
   const explained = draft ? [] : explainCosts({ costs, shares, participants, name, me });
-  const mine = draft ? null : mySum({ costs, shares, me });
+  const mine = draft ? null : mySum({ costs, shares, me, collects: treasurer?.player_id === me });
   const table = draft || !explained.length ? null : splitTable({ costs, shares, participants, name, me });
   const captainName = roster.find((r) => r.player_id === team.captain_id)?.full_name;
 
@@ -368,7 +368,7 @@ export default async function MatchPage({
     </Steady></ul>
   );
   const sharesTip = <Tip label="waived, reduced and paid" content={payBacks.size === 0 ? TIPS.shares : { ...(TIPS.shares as { terms: { term: string; text: string }[] }),
-    terms: [...(TIPS.shares as { terms: { term: string; text: string }[] }).terms, { term: "Paid back / To get", text: "he paid more upfront than his share. Tap it to see the details." }] }} />;
+    terms: [...(TIPS.shares as { terms: { term: string; text: string }[] }).terms, { term: "Paid back / To get", text: "he paid more upfront than his share. Tap it to hide or show the details." }] }} />;
   const waivers = waiverSummary === "Nobody waived" ? null : waiverSummary;
   // Above the list of players, for everyone: "11 Players" and "1 waived (i)".
   const waivedHeading = (

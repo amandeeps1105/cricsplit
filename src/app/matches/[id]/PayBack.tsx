@@ -5,14 +5,14 @@ import { PaidIcon, ReviewIcon } from "@/components/icons";
 import type { PayBackLine } from "@shared/pay-back";
 
 /**
- * A player who paid upfront: the row shows only a sign ("Paid back", or "To get ₹30"); a tap opens the details under the row
+ * A player who paid upfront: the row shows only a sign ("Paid back", or "To get ₹30"); the details stand under the row, and a tap closes or opens them
  * (owner, 29 Dec 2026). The sign stands beside his amount and the details below everything, so they share the open state here.
  * The details take the row's full width and the sign never changes size, so nothing moves sideways.
  */
 const Open = createContext<{ open: boolean; toggle: () => void; id: string } | null>(null);
 
 export function PayBackRow({ children }: { children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true); // open at first, for now (owner, 29 Dec 2026)
   const id = useId();
   return <Open.Provider value={{ open, id, toggle: () => setOpen((o) => !o) }}>{children}</Open.Provider>;
 }

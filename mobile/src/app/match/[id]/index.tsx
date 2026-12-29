@@ -68,7 +68,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
 
   // "How the split works" and the split table for everyone, once the match is finalized (4r, 4u).
   const explained = draft ? [] : explainCosts({ costs: v.costs, shares: d.shares, participants, name, me: myId });
-  const mine = draft ? null : mySum({ costs: v.costs, shares: d.shares, me: myId });
+  const mine = draft ? null : mySum({ costs: v.costs, shares: d.shares, me: myId, collects: collector?.player_id === myId });
   const table = draft || !explained.length ? null : splitTable({ costs: v.costs, shares: d.shares, participants, name, me: myId });
   const captainName = d.roster.find((r) => r.player_id === team.captain_id)?.full_name;
   // "Waive match fee" covers only Everyone costs: say how much, and which (4r).

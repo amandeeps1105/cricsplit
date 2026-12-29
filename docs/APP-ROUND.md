@@ -837,6 +837,6 @@ The match's costs, the split text and extra costs say "you" to the person who pa
 ## 41. "Paid back" on the match, and "Match ID :" (owner, 29 Dec 2026) → next app build
 
 - "Match ID : M-..." and "Team ID : T-..." are done in the code.
-- To build: a player who paid upfront shows a sign beside his amount ("To Get ₹30", then "Paid Back"); a tap opens the details under the row, also on My
+- To build: a player who paid upfront shows a sign beside his amount ("To Get ₹30", then "Paid Back"); the details stand under the row, open at first, and a tap closes or opens them; also on My
   Share. The database gives it (`match_paybacks`, SQL `20261229150000_match_paybacks.sql`) and the words are shared (`shared/pay-back.ts`). Until then
   the app still says "team owes him ₹30" after he has been paid back.

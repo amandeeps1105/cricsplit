@@ -295,8 +295,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
   Home says "Everyone paid" once all have (`paidCount` in `shared/matches.ts`). A waived player has no share, so he isn't counted.
 
 - Match, a player who paid upfront (owner, 29 Dec 2026, SQL `20261229150000_match_paybacks.sql`): his row and My Share show only a sign, a clock with
-  "To Get ₹30" or a tick with "Paid Back" ("Settled" if it went to his other dues); a tap opens what he paid, his share, and each pay-back with its
-  day and mode (`PayBack.tsx`, words in `shared/pay-back.ts`). Teammates don't see the mode. Whoever collects keeps the plain sum. Without the SQL the
+  "To Get ₹30" or a tick with "Paid Back" ("Settled" if it went to his other dues); under it, open at first for now (a tap closes it): what he paid, his share, and each pay-back with its
+  day and mode (`PayBack.tsx`, words in `shared/pay-back.ts`). Teammates don't see the mode. Whoever collects: "he keeps ₹30 from what players pay". Without the SQL the
   old sum shows. Opening it moves nothing sideways (test 51 measures every box, 320 to 1280 px). "Match ID : M-...", "Team ID : T-...".
 
 **Owner's answers, 23 Dec 2026:** the + is a separate round button on the right of the bottom bar (same menu, same people);

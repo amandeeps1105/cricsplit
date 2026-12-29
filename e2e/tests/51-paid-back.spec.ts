@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, LAPTOP, makeTeam, newPerson, openTab, rpc, sql, sqlValue, test, uid } from "./helpers";
 
-/** A player who paid upfront: "To get ₹30", then "Paid back"; a tap opens the details, and nothing moves sideways (owner, 29 Dec 2026). */
+/** A player who paid upfront: "To get ₹30", then "Paid back"; the details are open at first, a tap closes or opens them, and nothing moves sideways (owner, 29 Dec 2026). */
 const idOf = (who: { auth: string }) => sqlValue(`select id from profiles where auth_user_id = '${who.auth}'`);
 const day = (n: number) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
 function ready(name: string) {
@@ -23,7 +23,8 @@ async function setUp(payerName: string, total: number) {
     p_method: "cash", p_paid_at: new Date().toISOString(), p_note: null });
   return { cap, payer, mate, match, back, row: (page: Page) => page.getByTestId(`owes-${idOf(payer)}`) };
 }
-const details = (page: Page) => page.getByTestId("pay-back-details");
+/** The one on the open tab: a player has it on My Share and on Squad. */
+const details = (page: Page) => page.getByTestId("pay-back-details").filter({ visible: true });
 
 test.describe("Paid back, on the match page", () => {
   test("to get, part paid, paid back: the captain and he see how, a teammate only how much and when", async ({ as }) => {
@@ -34,21 +35,18 @@ test.describe("Paid back, on the match page", () => {
     await expect(sign).toHaveText("To get ₹60");
     await expect(row(page)).toContainText("Paid ₹90 upfront");
     await expect(row(page)).not.toContainText("team owes him");
-    await expect(details(page)).toHaveCount(0);
-    await sign.click();
     await expect(details(page)).toHaveText("Paid upfront₹90 (Ground Fee)Share₹30Still to pay back₹60");
+    await expect(sign).toHaveAttribute("aria-expanded", "true");
     await expect(page.getByText(/^Match ID : M-/)).toBeVisible();
 
     await back(20);
     await page.reload();
     await expect(sign).toHaveText("To get ₹40");
-    await sign.click();
     await expect(details(page)).toHaveText(`Paid upfront₹90 (Ground Fee)Share₹30Paid back₹20Date${today}ModeCashStill to pay back₹40`);
 
     await back(40);
     await page.reload();
     await expect(sign).toHaveText("Paid back");
-    await sign.click();
     await expect(details(page)).toHaveText(`Paid upfront₹90 (Ground Fee)Share₹30Paid back₹20${today} | CashPaid back₹40${today} | Cash`);
     if (process.env.SNAP) for (const [w, colorScheme] of [[320, "light"], [390, "light"], [390, "dark"]] as const) {
       await page.setViewportSize({ width: w, height: 1400 });
@@ -58,12 +56,13 @@ test.describe("Paid back, on the match page", () => {
     }
     await sign.click();
     await expect(details(page)).toHaveCount(0);
+    await sign.click();
+    await expect(details(page)).toHaveCount(1);
 
     // He himself: on My Share, and no "will collect what you're owed" once it's back.
     const his = await as(payer);
     await his.goto(`/matches/${match}`);
-    await expect(his.getByTestId("my-sum")).toHaveText("You paid ₹90 upfrontPaid back");
-    await his.getByTestId("my-sum").getByTestId("pay-back-sign").click();
+    await expect(his.getByTestId("my-sum")).toContainText("You paid ₹90 upfrontPaid back");
     await expect(details(his)).toContainText(`Your share₹30Paid back₹20${today} | Cash`);
     await his.goto(`/matches/${match}/split`);
     await expect(his.getByTestId("split-table")).toBeVisible();
@@ -73,7 +72,6 @@ test.describe("Paid back, on the match page", () => {
     const other = await as(mate);
     await other.goto(`/matches/${match}`);
     await openTab(other, "Squad");
-    await row(other).getByTestId("pay-back-sign").click();
     await expect(details(other)).toContainText(`Paid back₹20${today}`);
     await expect(details(other)).not.toContainText("Cash");
   });
@@ -93,6 +91,8 @@ test.describe("Paid back, on the match page", () => {
       // Room for a computer's scrollbar is kept, so its appearing can't move the page.
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe("stable");
       for (const [p, sign, name] of [[page, row(page).getByTestId("pay-back-sign"), "row"], [his, his.getByTestId("my-sum").getByTestId("pay-back-sign"), "share"]] as const) {
+        await sign.click();
+        await expect(details(p)).toHaveCount(0);
         for (const large of [false, true]) {
           if (large) await p.addStyleTag({ content: "html { font-size: 125% !important; }" });
           for (const width of [320, 360, 390, 430, 768, 1024, 1280]) {

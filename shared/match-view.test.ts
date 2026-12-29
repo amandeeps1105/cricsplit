@@ -206,6 +206,12 @@ describe("who owes what: who pays you back (owner, 10 Dec 2026)", () => {
   ];
   const net = (me: string) => whoOwes({ participants: ps, expenses: ex, shares: sh, details: [], adjustmentDates: new Map(), name: (id) => id, me,
     appLabel: () => undefined, collector: { id: "cap", name: "Amandeep Singh" } }).find((r) => r.player_id === "eight")!.netText;
+  it("the collector keeps his from what players pay, never owed (owner, 29 Dec 2026)", () => {
+    const own = (me: string) => whoOwes({ participants: ps, expenses: [{ ...ex[0], paid_by: "cap" }], shares: sh, details: [], adjustmentDates: new Map(), name: (id) => id, me,
+      appLabel: () => undefined, collector: { id: "cap", name: "Amandeep Singh" } }).find((r) => r.player_id === "cap")!.netText;
+    expect(own("eight")).toBe("₹28 share − ₹56 paid upfront = he keeps ₹28 from what players pay");
+    expect(own("cap")).toBe("₹28 share − ₹56 paid upfront = you keep ₹28 from what players pay");
+  });
   it("names the collector to the player he owes", () => {
     expect(net("eight")).toBe("₹28 share − ₹56 paid upfront = team owes you ₹28. Amandeep will pay you back");
     expect(net("cap")).toBe("₹28 share − ₹56 paid upfront = team owes him ₹28");

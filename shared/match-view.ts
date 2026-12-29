@@ -261,10 +261,14 @@ export function whoOwes(opts: {
     // The match's own costs only (adjustments are listed on their own lines).
     const share = mine.filter((x) => !byId.get(x.expense_id)?.adjustment_id).reduce((t, x) => t + x.amount_paise, 0);
     const net = share - upfrontTotal;
+    const isCollector = d?.status === "collector" || collector?.id === id;
+    const you = id === me;
+    // Whoever collects is never "owed": he keeps it from what the players pay (owner, 29 Dec 2026).
+    const back = isCollector ? `${you ? "you keep" : "he keeps"} ${rupees(net)} from what players pay`
+      : `team owes ${you ? "you" : "him"} ${rupees(net)}${you && collector ? `. ${collector.name.split(" ")[0]} will pay you back` : ""}`;
     const netText = upfrontTotal > 0
-      ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? `team owes ${id === me ? "you" : "him"} ${rupees(-net)}${id === me && collector && collector.id !== me ? `. ${collector.name.split(" ")[0]} will pay you back` : ""}` : "nothing to pay"}`
+      ? `${rupees(share)} share − ${rupees(upfrontTotal)} paid upfront = ${net > 0 ? `${rupees(net)} to pay` : net < 0 ? back : "nothing to pay"}`
       : null;
-    const isCollector = d?.status === "collector";
     const methods = d?.methods?.length ? ` | ${[...new Set(d.methods.map((m) => methodLabel(m, appLabel)))].join(", ")}` : "";
     return {
       player_id: id,
@@ -282,7 +286,7 @@ export function whoOwes(opts: {
       extras,
       upfrontText,
       netText,
-      collectedText: isCollector ? `Collected ${rupees(collected)} so far` : null,
+      collectedText: d?.status === "collector" ? `Collected ${rupees(collected)} so far` : null,
     };
   });
   const rank = (r: WhoOwesRow) => (r.status ? ORDER[r.status] : 9) + ((r.amount ?? 0) <= 0 && r.status !== "collector" ? 10 : 0);

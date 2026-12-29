@@ -117,8 +117,8 @@ export function explainCosts(opts: {
 }
 
 /** The reader's own sum for the match's costs: his share, less what he paid upfront. Null if he had no part. */
-export function mySum(opts: { costs: MatchExpense[]; shares: MatchShare[]; me: string | null }) {
-  const { costs, shares, me } = opts;
+export function mySum(opts: { costs: MatchExpense[]; shares: MatchShare[]; me: string | null; /** He collects the team's money. */ collects?: boolean }) {
+  const { costs, shares, me, collects = false } = opts;
   if (!me) return null;
   const own = costs.filter((e) => !e.adjustment_id);
   const share = shares.filter((s) => s.player_id === me && own.some((e) => e.id === s.expense_id)).reduce((t, s) => t + s.amount_paise, 0);
@@ -127,7 +127,7 @@ export function mySum(opts: { costs: MatchExpense[]; shares: MatchShare[]; me: s
   if (!inIt) return null;
   const net = share - upfront;
   const text = upfront > 0
-    ? `Your share ${formatRupees(share)} − paid upfront ${formatRupees(upfront)} = ${net > 0 ? `you owe ${formatRupees(net)}` : net < 0 ? `the team owes you ${formatRupees(-net)}` : "nothing to pay"} for this match's costs.`
+    ? `Your share ${formatRupees(share)} − paid upfront ${formatRupees(upfront)} = ${net > 0 ? `you owe ${formatRupees(net)}` : net < 0 ? (collects ? `you keep ${formatRupees(-net)} from what players pay` : `the team owes you ${formatRupees(-net)}`) : "nothing to pay"}${net < 0 && collects ? "" : " for this match's costs"}.`
     : `Your share of this match's costs: ${formatRupees(share)}.`;
   return { share, upfront, net, text };
 }

@@ -188,7 +188,7 @@ test.describe("Matches and costs", () => {
     await expect(explained).toContainText("Reduced to ₹200: Student / not earning");
     await expect(explained).toContainText("Match fee waived: Took five wickets");
     await expect(explained).toContainText("₹1,000 less ₹200 in reduced fees leaves ₹800 for 1 player (1 waived): You pay all of it.");
-    await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = the team owes you ₹110 for this match's costs.");
+    await expect(page.getByTestId("my-sum")).toHaveText("Your share ₹950 − paid upfront ₹1,060 = you keep ₹110 from what players pay.");
     await page.getByRole("link", { name: "Understand the Split Better" }).click();
     await expect(page).toHaveURL(/\/split$/);
     await expect(page.getByTestId("split-table").getByRole("row", { name: /^Total/ })).toBeVisible();
@@ -196,7 +196,7 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: "Back", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Cost Split" }), "back on the tab he left").toHaveAttribute("aria-selected", "true");
     await openTab(page, "Who Owes");
-    await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = team owes you ₹110");
+    await expect(page.getByTestId("owes-" + profileId(PEOPLE.amandeep.auth)).getByTestId("net-line")).toHaveText("₹950 share − ₹1,060 paid upfront = you keep ₹110 from what players pay");
     // One WhatsApp message for the group: only those who still owe for this match.
     const remind = page.getByRole("link", { name: /^Remind \d unpaid/ });
     await expect(remind).toBeVisible();
@@ -316,11 +316,10 @@ test.describe("Matches and costs", () => {
     await page.getByRole("link", { name: "How paying back works" }).click();
     await expect(page.locator("details#paid-back")).toHaveAttribute("open", "");
     await page.goto(`/matches/${m}`);
-    await expect(page.getByTestId("my-sum")).toHaveText("You paid ₹600 upfrontTo get ₹300");
+    await expect(page.getByTestId("my-sum")).toHaveText("You paid ₹600 upfrontTo get ₹300Paid upfront₹600 (Food)Your share₹300Still to pay back₹300Amandeep will pay you back");
     await openTab(page, "Squad");
     await expect(page.getByTestId("owes-" + rahul).getByTestId("pay-back-sign")).toHaveText("To get ₹300");
-    await page.getByTestId("owes-" + rahul).getByTestId("pay-back-sign").click();
-    await expect(page.getByTestId("pay-back-details")).toHaveText("Paid upfront₹600 (Food)Your share₹300Still to pay back₹300Amandeep will pay you back");
+    await expect(page.getByTestId("owes-" + rahul).getByTestId("pay-back-details")).toHaveText("Paid upfront₹600 (Food)Your share₹300Still to pay back₹300Amandeep will pay you back");
     // Every player's split, on its own page: only this match's cost (Food); Rahul's row is his.
     await openTab(page, "Cost Split");
     await page.getByRole("link", { name: "Understand the Split Better" }).click();

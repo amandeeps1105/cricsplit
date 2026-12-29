@@ -79,6 +79,8 @@ describe("how the split works", () => {
   it("the payer who is owed back", () => {
     const s = mySum({ costs: [cost("g", 56, "all")], shares: [share("g", "cap", 12)], me: "cap" })!;
     expect(s.text).toBe("Your share ₹12 − paid upfront ₹56 = the team owes you ₹44 for this match's costs.");
+    expect(mySum({ costs: [cost("g", 56, "all")], shares: [share("g", "cap", 12)], me: "cap", collects: true })!.text)
+      .toBe("Your share ₹12 − paid upfront ₹56 = you keep ₹44 from what players pay.");
     expect(mySum({ costs: [cost("g", 56, "all")], shares: [share("g", "cap", 12)], me: "zz" })).toBeNull();
   });
 });
