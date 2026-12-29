@@ -17,7 +17,9 @@ describe("ⓘ tips", () => {
     // Screens and the shared components they use (e.g. the ⓘ in CostEditor).
     const app = [...files(path.join(__dirname, "..", "app")), ...files(path.join(__dirname, "..", "components"))]
       .map((f) => readFileSync(f, "utf8")).join("\n");
-    for (const id of Object.keys(TIPS)) expect(app).toContain(`<InfoTip id="${id}"`);
+    // Not an ⓘ any more on the website either: Form became the "What Form Means" section on Profile (owner, 26 Dec 2026).
+    const gone = new Set(["form"]);
+    for (const id of Object.keys(TIPS).filter((k) => !gone.has(k))) expect(app).toContain(`<InfoTip id="${id}"`);
   });
 
   it("opens the website's words, and closes again", async () => {

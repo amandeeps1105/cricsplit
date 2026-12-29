@@ -8,7 +8,9 @@ import {
   AlertIcon, BellIcon, CalendarIcon, CashIcon, CheckIcon, ClockIcon, LockIcon, MegaphoneIcon, PeopleIcon, ReceiptIcon, RefreshIcon, ShieldIcon, UserIcon,
   WalletIcon,
 } from "@/components/icons";
-import { Body, CompactHeader, EmptyState, LabelMono, ListCard, Loading, PavilionScreen, SectionTitle, SkyPill, T } from "@/components/pavilion";
+import { Card, EmptyState, Loading, SectionTitle, T } from "@/components/pavilion";
+import { PhotoPill } from "@/components/ground";
+import { UpdatesFrame } from "@/components/Updates";
 import { markAllRead, markAnnouncementsSeenEverywhere, openNotification } from "@/lib/actions";
 import { bellTarget } from "@/lib/bell-link";
 import { loadNotifications, type NewsItem, type NotificationItem } from "@/lib/data";
@@ -76,17 +78,15 @@ export default function Notifications() {
   };
 
   return (
-    <PavilionScreen testID="notifications-screen" onRefresh={refresh} skyHeight={260} tabBar="none" bar={
-      <CompactHeader title="Notifications" right={fresh.length > 0 ? (
-          <SkyPill title={marking ? "Marking…" : "Mark all read"} testID="mark-all-read" onPress={async () => {
+    <UpdatesFrame tab="notifications" testID="notifications-screen" onRefresh={refresh} action={fresh.length > 0 ? (
+          <PhotoPill title={marking ? "Marking…" : "Mark all read"} testID="mark-all-read" onPress={async () => {
             if (marking) return;
             setMarking(true);
             await markAllRead();
             await refresh();
             setMarking(false);
           }} />
-        ) : undefined} />}>
-      <Body>
+        ) : undefined}>
       {items.length === 0 && announcements.length === 0 ? (
         <EmptyState title="Nothing yet">Payments, match costs and team news show up here. Kept for 90 days.</EmptyState>
       ) : (
@@ -94,30 +94,29 @@ export default function Notifications() {
           {pinned.length > 0 && (
             <>
               <SectionTitle>From CricSplit</SectionTitle>
-              <ListCard label="New from CricSplit">{pinned.map((a, i) => <News key={a.id} a={a} first={i === 0} />)}</ListCard>
+              <View accessibilityLabel="New from CricSplit"><Card>{pinned.map((a, i) => <News key={a.id} a={a} first={i === 0} />)}</Card></View>
             </>
           )}
           {fresh.length > 0 && (
             <>
               <SectionTitle>New</SectionTitle>
-              <ListCard label="New notifications">{fresh.map((n, i) => <Item key={n.id} n={n} first={i === 0} onPress={() => open(n)} />)}</ListCard>
+              <View accessibilityLabel="New notifications"><Card>{fresh.map((n, i) => <Item key={n.id} n={n} first={i === 0} onPress={() => open(n)} />)}</Card></View>
             </>
           )}
           {earlier.length > 0 && (
             <>
               <SectionTitle>Earlier</SectionTitle>
-              <ListCard label="Earlier notifications">
+              <View accessibilityLabel="Earlier notifications"><Card>
                 {earlier.map((n, i) => "kind" in n
                   ? <Item key={n.id} n={n} first={i === 0} onPress={() => open(n)} />
                   : <News key={n.id} a={n} first={i === 0} />)}
-              </ListCard>
+              </Card></View>
             </>
           )}
           <Footer />
         </>
       )}
-      </Body>
-    </PavilionScreen>
+    </UpdatesFrame>
   );
 }
 
@@ -127,17 +126,17 @@ function Item({ n, first, onPress }: { n: NotificationItem; first: boolean; onPr
   const l = look(n.kind, c);
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${read ? "" : "New: "}${n.title}. ${n.body}`} testID="notification"
-      style={({ pressed }) => ({ flexDirection: "row", gap: 12, padding: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line,
-        backgroundColor: read ? "transparent" : c.goldSoft, opacity: pressed ? 0.7 : 1 })}>
-      <View style={{ width: 44, height: 44, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: read ? c.wash : c.dark ? "rgba(255,255,255,0.06)" : c.wash }}>
+      style={({ pressed }) => ({ flexDirection: "row", gap: 12, paddingHorizontal: 18, paddingVertical: 16, borderTopWidth: first ? 0 : 1, borderTopColor: c.line,
+        backgroundColor: pressed ? c.wash : "transparent" })}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: c.wash, opacity: read ? 0.6 : 1 }}>
         <l.icon size={20} color={read ? c.faint : l.fg} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
-          <T style={{ flex: 1, color: read ? c.muted : c.ink, fontFamily: read ? font.regular : font.bold, fontSize: 16 }}>{n.title}</T>
-          <LabelMono style={{ fontSize: 10.5, marginTop: 3 }}>{shortDateTime(n.created_at)}</LabelMono>
+          <T style={{ flex: 1, color: read ? c.muted : c.ink, fontFamily: read ? font.regular : font.semibold }}>{n.title}</T>
+          <T style={{ fontSize: 13, color: c.muted, opacity: read ? 0.6 : 1, fontVariant: ["tabular-nums"] }}>{shortDateTime(n.created_at)}</T>
         </View>
-        {n.body ? <T style={{ color: read ? c.faint : c.ink, fontSize: 14.5, lineHeight: 21 }}>{n.body}</T> : null}
+        {n.body ? <T style={{ color: read ? c.muted : c.ink, opacity: read ? 0.7 : 0.8, fontSize: 14, lineHeight: 21 }}>{n.body}</T> : null}
       </View>
       {!read && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: "#c9392d", marginTop: 6 }} />}
     </Pressable>
@@ -151,14 +150,14 @@ function News({ a, first }: { a: NewsItem; first: boolean }) {
   const bright = a.showing || unseen;
   return (
     <View testID="announcement" accessibilityLabel={`${unseen ? "New: " : ""}${a.title}. ${a.body}`}
-      style={{ flexDirection: "row", gap: 12, padding: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, backgroundColor: unseen ? c.goldSoft : "transparent" }}>
-      <View style={{ width: 40, height: 40, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: bright ? c.goldSoft : c.wash }}>
+      style={{ flexDirection: "row", gap: 12, paddingHorizontal: 18, paddingVertical: 16, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }}>
+      <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: bright ? c.goldSoft : c.wash }}>
         <MegaphoneIcon size={19} color={bright ? c.goldInk : c.muted} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
           <T style={{ flex: 1, fontFamily: unseen ? font.bold : font.semibold, fontSize: 16 }}>{a.title}</T>
-          <LabelMono style={{ fontSize: 10.5, marginTop: 3 }}>{a.showing ? "Now" : shortDateTime(a.created_at)}</LabelMono>
+          <T style={{ fontSize: 13, color: c.muted, fontVariant: ["tabular-nums"] }}>{a.showing ? "Now" : shortDateTime(a.created_at)}</T>
         </View>
         <T style={{ color: c.muted, fontSize: 14.5, lineHeight: 21 }}>{a.body}</T>
       </View>

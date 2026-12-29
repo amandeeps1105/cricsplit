@@ -7,7 +7,7 @@ import type { ActivityRow } from "@/lib/data";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { AlertIcon, ArrowDownLeftIcon, CATEGORY_META, CheckIcon, ClockIcon, WalletIcon } from "./icons";
-import { Amount, Card, Chip, IconWell, LabelMono, T } from "./pavilion";
+import { Amount, Card, Chip, IconWell, T } from "./pavilion";
 
 const BallIcon = CATEGORY_META.balls.icon;
 const dayKey = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(iso));
@@ -39,7 +39,7 @@ export function ActivityList({ rows, money = formatRupees }: { rows: ActivityRow
     <Card style={{ paddingHorizontal: 16 }} testID="activity-list">
       {groups.map((g, gi) => (
         <View key={g.key} style={gi ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
-          <LabelMono style={{ paddingTop: 14, paddingBottom: 4 }}>{dayLabel(g.key, today, yesterday)}</LabelMono>
+          <T style={{ paddingTop: 14, paddingBottom: 4, color: c.muted, fontSize: 14, fontFamily: font.semibold }}>{dayLabel(g.key, today, yesterday)}</T>
           {g.rows.map((r, i) => <ActivityItem key={`${r.kind}-${r.at}-${i}`} r={r} first={i === 0} money={money} />)}
         </View>
       ))}

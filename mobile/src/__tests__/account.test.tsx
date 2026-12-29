@@ -101,6 +101,8 @@ describe("Help", () => {
   it("shows the guide and the same questions as the website", async () => {
     const user = userEvent.setup();
     await renderScreen(<Help />);
+    expect(screen.getByText("How It Works")).toBeOnTheScreen();
+    await user.press(screen.getByText("FAQs"));
     await user.press(screen.getByText("Where do I find the UTR?"));
     expect(screen.getByText(/12-digit number called UPI reference/)).toBeOnTheScreen();
   });

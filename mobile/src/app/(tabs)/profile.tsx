@@ -1,22 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { emailSupport } from "@/lib/links";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, Image, Modal, Pressable, Text, View } from "react-native";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, type Grade } from "@shared/money/payScore";
-import { PLAYER_TYPES, UPI_PATTERN } from "@shared/profile";
+import { PLAYER_TYPES, playerTypesLabel, UPI_PATTERN } from "@shared/profile";
+import { PROVISIONAL_BELOW, streakText } from "@shared/money/payScore";
+import { Board, Fold, Ground, GroundHead, GroundSheet, IconTile, PhotoLine, useFoldGroup } from "@/components/ground";
+import { payTime } from "@/components/PlayerCard";
+import { tap } from "@/lib/haptics";
 import { HeaderBell } from "@/components/HeaderBell";
-import {
-  CameraIcon, DocIcon, HelpIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, TrashIcon,
-} from "@/components/icons";
-import {
-  Avatar, Body, Button, Card, Chip, ErrorText, Field, GradeBadge, HeroHeader, Hint, IconWell, ListCard, Loading, Note, ObsCard,
-  PavilionScreen, Row, SectionTitle, SmallButton, T,
-} from "@/components/pavilion";
+import { AlertIcon, ChartIcon, CloseIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/icons";
+import { Avatar, Button, Card, Chip, ErrorText, Field, GradeBadge, Hint, Loading, Note, PavilionScreen, SectionTitle, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
@@ -26,95 +25,147 @@ import { useAppSession } from "@/lib/session";
 import { useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
-import { InfoTip } from "@/components/InfoTip";
-import { FormCardBody } from "@/components/PlayerCard";
 
-/** Profile (src/app/profile/(tab)/page.tsx): your Form, details, login, appearance and help. */
+/**
+ * Profile (website src/app/profile/(tab)/page.tsx, Under Lights): the rope photo with your photo, name, player types, Form (a link to
+ * What Form Means) and streak; your record on the strip; then four sections that open one at a time (Your Details, Login Details,
+ * Appearance, What Form Means), Help & account, and Log out / Delete account.
+ */
 export default function Profile() {
   const c = useColors();
   const { signOut } = useAppSession();
+  const { open: openParam } = useLocalSearchParams<{ open?: string }>();
   const q = useQuery({ queryKey: keys.profile, queryFn: loadProfile });
   useScreenTiming("/app/profile", !!q.data);
+  const folds = useFoldGroup<"details" | "login" | "appearance" | "form">(openParam === "form" ? "form" : openParam === "details" ? "details" : null);
+  // Home's "Your Form" opens What Form Means (owner, 26 Dec 2026), even when Profile is already open.
+  useEffect(() => { if (openParam === "form" || openParam === "details") folds.open(openParam); }, [openParam]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Profile" eyebrow="Your Form and details" />;
   const p = q.data;
   const grade = p.pay_grade as Grade | null;
+  const played = p.dues_count;
+  const line = { color: c.ink, opacity: 0.85 };
 
   return (
-    <PavilionScreen testID="profile-screen" onRefresh={() => q.refetch()}>
-      <HeroHeader eyebrow="Your Form and details" title="Profile" bell={<HeaderBell />} />
-      <Body>
-        <ObsCard testID="form-card">
-          <FormCardBody p={p} photo={<Photo p={p} />} />
-        </ObsCard>
-
-        <Card style={{ marginTop: 16, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", justifyContent: "space-between" }}>
-          {GRADES.map((g) => (
-            <View key={g} style={{ opacity: g === grade ? 1 : 0.45, transform: [{ scale: g === grade ? 1.1 : 1 }] }}>
-              <GradeBadge grade={g} size={32} />
-            </View>
-          ))}
-        </Card>
-
-        <SectionTitle>Your details</SectionTitle>
-        <Details p={p} />
-
-        <SectionTitle>Login details</SectionTitle>
-        <ListCard>
-          <Row first chevron={false} title={<LabelMini>Mobile number</LabelMini>}
-            subtitle={
-              <View style={{ gap: 6 }}>
-                <T style={{ fontFamily: font.semibold, fontSize: 17 }}>{p.phone ? formatPhone(p.phone.replace(/\D/g, "")) : "Not added yet"}</T>
-                {p.phone ? <Chip tone="green">Verified</Chip> : null}
-                <T style={{ color: c.muted, fontSize: 12.5 }}>Log in with a WhatsApp code. Others see it masked.</T>
+    <PavilionScreen testID="profile-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+      <Ground photo="rope" height={92.31} room={80} top={<>
+        <GroundHead space={[60, 181]} bell={<HeaderBell />}>
+          {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 16, paddingTop: 12 }} testID="form-card">
+            <Photo p={p} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ color: c.ink, fontFamily: font.medium, fontSize: 32, lineHeight: 35, letterSpacing: -1.4 }} testID="profile-heading">{p.full_name}</Text>
+              <PhotoLine style={[line, { marginTop: 2 }]}>{playerTypesLabel((p.player_types ?? []) as never) || "Player"}</PhotoLine>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }} testID="profile-form">
+                <PhotoLine style={line}>Form : </PhotoLine>
+                {grade ? <View style={{ marginRight: 6 }}><GradeBadge grade={grade} size={26} /></View> : null}
+                <Pressable onPress={() => folds.open("form")} accessibilityRole="link" hitSlop={8}
+                  accessibilityLabel={`${grade ? GRADE_LABELS[grade] : "Not rated yet"}: what Form means`} testID="form-link">
+                  <PhotoLine style={[line, { textDecorationLine: "underline" }]}>{grade ? GRADE_LABELS[grade] : "Not rated yet"}</PhotoLine>
+                </Pressable>
               </View>
-            }
-            right={<SmallButton title="Change" onPress={() => router.push("/account/number")} testID="change-number" />} />
-          <EmailRow p={p} />
-        </ListCard>
+              {!grade ? <T style={{ fontSize: 14, color: c.ink, opacity: 0.85 }}>Rated after your first match</T>
+                : played < PROVISIONAL_BELOW ? <T style={{ fontSize: 14, color: c.ink, opacity: 0.85 }}>Based on {played} match{played === 1 ? "" : "es"} so far</T> : null}
+              {(p.streak ?? 0) >= 2 ? (
+                <View style={{ marginTop: 2, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <FlameIcon size={15} color={c.ink} /><T style={{ fontSize: 14, fontFamily: font.semibold }}>{streakText(p.streak)}</T>
+                </View>
+              ) : null}
+            </View>
+          </View>
+        </GroundHead>
+        <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
+          <Board label="Your record" facts={[
+            { label: "Matches", value: String(played) },
+            { label: "On Time", value: played > 0 ? `${p.on_time_pct ?? 0}%` : "–" },
+            { label: "Pay Time", value: payTime(p.avg_days_to_pay) },
+          ]} />
+        </View>
+      </>}>
+        <GroundSheet>
+          <Card style={{ overflow: "hidden" }}>
+            <Fold icon={<UserIcon size={20} color={folds.isOpen("details") ? "#fff" : c.ink} />} title="Your Details" hint="Name, player type, UPI ID"
+              open={folds.isOpen("details")} onToggle={() => folds.toggle("details")} testID="fold-details">
+              <Details p={p} />
+            </Fold>
+            <View style={{ height: 1, backgroundColor: c.line }} />
+            <Fold icon={<LockIcon size={20} color={folds.isOpen("login") ? "#fff" : c.ink} />} title="Login Details" hint="Number and email"
+              open={folds.isOpen("login")} onToggle={() => folds.toggle("login")} testID="fold-login">
+              <View>
+                <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: 16 }}>
+                  <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                    <LabelMini>Mobile number</LabelMini>
+                    <T style={{ fontFamily: font.semibold }}>{p.phone ? formatPhone(p.phone.replace(/\D/g, "")) : "Not added yet"}</T>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+                      {p.phone ? <Chip tone="green">Verified</Chip> : null}
+                      <T style={{ color: c.muted, fontSize: 12.5 }}>Log in with a WhatsApp code. Others see it masked.</T>
+                    </View>
+                  </View>
+                  <SmallButton title="Change" onPress={() => router.push("/account/number")} testID="change-number" />
+                </View>
+                <EmailRow p={p} />
+              </View>
+            </Fold>
+            <View style={{ height: 1, backgroundColor: c.line }} />
+            <Fold icon={<SunIcon size={20} color={folds.isOpen("appearance") ? "#fff" : c.ink} />} title="Appearance" hint="Day, night, or follow the phone"
+              open={folds.isOpen("appearance")} onToggle={() => folds.toggle("appearance")} testID="fold-appearance">
+              <Appearance />
+            </Fold>
+            <View style={{ height: 1, backgroundColor: c.line }} />
+            <Fold icon={<ChartIcon size={20} color={folds.isOpen("form") ? "#fff" : c.ink} />} title="What Form Means" hint="How quickly you pay"
+              open={folds.isOpen("form")} onToggle={() => folds.toggle("form")} testID="fold-form">
+              <View style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }} testID="form-list">
+                {GRADES.map((g, i) => (
+                  <View key={g} style={[{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, paddingVertical: 10 },
+                    g === grade ? { borderRadius: 16, backgroundColor: c.dark ? "rgba(242,244,247,0.06)" : "rgba(11,15,20,0.06)" } : { borderTopWidth: i ? 1 : 0, borderTopColor: c.line }]}>
+                    <GradeBadge grade={g} size={34} />
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T style={{ fontFamily: font.semibold, textTransform: "capitalize" }}>{GRADE_LABELS[g]}{g === grade ? " (You)" : ""}</T>
+                      <T style={{ color: c.muted, fontSize: 14 }}>{GRADE_HINTS[g]}</T>
+                    </View>
+                  </View>
+                ))}
+                <Hint style={{ paddingHorizontal: 10, paddingTop: 12 }}>
+                  Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it's In Review. A payment
+                  marked "not received" counts as late. Recent matches count most, so you can always improve.
+                </Hint>
+              </View>
+            </Fold>
+          </Card>
 
-        <SectionTitle>Appearance</SectionTitle>
-        <Appearance />
+          <SectionTitle>Help & account</SectionTitle>
+          <Card style={{ paddingHorizontal: 18 }}>
+            <LinkRow first icon={<HelpIcon size={20} color={c.ink} />} title="Help & FAQs" onPress={() => router.push("/help")} />
+            <LinkRow icon={<MailIcon size={20} color={c.ink} />} title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
+            <LinkRow icon={<ShieldIcon size={20} color={c.ink} />} title="Privacy Notice" onPress={() => router.push("/legal/privacy")} />
+            <LinkRow icon={<DocIcon size={20} color={c.ink} />} title="Terms of Service" onPress={() => router.push("/legal/terms")} />
+            <LinkRow icon={<PhoneIcon size={20} color={c.ink} />} title="Your Logins" subtitle="Where you're logged in, and logging out the others" onPress={() => router.push("/account/logins")} />
+            <LinkRow icon={<AlertIcon size={20} color={c.ink} />} title="Your Reports" subtitle="Problems you reported, and what came of them" onPress={() => router.push("/account/reports")} />
+            {p.is_admin ? <LinkRow icon={<GridIcon size={20} color={c.ink} />} title="Admin" subtitle="All teams and players" onPress={() => router.push("/admin")} testID="admin-link" /> : null}
+          </Card>
 
-        <SectionTitle tip={<InfoTip id="form" label="Form" />}>What Form means</SectionTitle>
-        <ListCard label="What Form means">
-          {GRADES.map((g, i) => (
-            <Row key={g} first={i === 0} tint={g === grade ? c.wash : undefined} left={<GradeBadge grade={g} size={30} />}
-              title={<T style={{ fontFamily: font.semibold, fontSize: 16 }}>{GRADE_LABELS[g]}{g === grade ? <T style={{ color: c.muted, fontSize: 12 }}>  (You)</T> : null}</T>}
-              right={<T numberOfLines={2} style={{ color: c.muted, fontSize: 13, textAlign: "right", maxWidth: 170 }}>{GRADE_HINTS[g]}</T>} />
-          ))}
-        </ListCard>
-        <Hint style={{ marginTop: 10 }}>
-          Late means more than 3 days after the match is finalized. A payment counts from the moment you submit it, even while it's In Review. A payment
-          marked "not received" counts as late. Recent matches count most, so you can always improve.
-        </Hint>
-
-        {p.is_admin && (
-          <ListCard style={{ marginTop: 24 }}>
-            <Row first title={<T style={{ fontFamily: font.semibold }}>Admin</T>} testID="admin-link" onPress={() => router.push("/admin")}
-              right={<T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>All teams and players</T>} />
-          </ListCard>
-        )}
-
-        <SectionTitle>Help & account</SectionTitle>
-        <ListCard>
-          <LinkRow first icon={<HelpIcon size={19} />} title="Help & FAQs" onPress={() => router.push("/help")} />
-          <LinkRow icon={<MailIcon size={19} />} title="Support" subtitle={APP_INFO.supportEmail} onPress={emailSupport} />
-          <LinkRow icon={<ShieldIcon size={19} />} title="Privacy notice" onPress={() => router.push("/legal/privacy")} />
-          <LinkRow icon={<DocIcon size={19} />} title="Terms of Service" onPress={() => router.push("/legal/terms")} />
-          <LinkRow icon={<ShieldIcon size={19} />} title="Your logins" subtitle="Where you're logged in, and logging out the others" onPress={() => router.push("/account/logins")} />
-          <LinkRow icon={<HelpIcon size={19} />} title="Your reports" subtitle="Problems you reported, and what came of them" onPress={() => router.push("/account/reports")} />
-          <Row title={<T style={{ color: c.owe, fontFamily: font.semibold, fontSize: 16 }}>Log out</T>} testID="log-out" chevron={false}
-            left={<IconWell bg={c.ballSoft}><LogoutIcon size={19} color={c.owe} /></IconWell>}
-            onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
-              { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
-            ])} />
-          <Row onPress={() => router.push("/account/delete")} testID="delete-account" left={<View style={{ width: 44, alignItems: "center" }}><TrashIcon size={18} color={c.muted} /></View>}
-            title={<T style={{ color: c.muted, fontFamily: font.medium, fontSize: 15 }}>{p.deletion_requested_at ? "Account deletion requested" : "Delete account"}</T>} />
-        </ListCard>
-      </Body>
+          <View style={{ marginTop: 18, flexDirection: "row", gap: 10 }}>
+            <Pressable testID="log-out" accessibilityRole="button"
+              onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
+                { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
+              ])}
+              style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+              <LogoutIcon size={19} color={c.ink} /><Text style={{ color: c.ink, fontFamily: font.bold, fontSize: 16 }}>Log Out</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push("/account/delete")} testID="delete-account" accessibilityRole="button"
+              style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+              <TrashIcon size={19} color={c.owe} />
+              <Text numberOfLines={1} style={{ flexShrink: 1, color: c.owe, fontFamily: font.bold, fontSize: 16 }}>{p.deletion_requested_at ? "Deletion Requested" : "Delete Account"}</Text>
+            </Pressable>
+          </View>
+        </GroundSheet>
+      </Ground>
     </PavilionScreen>
   );
 }
+
+const ghost = (c: ReturnType<typeof useColors>) => ({ flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card,
+  flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, paddingHorizontal: 12 });
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -146,7 +197,7 @@ function EmailRow({ p }: { p: ProfileData }) {
   const trustLater = p.email_confirmed && trust.trusted_from && new Date(trust.trusted_from).getTime() > now;
   const waitUntil = trust.next_allowed && new Date(trust.next_allowed).getTime() > now ? trust.next_allowed : null;
   return (
-    <View style={{ paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }} testID="email-row">
+    <View style={{ padding: 16, borderTopWidth: 1, borderTopColor: c.line, gap: 10 }} testID="email-row">
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <LabelMini>Email</LabelMini>
@@ -212,8 +263,21 @@ function LabelMini({ children }: { children: string }) {
   return <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12.5, textTransform: "capitalize" }}>{children}</Text>;
 }
 
-function LinkRow({ icon, title, subtitle, onPress, first }: { icon: React.ReactNode; title: string; subtitle?: string; onPress: () => void; first?: boolean }) {
-  return <Row first={first} onPress={onPress} title={title} subtitle={subtitle} left={<IconWell>{icon}</IconWell>} />;
+/** One line of "Help & account": icon, name, and what's behind it. */
+function LinkRow({ icon, title, subtitle, onPress, first, testID }: { icon: React.ReactNode; title: string; subtitle?: string; onPress: () => void; first?: boolean; testID?: string }) {
+  const c = useColors();
+  return (
+    <Pressable onPress={() => { tap(); onPress(); }} accessibilityRole="button" testID={testID}
+      style={({ pressed }) => ({ minHeight: 68, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, opacity: pressed ? 0.7 : 1,
+        borderTopWidth: first ? 0 : 1, borderTopColor: c.line })}>
+      <IconTile>{icon}</IconTile>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <T style={{ fontFamily: font.semibold }}>{title}</T>
+        {subtitle ? <T style={{ color: c.muted, fontSize: 14 }}>{subtitle}</T> : null}
+      </View>
+      <ChevronIcon size={18} color={c.muted} />
+    </Pressable>
+  );
 }
 
 /** Auto / Light / Dark (the website's Appearance card), saved on this phone. */
@@ -235,7 +299,7 @@ function Appearance() {
     { id: "dark", label: "Dark", icon: (k) => <MoonIcon size={17} color={k} /> },
   ];
   return (
-    <Card style={{ padding: 14, gap: 10 }} testID="appearance">
+    <View style={{ padding: 14, gap: 10 }} testID="appearance">
       <View accessibilityRole="radiogroup" style={{ flexDirection: "row", backgroundColor: c.wash, borderRadius: 18, padding: 4, gap: 4 }}>
         {items.map((it) => {
           const on = shown === it.id;
@@ -251,48 +315,90 @@ function Appearance() {
         })}
       </View>
       <T style={{ color: c.muted, fontSize: 12.5 }}>{shown === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
-    </Card>
+    </View>
   );
 }
 
-/** Your photo with a camera button: pick, crop square, shrink, upload (into your own folder only). */
+/**
+ * Your photo (website ProfilePhoto, APP-ROUND 32): tap it and it opens large with Remove and Change Photo; the + picks one. After
+ * cropping it says Saving, then Updated, or Not Saved with Try Again.
+ */
 function Photo({ p }: { p: ProfileData }) {
-  const [busy, setBusy] = useState(false);
+  const c = useColors();
+  const [viewing, setViewing] = useState(false);
+  const [state, setState] = useState<"saving" | "removing" | "updated" | "removed" | "failed" | null>(null);
+  const [lastUri, setLastUri] = useState<string | null>(null);
+  const busy = state === "saving" || state === "removing";
   const after = () => Promise.all([
     queryClient.invalidateQueries({ queryKey: keys.profile }),
     queryClient.invalidateQueries({ queryKey: keys.home }),
   ]);
+  async function upload(uri: string) {
+    setLastUri(uri);
+    setState("saving");
+    const r = await uploadAvatar(p.id, uri, p.avatar_url);
+    if (r.error) { setState("failed"); return; }
+    await after();
+    setState("updated");
+    setTimeout(() => setState((s) => (s === "updated" ? null : s)), 2500);
+  }
   async function pick() {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 });
     if (res.canceled || !res.assets[0]) return;
-    setBusy(true);
-    const r = await uploadAvatar(p.id, res.assets[0].uri, p.avatar_url);
-    setBusy(false);
-    if (r.error) Alert.alert("Photo", r.error);
-    else await after();
+    setViewing(false);
+    await upload(res.assets[0].uri);
   }
-  function choose() {
-    if (!p.avatar_url) return void pick();
-    Alert.alert("Your photo", undefined, [
-      { text: "Change photo", onPress: () => void pick() },
-      { text: "Remove photo", style: "destructive", onPress: async () => {
-        setBusy(true);
-        const r = await removeAvatar(p.avatar_url);
-        setBusy(false);
-        if (r.error) Alert.alert("Photo", r.error);
-        else await after();
-      } },
-      { text: "Cancel", style: "cancel" },
-    ]);
+  async function remove() {
+    setState("removing");
+    const r = await removeAvatar(p.avatar_url);
+    if (r.error) { setState(null); return Alert.alert("Photo", r.error); }
+    await after();
+    setViewing(false);
+    setState("removed");
+    setTimeout(() => setState((s) => (s === "removed" ? null : s)), 2500);
   }
+  const status = state === "saving" ? "Saving…" : state === "updated" ? "Updated" : state === "removed" ? "Photo removed" : state === "failed" ? "Not Saved" : null;
   return (
-    <Pressable onPress={choose} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"}
-      testID="photo" style={{ opacity: busy ? 0.5 : 1 }}>
-      <Avatar name={p.full_name} src={p.avatar_url} size={76} />
-      <View style={{ position: "absolute", right: -4, bottom: -4, width: 30, height: 30, borderRadius: 15, backgroundColor: "#0b0f14", borderWidth: 2, borderColor: "#fff", alignItems: "center", justifyContent: "center" }}>
-        <CameraIcon size={15} color="#fff" />
+    <View style={{ marginTop: 3, alignItems: "center", gap: 4 }}>
+      <View style={{ opacity: busy ? 0.5 : 1 }}>
+        <Pressable onPress={() => (p.avatar_url ? setViewing(true) : void pick())} disabled={busy} accessibilityRole="button"
+          accessibilityLabel={p.avatar_url ? "View your photo" : "Add photo"} testID="photo">
+          <Avatar name={p.full_name} src={p.avatar_url} size={79} />
+        </Pressable>
+        <Pressable onPress={() => void pick()} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"} hitSlop={8}
+          testID="photo-add" style={{ position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }}>
+          <PlusIcon size={14} strokeWidth={2.4} color={c.ctaInk} />
+        </Pressable>
       </View>
-    </Pressable>
+      {status ? (
+        <View accessibilityLiveRegion="polite" style={{ alignItems: "center", maxWidth: 110 }} testID="photo-status">
+          <T style={{ fontSize: 12.5, fontFamily: font.semibold, color: state === "failed" ? c.owe : state === "updated" || state === "removed" ? c.pitch : c.muted, textAlign: "center" }}>{status}</T>
+          {state === "failed" && lastUri ? (
+            <Pressable onPress={() => void upload(lastUri)} accessibilityRole="button" hitSlop={8} testID="photo-retry">
+              <T style={{ fontSize: 12.5, fontFamily: font.semibold, textDecorationLine: "underline" }}>Try Again</T>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+      <Modal visible={viewing && !!p.avatar_url} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setViewing(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 20 }} testID="photo-view">
+          <Pressable onPress={() => setViewing(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
+            <CloseIcon size={26} color="#fff" />
+          </Pressable>
+          {p.avatar_url ? <Image source={{ uri: p.avatar_url }} accessibilityLabel={`${p.full_name}'s photo`} style={{ width: "100%", aspectRatio: 1, borderRadius: 24 }} /> : null}
+          <View style={{ marginTop: 20, flexDirection: "row", gap: 10 }}>
+            <Pressable onPress={() => void remove()} disabled={busy} accessibilityRole="button" testID="photo-remove"
+              style={{ flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: "#fff", fontFamily: font.semibold, fontSize: 16 }}>{state === "removing" ? "Removing…" : "Remove"}</Text>
+            </Pressable>
+            <Pressable onPress={() => void pick()} disabled={busy} accessibilityRole="button" testID="photo-change"
+              style={{ flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: "#0b0f14", fontFamily: font.semibold, fontSize: 16 }}>Change Photo</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
@@ -335,7 +441,7 @@ function Details({ p }: { p: ProfileData }) {
   }
 
   return (
-    <Card style={{ padding: 18, gap: 16 }} testID="details">
+    <View style={{ padding: 16, gap: 16 }} testID="details">
       <View style={{ gap: 6 }}>
         <Field label="Name" value={name} onChangeText={(t) => { setName(t); setSaved(false); }} maxLength={LIMITS.playerName} testID="profile-name" />
         <Hint>{HINTS.playerName}</Hint>
@@ -377,6 +483,6 @@ function Details({ p }: { p: ProfileData }) {
       <ErrorText>{error}</ErrorText>
       {saved && <Note tone="green" role="status">Saved.</Note>}
       <Button title="Save changes" busyTitle="Saving…" busy={busy} disabled={changing && !confirmed} onPress={save} testID="profile-save" />
-    </Card>
+    </View>
   );
 }

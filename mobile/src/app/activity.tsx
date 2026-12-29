@@ -1,8 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { View } from "react-native";
 import { ActivityList } from "@/components/ActivityList";
-import { HeaderBell } from "@/components/HeaderBell";
-import { Body, CompactHeader, EmptyState, Loading, PavilionScreen, SmallButton } from "@/components/pavilion";
+import { EmptyState, Loading, SmallButton } from "@/components/pavilion";
+import { UpdatesFrame } from "@/components/Updates";
 import { ACTIVITY_PAGE, loadActivity } from "@/lib/data";
 import { keys } from "@/lib/query";
 import { useScreenTiming } from "@/lib/speed";
@@ -22,9 +22,7 @@ export default function ActivityScreen() {
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back title="Activity" />;
   const rows = q.data.pages.flat();
   return (
-    <PavilionScreen testID="activity-screen" onRefresh={() => q.refetch()} tabBar="none" skyHeight={200}
-      bar={<CompactHeader title="Activity" right={<HeaderBell />} />}>
-      <Body>
+    <UpdatesFrame tab="activity" testID="activity-screen" onRefresh={() => q.refetch()}>
         {rows.length === 0 ? (
           <EmptyState title="No activity yet">Your match shares, payments and waivers show up here.</EmptyState>
         ) : (
@@ -38,7 +36,6 @@ export default function ActivityScreen() {
             )}
           </>
         )}
-      </Body>
-    </PavilionScreen>
+    </UpdatesFrame>
   );
 }

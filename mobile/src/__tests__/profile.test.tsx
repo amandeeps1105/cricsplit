@@ -24,14 +24,18 @@ describe("Profile", () => {
   it("shows the Form card", async () => {
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
-    expect(await screen.findByText("100% paid on time across 7 matches")).toBeOnTheScreen();
-    expect(screen.getByText("Last 4 matches paid on time")).toBeOnTheScreen();
+    // On the photo: Form (a link to What Form Means), the streak, and the record on the strip.
+    expect(await screen.findByText("Last 4 matches paid on time")).toBeOnTheScreen();
+    expect(screen.getByText("100%")).toBeOnTheScreen();
     expect(screen.getByText("Same day")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("form-link"));
+    expect(await screen.findByTestId("form-list")).toBeOnTheScreen();
   });
 
   it("Light/Dark: the pill moves the moment it's tapped, before the new colours redraw (owner, 17 Dec)", async () => {
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("fold-appearance-head"));
     await fireEvent.press(await screen.findByTestId("theme-dark"));
     expect(screen.getByTestId("theme-dark").props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
     expect(screen.getByTestId("theme-auto").props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
@@ -42,6 +46,7 @@ describe("Profile", () => {
     const user = userEvent.setup();
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("fold-details-head"));
     await user.type(await screen.findByLabelText("UPI ID"), "aman@okaxis");
     expect(screen.queryByTestId("confirm-its-you")).not.toBeOnTheScreen();
     await user.press(screen.getByRole("button", { name: "Save changes" }));
@@ -54,6 +59,7 @@ describe("Profile", () => {
     (globalThis as { mockBotCheckReply?: string }).mockBotCheckReply = JSON.stringify({ token: "tok-1" });
     mockProfile.mockResolvedValue(profile("aman@okaxis"));
     await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("fold-details-head"));
     const field = await screen.findByLabelText("UPI ID");
     await user.clear(field);
     await user.type(field, "other@okicici");
@@ -73,6 +79,7 @@ describe("Profile", () => {
     const user = userEvent.setup();
     mockProfile.mockResolvedValue(profile("aman@okaxis"));
     await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("fold-details-head"));
     const field = await screen.findByLabelText("UPI ID");
     await user.clear(field);
     await user.type(field, "Aman@OKAXIS");
@@ -83,6 +90,7 @@ describe("Profile", () => {
     const user = userEvent.setup();
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
+    await fireEvent.press(await screen.findByTestId("fold-login-head"));
     await user.press(await screen.findByTestId("email-edit"));
     expect(screen.getByText(/Adding your email needs a WhatsApp code first/)).toBeOnTheScreen();
     await user.press(screen.getByTestId("confirm-send"));
