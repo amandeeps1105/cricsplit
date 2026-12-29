@@ -812,7 +812,7 @@ export function Field({ label, prefix, optional, style, inputRef, placeholderOnl
         ) : null}
         <TextInput ref={inputRef} accessibilityLabel={label} placeholderTextColor={c.muted + "b3"} maxFontSizeMultiplier={TEXT_SCALE.control} {...input}
           onFocus={(e) => { setFocused(true); input.onFocus?.(e); }} onBlur={(e) => { setFocused(false); input.onBlur?.(e); }}
-          style={[{ flex: 1, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.field, borderRadius: 18,
+          style={[{ flex: 1, minWidth: 0, minHeight: 54, borderWidth: focused ? 1.5 : 1, borderColor: focused ? c.ink : c.line, backgroundColor: c.field, borderRadius: 18,
             paddingHorizontal: 16, fontSize: 17, fontFamily: font.medium, color: c.ink }, style]} />
       </View>
     </View>

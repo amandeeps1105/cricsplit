@@ -7,6 +7,7 @@ import { renderScreen } from "../../test/render";
 jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" } }));
 jest.mock("@/lib/speed", () => ({ useScreenTiming: jest.fn() }));
 const mockTeam = jest.fn();
+jest.mock("@/lib/actions", () => ({ answerAvailability: jest.fn() }));
 jest.mock("@/lib/data", () => ({ loadTeam: () => mockTeam() }));
 
 const player = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
@@ -20,7 +21,7 @@ const team = (myId: string, role: "captain" | "treasurer" | "player", treasurer:
   roster: [player("c1", "Amandeep Singh", { role: "captain", upi_id: "am•••@okhdfc" }), player("t2", "Rahul Sharma", { role: treasurer ? "treasurer" : "player" })],
   matches: [], myRow: undefined, access: { canCreateMatch: true },
   collector: treasurer ?? "c1", dues: [] as Record<string, unknown>[], totals: new Map(), mine: new Map(), progress: new Map(),
-  openDues: [] as Record<string, unknown>[], owedBack: [] as Record<string, unknown>[],
+  openDues: [] as Record<string, unknown>[], owedBack: [] as Record<string, unknown>[], playing: [],
 });
 const due = (id: string, name: string, net: number) => ({
   player_id: id, full_name: name, member_status: "active", verified: true, owed_paise: Math.max(net, 0), paid_in_paise: 0, written_off_paise: 0,

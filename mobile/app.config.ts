@@ -51,7 +51,7 @@ const ID = "....................................";
 const APP_LINK_PATHS = [
   { path: "/dashboard" }, { path: "/notifications" }, { path: "/activity" }, { path: "/payments" }, { path: "/teams" },
   { pathPattern: `/teams/${ID}` }, { pathPattern: `/teams/${ID}/pay` }, { pathPattern: `/teams/${ID}/payments` },
-  { pathPattern: `/teams/${ID}/players` }, { pathPattern: `/matches/${ID}` },
+  { pathPattern: `/teams/${ID}/players` }, { pathPattern: `/matches/${ID}` }, { pathPattern: `/playing/${ID}` },
 ];
 
 /** The Expo project: expo.dev → cricsplits-team → cricsplit → Project details (not a secret). */

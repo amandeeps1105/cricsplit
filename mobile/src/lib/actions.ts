@@ -165,18 +165,63 @@ export async function removeTeamLogo(teamId: string, oldUrl: string | null): Pro
 
 // Matches and costs (src/lib/actions/matches.ts): all direct, the database checks every rule.
 
-export async function createMatch(input: { teamId: string; date: string; opponent: string; venue: string; players: string[] }):
+export async function createMatch(input: { teamId: string; date: string; opponent: string; venue: string; players: string[];
+  /** Made from "Who's playing" (W28): the same draft, and the question closes. */
+  question?: string | null;
+  /** "Repeat last match" (APP-ROUND 15): the costs still ticked, shared by Everyone, all paid by `paidBy`. */
+  costs?: { category: string; description: string | null; amount: string }[]; paidBy?: string; }):
   Promise<{ error: string } | { matchId: string }> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { error: "Pick the match date." };
   if (input.players.length === 0) return { error: "Tick at least one player who played." };
   // Opponent and ground are required (security round, group 1); the database refuses bad text too.
   const bad = checkText("opponent", input.opponent) ?? checkText("ground", input.venue);
   if (bad) return { error: bad };
-  const { data, error } = await supabase.rpc("create_match", {
-    p_team: input.teamId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players,
-  });
+  const costs: { category: string; description: string | null; amount_paise: number }[] = [];
+  for (const k of input.costs ?? []) {
+    const amount = parseRupees(k.amount);
+    if (!amount || amount <= 0) return { error: "Enter an amount for each ticked cost, or untick it." };
+    costs.push({ category: k.category, description: k.description, amount_paise: amount });
+  }
+  if (costs.length && !input.players.includes(input.paidBy ?? "")) return { error: "Choose who paid, from the players who played." };
+  const { data, error } = input.question
+    ? await supabase.rpc("create_match_from_question", {
+        p_question: input.question, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players })
+    : costs.length
+    ? await supabase.rpc("create_match_with_costs", {
+        p_team: input.teamId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players,
+        p_paid_by: input.paidBy, p_costs: costs })
+    : await supabase.rpc("create_match", {
+        p_team: input.teamId, p_match_date: input.date, p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_players: input.players,
+      });
   return error ? { error: friendly(error) } : { matchId: String(data) };
 }
+
+// Who's playing (W28, APP-ROUND 17). The database decides everything.
+
+export interface AvailabilityInput { opponent: string; venue: string; date: string; time: string; needed: string; replyBy: string }
+
+/** Captain: ask who's playing (`teamId`), or change what was asked (`question`). `replyBy` is an ISO moment. */
+export async function saveAvailability(input: AvailabilityInput & { teamId?: string; question?: string }): Promise<{ error: string } | { id: string }> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) return { error: "Pick the match date." };
+  if (!/^\d{2}:\d{2}(:\d{2})?$/.test(input.time)) return { error: "Pick the start time." };
+  if (!/^\d{1,2}$/.test(input.needed)) return { error: "Players needed must be between 2 and 30." };
+  if (!input.replyBy) return { error: "Pick when players should reply by." };
+  const bad = checkText("opponent", input.opponent) ?? checkText("ground", input.venue);
+  if (bad) return { error: bad };
+  const details = { p_opponent: input.opponent.trim(), p_venue: input.venue.trim(), p_match_date: input.date, p_start_time: input.time,
+    p_needed: Number(input.needed), p_reply_by: input.replyBy };
+  const { data, error } = input.question
+    ? await supabase.rpc("change_availability", { p_question: input.question, ...details })
+    : await supabase.rpc("ask_availability", { p_team: input.teamId, ...details });
+  if (error) return { error: friendly(error) };
+  return { id: input.question || String(data) };
+}
+
+export const cancelAvailability = (question: string) => rpc("cancel_availability", { p_question: question });
+
+/** In, Out or Maybe: for himself, or (captain) for `player`. */
+export const answerAvailability = (question: string, answer: "in" | "out" | "maybe", player?: string | null) =>
+  rpc("answer_availability", { p_question: question, p_answer: answer, p_player: player ?? null });
 
 export async function updateMatch(input: { matchId: string; date: string; opponent: string; venue: string; players: string[] }): Promise<Result> {
   if (input.players.length === 0) return { error: "At least one player has to have played." };
@@ -397,7 +442,7 @@ export const adminSetCaptain = (teamId: string, playerId: string) =>
 export const adminFixPlayer = (playerId: string, name: string, phone: string) => rpc("admin_fix_player", { p_player: playerId, p_full_name: name.trim(), p_phone: phone.trim() });
 export const adminMergePlayers = (keep: string, remove: string) => rpc("admin_merge_players", { p_keep: keep, p_remove: remove });
 export const adminRefreshGrades = () => rpc("admin_refresh_grades");
-export type AppSwitchKey = "teams_open" | "matches_open" | "signups_open" | "last_seen_captains" | "advance_open" | "reverse_open";
+export type AppSwitchKey = "teams_open" | "matches_open" | "signups_open" | "last_seen_captains" | "advance_open" | "reverse_open" | "availability_open" | "one_team_only" | "give_up_open";
 export const adminSetSwitch = (key: AppSwitchKey, on: boolean) => rpc("admin_set_switch", { p_key: key, p_on: on });
 export const adminSetCanCreateTeams = (playerId: string, on: boolean) => rpc("admin_set_can_create_teams", { p_player: playerId, p_on: on });
 export const adminEndAnnouncement = (id: string) => rpc("admin_end_announcement", { p_id: id });

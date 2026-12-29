@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
-import { matchTitle } from "@shared/format";
+import { matchTitle, todayIST } from "@shared/format";
 import { lockLabel, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
 import { reminderText, upiReminderText, waLink } from "@shared/share";
@@ -13,6 +13,7 @@ import { collectingMatches, matchDueRows } from "@shared/dues-by-match";
 import { DuesMatchChips, MatchDuesList } from "@/components/DuesByMatch";
 import { collectSummary, duesRowLabel, myTeamPosition, ROLE_LABEL, type DuesRow } from "@shared/teams";
 import { Board, dateParts, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle, Ticket, TicketStub, type BoardFact } from "@/components/ground";
+import { AvailabilityCards } from "@/components/Availability";
 import { ArrowIcon, ClockIcon, PaidIcon, WhatsAppIcon } from "@/components/icons";
 import { HeaderBell } from "@/components/HeaderBell";
 import { InfoTip } from "@/components/InfoTip";
@@ -127,8 +128,11 @@ export default function TeamScreen() {
           iconAfter={me.toPay > 0 ? <ArrowIcon size={20} color={c.ctaInk} /> : undefined} onPress={() => router.push(`/team/${id}/pay`)} testID="team-pay" />
     : null;
   const actions = manager ? remind : pay;
+  // Ask who's playing (W28): the captain, up to 3 matches at a time.
+  const canAsk = d.access.availabilityOpen && !team.closed_at && role === "captain" && d.playing.filter((x) => x.match_date >= todayIST()).length < 3;
   const moreItems = [
     { label: "Team Profile", onPress: () => router.push(`/team/${id}/squad`), testID: "team-profile" },
+    ...(canAsk ? [{ label: "Ask Who's Playing", onPress: () => router.push(`/team/${id}/playing/new` as never), testID: "ask-playing" }] : []),
     ...(manager ? [{ label: "Payments", onPress: () => router.push(`/team/${id}/payments`), testID: "team-payments" }]
       : [{ label: "Your Payments", onPress: () => router.push("/payments") }]),
     ...(role === "captain" && !team.closed_at ? [{ label: "Share the Join Link", onPress: () => router.push(`/team/${id}/squad?join=1`) }] : []),
@@ -220,6 +224,8 @@ export default function TeamScreen() {
               hasCosts={[...d.totals.values()].some((t) => t > 0)} finalized={d.matches.some((m) => m.status === "finalized")}
               draftId={d.matches.find((m) => m.status === "draft")?.id ?? null} />
           )}
+
+          {d.playing.length > 0 && <View style={{ marginBottom: 12 }}><AvailabilityCards rows={d.playing} /></View>}
 
           {tabs.length > 1 && <GlassTabs items={tabs.map((t) => ({ ...t, testID: `tab-${t.id}` }))} value={tab} onChange={setTab} style={{ marginBottom: 16 }} />}
 

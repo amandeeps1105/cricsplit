@@ -6,6 +6,7 @@ import { renderScreen } from "../../test/render";
 
 const mockOpenSite = jest.fn();
 jest.mock("@/lib/links", () => ({ openSite: (p: string) => mockOpenSite(p), emailSupport: jest.fn() }));
+jest.mock("@/lib/actions", () => ({ answerAvailability: jest.fn() }));
 jest.mock("@/lib/seen", () => ({ closedAnnouncement: jest.fn(async () => null), closeAnnouncement: jest.fn() }));
 
 const team = (id: string, name: string, captain: string, treasurer: string | null = null) =>
@@ -33,7 +34,7 @@ const base = {
     { player_id: "cap", full_name: "Rahul Verma", member_status: "active" },
     { player_id: "me", full_name: "Amandeep Singh", member_status: "active" },
   ]]]),
-  sameName: new Map(), joinRequests: [], questioned: [], announcement: null, activity: [],
+  sameName: new Map(), joinRequests: [], questioned: [], announcement: null, activity: [], playing: [],
   access: { canCreateTeam: false, canAskForTeam: false },
 };
 

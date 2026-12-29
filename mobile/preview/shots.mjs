@@ -32,6 +32,14 @@ sql(`update auth.users set last_sign_in_at = now() where id = '${people.admin.su
 sql("update public.app_config set min_supported_version = '0.0.0', latest_version = '0.0.0'");
 const team = sql("select id from teams where name = 'Office XI'");
 const finalized = sql(`select id from matches where team_id = '${team}' and status = 'finalized' order by match_date desc limit 1`);
+// A "Who's playing" question for the preview (W28): one per run, so the pictures match.
+const playing = sql(`with del as (delete from availability_questions where opponent = 'Preview XI'),
+  q as (insert into availability_questions (team_id, opponent, venue, match_date, start_time, needed, reply_by, created_by)
+    select id, 'Preview XI', 'Sector 21 Ground', (now() at time zone 'Asia/Kolkata')::date + 4, '07:30', 11, now() + interval '3 days', captain_id from teams where id = '${team}' returning id, team_id),
+  a as (insert into availability_answers (question_id, player_id, answer)
+    select q.id, m.player_id, (array['in','maybe','out'])[1 + (row_number() over (order by m.player_id))::int % 3] from q join team_members m on m.team_id = q.team_id
+    where m.status = 'active' limit 4)
+  select id from q`);
 const draft = sql(`select id from matches where team_id = '${team}' and status = 'draft' order by match_date desc limit 1`);
 // An archived match with adjustments (made by the browser tests), if there is one.
 const adjusted = sql(`select m.id from matches m join teams t on t.id = m.team_id join profiles p on p.id = t.captain_id
@@ -72,6 +80,11 @@ export const SCREENS = [
   ["number", "player", "/account/number", "/profile/number"],
   ["delete", "player", "/account/delete", "/profile/delete"],
   ["login", "visitor", "/login", "/login"],
+  ["playing", "captain", `/playing/${playing}`, `/playing/${playing}`],
+  ["playing-player", "player", `/playing/${playing}`, `/playing/${playing}`],
+  ["playing-new", "captain", `/team/${team}/playing/new`, `/teams/${team}/playing/new`],
+  ["match-from", "captain", `/team/${team}/match/new?from=${playing}`, `/teams/${team}/matches/new?from=${playing}`],
+  ["match-repeat", "captain", `/team/${team}/match/new?repeat=1`, `/teams/${team}/matches/new?repeat=1`],
   ["team-payments", "captain", `/team/${team}/payments`, `/teams/${team}/payments`],
 ];
 

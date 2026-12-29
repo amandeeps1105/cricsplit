@@ -10,6 +10,7 @@ import { formatRupees } from "@shared/money/split";
 import { GRADE_LABELS, type Grade } from "@shared/money/payScore";
 import { collectorOf, homeSummary, ROLE_LABEL } from "@shared/teams";
 import { ActivityList } from "@/components/ActivityList";
+import { AvailabilityCards } from "@/components/Availability";
 import { HeaderBell } from "@/components/HeaderBell";
 import { Board, dateParts, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoButton, TeamMark, Ticket, TicketStub, useU, type BoardFact } from "@/components/ground";
 import { CheckIcon, ChevronIcon, ClockIcon, CloseIcon, EyeIcon, EyeOffIcon, MegaphoneIcon } from "@/components/icons";
@@ -288,6 +289,8 @@ export default function Home() {
               {`${d.questioned[0].team_name}: ${d.questioned[0].reason}. Answer, correct or cancel it.`}
             </Notice>
           )}
+
+          {d.playing.length > 0 && <View style={{ marginBottom: 12 }}><AvailabilityCards rows={d.playing} showTeam /></View>}
 
           {next ? <><SectionTitle first right={allMatches(next)}>Next Match</SectionTitle>{matchTicket(next, true)}</> : null}
           {showLast && last ? <><SectionTitle first={!next} right={!next ? allMatches(last) : undefined}>Last Match</SectionTitle>{matchTicket(last, false)}</> : null}

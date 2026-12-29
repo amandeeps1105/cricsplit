@@ -3,12 +3,13 @@ import { useState } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
 import { longDate, shortDate } from "@shared/format";
 import { shortNames } from "@shared/short-names";
+import { clockTime } from "@shared/availability";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { tick } from "@/lib/haptics";
 import { dateParts, Ticket, TicketStub } from "./ground";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { CalendarIcon, CheckIcon } from "./icons";
+import { CalendarIcon, CheckIcon, ClockIcon } from "./icons";
 import { Avatar, Button, Card, Field, Hint, T } from "./pavilion";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -39,6 +40,34 @@ export function DateField({ label, value, onChange, testID, short }: { label: st
       </Pressable>
       {iosOpen && Platform.OS === "ios" && (
         <DateTimePicker value={fromIso(value)} mode="date" display="inline" onChange={(_, d) => { if (d) onChange(iso(d)); }} />
+      )}
+    </View>
+  );
+}
+
+/** A time of day as "7:30 am", opening the phone's own clock. Value is "HH:MM" (Indian time). */
+export function TimeField({ label, value, onChange, testID }: { label: string; value: string; onChange: (v: string) => void; testID?: string }) {
+  const c = useColors();
+  const [iosOpen, setIosOpen] = useState(false);
+  if (Platform.OS === "web") return <Field label={label} value={value} onChangeText={onChange} placeholder="HH:MM" testID={testID} />;
+  const [h, m] = (value || "07:00").split(":").map(Number);
+  const asDate = new Date(2000, 0, 1, h || 0, m || 0);
+  const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const open = () => {
+    if (Platform.OS === "android") {
+      DateTimePickerAndroid.open({ value: asDate, mode: "time", is24Hour: false, onChange: (e, d) => { if (e.type === "set" && d) onChange(hhmm(d)); } });
+    } else setIosOpen((v) => !v);
+  };
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{label}</Text>
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${label}: ${clockTime(value || "07:00")}. Change`} testID={testID}
+        style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <T numberOfLines={1} style={{ flex: 1, fontSize: 17 }}>{clockTime(value || "07:00")}</T>
+        <ClockIcon size={19} color={c.muted} />
+      </Pressable>
+      {iosOpen && Platform.OS === "ios" && (
+        <DateTimePicker value={asDate} mode="time" display="spinner" onChange={(_, d) => { if (d) onChange(hhmm(d)); }} />
       )}
     </View>
   );

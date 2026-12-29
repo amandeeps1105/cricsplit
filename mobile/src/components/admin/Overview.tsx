@@ -161,12 +161,15 @@ function Recalculate() {
 }
 
 const SWITCHES = [
-  { key: "teams_open", title: "Anyone can start a team", hint: "Off: only you can create teams." },
+  { key: "teams_open", title: "Anyone can start a team", hint: "Off: people ask, and you approve each one under Team requests." },
   { key: "matches_open", title: "Captains can add matches", hint: "Off: only you can add matches, in your own teams." },
   { key: "signups_open", title: "New players can sign up", hint: "Off: only numbers already on CricSplit can log in." },
   { key: "last_seen_captains", title: "Captains and treasurers can see Last seen", hint: "Off: only you see when players last opened CricSplit." },
   { key: "advance_open", title: "Players can pay in advance", hint: "Off: nobody can pay or be recorded for more than they owe right now." },
   { key: "reverse_open", title: "Captains can reverse payments", hint: "Off: only you can reverse an approved payment; captains don't see Reverse." },
+  { key: "availability_open", title: "Captains can ask who's playing", hint: "Off: nobody sees Who's playing. Nothing already asked is deleted." },
+  { key: "one_team_only", title: "One team per captain or treasurer", hint: "Off: one person can run several teams." },
+  { key: "give_up_open", title: "Captains can give up on dues", hint: "Off: captains can only forgive what a leaver owes." },
 ] as const;
 
 const ON_TEXT: Partial<Record<(typeof SWITCHES)[number]["key"], string>> = {
@@ -174,13 +177,17 @@ const ON_TEXT: Partial<Record<(typeof SWITCHES)[number]["key"], string>> = {
   last_seen_captains: "On: shown on their own squad's cards (never other teams, never to players). The Privacy page says so.",
   advance_open: "On: extra money is kept as credit for the player's next matches.",
   reverse_open: "On: captains and treasurers see Reverse in Payments → History (3-week limit).",
+  availability_open: "On: captains ask before a match; players answer In, Out or Maybe.",
+  one_team_only: "On: captain or treasurer of one open team only. You're exempt.",
+  give_up_open: "On: Give up counts as unpaid and keeps the number off CricSplit for 6 months.",
 };
 
 function AppSwitches({ access, refresh }: { access: Data["access"]; refresh: () => Promise<unknown> }) {
   const c = useColors();
   const value = {
     teams_open: access.teamsOpen, matches_open: access.matchesOpen, signups_open: access.signupsOpen, last_seen_captains: access.lastSeenCaptains,
-    advance_open: access.advanceOpen, reverse_open: access.reverseOpen,
+    advance_open: access.advanceOpen, reverse_open: access.reverseOpen, availability_open: access.availabilityOpen,
+    one_team_only: access.oneTeamOnly, give_up_open: access.giveUpOpen,
   };
   return (
     <ListCard label="App switches">

@@ -1,3 +1,5 @@
+import type { Category } from "@/components/icons";
+import type { AvailabilityQuestion, AvailabilityRow } from "@shared/availability";
 import { toPayBacks } from "@shared/pay-back";
 import type { MyPart } from "@shared/ticket-share";
 import { offlineSafe } from "./net";
@@ -229,7 +231,24 @@ async function loadHomeRaw() {
     announcement: ((notice ?? []) as Announcement[])[0] ?? null,
     activity: ((activity ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) })),
     access,
+    // Who's playing (W28), while the admin has it on.
+    playing: access.availabilityOpen ? await loadAvailability() : [],
   };
+}
+
+/** Open "Who's playing" questions with my own answer (my_availability): one team, or all of mine. */
+export async function loadAvailability(teamId?: string): Promise<AvailabilityRow[]> {
+  const { data } = await supabase.rpc("my_availability", { p_team: teamId ?? null });
+  return ((data ?? []) as AvailabilityRow[]).map((q) => ({ ...q, in_count: Number(q.in_count), out_count: Number(q.out_count),
+    maybe_count: Number(q.maybe_count), waiting_count: Number(q.waiting_count), needed: Number(q.needed) }));
+}
+
+/** One question with everyone's answer. Not found: not his team, a wrong link, or switched off. */
+export async function loadAvailabilityQuestion(id: string): Promise<AvailabilityQuestion> {
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) return { found: false };
+  const { data, error } = await supabase.rpc("availability_question", { p_question: id });
+  if (error) throw new Error("Could not load who's playing");
+  return (data ?? { found: false }) as AvailabilityQuestion;
 }
 
 /** Two of my teams with the same name say whose they are (W31): asks for the captain's name only for those. */
@@ -317,8 +336,10 @@ async function loadTeamRaw(teamId: string) {
     const played = new Set(((playedRows ?? []) as { match_id: string }[]).map((r) => r.match_id));
     shownMatches = matches.filter((m) => played.has(m.id));
   }
+  // Who's playing (W28): open questions for this team, while the admin has it on.
+  const playing = access.availabilityOpen && !team.closed_at ? await loadAvailability(teamId) : [];
   return {
-    team, myId, role, manager, roster: players, matches: shownMatches, myRow, access,
+    team, myId, role, manager, roster: players, matches: shownMatches, myRow, access, playing,
     collector: collectorOf(team),
     dues: teamDuesRows,
     totals,
@@ -543,19 +564,36 @@ async function loadNewMatchChooserRaw() {
   return { managed: teams.filter((t) => !t.closed_at && t.role !== "player"), access };
 }
 
-/** New match (src/app/teams/[id]/matches/new/page.tsx): the squad and who played last time. */
-async function loadNewMatchRaw(teamId: string) {
-  const [team, access, players, { data: last }] = await Promise.all([
+/**
+ * New match (src/app/teams/[id]/matches/new/page.tsx): the squad and who played last time. `repeat` (APP-ROUND 15): last match's
+ * ground and the costs Everyone shared, too, never waivers, reduced fees, who paid, food for some, or anything added after archiving.
+ * `from` (W28): an open "Who's playing" question of this team, its details and the In players.
+ */
+async function loadNewMatchRaw(teamId: string, opts: { repeat?: boolean; from?: string | null } = {}) {
+  const myId = await me();
+  const [team, access, players, { data: last }, asked] = await Promise.all([
     teamRow(teamId), loadAccess(), roster(teamId),
-    supabase.from("matches").select("id, opponent, match_date, match_participants(player_id)").eq("team_id", teamId)
+    supabase.from("matches").select("id, opponent, venue, match_date, match_participants(player_id)").eq("team_id", teamId)
       .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    opts.from ? loadAvailabilityQuestion(opts.from) : Promise.resolve(null),
   ]);
   if (!team) return null;
   const active = players.filter((r) => r.member_status === "active");
   const ids = new Set(active.map((r) => r.player_id));
-  const lastRow = last as { opponent: string | null; match_participants: { player_id: string }[] } | null;
+  const lastRow = last as { id: string; opponent: string | null; venue: string | null; match_participants: { player_id: string }[] } | null;
   const lastPlayers = (lastRow?.match_participants ?? []).map((p) => p.player_id).filter((p) => ids.has(p));
-  return { team, access, players: active, lastPlayers, lastLabel: lastRow?.opponent ? `vs ${lastRow.opponent}` : "last match" };
+  const from = asked?.found && asked.team_id === teamId && asked.state === "open" && asked.is_manager ? asked : null;
+  const repeat = !!opts.repeat && !from && !!lastRow;
+  const { data: costs } = repeat
+    ? await supabase.from("expenses").select("id, category, description, amount_paise").eq("match_id", lastRow!.id).eq("split_type", "all")
+        .is("adjustment_id", null).is("cover_for", null).order("created_at").order("id").limit(20)
+    : { data: null };
+  return {
+    team, access, players: active, lastPlayers, lastLabel: lastRow?.opponent ? `vs ${lastRow.opponent}` : "last match", myId,
+    hasLast: !!lastRow, lastVenue: lastRow?.venue ?? "", repeat, from,
+    lastCosts: ((costs ?? []) as { id: string; category: Category; description: string | null; amount_paise: number }[])
+      .map((x) => ({ ...x, amount_paise: Number(x.amount_paise) })),
+  };
 }
 
 export interface AdjustmentQuestion {

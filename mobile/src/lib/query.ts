@@ -74,7 +74,7 @@ export const keys = {
   activity: ["activity"] as const,
   access: ["access"] as const,
   managesTeam: ["managesTeam"] as const,
-  newMatch: (teamId: string) => ["newMatch", teamId] as const,
+  newMatch: (teamId: string, how?: string) => (how ? ["newMatch", teamId, how] as const : ["newMatch", teamId] as const),
   chooser: ["chooser"] as const,
   match: (id: string) => ["match", id] as const,
   paymentsTab: ["paymentsTab"] as const,

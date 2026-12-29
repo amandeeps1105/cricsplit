@@ -353,6 +353,7 @@ describe("New match", () => {
     mockLoadNewMatch.mockResolvedValue({
       team: { id: "t1", name: "Office XI", captain_id: "cap", treasurer_id: null, logo_url: null, closed_at: null },
       access: { canCreateMatch: true, canCreateTeam: true }, players: roster, lastPlayers: ["cap", "p1"], lastLabel: "vs TCS",
+      myId: "cap", hasLast: true, lastVenue: "Sector 21", repeat: false, from: null, lastCosts: [],
     });
     mockActions.createMatch.mockResolvedValue({ matchId: "m9" });
     await renderScreen(<NewMatch />);

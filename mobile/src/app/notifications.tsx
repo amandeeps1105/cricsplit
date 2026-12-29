@@ -32,7 +32,8 @@ function look(kind: string, c: Palette): { icon: Ico; bg: string; fg: string } {
     case "payment_approved": case "payment_restored": return { icon: CheckIcon, ...green };
     case "payment_recorded": case "owed_back": return { icon: CashIcon, ...green };
     case "payment_in_review": case "payment_to_approve": return { icon: WalletIcon, ...gold };
-    case "match_finalized": case "fee_waived": return { icon: CalendarIcon, ...plain };
+    case "availability_asked": return { icon: CalendarIcon, ...gold };
+    case "availability_cancelled": case "match_finalized": case "fee_waived": return { icon: CalendarIcon, ...plain };
     case "amount_changed": case "adjustment_questioned": case "question_answered": return { icon: ReceiptIcon, ...gold };
     case "write_off": return { icon: ReceiptIcon, ...plain };
     case "account_changed": return { icon: ShieldIcon, ...gold };
