@@ -16,7 +16,7 @@ describe("how the split works", () => {
     const [x] = explainCosts({ costs: [cost("g", 56, "all")], participants: played, name, me: "b",
       shares: [share("g", "cap", 12), ...["a", "b", "c", "d"].map((p) => share("g", p, 11))] });
     expect(x.title).toBe("Ground Fee");
-    expect(x.paidBy).toBe("Amandeep Singh");
+    expect(x.paidText).toBe("Amandeep Singh paid ₹56 for it, so the team pays him back.");
     expect(x.sentences[0]).toBe("Shared by everyone who played.");
     expect(x.sentences[1]).toBe("₹56 for 5 players: ₹11.20 each, rounded down to ₹11. Amandeep Singh pays the extra ₹1 so it adds up.");
   });
