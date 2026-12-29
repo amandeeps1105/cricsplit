@@ -1,7 +1,7 @@
 # Under Lights: the approved new look for CricSplit
 
 Approved by the owner (Amandeep) on 23 Dec 2026. **This is a new look only.** Every function, money rule, privacy rule
-and database rule stays exactly as it is. All seven groups are on `beta`; Live gets them together when the owner says "ship it".
+and database rule stays exactly as it is. **All seven groups are Live since 29 Dec 2026 (`731c7e4`).**
 
 ## What is in this folder
 
@@ -46,20 +46,20 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - [x] **2. Welcome and log in, Home** (player and captain). On `beta`, owner's OK 23 Dec 2026
 - [x] **3. Teams, Team, Match** (with full split table), and the captain's **Draft match** and **Shared match** (moved here
       from group 6: they are the same page). On `beta`, owner's OK 23 Dec 2026
-- [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. **Before Live: his real ₹1 payment on Beta** (CRED done 23 Dec; Google Pay and PhonePe
-      not seen yet)
+- [x] **4. Pay, Payments**. On `beta`, owner's OK 23 Dec 2026. His real ₹1 payments on Beta: CRED 23 Dec, Google Pay and PhonePe
+      29 Dec
 - [x] **5. Profile, Help, Notifications and activity, Are you playing?** On `beta`, owner's OK 24 Dec 2026
 - [x] **6. Captain**, in two halves. On `beta`, owner's OK 24 Dec 2026:
       - [x] **6a.** New match (new, repeat, edit, team picker), Add a cost (and edit), Ask who's playing (and change details), Start a team.
             On `beta` 24 Dec 2026; the owner moved on to 6b the same day
       - [x] **6b.** Team profile, Collect and approve, the pay-back QR check, the new Pay wording, Help pictures of Collect and Squad.
             On `beta` (`d1abd5e`), owner's OK 24 Dec 2026
-- [ ] **7. The last one**, in three parts (owner, 24 Dec 2026):
+- [x] **7. The last one**, in three parts (owner, 24 Dec 2026):
       - [x] **7a.** Admin: 11 pages (Overview, Players, Teams, Matches, Activity, Messages, Announcements, the inbox's three, App Switches)
             and its lock screens. On `beta` (`1228de3`), owner's OK 24 Dec 2026
       - [x] **7b.** The pages not drawn yet (below), plus "email confirmed" and "confirm your new number": on `beta`
             (`10bc39e`), owner's OK 24 Dec 2026
-      - [ ] **7c.** A full check of the whole website, and what was left of the old look removed. Built on `beta` 24 Dec 2026, waiting for the owner's OK
+      - [x] **7c.** A full check of the whole website, and what was left of the old look removed. Built 24 Dec 2026, shipped with the rest 29 Dec 2026
 
 **Built in group 1 (23 Dec 2026, owner's OK the same day), use these:**
 - Colors: tokens in `src/app/globals.css` (`accent-1/2` = charcoal by day, steel at night; `field`; `stub`). The two dark blocks must stay the same.
@@ -189,7 +189,7 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Speed: same as before 7c on the same data (Home 548 → 540 ms, Match 516 → 508, Payments 500 → 504, Teams 364 → 352).
 - Help pictures: all already show the new look, none retaken.
 
-**Polish, screen by screen (from 24 Dec 2026, `beta` only; a picture first, then the owner's GO; all ships together):**
+**Polish, screen by screen (24 to 29 Dec 2026; a picture first, then the owner's GO; Live 29 Dec 2026):**
 - Tablets and computers (640 px and wider): the phone's layout in the middle, 512 px wide as in the look before, with plain space on both
   sides. One rule on `.ground` in `globals.css`, so every screen with a photo has it. The owner said no to a computer layout with a photo
   panel, side menu and two columns. Phones are unchanged; Admin's wide lists stay wide.
