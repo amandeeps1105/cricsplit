@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "20 December 2026",
+  updated: "30 December 2026",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -127,7 +127,10 @@ export const PRIVACY: LegalDoc = {
       "p": "The bell at the top of the app lists what happened in your teams: match costs, payments, reminders, changes to what you owe, team news and changes to your account. Only you can see your notifications. Each one keeps a short line of text (team, match, amount, reason), when it happened and whether you've opened it. Never your number, UPI ID or other players' totals."
      },
      {
-      "p": "We keep them for 90 days, and delete them when you delete your account. There are no push notifications for now. WhatsApp is only for the important ones, below."
+      "p": "We keep them for 90 days, and delete them when you delete your account. WhatsApp is only for the important ones, below."
+     },
+     {
+      "p": "**Pop-ups on your phone (the Android app):** if you allow them, each bell item also pops up on your phone. For that we keep your phone's push address (a code from Expo, not your number) until you log out on that phone, at most 5 phones. A pop-up carries the same short text as the bell item. In Profile you can switch off Payments, Matches and dues, Team or CricSplit pop-ups; account safety ones always come. What shows on your lock screen follows your phone's own setting."
      }
     ]
    },
@@ -208,6 +211,7 @@ export const PRIVACY: LegalDoc = {
       "ul": [
        "**Database and hosting providers**: store your data and run the app, in India.",
        "**WhatsApp (Meta)**: delivers login codes and the messages above.",
+       "**Expo and Google (Firebase)**: deliver the app's pop-ups to your phone, if you allow them.",
        "**Google**: only if you choose to sign in with Google.",
        "**A login security check (Cloudflare)**: checks that a person, not a bot, is asking for a login code.",
        "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above and the answer to a request to start a team, and hold the emails you send us.",
