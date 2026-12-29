@@ -19,7 +19,12 @@ describe("large text", () => {
 
 describe("the build", () => {
   const out = config({ config: {} } as never) as { version: string; mods?: { android?: Record<string, unknown> } };
-  it("is version 0.5.7 (split dock)", () => expect(out.version).toBe("0.5.7"));
+  it("is version 0.6.0 (everything at once)", () => expect(out.version).toBe("0.6.0"));
+  it("has Android's predictive back, and the Firebase file only from the build's own setting", () => {
+    const a = (out as unknown as { android: { predictiveBackGestureEnabled?: boolean; googleServicesFile?: string } }).android;
+    expect(a.predictiveBackGestureEnabled).toBe(true);
+    expect(a.googleServicesFile).toBeUndefined();
+  });
   it("opens only the website pages the app has (App Links), never login or number-change links", () => {
     const f = (out as unknown as { android: { intentFilters: { autoVerify: boolean; data: { host: string; path?: string; pathPattern?: string }[] }[] } }).android.intentFilters[0];
     expect(f.autoVerify).toBe(true);
