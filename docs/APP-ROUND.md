@@ -723,17 +723,16 @@ Website W31 (`docs/NEXT-BUILDS.md`). Until this is built the app shows only the 
 - **Where:** Teams tab, Payments tab (Pay buttons with the logo, teams you collect for, your payments, waivers), the Pay screen (top and
   receipt), Home (what you owe, My teams) and the New match team list.
 
-## 21. Package security warnings (owner, 23 Dec 2026) → next app build
+## 21. Package security warnings (owner, 23 Dec 2026) → in the code (29 Dec), next app build
 
-`npm audit` in `mobile/`: 24 high, all from three packages (GitHub's automatic fix for `plist` failed on 22 Dec). Fix them on `beta` like
-the 15 Dec round (`overrides` in `mobile/package.json`), then rebuild.
-- **`domutils` 3.2.2** (through `react-native-svg` → `css-select`): the only one that can be inside the app itself. Very deeply nested
-  documents make it slow or crash. A grep found no use of `react-native-svg/css`, `SvgCss` or `SvgXml` in `mobile/`; check that it isn't
-  in the bundle. Vulnerable up to 4.0.2, so 4.1.2 or newer; two major versions up from what `css-select` 5 expects, so test icons and the QR code on a phone.
-- **`parse5` 7.0–8.1.0** (through `jest-expo` → `jsdom`): tests only. Needs 8.1.1 or newer.
-- **`plist` 3.1.1** (through Expo's config tools → `xcode` → `simple-plist`): build tools only. Needs 5.0.1 or newer; a 6.x came out on
-  21 Dec (two-week rule: not before 4 Jan unless it's the fix). Try an iOS prebuild as well.
-- Check for newer Expo and `react-native-svg` releases first: they may bring the fixes without overrides. Then `npm audit` should say 0.
+Done in `mobile/package.json` (`overrides`); `npm audit` in `mobile/` says 0. `plist` no longer gave a warning.
+- **`domutils` 4.1.2 with `css-select` 7.0.0** (through `react-native-svg`): the only ones inside the app itself. Always move these two
+  together: `domutils` 4 under `css-select` 5 fails with "adapter.isTag is not a function", and the app tests don't notice (Jest can't load
+  these packages, the app's bundler can). Checked by running `react-native-svg`'s own style code, and Android and iOS bundles.
+- **`parse5` 8.1.1** (through `jest-expo` → `jsdom`): tests only.
+- **`node-forge` 1.5.0** (through Expo's command-line tool, Dependabot PR 8): build tools only.
+- **To check on the phone in the next build:** icons and the QR code.
+- When `react-native-svg`, `jest-expo` or Expo bring these versions themselves, remove the overrides.
 
 ## 22. Pay: words for the collector who is owed money (owner, 24 Dec 2026) → next app build
 
