@@ -1,6 +1,7 @@
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { usePush } from "@/lib/push";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -65,6 +66,8 @@ function Gated() {
     if (gate !== "loading" && splash === "done") SplashScreen.hideAsync().catch(() => {});
   }, [gate, splash]);
 
+  // Push notifications (0.6.0): register this phone once signed in, and open what's tapped.
+  usePush(gate === "home");
   if (gate === "update") return <UpdateRequired />;
   // Until we know who's here, keep the splash: mounting the screens early would drop a
   // link the app was opened with (a notification, /team/...) before the gate allows it.

@@ -827,8 +827,10 @@ export function Hint({ children, style, testID }: { children: React.ReactNode; s
 }
 
 /** On/off switch row (the website's switch buttons). */
-export function SwitchRow({ title, hint, value, onChange, testID }: {
+export function SwitchRow({ title, hint, value, onChange, testID, locked }: {
   title: string; hint: string; value: boolean; onChange: (on: boolean) => Promise<void>; testID?: string;
+  /** Shown but can't be changed (Account safety notifications). */
+  locked?: boolean;
 }) {
   const c = useColors();
   const [busy, setBusy] = useState(false);
@@ -838,7 +840,7 @@ export function SwitchRow({ title, hint, value, onChange, testID }: {
         <T style={{ fontFamily: font.semibold }}>{title}</T>
         <T style={{ color: c.muted, fontSize: 12.5, lineHeight: 17 }}>{hint}</T>
       </View>
-      <Switch value={value} disabled={busy} accessibilityLabel={title} testID={testID} trackColor={{ true: c.pitch, false: c.line }} thumbColor="#ffffff"
+      <Switch value={value} disabled={busy || locked} accessibilityLabel={title} testID={testID} trackColor={{ true: c.pitch, false: c.line }} thumbColor="#ffffff"
         onValueChange={async (on) => { setBusy(true); try { await onChange(on); } finally { setBusy(false); } }} />
     </View>
   );

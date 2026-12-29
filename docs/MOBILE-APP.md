@@ -62,6 +62,32 @@ SHA-256, a public fingerprint, not a secret) must be live on the site before the
 opens the browser, reinstall the app. Opened inside WhatsApp's own browser without the app, the website hands the page
 to the phone's browser (Android) or shows how to open it in Safari (iPhone): `src/components/InAppBrowser.tsx`.
 
+## Push notifications (0.6.0): owner's one-time setup
+
+The app gets pop-ups for every bell item. The database sends them to Expo's push service
+(`supabase/migrations/20261229200000_push_notifications.sql`); Google's Firebase delivers them to Android phones.
+Two things only the owner can do, both in his own browser. Nothing is pasted into a chat, and nothing goes into the code.
+
+1. **Firebase project and app file**
+   - console.firebase.google.com → Add project → "CricSplit" (Google Analytics: off).
+   - Add app → Android → package `com.cricsplit.app.beta` → Register → download `google-services.json`.
+     Add a second Android app with package `com.cricsplit.app` (Live) and download the file again: the new file covers both.
+   - expo.dev → the CricSplit project → Environment variables → Add → Name `GOOGLE_SERVICES_JSON`, Type **File**,
+     upload `google-services.json`, environments Preview and Production, visibility Secret. Delete the file from Downloads.
+2. **Firebase's sending key for Expo**
+   - Firebase → Project settings (gear) → Service accounts → Generate new private key (a .json file downloads).
+   - On the PC, in `mobile/`: `npx eas-cli@latest credentials` → Android → `preview` → Google Service Account →
+     Manage your Google Service Account Key for Push Notifications (FCM V1) → Set up → Upload, and pick that file.
+     Do the same for `production`. Then delete the file from Downloads.
+3. **SQL**: run `20261229200000_push_notifications.sql` on `cricsplit-beta`, then (after the phone test, with "ship it")
+   on `cricsplit`. Undo: `supabase/undo/20261229200000_push_notifications.sql`.
+4. **Build 0.6.0** as usual, open the app, allow notifications when Android asks, then from another login (the website on
+   the laptop) do something that rings his bell, e.g. record a ₹1 cash payment for him: a pop-up should arrive within seconds,
+   and tapping it opens the right screen. Profile → Notifications: switch Payments off, repeat: no pop-up, the bell still rings.
+
+Without step 1 the app still builds and works; it just gets no pop-ups. Website pop-ups and Approve / Not received
+buttons on the notification come later.
+
 ## Install on the OnePlus
 
 Open the build's link on the phone (or scan its QR code on expo.dev), download the APK, allow "Install unknown apps"

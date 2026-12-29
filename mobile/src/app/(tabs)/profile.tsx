@@ -3,7 +3,7 @@ import { emailSupport } from "@/lib/links";
 import { router, useLocalSearchParams } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
-import { Alert, Image, Modal, Pressable, Text, View } from "react-native";
+import { Alert, Image, Modal, Platform, Pressable, Text, View } from "react-native";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
@@ -14,7 +14,7 @@ import { Board, Fold, Ground, GroundHead, GroundSheet, IconTile, PhotoLine, useF
 import { payTime } from "@/components/PlayerCard";
 import { tap } from "@/lib/haptics";
 import { HeaderBell } from "@/components/HeaderBell";
-import { AlertIcon, ChartIcon, CloseIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/icons";
+import { AlertIcon, BellIcon, ChartIcon, CloseIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { Avatar, Button, Card, Chip, ErrorText, Field, GradeBadge, Hint, Loading, Note, PavilionScreen, SectionTitle, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
@@ -22,6 +22,7 @@ import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { loadEmailVerify, loadProfile, type ProfileData } from "@/lib/data";
 import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
+import { PushSettings } from "@/components/PushSettings";
 import { useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
@@ -37,7 +38,7 @@ export default function Profile() {
   const { open: openParam } = useLocalSearchParams<{ open?: string }>();
   const q = useQuery({ queryKey: keys.profile, queryFn: loadProfile });
   useScreenTiming("/app/profile", !!q.data);
-  const folds = useFoldGroup<"details" | "login" | "appearance" | "form">(openParam === "form" ? "form" : openParam === "details" ? "details" : null);
+  const folds = useFoldGroup<"details" | "login" | "appearance" | "push" | "form">(openParam === "form" ? "form" : openParam === "details" ? "details" : null);
   // Home's "Your Form" opens What Form Means (owner, 26 Dec 2026), even when Profile is already open.
   useEffect(() => { if (openParam === "form" || openParam === "details") folds.open(openParam); }, [openParam]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} title="Profile" eyebrow="Your Form and details" />;
@@ -112,6 +113,15 @@ export default function Profile() {
               <Appearance />
             </Fold>
             <View style={{ height: 1, backgroundColor: c.line }} />
+            {Platform.OS !== "web" && (
+              <>
+                <Fold icon={<BellIcon size={20} color={folds.isOpen("push") ? "#fff" : c.ink} />} title="Notifications" hint="What pops up on this phone"
+                  open={folds.isOpen("push")} onToggle={() => folds.toggle("push")} testID="fold-push">
+                  {folds.isOpen("push") ? <PushSettings /> : null}
+                </Fold>
+                <View style={{ height: 1, backgroundColor: c.line }} />
+              </>
+            )}
             <Fold icon={<ChartIcon size={20} color={folds.isOpen("form") ? "#fff" : c.ink} />} title="What Form Means" hint="How quickly you pay"
               open={folds.isOpen("form")} onToggle={() => folds.toggle("form")} testID="fold-form">
               <View style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }} testID="form-list">

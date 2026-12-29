@@ -1071,3 +1071,10 @@ export const loadAdminActivity = offlineSafe(loadAdminActivityRaw);
 export const loadAdminMessages = offlineSafe(loadAdminMessagesRaw);
 export const loadAdminLogins = offlineSafe(loadAdminLoginsRaw);
 export const loadAdminAnnouncements = offlineSafe(loadAdminAnnouncementsRaw);
+
+/** Profile → Notifications: the push groups I switched off (0.6.0). */
+export async function loadPushOff() {
+  const { data, error } = await supabase.rpc("my_push_off");
+  if (error) throw error;
+  return (data ?? []) as string[];
+}

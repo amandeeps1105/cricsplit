@@ -21,7 +21,7 @@ drop policy if exists "payment proofs: being deleted" on storage.objects;
 drop policy if exists "payment proofs: delete marked" on storage.objects;
 drop view if exists public.score_credits, public.score_dues, public.public_profiles cascade;
 drop sequence if exists public.match_statement_seq;
-drop table if exists public.save_keys, public.app_numbers, public.team_start_requests, public.availability_answers, public.availability_questions, public.team_join_requests, public.team_join_links, public.payment_proof_views, public.payment_proof_files, public.reports, public.account_actions, public.email_checks, public.session_logins, public.number_deletions, public.code_sends, public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
+drop table if exists public.push_tokens, public.save_keys, public.app_numbers, public.team_start_requests, public.availability_answers, public.availability_questions, public.team_join_requests, public.team_join_links, public.payment_proof_views, public.payment_proof_files, public.reports, public.account_actions, public.email_checks, public.session_logins, public.number_deletions, public.code_sends, public.app_config, public.notifications, public.contact_changes, public.held_numbers, public.contact_change_requests, public.login_security, public.account_notices, public.rate_events, public.rate_limits, public.announcements, public.adjustment_questions, public.match_adjustments, public.nav_timings, public.match_statements, public.message_log, public.former_numbers, public.app_settings, public.money_transfers, public.audit_log, public.payments, public.expense_shares, public.expenses,
   public.match_participants, public.matches, public.team_members, public.teams, public.profiles cascade;
 do $$
 declare r record;
@@ -42,7 +42,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks')
+        'team_lifecycle','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks','push_group','register_push_token','forget_push_token','set_push_group','my_push_off','push_targets','push_notification')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -18114,6 +18114,150 @@ end;
 $$;
 revoke execute on function public.match_paybacks(uuid) from public, anon;
 grant execute on function public.match_paybacks(uuid) to authenticated;
+
+commit;
+
+-- Push notifications for the mobile app (owner, 29 Dec 2026; app 0.6.0).
+--
+-- Every bell item also pops up on the phone. The database sends it itself, the moment the item is written, to Expo's push
+-- service (which hands it to Google's Firebase for Android). No server and no secret are involved: a push carries only what the
+-- bell item already says (its title, body and link), and goes only to the phones the player himself registered.
+--
+-- * push_tokens: each phone's push address, registered by the app after login (register_push_token) and dropped on
+--   logging out (forget_push_token). A phone belongs to one player at a time: registering it moves it.
+-- * Four groups a player can switch off in Profile (set_push_group): Payments, Matches and dues, Team, CricSplit.
+--   Account safety (account_changed) always comes, like the bell.
+-- * pg_net sends the request after the transaction commits. Where pg_net isn't there (the test copy), nothing is sent.
+-- * The website stays as it is (the bell); WhatsApp messages are unchanged.
+
+begin;
+
+-- pg_net is one of Supabase's own extensions. The local test copy doesn't have it: then pushes are simply not sent.
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_net') then
+    create extension if not exists pg_net;
+  end if;
+end;
+$$;
+
+create table public.push_tokens (
+  token      text primary key check (token ~ '^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,80}\]$'),
+  player_id  uuid not null references public.profiles (id) on delete cascade,
+  platform   text not null check (platform in ('android', 'ios')),
+  created_at timestamptz not null default now(),
+  seen_at    timestamptz not null default now()
+);
+create index on public.push_tokens (player_id);
+alter table public.push_tokens enable row level security;
+-- No policies: only the functions below read or write it.
+revoke all on public.push_tokens from public, anon, authenticated;
+
+-- The groups he switched off. Empty = all on.
+alter table public.profiles add column push_off text[] not null default '{}'
+  check (push_off <@ array['payments', 'matches', 'team', 'cricsplit']::text[]);
+
+-- Which group a bell item belongs to (the Android channel too). 'account' can't be switched off.
+create function public.push_group(p_kind text) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when p_kind = 'account_changed' then 'account'
+    when p_kind in ('payment_in_review', 'payment_to_approve', 'payment_approved', 'payment_not_received', 'payment_reversed',
+                    'payment_restored', 'payment_recorded', 'payment_taken_back', 'owed_back', 'write_off', 'proof_viewed') then 'payments'
+    when p_kind in ('match_finalized', 'fee_waived', 'dues_reminder', 'amount_changed', 'adjustment_questioned', 'question_answered',
+                    'availability_asked', 'availability_cancelled') then 'matches'
+    when p_kind in ('team_added', 'team_removed', 'role_changed', 'team_closed', 'team_reopened', 'join_request', 'join_declined',
+                    'dispute_raised') then 'team'
+    else 'cricsplit'
+  end
+$$;
+
+-- The app, after login and on each start: this phone's push address now belongs to me.
+create function public.register_push_token(p_token text, p_platform text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.me();
+begin
+  if v_me is null then perform public.deny('Log in first'); end if;
+  if p_token is null or p_token !~ '^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,80}\]$' then perform public.deny('That isn''t a push address'); end if;
+  if p_platform not in ('android', 'ios') then perform public.deny('Unknown phone'); end if;
+  insert into public.push_tokens (token, player_id, platform) values (p_token, v_me, p_platform)
+  on conflict (token) do update set player_id = v_me, platform = excluded.platform, seen_at = now(),
+    created_at = case when public.push_tokens.player_id = v_me then public.push_tokens.created_at else now() end;
+  -- At most 5 phones each: the ones not seen for longest go.
+  delete from public.push_tokens where player_id = v_me and token in (
+    select token from public.push_tokens where player_id = v_me order by seen_at desc offset 5);
+end;
+$$;
+
+-- Logging out on this phone: no more pushes to it (only my own address can be dropped).
+create function public.forget_push_token(p_token text) returns void
+language sql security definer set search_path = public as $$
+  delete from public.push_tokens where token = p_token and player_id = public.me();
+$$;
+
+-- Profile: switch a group on or off.
+create function public.set_push_group(p_group text, p_on boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.me();
+begin
+  if v_me is null then perform public.deny('Log in first'); end if;
+  if p_group not in ('payments', 'matches', 'team', 'cricsplit') then perform public.deny('Account safety notifications can''t be switched off'); end if;
+  update public.profiles
+     set push_off = case when p_on then array_remove(push_off, p_group)
+                         else array(select distinct x from unnest(push_off || p_group) x order by 1) end
+   where id = v_me;
+end;
+$$;
+
+-- Profile: the groups I switched off.
+create function public.my_push_off() returns text[]
+language sql stable security definer set search_path = public as $$
+  select coalesce((select push_off from public.profiles where id = public.me()), '{}')
+$$;
+
+-- Where a bell item goes: his phones, unless he switched its group off. (Its own function so the tests can check it.)
+create function public.push_targets(p_notification uuid) returns setof text
+language sql stable security definer set search_path = public as $$
+  select t.token
+    from public.notifications n
+    join public.profiles p on p.id = n.player_id
+    join public.push_tokens t on t.player_id = n.player_id
+   where n.id = p_notification
+     and p.deleted_at is null and p.banned_at is null
+     and not (public.push_group(n.kind) = any (p.push_off))
+   order by t.seen_at desc
+$$;
+
+-- Each new bell item: hand it to Expo's push service for each of his phones. Never stops the bell item itself.
+create function public.push_notification() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v_to text[]; v_group text := public.push_group(new.kind); v_msgs jsonb;
+begin
+  if to_regnamespace('net') is null then return null; end if;
+  select array_agg(x) into v_to from public.push_targets(new.id) x;
+  if v_to is null then return null; end if;
+  select jsonb_agg(jsonb_build_object(
+           'to', tok, 'title', new.title, 'body', new.body, 'sound', 'default', 'priority', 'high',
+           'channelId', v_group, 'data', jsonb_build_object('link', new.link, 'id', new.id)))
+    into v_msgs from unnest(v_to) tok;
+  execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 5000)'
+    using 'https://exp.host/--/api/v2/push/send', v_msgs,
+          '{"Content-Type": "application/json", "Accept": "application/json"}'::jsonb;
+  return null;
+exception when others then
+  -- A push that can't go is not worth losing the bell item over.
+  return null;
+end;
+$$;
+
+create trigger push_after_notify after insert on public.notifications
+  for each row execute function public.push_notification();
+
+revoke execute on function public.push_group(text), public.push_targets(uuid), public.push_notification() from public, anon, authenticated;
+revoke execute on function public.register_push_token(text, text), public.forget_push_token(text), public.set_push_group(text, boolean),
+  public.my_push_off() from public, anon;
+grant execute on function public.register_push_token(text, text), public.forget_push_token(text), public.set_push_group(text, boolean),
+  public.my_push_off() to authenticated;
 
 commit;
 

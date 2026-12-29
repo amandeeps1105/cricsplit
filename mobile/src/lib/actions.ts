@@ -587,3 +587,8 @@ export async function askToStartTeam(input: { name: string; city: string; player
   if (typeof max === "number" && n > max) return { error: `${playersLimitText(max)}.` };
   return rpc("ask_to_start_team", { p_team_name: name, p_city: city, p_players: n, p_heard: input.heard });
 }
+
+/** Push notifications (0.6.0): switch a group on or off for all my phones. Account safety can't be switched off. */
+export const setPushGroup = (group: string, on: boolean) => rpc("set_push_group", { p_group: group, p_on: on });
+export const registerPushToken = (token: string, platform: "android" | "ios") => rpc("register_push_token", { p_token: token, p_platform: platform });
+export const forgetPushToken = (token: string) => rpc("forget_push_token", { p_token: token });

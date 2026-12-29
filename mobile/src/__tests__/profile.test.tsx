@@ -1,13 +1,13 @@
-import { fireEvent, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, screen, userEvent } from "@testing-library/react-native";
 import Profile from "@/app/(tabs)/profile";
 import { renderScreen } from "../../test/render";
 
-const mockActions = { saveProfile: jest.fn(), sendConfirmCode: jest.fn(), checkConfirmCode: jest.fn(), uploadAvatar: jest.fn(), removeAvatar: jest.fn(), setEmail: jest.fn() };
+const mockActions = { setPushGroup: jest.fn(async () => ({ ok: true })), saveProfile: jest.fn(), sendConfirmCode: jest.fn(), checkConfirmCode: jest.fn(), uploadAvatar: jest.fn(), removeAvatar: jest.fn(), setEmail: jest.fn() };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn(), emailSupport: jest.fn() }));
 jest.mock("@/lib/session", () => ({ useAppSession: () => ({ signOut: jest.fn(), refresh: jest.fn(async () => {}) }) }));
 const mockProfile = jest.fn();
-jest.mock("@/lib/data", () => ({ loadProfile: () => mockProfile(), loadEmailVerify: () => Promise.resolve(true) }));
+jest.mock("@/lib/data", () => ({ loadProfile: () => mockProfile(), loadEmailVerify: () => Promise.resolve(true), loadPushOff: async () => ["cricsplit"] }));
 
 const profile = (upi: string | null) => ({
   id: "me", full_name: "Amandeep Singh", avatar_url: null, player_types: ["bowler"], pay_grade: "A+", dues_count: 7, on_time_pct: 100,
@@ -21,6 +21,18 @@ beforeEach(() => {
 });
 
 describe("Profile", () => {
+  it("Notifications: four groups to switch, Account safety always on (0.6.0)", async () => {
+    const user = userEvent.setup();
+    mockProfile.mockResolvedValue(profile("am@okhdfc"));
+    await renderScreen(<Profile />);
+    await user.press(await screen.findByTestId("fold-push-head"));
+    expect(await screen.findByTestId("push-payments")).toHaveProp("value", true);
+    expect(screen.getByTestId("push-cricsplit")).toHaveProp("value", false);
+    expect(screen.getByTestId("push-account")).toHaveProp("disabled", true);
+    await act(async () => { fireEvent(screen.getByTestId("push-payments"), "valueChange", false); });
+    expect(mockActions.setPushGroup).toHaveBeenCalledWith("payments", false);
+  });
+
   it("shows the Form card", async () => {
     mockProfile.mockResolvedValue(profile(null));
     await renderScreen(<Profile />);
