@@ -845,7 +845,7 @@ The match's costs, the split text and extra costs say "you" to the person who pa
 Help and the welcome slides show the night pictures in Night (`guidePicture(id, c.dark)`; pictures come from the website, `/guide/<id>-night.webp`, so that
 site must have them first). Two Help steps reworded (slide Submit; Review, "in the app: In Review"). Look at Help once in Day and in Night on the phone.
 
-## 43. App 0.6.0: everything at once (owner, 29 Dec 2026) → planned, waiting for GO
+## 43. App 0.6.0: everything at once (owner, 29 Dec 2026) → **built on `beta` 30 Dec 2026, waiting for the owner's build**
 
 **One round, one build** (owner: no batches). Built start to finish on `beta`, pushed as it goes; the owner builds 0.6.0 once at the end.
 
@@ -879,3 +879,41 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   then Live; a real pop-up test on his phone. Built last in the round so his setup doesn't hold up the rest.
 
 **At the end:** all checks, version 0.6.0, build commands, one phone checklist including the ₹1 payments on Beta and a push test.
+
+### Built (29–30 Dec 2026, 12 steps on `beta`; app version **0.6.0**)
+- Steps 1–6: theme and kit, Home, Login, Teams and Team, Match (and split, costs), Payments, Pay, team Payments, Profile, Help,
+  Notifications/Activity: the Live website's look (deb2c5c), compared picture by picture, light and dark.
+- Step 7: Who's playing (17), Repeat last match (15), the three missing Admin switches. Step 8: Disputes and Your Reports step by step
+  (31), a teammate's photo large (32). Step 9: Team Profile with folds, join link and Wants to Join (16), team logo Saving/Updated (32),
+  the + menu (New match / Repeat / Ask), Start a Team with requests and the one-team rule (18, 19), Forgive-only write-off, Saved box
+  after recording (38). Step 10: Admin home as the website's hub; each section its own page; App Switches page.
+- Step 11, native touches: QR full brightness and awake; app icon shortcuts (Pay, New match, Collect); hold a match ticket or team card
+  for quick actions; Add to calendar (match menu, Who's playing); Android predictive back; tabs fade; ball-red pull to refresh with a tick;
+  vibration language (tap, tick, thunk, success, warning); bottom sheets.
+  **Changed from the plan:** Reanimated not added (movement already runs on the phone's graphics side through the native driver; Reanimated
+  would add a native library and its Babel step for no visible gain now). The pull to refresh is the phone's own spinner in ball red, not a
+  drawn ball (a drawn one needs Reanimated). Both can come later.
+- Step 12, push: **one** SQL file (`20261229200000_push_notifications.sql` + undo), not two: the database hands each new bell item to Expo's
+  push service itself through pg_net (Supabase's own extension), so there's no webhook and no server step. Tapping a pop-up opens its screen
+  and marks it read. Profile → Notifications (four switches; Account safety always on). Not done: cleaning up dead phones automatically
+  (each phone re-registers on opening and is dropped on log-out; at most 5 per player); a number on the app icon.
+- New native packages (need this build): expo-brightness ~58.0.3, expo-keep-awake ~58.0.4, expo-quick-actions ~6.0.2,
+  expo-notifications 58.1.11.
+
+### Owner, in this order
+1. Firebase and Expo setup: `docs/MOBILE-APP.md` → "Push notifications (0.6.0)" (steps 1 and 2). Never paste anything into a chat.
+2. SQL on `cricsplit-beta`: `supabase/migrations/20261229200000_push_notifications.sql`.
+3. Build: on the PC `git pull`, `cd mobile`, `npm ci`, `npx eas-cli@latest build --profile preview --platform android`.
+
+### Phone checklist (0.6.0 on Beta)
+- **Look:** every tab and screen in light and dark; the bottom bar; large text.
+- **Real money (paying screens changed):** ₹1 by QR with Google Pay, PhonePe and CRED (Paytm if at hand): the QR screen goes full bright
+  and doesn't sleep; approve it; record a cash payment: the green Payment Recorded box.
+- **Push:** allow notifications; from the website record ₹1 cash for yourself → pop-up within seconds; tap it → the right screen, bell item
+  read. Profile → Notifications → Payments off → no pop-up, bell still rings. Log out → no pop-ups to this phone.
+- **Who's playing:** + → Ask who's playing; answer In from another login; Create match ticks the In players; Add to calendar.
+- **Repeat last match:** + → Repeat last match; untick a cost; create.
+- **Team Profile:** join link (make, share in WhatsApp, open it on another phone, approve); logo change shows Saving then Updated.
+- **Native:** hold the app icon (Pay / New match / Collect); hold a match ticket and a team card; Android back swipe shows the screen behind.
+- **Admin:** home, tiles, App Switches page, players list.
+- Then "ship it" for the website part (Help wording, shared files) and the SQL on Live (`cricsplit`) when you're happy.

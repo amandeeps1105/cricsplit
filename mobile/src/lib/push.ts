@@ -7,7 +7,7 @@ import { Linking, Platform } from "react-native";
 import { bellTarget } from "@/lib/bell-link";
 import { CONFIG } from "@/lib/config";
 import { queryClient } from "@/lib/query";
-import { forgetPushToken, registerPushToken } from "@/lib/actions";
+import { forgetPushToken, markRead, registerPushToken } from "@/lib/actions";
 
 /**
  * Push notifications (owner, 29 Dec 2026; app 0.6.0): every bell item also pops up on the phone. The database sends them
@@ -84,8 +84,10 @@ export async function forgetThisPhone() {
 
 export const openPhoneSettings = () => void Linking.openSettings().catch(() => {});
 
-/** Open what a tapped notification is about (same as tapping it in the bell). */
-function openLink(link: unknown) {
+/** Open what a tapped notification is about, and mark it read (same as tapping it in the bell). */
+function openLink(data: Record<string, unknown> | undefined) {
+  if (typeof data?.id === "string") void markRead(data.id).then(() => queryClient.invalidateQueries({ queryKey: ["bell"] })).catch(() => {});
+  const link = data?.link;
   const t = bellTarget(typeof link === "string" ? link : null);
   if ("app" in t) router.push(t.app as never);
   else void Linking.openURL(`${CONFIG.site}${t.web}`);
@@ -98,10 +100,10 @@ export function usePush(signedIn: boolean) {
     void registerForPush();
     const last = Notifications.getLastNotificationResponse();
     if (last) {
-      openLink(last.notification.request.content.data?.link);
+      openLink(last.notification.request.content.data);
       void Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
     }
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => openLink(r.notification.request.content.data?.link));
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => openLink(r.notification.request.content.data));
     return () => sub.remove();
   }, [signedIn]);
 }

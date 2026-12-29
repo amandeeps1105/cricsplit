@@ -64,6 +64,8 @@ export const deleteTeam = (teamId: string) => rpc("delete_team", { p_team: teamI
 // Notifications
 
 export const markAllRead = () => rpc("mark_notifications_read", { p_ids: null, p_all: true });
+/** One bell item read (a tapped pop-up, 0.6.0). */
+export const markRead = (id: string) => rpc("mark_notifications_read", { p_ids: [id], p_all: false });
 /** Opening Notifications: announcements up to this one stop sitting on top, on every device (W2). */
 export const markAnnouncementsSeenEverywhere = (upto: string) => rpc("mark_announcements_seen", { p_upto: upto });
 
