@@ -840,3 +840,8 @@ The match's costs, the split text and extra costs say "you" to the person who pa
 - To build: a player who paid upfront shows a sign beside his amount ("To Get ₹30", then "Paid Back"); the details stand under the row, open at first, and a tap closes or opens them; also on My
   Share. The database gives it (`match_paybacks`, SQL `20261229150000_match_paybacks.sql`) and the words are shared (`shared/pay-back.ts`). Until then
   the app still says "team owes him ₹30" after he has been paid back.
+
+## 42. Help pictures by day and by night (owner, 29 Dec 2026) → done in the code, comes with the next app build
+
+Help and the welcome slides show the night pictures in Night (`guidePicture(id, c.dark)`; pictures come from the website, `/guide/<id>-night.webp`, so that
+site must have them first). Two Help steps reworded (slide Submit; Review, "in the app: In Review"). Look at Help once in Day and in Night on the phone.

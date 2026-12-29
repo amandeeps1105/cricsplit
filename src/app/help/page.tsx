@@ -6,6 +6,7 @@ import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guid
 import { Fold } from "@/components/Fold";
 import { COLUMN, GroundHead, PHOTO_TITLE } from "@/components/GroundHead";
 import { PageMain, Steady } from "@/components/Steady";
+import { GuidePicture } from "@/components/GuidePicture";
 import { Tabs } from "@/components/Tabs";
 
 export const metadata: Metadata = { title: "Help" };
@@ -22,8 +23,7 @@ function Topics({ topics, group }: { topics: GuideTopic[]; group: string }) {
             ))}
           </Steady></ol>
           {/* Taken automatically from the test copy with made-up players. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/guide/${t.id}.webp`} alt="" loading="lazy" width={380} height={300}
+          <GuidePicture id={t.id} width={380} height={300}
             className="mx-auto mt-4 h-auto w-full max-w-[19rem] rounded-2xl border border-line" />
         </Fold>
       ))}
@@ -49,9 +49,8 @@ export default function HelpPage() {
                   <Fold key={f.q} id={f.id} group="faq" title={f.q}>
                     <p className="text-[15px] leading-relaxed text-muted">{f.a}</p>
                     {f.picture && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={`/guide/${f.picture}.webp`} alt="" loading="lazy" width={760} height={500}
-                        className="mx-auto mt-4 block h-auto w-full max-w-[480px]" />
+                      <GuidePicture id={f.picture} width={760} height={500}
+                        className="mx-auto mt-4 h-auto w-full max-w-[480px]" />
                     )}
                   </Fold>
                 ))}

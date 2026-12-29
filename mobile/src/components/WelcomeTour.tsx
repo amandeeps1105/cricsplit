@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useState } from "react";
 import { Image, Modal, Pressable, Text, View } from "react-native";
+import { guidePicture } from "@shared/guide";
 import { CONFIG } from "@/lib/config";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
@@ -35,7 +36,7 @@ export function WelcomeTour({ joinedAt }: { joinedAt: string | null }) {
         <View accessibilityViewIsModal testID="welcome-tour" style={{ marginTop: "auto", borderRadius: 28, overflow: "hidden", backgroundColor: c.card }}>
           <View style={{ paddingHorizontal: 20, paddingTop: 20, overflow: "hidden" }}>
             <Sky height={260} />
-            <Image source={{ uri: `${CONFIG.site}/guide/${s.img}.webp` }} accessibilityIgnoresInvertColors resizeMode="cover"
+            <Image source={{ uri: CONFIG.site + guidePicture(s.img, c.dark) }} accessibilityIgnoresInvertColors resizeMode="cover"
               style={{ alignSelf: "center", width: "100%", maxWidth: 300, height: 220, borderTopLeftRadius: 12, borderTopRightRadius: 12,
                 borderWidth: 1, borderBottomWidth: 0, borderColor: c.line, backgroundColor: c.wash }} />
           </View>

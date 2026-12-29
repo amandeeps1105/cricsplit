@@ -66,11 +66,11 @@ const shots = [
   { id: "captain-finalize", who: "captain", url: `/matches/${finalized}`, clip: { top: 0, height: 760 } },
   // Help → "How is a match's cost split?": the match as a table (11 Dec 2026).
   // A wider screen so the whole table fits in the picture (no cut-off columns).
-  { id: "faq-split-table", who: "player", url: `/matches/${finalized}/split`, before: async (p) => {
+  { id: "faq-split-table", who: "player", url: `/matches/${finalized}/split`, before: async (p, night) => {
       await p.setViewportSize({ width: 1000, height: 1600 });
       await p.addStyleTag({ content: `[data-testid='split-table'] { position: absolute !important; left: 16px; z-index: 50; width: max-content !important; max-width: none !important; }
         [data-testid='split-table'] .overflow-x-auto { overflow: visible !important; }
-        html, body { background: #ffffff !important; background-image: none !important; }` });
+        html, body { background: ${night ? "#121821" : "#ffffff"} !important; background-image: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
   { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 378, height: 454 } },
@@ -90,18 +90,19 @@ async function paidPicture(amount) {
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
-for (const s of shots) {
+// Every picture by day and by night (owner, 29 Dec 2026): <id>.webp and <id>-night.webp.
+for (const night of [false, true]) for (const s of shots) {
   const who = people[s.who];
   const token = sign({ sub: who.sub, role: "authenticated", phone: who.phone });
   const session = { access_token: token, refresh_token: "e2e", token_type: "bearer", expires_in: 31536000, expires_at: 4102444800,
     user: { id: who.sub, aud: "authenticated", role: "authenticated" } };
-  const ctx = await browser.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 2, colorScheme: "light", reducedMotion: "reduce" });
+  const ctx = await browser.newContext({ ...devices["Pixel 7"], deviceScaleFactor: 2, colorScheme: night ? "dark" : "light", reducedMotion: "reduce" });
   await ctx.addInitScript(() => { try { sessionStorage.setItem("cs-splash-seen", "1"); localStorage.setItem("cs-tour-done", "1"); } catch {} });
   await ctx.addCookies([{ name: "sb-localhost-auth-token", value: "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"), domain: "localhost", path: "/" }]);
   const page = await ctx.newPage();
   await page.goto(APP + s.url);
   await page.waitForLoadState("networkidle");
-  if (s.before) await s.before(page);
+  if (s.before) await s.before(page, night);
   // Hide the bottom tab bar and anything pinned to the bottom so it doesn't cover the content.
   await page.addStyleTag({ content: "nav[aria-label='Main'], [data-bottom-bar] { display: none !important; }" });
   // The QR code in a guide picture must never be scannable: the test UPI ID is made up, but a real
@@ -122,8 +123,8 @@ for (const s of shots) {
   } else {
     png = await page.screenshot({ clip: { x: 0, y: s.clip.top, width: 412, height: s.clip.height } });
   }
-  await sharp(png).resize({ width: 760 }).webp({ quality: 78 }).toFile(path.join(OUT, `${s.id}.webp`));
-  console.log("saved", s.id);
+  await sharp(png).resize({ width: 760 }).webp({ quality: 78 }).toFile(path.join(OUT, `${s.id}${night ? "-night" : ""}.webp`));
+  console.log("saved", s.id, night ? "night" : "day");
   await ctx.close();
 }
 await browser.close();

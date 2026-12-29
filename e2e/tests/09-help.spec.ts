@@ -76,7 +76,7 @@ test.describe("Help", () => {
       for (let i = 0; i < await folds.count(); i++, topics++) {
         await folds.nth(i).locator("summary").click();
         await expect(folds.nth(i).getByRole("listitem").first()).toBeVisible();
-        const img = folds.nth(i).locator("img");
+        const img = folds.nth(i).locator("img:visible");
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
       }
@@ -84,6 +84,28 @@ test.describe("Help", () => {
     expect(topics).toBe(9);
     await openTab(page, "FAQs");
     await expect(page.getByRole("heading", { name: "Questions and answers" })).toBeVisible();
+  });
+
+  test("the pictures follow Day or Night: the player's choice, else the phone's; only the one shown is downloaded", async ({ as }) => {
+    for (const [phone, choice, src] of [
+      ["light", null, "/guide/player-owe.webp"], ["dark", null, "/guide/player-owe-night.webp"],
+      ["dark", "light", "/guide/player-owe.webp"], ["light", "dark", "/guide/player-owe-night.webp"],
+    ] as const) {
+      // A fresh browser each time: a picture it already has would be asked for again from its memory.
+      const page = await as(null);
+      const asked: string[] = [];
+      page.on("request", (r) => { if (r.url().includes("/guide/")) asked.push(new URL(r.url()).pathname); });
+      const shown = page.locator("#player-owe img:visible");
+      await page.emulateMedia({ colorScheme: phone });
+      await page.goto("/privacy");
+      await page.evaluate((c) => { if (c) localStorage.setItem("cs-theme", c); else localStorage.removeItem("cs-theme"); }, choice);
+      await page.goto("/help#player-owe");
+      await expect(shown).toHaveCount(1);
+      await expect(shown).toHaveAttribute("src", src);
+      await shown.scrollIntoViewIfNeeded();
+      await expect.poll(() => shown.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      expect(asked).toEqual([src]);
+    }
   });
 
   test("a link to one question opens its tab and the answer, and so does a link to a topic", async ({ as }) => {

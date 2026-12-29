@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Image, Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import { APP_INFO } from "@shared/app";
-import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
+import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, guidePicture, type GuideTopic } from "@shared/guide";
 import { ChevronDownIcon } from "@/components/icons";
 import { HeaderBell } from "@/components/HeaderBell";
 import { BAR_H, Body, Card, CompactHeader, Hint, PavilionScreen, SmallButton, T } from "@/components/pavilion";
@@ -59,7 +59,7 @@ function Topics({ topics }: { topics: GuideTopic[] }) {
         <Card key={t.id} style={{ overflow: "hidden" }}>
           <View style={{ borderBottomWidth: 1, borderBottomColor: c.line, backgroundColor: c.wash, paddingHorizontal: 16, paddingTop: 16, alignItems: "center" }}>
             {/* Taken automatically from the test copy with made-up players (the website's public/guide). */}
-            <Image source={{ uri: `${CONFIG.site}/guide/${t.id}.webp` }} accessibilityIgnoresInvertColors resizeMode="contain"
+            <Image source={{ uri: CONFIG.site + guidePicture(t.id, c.dark) }} accessibilityIgnoresInvertColors resizeMode="contain"
               style={{ width: "100%", maxWidth: 304, aspectRatio: 380 / 300, borderTopLeftRadius: 12, borderTopRightRadius: 12, borderWidth: 1, borderBottomWidth: 0, borderColor: c.line }} />
           </View>
           <View style={{ padding: 16, gap: 8 }}>
@@ -97,7 +97,7 @@ function Faqs() {
             </Pressable>
             {on && <T style={{ paddingHorizontal: 16, paddingBottom: 16, color: c.muted, fontSize: 14, lineHeight: 21 }}>{f.a}</T>}
             {on && f.picture && (
-              <Image source={{ uri: `${CONFIG.site}/guide/${f.picture}.webp` }} accessibilityIgnoresInvertColors resizeMode="contain"
+              <Image source={{ uri: CONFIG.site + guidePicture(f.picture, c.dark) }} accessibilityIgnoresInvertColors resizeMode="contain"
                 style={{ marginHorizontal: 16, marginBottom: 16, aspectRatio: 1.45 }} />
             )}
           </View>

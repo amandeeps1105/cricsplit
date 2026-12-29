@@ -1,6 +1,6 @@
 /**
  * "How CricSplit works": one picture and 3 short steps per topic. The pictures
- * (public/guide/<id>.webp) are taken automatically from the test copy with made-up
+ * (public/guide/<id>.webp, and <id>-night.webp) are taken automatically from the test copy with made-up
  * players: `npm run e2e:up && npm run guide:shots`. Re-run whenever a screen changes.
  */
 export interface GuideTopic {
@@ -8,6 +8,9 @@ export interface GuideTopic {
   title: string;
   steps: [string, string, string];
 }
+
+/** Where a Help picture is on the website: each has a day and a night one. */
+export const guidePicture = (id: string, night: boolean) => `/guide/${id}${night ? "-night" : ""}.webp`;
 
 export const PLAYER_GUIDE: GuideTopic[] = [
   {

@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { GuidePicture } from "./GuidePicture";
 import { ui } from "./ui";
 
 const KEY = "cs-tour-done";
 const SLIDES = [
-  { img: "/guide/player-owe.webp", title: "This is what you owe", text: "Each team shows what you owe in total, and your share for every match." },
-  { img: "/guide/player-pay.webp", title: "Tap Pay, save the QR code", text: "In any UPI app tap Scan, then the gallery icon, and pick it. The amount fills in by itself." },
-  { img: "/guide/player-utr.webp", title: "Then tell the captain", text: "Then add the screenshot and submit. The captain approves it." },
+  { img: "player-owe", title: "This is what you owe", text: "Each team shows what you owe in total, and your share for every match." },
+  { img: "player-pay", title: "Tap Pay, save the QR code", text: "In any UPI app tap Scan, then the gallery icon, and pick it. The amount fills in by itself." },
+  { img: "player-utr", title: "Then tell the captain", text: "Then add the screenshot and submit. The captain approves it." },
 ];
 
 /** Three quick slides for a new player, shown once on this phone. */
@@ -40,8 +41,7 @@ export function WelcomeTour() {
       <div role="dialog" aria-modal="true" aria-labelledby="tour-title"
         className="w-full max-w-sm overflow-hidden rounded-[2.125rem] border border-line bg-card text-ink shadow-[0_24px_60px_-12px_rgb(8_16_28/0.6)]">
         <div className="bg-wash px-5 pt-5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={s.img} alt="" width={380} height={300} className="mx-auto max-h-60 w-auto rounded-t-xl border border-b-0 border-line object-cover object-top" />
+          <GuidePicture key={s.img} id={s.img} width={380} height={300} className="mx-auto max-h-60 w-auto rounded-t-xl border border-b-0 border-line object-cover object-top" />
         </div>
         <div className="p-5">
           <p className="text-sm text-muted">{step + 1} of {SLIDES.length}</p>

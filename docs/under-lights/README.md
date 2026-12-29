@@ -201,7 +201,8 @@ Later rules override earlier ones ("round 4" and "round 5" near the end of the `
 - Headings, every screen: the name is medium weight, not thin (`PHOTO_TITLE`; big amounts stay thin). A short label above it is in capitals
   (`PHOTO_LABEL`, or `label` on `PhotoPage`, `PlainPage`, `AdminPage`); names, dates, counts and sentences stay as written (`PHOTO_LINE`, `line`).
 - Teams: a card says "12 Players", then the role in a grey pill (`Chip tone="plain"`).
-- Help's pictures: all 10 retaken on 29 Dec 2026, after the polish; two steps reworded to match the screens.
+- Help's pictures: all 10 retaken on 29 Dec 2026, after the polish; two steps reworded to match the screens. Each has a night one too
+  (`<id>-night.webp`): `GuidePicture` shows the one for Day or Night, on Help and the welcome slides (owner, 29 Dec 2026).
 - Sliding tabs by day, every screen: a blue-grey pressed-in track (`--tabs`), white lens. Night is unchanged.
 - Team: "What each stage means" stands beside the first heading of the match list ("Open" is new; else "Settled" or "Paid & Done"), not under it.
 - Verified is a green seal beside the name (`VerifiedBadge`, `Seal`; `--seal`), in Squad and Team Profile. The second line is the role and player type,
