@@ -34,7 +34,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     steps: [
       "Come back to CricSplit, tap I've Paid (on the website) and choose the app you used.",
       "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead.",
-      "Submit. It shows In Review until the captain or treasurer approves it.",
+      "Slide Submit to the end. It shows In Review until the captain or treasurer approves it.",
     ],
   },
   {
@@ -80,7 +80,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     id: "captain-approve",
     title: "Approve payments",
     steps: [
-      "Payments players submit appear under In Review on your team's Payments.",
+      "Payments players submit appear on your team's Payments, under Review (in the app: In Review).",
       "Check the money arrived in your UPI app (the UTR helps), then Approve.",
       "Didn't arrive? Mark it Not received. Paid you directly, in cash or by UPI? Record a payment (for UPI you can add the screenshot they sent you). You'll see the details to check before it saves.",
     ],

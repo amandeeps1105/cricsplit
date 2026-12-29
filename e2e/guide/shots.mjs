@@ -30,15 +30,19 @@ if (sql(`select count(*) from payments where team_id = '${team}' and status = 'c
 }
 
 const shots = [
-  { id: "player-owe", who: "player", url: `/teams/${team}`, clip: { top: 0, height: 640 } },
+  { id: "player-owe", who: "player", url: `/teams/${team}`, clip: { top: 0, height: 682 } },
   // The QR code step (paying by QR, 28 Nov 2026), not the summary card above it.
   { id: "player-pay", who: "player", pad: 14, url: `/teams/${team}/pay`,
     el: (p) => p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first() },
   // Section T: the payment screenshot added (a made-up "payment successful" picture).
   { id: "player-utr", who: "player", pad: 14, url: `/teams/${team}/pay`, before: async (p) => {
+      // The made-up screenshot shows the same amount as the QR code's ticket and the Submit button.
+      const ticket = p.locator("section").filter({ has: p.getByTestId("pay-qr") }).first();
+      const amount = (await ticket.innerText()).match(/Amount\s*(₹[\d,.]+)/i)?.[1];
+      if (!amount) throw new Error("No amount on the QR code's ticket");
       await p.getByRole("button", { name: "I've Paid" }).click();
       await p.getByRole("radio", { name: "PhonePe" }).click();
-      await p.getByTestId("proof-input").first().setInputFiles({ name: "upi.png", mimeType: "image/png", buffer: await paidPicture() });
+      await p.getByTestId("proof-input").first().setInputFiles({ name: "upi.png", mimeType: "image/png", buffer: await paidPicture(amount) });
       await p.getByTestId("proof-done").waitFor();
     },
     el: (p) => p.locator("section").filter({ hasText: "How did you pay?" }).first() },
@@ -50,9 +54,10 @@ const shots = [
   { id: "captain-match", who: "captain", url: `/teams/${team}/matches/new`, clip: { top: 0, height: 700 } },
   // Who paid, the split tabs with ⓘ, the summary line and the shares (10 Dec 2026).
   { id: "captain-cost", who: "captain", url: `/matches/${draft}/expenses/new`, before: async (p) => {
+      // What it was for and the amount come first, on one screen; Next waits for both (25 Dec 2026).
+      await p.getByRole("button", { name: "Ground Fee", exact: true }).click();
       await p.getByLabel("Amount").fill("1200");
       await p.getByRole("button", { name: "Next", exact: true }).click();
-      await p.getByRole("button", { name: "Ground Fee", exact: true }).click();
       if (!(await p.getByTestId("player-shares").evaluate((el) => el.open))) await p.getByTestId("player-shares").locator("summary").click();
       await p.waitForTimeout(700);
       await p.evaluate(() => window.scrollTo(0, 0));
@@ -68,16 +73,16 @@ const shots = [
         html, body { background: #ffffff !important; background-image: none !important; }` });
     },
     el: (p) => p.getByTestId("split-table") },
-  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 352, height: 480 } },
+  { id: "captain-approve", who: "captain", url: `/teams/${team}/payments`, clip: { top: 378, height: 454 } },
   // The squad: cards with the Verified tick and the ⋮ menu (2 Dec 2026), from the top of the list.
-  { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), clip: { height: 700 } },
+  { id: "captain-team", who: "captain", url: `/teams/${team}/players`, from: (p) => p.locator("ul").first(), gap: 6, clip: { height: 690 } },
 ];
 
 /** A plain "payment successful" picture for the Help screenshot step (no real app's look). */
-async function paidPicture() {
+async function paidPicture(amount) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1480"><rect width="720" height="1480" fill="#f4f7f5"/>
     <circle cx="360" cy="420" r="110" fill="#1f8a4c"/><path d="M305 420l40 40 80-85" stroke="#fff" stroke-width="22" fill="none"/>
-    <text x="360" y="640" font-size="88" text-anchor="middle" font-family="sans-serif" font-weight="700">₹300</text>
+    <text x="360" y="640" font-size="88" text-anchor="middle" font-family="sans-serif" font-weight="700">${amount}</text>
     <text x="360" y="720" font-size="38" text-anchor="middle" font-family="sans-serif" fill="#555">Paid successfully</text>
     <text x="360" y="860" font-size="30" text-anchor="middle" font-family="sans-serif" fill="#777">UTR ${Date.now()}</text></svg>`;
   return (await import("sharp")).default(Buffer.from(svg)).png().toBuffer();
@@ -113,7 +118,7 @@ for (const s of shots) {
       : await s.el(page).screenshot();
   } else if (s.from) {
     const box = await s.from(page).boundingBox();
-    png = await page.screenshot({ fullPage: true, clip: { x: 0, y: Math.max(0, box.y - 16), width: 412, height: s.clip.height } });
+    png = await page.screenshot({ fullPage: true, clip: { x: 0, y: Math.max(0, box.y - (s.gap ?? 16)), width: 412, height: s.clip.height } });
   } else {
     png = await page.screenshot({ clip: { x: 0, y: s.clip.top, width: 412, height: s.clip.height } });
   }
