@@ -985,3 +985,9 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
     `team_roster`, `match_proofs`: no repeated look-ups. Same answers (compared on 60 random teams, for every player).
   - Read ahead (`preloadTabs`): Home alone first, then the tabs, then the last match, two teams and one team's Payments.
   - Next step: compare with Admin → Speed after the new build.
+
+**Safari froze on a long list of old matches (website, 30 Dec, late evening), fixed on `beta`:** "See All" and "Show Older" with 36 tickets held the
+page for 5 to 17 seconds in Safari's engine, and taps waited behind it. That was the "Show Older" test that failed now and then (not a lost
+connection). Cause: the ticket's drop-shadow filter around its cut-out notches; the shadow alone or the notches alone are quick, and cutting them with
+clip-path was as slow. Now plain box-shadows drawn behind the ticket (`.ticket::before`, `::after` in globals.css), same look. Measured in WebKit on
+GitHub: 36 tickets about 10 s before, 1 s after; the test passed 20 of 20 (7 of 15 before). Not measured on a real iPhone.

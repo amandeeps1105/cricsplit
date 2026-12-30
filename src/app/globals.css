@@ -616,7 +616,21 @@ body {
   grid-template-columns: 1fr 6.75rem;
   width: 100%;
   text-align: left;
-  filter: drop-shadow(0 0 0.7px var(--ticket-edge)) drop-shadow(0 8px 16px color-mix(in srgb, var(--shade) 62%, transparent));
+  position: relative;
+  isolation: isolate;
+}
+/* Its shadow and thin edge, drawn behind it as plain shadows. Never as a drop-shadow filter: Safari works that out so slowly around a
+   shape with notches that a long list of tickets froze the page for 5 to 17 seconds (measured 30 Dec 2026). */
+.ticket::before, .ticket::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 1.5rem; pointer-events: none; }
+.ticket::before { box-shadow: 0 8px 16px color-mix(in srgb, var(--shade) 62%, transparent); }
+/* The edge goes round the notches: a ring in each, and no line across their mouths. */
+.ticket::after {
+  --x: calc(100% - 6.75rem);
+  box-shadow: 0 0 0.7px var(--ticket-edge);
+  background: radial-gradient(circle at var(--x) 0, #0000 8.3px, var(--ticket-edge) 9px, #0000 9.6px),
+    radial-gradient(circle at var(--x) 100%, #0000 8.3px, var(--ticket-edge) 9px, #0000 9.6px);
+  clip-path: polygon(-2px -2px, calc(var(--x) - 9px) -2px, calc(var(--x) - 9px) 0, calc(var(--x) + 9px) 0, calc(var(--x) + 9px) -2px, calc(100% + 2px) -2px,
+    calc(100% + 2px) calc(100% + 2px), calc(var(--x) + 9px) calc(100% + 2px), calc(var(--x) + 9px) 100%, calc(var(--x) - 9px) 100%, calc(var(--x) - 9px) calc(100% + 2px), -2px calc(100% + 2px));
 }
 .ticket > * { padding: 1.125rem; min-width: 0; }
 .ticket-main {
