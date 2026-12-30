@@ -935,3 +935,4 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   the bottom of the pile; a swipe to the right brings the one before in from the left. Every ticket stays mounted while it moves (it was
   rebuilt on each swipe, which flashed), and nothing is redrawn in the middle of a movement.
 - Ticket edges and the page ending: the Home fixes above cover this page too (checked in pictures, day and night).
+- "Collected" on the team board (app and website) rounds down, so it says 100% only when every rupee is in.

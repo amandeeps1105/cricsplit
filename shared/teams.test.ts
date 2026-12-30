@@ -82,6 +82,10 @@ describe("Teams list and team screen", () => {
     expect(s.owing.map((d) => d.player_id)).toEqual(["p1"]);
     expect(s.collectedPct).toBe(50);
     expect(s.anythingOwed).toBe(true);
+    // ₹2 of ₹1,000 still to come: 99%, never 100% until every rupee is in.
+    const nearly = rows.map((d) => (d.player_id === "p1" ? { ...d, owed_paise: 80000, net_paise: 200 } : d));
+    expect(collectSummary(nearly, "me").collectedPct).toBe(99);
+    expect(collectSummary(rows.map((d) => (d.player_id === "p1" ? { ...d, net_paise: 0 } : d)), "me").collectedPct).toBe(100);
     expect(collectSummary(rows.filter((d) => d.player_id === "me"), "me").anythingOwed).toBe(false);
     expect(s.pendingClaims).toBe(1);
     expect(duesRowLabel(rows[0], "me")).toMatchObject({ isCollector: true, kind: "text", text: "Holding team money" });
