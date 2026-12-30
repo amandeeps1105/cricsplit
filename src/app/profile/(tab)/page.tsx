@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { Avatar, Chip, GradeBadge, SectionTitle } from "@/components/kit";
+import { Avatar, GradeBadge, SectionTitle, VerifiedPill } from "@/components/kit";
 import { Fold, OpenFromLink } from "@/components/Fold";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { Board, COLUMN, GroundHead, PHOTO_LINE } from "@/components/GroundHead";
@@ -157,7 +157,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <p className="text-xs font-semibold capitalize text-muted">Mobile number</p>
               <p className="font-semibold">{phone ? formatPhone(phone) : "Not added yet"}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                {phone && phoneVerified && <Chip tone="green">Verified</Chip>}
+                {phone && phoneVerified && <VerifiedPill />}
                 <span className="text-xs text-muted">
                   {!PHONE_OTP_LIVE
                     ? "Adding a number with a WhatsApp code is coming soon."

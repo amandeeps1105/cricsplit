@@ -39,6 +39,18 @@ export function Chip({ children, tone = "neutral", asWritten = false }: {
   return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${asWritten ? "" : "capitalize"} ${tones[tone]}`}>{children}</span>;
 }
 
+/** A number or email that's verified or not: solid, with a sign, so it's clear on every ground, day and night (owner, 30 Dec 2026). */
+export function VerifiedPill({ ok = true }: { ok?: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full py-0.5 pl-2 pr-2.5 text-xs font-bold ${ok ? "bg-[#0b7f50] text-white" : "bg-[#f5b942] text-[#3a2500]"}`}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={ok ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v8M12 18.5v.1"} />
+      </svg>
+      {ok ? "Verified" : "Not Verified"}
+    </span>
+  );
+}
+
 /** A quiet line above a list: its name, a thin line, and on the right what helps to read it ("What each stage means ⓘ"). */
 export function ListHeading({ children, side, className = "", testId }: { children: React.ReactNode; side?: React.ReactNode; className?: string; testId?: string }) {
   return (

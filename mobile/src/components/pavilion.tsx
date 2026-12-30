@@ -626,6 +626,20 @@ export function Chip({ children, tone: t = "neutral" }: { children: React.ReactN
   );
 }
 
+/** A number or email that's verified or not: solid, with a sign, so it's clear on every ground, day and night (owner, 30 Dec 2026). */
+export function VerifiedPill({ ok = true }: { ok?: boolean }) {
+  const ink = ok ? "#ffffff" : "#3a2500";
+  return (
+    <View testID={ok ? "pill-verified" : "pill-not-verified"} style={{ flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", backgroundColor: ok ? "#0b7f50" : "#f5b942",
+      borderRadius: 999, paddingLeft: 7, paddingRight: 10, paddingVertical: 3 }}>
+      <Svg width={13} height={13} viewBox="0 0 24 24" fill="none" stroke={ink} strokeWidth={3.4} strokeLinecap="round" strokeLinejoin="round">
+        <Path d={ok ? "M5 12.5l4.5 4.5L19 7.5" : "M12 5v8M12 18.5v.1"} />
+      </Svg>
+      <T maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: ink, fontFamily: font.bold, fontSize: 12.5 }}>{ok ? "Verified" : "Not Verified"}</T>
+    </View>
+  );
+}
+
 export function Avatar({ name, src, size = 40, top }: { name: string; src?: string | null; size?: number;
   /** In a list: level with the name, however many lines follow (owner, 30 Dec 2026). */
   top?: boolean }) {

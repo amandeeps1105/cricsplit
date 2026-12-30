@@ -969,3 +969,19 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   website); the bottom bar's selected tab has the same gap on every side.
 - Adjust tab: Reopen and Archive Now side by side, one quiet and one dark, each with an icon and its own "working" look (app and website).
 - Every button shows its states: `Press` in the app, base rules in `globals.css` on the website (hand, softer on hover, pressed, dim when off).
+
+**After the third 0.6.0 build (30 Dec, evening), done on `beta`; the app part needs a new build. SQL first: `20261230120000_app_speed.sql` (Beta, then Live):**
+- Swipe to the right: the left swipe backwards (the ticket comes in with the finger, leaning; the others step back). It couldn't be seen
+  because a new ticket was drawn at the moment the movement began, and the phone skipped the frames. React now hears about a swipe only
+  when the movement is over (`MatchStack.tsx`: never call `show` before or during a movement); the count changes at once.
+- "Verified" / "Not Verified" in Login Details: solid with a sign (`VerifiedPill`, app and website), clear day and night.
+- Speed. Measured on the owner's phone on 30 Dec, first open: Home 3.4 to 4.8 s, Team 1.6 to 2.1, Match 1.1 to 4.5, Payments 1.3 to 3.1, Team Profile
+  1.5; opened again 0.1 to 0.2. Causes: 10 to 20 requests a screen, and slow sums on Payments.
+  - One request per screen: `app_screen(screen, id)` (security invoker: the player's own rights and rules) for Home, Team, Team Profile,
+    Payments and Match. `mobile/src/lib/one-trip.ts` hands its answers to the loaders in `data.ts`, which are otherwise unchanged; a
+    piece that isn't in it is asked for by itself, and without the SQL everything works as before. A new read on one of these screens:
+    add it to `app_screen` under the same name (`app_speed_test.sql` checks each piece against the separate question).
+  - `team_payment_matches`, `team_reverse_until`, `match_pay_details`: once for the team instead of per player or payment.
+    `team_roster`, `match_proofs`: no repeated look-ups. Same answers (compared on 60 random teams, for every player).
+  - Read ahead (`preloadTabs`): Home alone first, then the tabs, then the last match, two teams and one team's Payments.
+  - Next step: compare with Admin → Speed after the new build.

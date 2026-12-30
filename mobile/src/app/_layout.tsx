@@ -57,7 +57,7 @@ function Gated() {
   // Logged in: read the four tabs ahead.
   useEffect(() => {
     if (gate === "login") { queryClient.clear(); resetSpeed(); }
-    if (gate === "home") preloadTabs();
+    if (gate === "home") void preloadTabs();
   }, [gate]);
 
   // Android's launch screen stays until we know who's here and whether the opening animation

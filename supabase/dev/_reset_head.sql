@@ -30,7 +30,7 @@ begin
     select p.oid::regprocedure as sig
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public'
-      and p.proname in ('me','is_admin','is_captain','is_manager','is_member','can_view_player','shares_team_with_me',
+      and p.proname in ('app_screen','me','is_admin','is_captain','is_manager','is_member','can_view_player','shares_team_with_me',
         'normalize_phone','require_me','deny','handle_auth_user','audit','update_my_profile','accept_history_visibility',
         'create_team','rename_team','add_player','fix_unverified_player','remove_player','set_treasurer','transfer_captaincy',
         'assert_manager_of_match','compute_split','resplit_expense','resplit_match','set_participants','set_participant_waiver',

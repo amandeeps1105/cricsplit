@@ -31,11 +31,24 @@ export function prefetchHref(href: unknown) {
   }
 }
 
-/** The four tabs, read ahead once you're in, so switching tabs is instant. */
-export function preloadTabs() {
-  for (const [queryKey, queryFn] of [[keys.home, loadHome], [keys.teams, loadTeams], [keys.paymentsTab, loadPaymentsTab], [keys.profile, loadProfile]] as const) {
-    queryClient.prefetchQuery({ queryKey, queryFn: queryFn as () => Promise<unknown> }).catch(() => {});
-  }
+const ahead = <T,>(queryKey: readonly unknown[], queryFn: () => Promise<T>) =>
+  queryClient.fetchQuery({ queryKey, queryFn }).catch(() => null);
+
+/**
+ * Read ahead once you're in (owner, 30 Dec 2026: the first open of a page took 1 to 4 seconds). Home first and alone, so nothing
+ * slows it down; then the other tabs; then, one at a time, what's most likely tapped next: your teams, the last match, and
+ * the Payments of a team you run. Each is one request. A page read less than 15 seconds ago isn't asked for again.
+ */
+export async function preloadTabs() {
+  const home = await ahead(keys.home, loadHome);
+  await Promise.all([ahead(keys.teams, loadTeams), ahead(keys.paymentsTab, loadPaymentsTab), ahead(keys.profile, loadProfile)]);
+  if (!home) return;
+  const run = home.managed.map((t) => t.id);
+  const open = home.teams.filter((t) => !t.closed_at).map((t) => t.id);
+  const teams = [...new Set([...run, ...open])].slice(0, 2);
+  if (home.last) { const id = home.last.id; await ahead(keys.match(id), () => loadMatch(id)); }
+  for (const id of teams) await ahead(keys.team(id), () => loadTeam(id));
+  if (run[0]) await ahead(keys.teamPayments(run[0]), () => loadTeamPayments(run[0]));
 }
 
 let wired = false;

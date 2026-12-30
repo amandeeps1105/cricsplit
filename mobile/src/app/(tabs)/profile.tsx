@@ -15,7 +15,7 @@ import { tap } from "@/lib/haptics";
 import { HeaderBell } from "@/components/HeaderBell";
 import { MoreMenu } from "@/components/MoreMenu";
 import { AlertIcon, BellIcon, ChartIcon, CloseIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/icons";
-import { Avatar, Button, Card, Chip, ErrorText, Field, GradeBadge, Hint, Loading, Note, PavilionScreen, SectionTitle, SmallButton, T } from "@/components/pavilion";
+import { Avatar, Button, Card, ErrorText, Field, GradeBadge, Hint, Loading, Note, PavilionScreen, SectionTitle, SmallButton, T, VerifiedPill } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { removeAvatar, saveProfile, uploadAvatar } from "@/lib/actions";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
@@ -109,7 +109,7 @@ export default function Profile() {
                     <LabelMini>Mobile number</LabelMini>
                     <T style={{ fontFamily: font.semibold }}>{p.phone ? formatPhone(p.phone.replace(/\D/g, "")) : "Not added yet"}</T>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-                      {p.phone ? <Chip tone="green">Verified</Chip> : null}
+                      {p.phone ? <VerifiedPill /> : null}
                       <T style={{ color: c.muted, fontSize: 12.5 }}>Log in with a WhatsApp code. Others see it masked.</T>
                     </View>
                   </View>
@@ -205,7 +205,7 @@ function EmailRow({ p }: { p: ProfileData }) {
         <View style={{ flex: 1, gap: 4 }}>
           <LabelMini>Email</LabelMini>
           <T numberOfLines={1} style={{ fontFamily: font.semibold, fontSize: 17 }}>{email ?? "Not added yet"}</T>
-          {email ? <Chip tone={p.email_confirmed ? "green" : "gold"}>{p.email_confirmed ? "Verified" : "Not verified"}</Chip> : null}
+          {email ? <VerifiedPill ok={p.email_confirmed} /> : null}
           {!canEdit && !email && <T style={{ color: c.muted, fontSize: 12 }}>Adding an email is coming soon.</T>}
           {trustLater ? <T style={{ color: c.muted, fontSize: 12 }}>Can be used to change your number from {when.format(new Date(trust.trusted_from!))}.</T> : null}
           {!email && !pending && canEdit && <T style={{ color: c.muted, fontSize: 12.5 }}>You'll need it to change your number one day.</T>}

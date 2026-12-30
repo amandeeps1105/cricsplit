@@ -19,6 +19,7 @@ import type { OpenMatch } from "@shared/upi";
 import { dedupeActivity, getAdminActivity, getAdminAttention, getAdminMatches, getAdminOverview, getAdminPlayers, getAdminTeams, PER_PAGE, type AdminAttention, type AdminPlayer, type PlayerSort } from "@shared/admin";
 import { describeActivity } from "@shared/admin-activity";
 import { api } from "./api";
+import { oneByOne, oneTrip, type Asker } from "./one-trip";
 import { supabase } from "./supabase";
 import { proofLinks } from "./proof";
 import { proofStatus } from "@shared/proof";
@@ -98,9 +99,11 @@ const MATCH_COLS = "id, team_id, match_date, opponent, venue, status, finalized_
  */
 function once<T>(fn: () => Promise<T>) {
   let cache: { uid: string; value: Promise<T> } | null = null;
-  return async (): Promise<T> => {
+  return async (packed?: { value: T }): Promise<T> => {
     const { data } = await supabase.auth.getSession();
     const uid = data.session?.user.id ?? "";
+    // Just came with a screen's packet: remembered for the others too.
+    if (packed && packed.value !== null && packed.value !== undefined) cache = { uid, value: Promise.resolve(packed.value) };
     if (!cache || cache.uid !== uid) {
       const value = fn();
       cache = { uid, value };
@@ -111,26 +114,29 @@ function once<T>(fn: () => Promise<T>) {
   };
 }
 
-const me = once(async () => ((await supabase.rpc("me")).data as string | null) ?? null);
+const askMe = once(async () => ((await supabase.rpc("me")).data as string | null) ?? null);
+const me = async (db: Asker = oneByOne) => askMe(db.has("me") ? { value: (await db.rpc("me")).data as string | null } : undefined);
 /** The admin's own account (not "unlocked"; that's is_admin, asked fresh each time). */
-const adminAccount = once(async () => {
+const askAdminAccount = once(async () => {
   const r = await supabase.rpc("is_admin_account");
   return r.error ? null : r.data === true;   // null: ask again next time
 });
+const adminAccount = async (db: Asker = oneByOne) =>
+  askAdminAccount(db.has("is_admin_account") ? { value: (await db.rpc("is_admin_account")).data === true } : undefined);
 
-async function myTeams(myId: string | null) {
-  const { data } = await supabase.from("teams").select(TEAM_COLS).order("name");
+async function myTeams(myId: string | null, db: Asker = oneByOne) {
+  const { data } = await db.read("teams", () => supabase.from("teams").select(TEAM_COLS).order("name"));
   return ((data ?? []) as Team[]).map((t) => ({ ...t, role: roleOf(t, myId) }));
 }
 
-async function loadAccessRaw() {
+async function loadAccessRaw(db: Asker = oneByOne) {
   const [{ data: rows }, admin, { data: mayStart }, { data: stops }, { data: approved }] = await Promise.all([
-    supabase.from("app_settings").select("key, on_value"),
-    adminAccount(),
-    supabase.rpc("can_i_create_teams"),
+    db.read("app_settings", () => supabase.from("app_settings").select("key, on_value")),
+    adminAccount(db),
+    db.rpc("can_i_create_teams"),
     // One team per captain (W29) and team requests (W30), as the website's getCreationAccess.
-    supabase.rpc("one_team_stops_me"),
-    supabase.rpc("team_start_approved"),
+    db.rpc("one_team_stops_me"),
+    db.rpc("team_start_approved"),
   ]);
   return creationAccess((rows ?? []) as { key: string; on_value: boolean }[], admin === true, (mayStart as boolean | null) ?? null, Boolean(stops), Boolean(approved));
 }
@@ -147,8 +153,9 @@ export const loadNewTeam = offlineSafe(loadNewTeamRaw);
 async function loadHomeRaw() {
   // As the website's Home (src/app/dashboard/page.tsx, Under Lights, 29 Dec 2026): the same data, asked the same way.
   const today = todayIST();
-  const myId = await me();
-  const teamsP = myTeams(myId);
+  const db = await oneTrip("home");
+  const myId = await me(db);
+  const teamsP = myTeams(myId, db);
   // My teams' matches and payments only: without that the database checks every row in the app (28 Dec 2026).
   const idsP = teamsP.then((ts) => ts.map((t) => t.id));
   // Who plays in these few matches, asked afterwards: with the list itself, the database reads every match's players.
@@ -156,19 +163,19 @@ async function loadHomeRaw() {
   const withPlayers = async ({ data }: { data: unknown }): Promise<WithPlayers[]> => {
     const list = (data ?? []) as MatchLite[];
     if (list.length === 0) return [];
-    const { data: rows } = await supabase.from("match_participants").select("match_id, player_id").in("match_id", list.map((m) => m.id));
+    const { data: rows } = await db.read("match_players", () => supabase.from("match_participants").select("match_id, player_id").in("match_id", list.map((m) => m.id)));
     const all = (rows ?? []) as { match_id: string; player_id: string }[];
     return list.map((m) => ({ ...m, match_participants: all.filter((p) => p.match_id === m.id) }));
   };
-  const duesP = supabase.rpc("player_dues").then((r) => toMyDues(r.data));
-  const recentP = idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).lte("match_date", today)
-    .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10)).then(withPlayers)
+  const duesP = db.rpc("player_dues").then((r) => toMyDues(r.data));
+  const recentP = idsP.then((ids) => db.read("matches_past", () => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).lte("match_date", today)
+    .order("match_date", { ascending: false }).order("created_at", { ascending: false }).limit(10))).then(withPlayers)
     .then((ms) => ms.filter((m) => !isScheduled(m, today)));
   // Team by team: how much of each match is paid (asked once per team).
   const progressAsked = new Map<string, Promise<Map<string, MatchProgress>>>();
   const progressOf = (teamId: string) => {
     if (!progressAsked.has(teamId)) {
-      progressAsked.set(teamId, Promise.resolve(supabase.rpc("team_match_progress", { p_team: teamId })).then((r) => toProgressMap(r.data) as Map<string, MatchProgress>));
+      progressAsked.set(teamId, Promise.resolve(db.rpc("team_match_progress", { p_team: teamId })).then((r) => toProgressMap(r.data) as Map<string, MatchProgress>));
     }
     return progressAsked.get(teamId)!;
   };
@@ -179,30 +186,30 @@ async function loadHomeRaw() {
 
   const [profile, teams, dues, upcoming, recent, { data: claimed }, { data: questioned }, { data: notice }, { data: activity },
     access, { data: asked }, collecting, rosters, sameName, lastProgress, owingProgress] = await Promise.all([
-    myId ? supabase.from("profiles").select("id, full_name, avatar_url, pay_grade, history_consent_at").eq("id", myId).single().then((r) => r.data) : null,
+    myId ? db.read("profile", () => supabase.from("profiles").select("id, full_name, avatar_url, pay_grade, history_consent_at").eq("id", myId).single()).then((r) => r.data) : null,
     teamsP,
     duesP,
-    idsP.then((ids) => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).gte("match_date", today).order("match_date")
-      .order("created_at", { ascending: false }).limit(10)).then(withPlayers),
+    idsP.then((ids) => db.read("matches_soon", () => onlyTeams(supabase.from("matches").select(MATCH_COLS), ids).gte("match_date", today).order("match_date")
+      .order("created_at", { ascending: false }).limit(10))).then(withPlayers),
     recentP,
-    teamsP.then((ts) => onlyTeams(supabase.from("payments").select("team_id"), managedOf(ts).map((t) => t.id)).eq("status", "claimed")),
-    supabase.rpc("my_questioned_adjustments"),
-    supabase.rpc("current_announcement", { p_place: "home" }),
-    supabase.rpc("my_activity", { p_limit: 6, p_waivers: true }),
-    loadAccess(),
+    teamsP.then((ts) => db.read("claimed", () => onlyTeams(supabase.from("payments").select("team_id"), managedOf(ts).map((t) => t.id)).eq("status", "claimed"))),
+    db.rpc("my_questioned_adjustments"),
+    db.rpc("current_announcement", { p_place: "home" }),
+    db.rpc("my_activity", { p_limit: 6, p_waivers: true }),
+    loadAccessRaw(db),
     // Teams I've asked to join (W27), still waiting for the captain.
-    supabase.rpc("my_join_requests"),
+    db.rpc("my_join_requests"),
     // Captains and treasurers: what each team's players still owe, as on the team page.
-    teamsP.then((ts) => Promise.all(managedOf(ts).map(async (t) => ({ team: t, ...collectSummary(await teamDues(t.id), collectorOf(t)) })))),
+    teamsP.then((ts) => Promise.all(managedOf(ts).map(async (t) => ({ team: t, ...collectSummary(await teamDues(t.id, db), collectorOf(t)) })))),
     // How many players and who collects, for the first few teams and any team that owes him (who pays him back).
     Promise.all([teamsP, duesP]).then(async ([ts, ds]) => {
       const { active, rows } = homeSummary(ds, ts, myId);
       const ids = [...new Set([...active.slice(0, 4), ...rows.filter((r) => r.owedToMe > 0 && !r.collects)].map((r) => r.team_id))];
       return new Map(await Promise.all(ids.map(async (id) =>
-        [id, ((await supabase.rpc("team_roster", { p_team: id })).data ?? []) as { player_id: string; full_name: string; member_status: string }[]] as const)));
+        [id, ((await db.rpc("team_roster", { p_team: id })).data ?? []) as { player_id: string; full_name: string; member_status: string }[]] as const)));
     }),
     // Two of my teams with the same name say whose they are (W31).
-    teamsP.then((ts) => sameNamesOf(ts, myId)),
+    teamsP.then((ts) => sameNamesOf(ts, myId, db)),
     // The last match: his share, and how many have paid.
     Promise.all([teamsP, recentP]).then(async ([ts, rec]) => {
       const m = mineOnly(rec, new Set(managedOf(ts).map((t) => t.id)))[0];
@@ -245,13 +252,13 @@ async function loadHomeRaw() {
     activity: ((activity ?? []) as ActivityRow[]).map((r) => ({ ...r, amount_paise: Number(r.amount_paise) })),
     access,
     // Who's playing (W28), while the admin has it on.
-    playing: access.availabilityOpen ? await loadAvailability() : [],
+    playing: access.availabilityOpen ? await loadAvailability(undefined, db) : [],
   };
 }
 
 /** Open "Who's playing" questions with my own answer (my_availability): one team, or all of mine. */
-export async function loadAvailability(teamId?: string): Promise<AvailabilityRow[]> {
-  const { data } = await supabase.rpc("my_availability", { p_team: teamId ?? null });
+export async function loadAvailability(teamId?: string, db: Asker = oneByOne): Promise<AvailabilityRow[]> {
+  const { data } = await db.rpc("my_availability", { p_team: teamId ?? null });
   return ((data ?? []) as AvailabilityRow[]).map((q) => ({ ...q, in_count: Number(q.in_count), out_count: Number(q.out_count),
     maybe_count: Number(q.maybe_count), waiting_count: Number(q.waiting_count), needed: Number(q.needed) }));
 }
@@ -265,10 +272,10 @@ export async function loadAvailabilityQuestion(id: string): Promise<Availability
 }
 
 /** Two of my teams with the same name say whose they are (W31): asks for the captain's name only for those. */
-async function sameNamesOf(ts: Awaited<ReturnType<typeof myTeams>>, myId: string | null) {
+async function sameNamesOf(ts: Awaited<ReturnType<typeof myTeams>>, myId: string | null, db: Asker = oneByOne) {
   const ask = teamsSharingAName(ts).filter((t) => t.captain_id !== myId);
   const found = await Promise.all(ask.map(async (t) => {
-    const { data } = await supabase.rpc("team_roster", { p_team: t.id });
+    const { data } = await db.rpc("team_roster", { p_team: t.id });
     const cap = ((data ?? []) as { player_id: string; full_name: string }[]).find((r) => r.player_id === t.captain_id);
     return cap ? [[t.id, cap.full_name] as const] : [];
   }));
@@ -293,64 +300,67 @@ async function loadTeamsRaw() {
   return { myId, teams, counts, access, dues: toMyDues(dues), sameName };
 }
 
-async function roster(teamId: string): Promise<RosterRow[]> {
-  const { data } = await supabase.rpc("team_roster", { p_team: teamId });
+async function roster(teamId: string, db: Asker = oneByOne): Promise<RosterRow[]> {
+  const { data } = await db.rpc("team_roster", { p_team: teamId });
   // Current players first, then former; each A to Z by name.
   return ((data ?? []) as RosterRow[])
     .map((r) => ({ ...r, dues_count: Number(r.dues_count) }))
     .sort((a, b) => (a.member_status === b.member_status ? 0 : a.member_status === "active" ? -1 : 1) || byName(a.full_name, b.full_name));
 }
 
-async function teamRow(teamId: string): Promise<Team | null> {
-  const { data } = await supabase.from("teams").select(`${TEAM_COLS}, auto_reminders, short_id`).eq("id", teamId).maybeSingle();
+async function teamRow(teamId: string, db: Asker = oneByOne): Promise<Team | null> {
+  const { data } = await db.read("team", () => supabase.from("teams").select(`${TEAM_COLS}, auto_reminders, short_id`).eq("id", teamId).maybeSingle());
   return (data as Team | null) ?? null;
 }
 
-async function teamDues(teamId: string): Promise<DuesRow[]> {
-  const { data, error } = await supabase.rpc("team_dues", { p_team: teamId });
+async function teamDues(teamId: string, db: Asker = oneByOne): Promise<DuesRow[]> {
+  const { data, error } = await db.rpc("team_dues", { p_team: teamId });
   return error ? [] : toDuesRows(data);
 }
 
 /** The team screen (src/app/teams/[id]/page.tsx). */
 async function loadTeamRaw(teamId: string) {
+  const db = await oneTrip("team", teamId);
   // One round: the totals start as soon as the match list arrives, the team's dues as soon as we know the role.
-  const teamP = teamRow(teamId);
-  const meP = me();
-  const matchesP = supabase.from("matches").select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at")
-    .eq("team_id", teamId).order("match_date", { ascending: false }).order("created_at", { ascending: false })
+  const teamP = teamRow(teamId, db);
+  const meP = me(db);
+  const matchesP = db.read("matches", () => supabase.from("matches").select("id, team_id, match_date, opponent, venue, status, finalized_at, first_finalized_at, archived_at")
+    .eq("team_id", teamId).order("match_date", { ascending: false }).order("created_at", { ascending: false }))
     .then((r) => (r.data ?? []) as MatchLite[]);
   const idsP = matchesP.then((ms) => ms.map((m) => m.id));
   const managerP = Promise.all([teamP, meP]).then(([t, id]) => !!t && roleOf(t, id) !== "player");
   const [team, myId, players, matches, { data: dues }, access, teamDuesRows, totals, mine, { data: progress }, openDues, owedBack] = await Promise.all([
-    teamP, meP, roster(teamId), matchesP,
-    supabase.rpc("player_dues"),
-    loadAccess(),
-    Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? teamDues(teamId) : ([] as DuesRow[]))),
-    idsP.then((ids) => matchTotals(ids)),
-    Promise.all([meP, idsP]).then(([id, ids]) => (id ? myShares(id, ids) : new Map<string, MyPart>())),
-    supabase.rpc("team_match_progress", { p_team: teamId }),
+    teamP, meP, roster(teamId, db), matchesP,
+    db.rpc("player_dues"),
+    loadAccessRaw(db),
+    Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? teamDues(teamId, db) : ([] as DuesRow[]))),
+    idsP.then((ids) => matchTotals(ids, db)),
+    Promise.all([meP, idsP]).then(([id, ids]) => (id ? myShares(id, ids, db) : new Map<string, MyPart>())),
+    db.rpc("team_match_progress", { p_team: teamId }),
     // Dues by match (W14): what each player owes, and is owed, per match (captain/treasurer only).
-    managerP.then(async (m) => (m ? (((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[])
+    managerP.then(async (m) => (m ? (((await db.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[])
       .map((x) => ({ ...x, amt: Number(x.amt), left_paise: Number(x.left_paise), review_paise: Number(x.review_paise) })) : [] as OpenDue[])),
-    managerP.then((m) => (m ? owedBackByMatch(teamId) : [] as OwedBack[])),
+    managerP.then((m) => (m ? owedBackByMatch(teamId, db) : [] as OwedBack[])),
   ]);
   if (!team) return null;
   // Waiting to be let in through the join link (W27): the captain only.
   const joinRequests = roleOf(team, myId) === "captain" && !team.closed_at
-    ? (((await supabase.rpc("team_join_requests_list", { p_team: teamId })).data ?? []) as unknown[]).length : 0;
+    ? (((await db.rpc("team_join_requests_list", { p_team: teamId })).data ?? []) as unknown[]).length : 0;
   const role = roleOf(team, myId);
   const manager = role !== "player";
   const myRow = toMyDues(dues).find((d: MyDues) => d.team_id === teamId);
   // Players see only the matches they played in; the captain and treasurer see all (4p, W3 item 1).
   let shownMatches = matches;
-  if (!manager && myId) {
+  if (!manager && myId && db.has("my_matches")) {
+    shownMatches = matches.filter((m) => mine.get(m.id)?.played);
+  } else if (!manager && myId) {
     const { data: playedRows } = await supabase.from("match_participants").select("match_id, matches!inner(team_id)")
       .eq("player_id", myId).eq("matches.team_id", teamId);
     const played = new Set(((playedRows ?? []) as { match_id: string }[]).map((r) => r.match_id));
     shownMatches = matches.filter((m) => played.has(m.id));
   }
   // Who's playing (W28): open questions for this team, while the admin has it on.
-  const playing = access.availabilityOpen && !team.closed_at ? await loadAvailability(teamId) : [];
+  const playing = access.availabilityOpen && !team.closed_at ? await loadAvailability(teamId, db) : [];
   return {
     team, myId, role, manager, roster: players, matches: shownMatches, myRow, access, playing,
     collector: collectorOf(team),
@@ -362,10 +372,12 @@ async function loadTeamRaw(teamId: string) {
   };
 }
 
-async function matchTotals(ids: string[]) {
+async function matchTotals(ids: string[], db: Asker = oneByOne) {
   const totals = new Map<string, number>();
   if (ids.length === 0) return totals;
-  const asked = await Promise.all(batches(ids).map((some) => supabase.from("expenses").select("match_id, amount_paise").in("match_id", some)));
+  // In the packet: one line per match, added up already.
+  const asked = db.has("expense_totals") ? [await db.packed("expense_totals")]
+    : await Promise.all(batches(ids).map((some) => supabase.from("expenses").select("match_id, amount_paise").in("match_id", some)));
   for (const e of asked.flatMap((r) => r.data ?? []) as { match_id: string; amount_paise: number }[]) {
     totals.set(e.match_id, (totals.get(e.match_id) ?? 0) + Number(e.amount_paise));
   }
@@ -373,10 +385,10 @@ async function matchTotals(ids: string[]) {
 }
 
 /** My part in each match: my share, whether I played, waived or reduced (website `getMySharesByMatch`, for "Your Share" on a ticket). */
-async function myShares(myId: string, ids: string[]) {
+async function myShares(myId: string, ids: string[], db: Asker = oneByOne) {
   const mine = new Map<string, MyPart>();
   if (ids.length === 0) return mine;
-  const asked = await Promise.all(batches(ids).map((some) => Promise.all([
+  const asked = db.has("my_shares") ? [[await db.packed("my_shares"), await db.packed("my_matches")]] : await Promise.all(batches(ids).map((some) => Promise.all([
     supabase.from("expense_shares").select("amount_paise, adjustment, expenses!inner(match_id)").eq("player_id", myId).in("expenses.match_id", some),
     supabase.from("match_participants").select("match_id, waived").eq("player_id", myId).in("match_id", some),
   ])));
@@ -406,46 +418,47 @@ export interface Lifecycle {
 
 /** The team profile / squad (src/app/teams/[id]/players/page.tsx). */
 async function loadSquadRaw(teamId: string) {
+  const db = await oneTrip("squad", teamId);
   // One round, not three: each part asks as soon as it knows whether this player may see it.
-  const teamP = teamRow(teamId);
-  const meP = me();
+  const teamP = teamRow(teamId, db);
+  const meP = me(db);
   const roleP = Promise.all([teamP, meP]).then(([t, id]) => (t ? roleOf(t, id) : "player"));
   const ifManager = <T,>(fn: () => PromiseLike<T>, none: T) => roleP.then((r) => (r !== "player" ? fn() : none));
   const ifCaptain = <T,>(fn: () => PromiseLike<T>, none: T) => roleP.then((r) => (r === "captain" ? fn() : none));
-  const leavingP = ifManager(() => supabase.rpc("team_deletion_requests", { p_team: teamId }).then((r) => (r.data ?? []) as DeletionRequest[]), [] as DeletionRequest[]);
+  const leavingP = ifManager(() => db.rpc("team_deletion_requests", { p_team: teamId }).then((r) => (r.data ?? []) as DeletionRequest[]), [] as DeletionRequest[]);
   // Who can cover each write-off: players who played the match(es) still unpaid.
   const coverP = Promise.all([roleP, leavingP]).then(async ([r, leaving]) => {
     const options = new Map<string, { player_id: string; full_name: string }[]>();
     if (r !== "captain") return options;
     await Promise.all(leaving.filter((l) => Number(l.owes_paise) > 0).map(async (l) => {
-      const { data } = await supabase.rpc("write_off_cover_options", { p_team: teamId, p_player: l.player_id });
+      const { data } = await db.rpc("write_off_cover_options", { p_team: teamId, p_player: l.player_id });
       options.set(l.player_id, (data ?? []) as { player_id: string; full_name: string }[]);
     }));
     return options;
   });
   const [team, myId, role, players, notReceivedRows, dues, life, leaving, former, allowance, lastSeenRows, coverOptions, join, access] = await Promise.all([
     teamP, meP, roleP,
-    roster(teamId),
-    ifManager(() => supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true).then((r) => r.data), [] as unknown[] | null),
-    ifManager(() => teamDues(teamId), [] as DuesRow[]),
-    ifCaptain(() => supabase.rpc("team_lifecycle", { p_team: teamId }).then((r) => ((r.data ?? []) as Lifecycle[])[0] ?? null), null as Lifecycle | null),
+    roster(teamId, db),
+    ifManager(() => db.read("not_received", () => supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true)).then((r) => r.data), [] as unknown[] | null),
+    ifManager(() => teamDues(teamId, db), [] as DuesRow[]),
+    ifCaptain(() => db.rpc("team_lifecycle", { p_team: teamId }).then((r) => ((r.data ?? []) as Lifecycle[])[0] ?? null), null as Lifecycle | null),
     leavingP,
-    supabase.rpc("team_former_players", { p_team: teamId }).then((r) => (r.data ?? []) as FormerPlayer[]),
+    db.rpc("team_former_players", { p_team: teamId }).then((r) => (r.data ?? []) as FormerPlayer[]),
     Promise.all([roleP, teamP]).then(([r, t]) => (r === "captain" && t && !t.closed_at
-      ? supabase.rpc("add_player_allowance", { p_team: teamId }).then((x) => (x.data as AddAllowance | null) ?? null)
+      ? db.rpc("add_player_allowance", { p_team: teamId }).then((x) => (x.data as AddAllowance | null) ?? null)
       : null)),
     // Empty unless the admin's "Captains and treasurers can see Last seen" switch is on (the database decides).
-    ifManager(() => supabase.rpc("team_last_seen", { p_team: teamId }).then((r) => (r.data ?? []) as { player_id: string; last_seen: string | null }[]),
+    ifManager(() => db.rpc("team_last_seen", { p_team: teamId }).then((r) => (r.data ?? []) as { player_id: string; last_seen: string | null }[]),
       [] as { player_id: string; last_seen: string | null }[]),
     coverP,
     // Team join link (W27, APP-ROUND 16): the captain's link and who's waiting to be let in.
     Promise.all([roleP, teamP]).then(async ([r, t]) => {
       if (r !== "captain" || !t || t.closed_at) return null;
       const [{ data: link }, { data: requests }] = await Promise.all([
-        supabase.rpc("team_join_link", { p_team: teamId }), supabase.rpc("team_join_requests_list", { p_team: teamId })]);
+        db.rpc("team_join_link", { p_team: teamId }), db.rpc("team_join_requests_list", { p_team: teamId })]);
       return { link: ((link ?? []) as { token: string; expires_at: string }[])[0] ?? null, requests: (requests ?? []) as JoinRequest[] };
     }),
-    loadAccess(),
+    loadAccessRaw(db),
   ]);
   if (!team) return null;
   const manager = role !== "player";
@@ -663,14 +676,15 @@ export interface MatchAdjustment {
 
 /** One match (src/app/matches/[id]/page.tsx and its edit and cost pages). */
 async function loadMatchRaw(matchId: string) {
+  const db = await oneTrip("match", matchId);
   const [{ data: m }, myId, { data: parts }, { data: exps }, { data: proofRows }] = await Promise.all([
-    supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle(),
-    me(),
-    supabase.from("match_participants").select("player_id, waived, waive_reason, unwaive_reason, unwaived_at").eq("match_id", matchId),
-    supabase.from("expenses").select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
-      .eq("match_id", matchId).order("created_at"),
+    db.read("match", () => supabase.from("matches").select(MATCH_FULL).eq("id", matchId).maybeSingle()),
+    me(db),
+    db.read("participants", () => supabase.from("match_participants").select("player_id, waived, waive_reason, unwaive_reason, unwaived_at").eq("match_id", matchId)),
+    db.read("expenses", () => supabase.from("expenses").select("id, match_id, amount_paise, category, description, paid_by, split_type, created_at, adjustment_id")
+      .eq("match_id", matchId).order("created_at")),
     // Section T2: "View screenshot" on a paid line (the player his own; captain/treasurer everyone's).
-    supabase.rpc("match_proofs", { p_match: matchId }),
+    db.rpc("match_proofs", { p_match: matchId }),
   ]);
   const proofsBy = new Map<string, string[]>();
   for (const r of (proofRows ?? []) as { player_id: string; payment_id: string }[]) proofsBy.set(r.player_id, [...(proofsBy.get(r.player_id) ?? []), r.payment_id]);
@@ -680,26 +694,26 @@ async function loadMatchRaw(matchId: string) {
   const ids = expenses.map((e) => e.id);
   const finalized = match.status === "finalized";
   const [team, players, { data: shareRows }, { data: adj }, { data: progress }, { data: paid }, { data: unpaidRows }, { data: admin }, isAdminAccount, payBacks] = await Promise.all([
-    teamRow(match.team_id),
-    roster(match.team_id),
+    teamRow(match.team_id, db),
+    roster(match.team_id, db),
     ids.length
-      ? supabase.from("expense_shares").select("expense_id, player_id, amount_paise, adjustment, fixed_paise, adjustment_reason").in("expense_id", ids)
+      ? db.read("expense_shares", () => supabase.from("expense_shares").select("expense_id, player_id, amount_paise, adjustment, fixed_paise, adjustment_reason").in("expense_id", ids))
       : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("match_adjustment_list", { p_match: matchId }) : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("team_match_progress", { p_team: match.team_id }) : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("match_pay_details", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? db.rpc("match_adjustment_list", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? db.rpc("team_match_progress", { p_team: match.team_id }) : Promise.resolve({ data: [] }),
+    finalized ? db.rpc("match_pay_details", { p_match: matchId }) : Promise.resolve({ data: [] }),
     // Captain/treasurer only (the database refuses anyone else; then it's simply empty).
-    finalized ? supabase.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
-    finalized ? supabase.rpc("is_admin") : Promise.resolve({ data: false }),
-    finalized ? adminAccount() : Promise.resolve(false),
+    finalized ? db.rpc("match_unpaid", { p_match: matchId }) : Promise.resolve({ data: [] }),
+    finalized ? db.rpc("is_admin") : Promise.resolve({ data: false }),
+    finalized ? adminAccount(db) : Promise.resolve(false),
     // Who paid more upfront than his share, and how he was paid back (APP-ROUND 41).
-    finalized ? supabase.rpc("match_paybacks", { p_match: matchId }).then(({ data }) => toPayBacks(data)) : Promise.resolve(toPayBacks(null)),
+    finalized ? db.rpc("match_paybacks", { p_match: matchId }).then(({ data }) => toPayBacks(data)) : Promise.resolve(toPayBacks(null)),
   ]);
   if (!team) return null;
   const manager = roleOf(team, myId) !== "player";
   // Match log (4p, W4 item 3): captain, treasurer and admin only; the database checks it too.
   const log = manager || isAdminAccount === true
-    ? (((await supabase.rpc("match_log", { p_match: matchId })).data ?? []) as MatchLogLine[])
+    ? (((await db.rpc("match_log", { p_match: matchId })).data ?? []) as MatchLogLine[])
     : [];
   const shares = ((shareRows ?? []) as MatchShare[]).map((s) => ({
     ...s, amount_paise: Number(s.amount_paise), fixed_paise: s.fixed_paise == null ? null : Number(s.fixed_paise),
@@ -833,18 +847,19 @@ export type PayData = NonNullable<Awaited<ReturnType<typeof loadPay>>>;
 export interface OwedPlayer { player_id: string; full_name: string; avatar_url: string | null; owed_paise: number; for_text?: string | null }
 
 /** What the team owes each player, per match (team_owed_back_by_match; 11 Dec 2026). Captain/treasurer only. */
-async function owedBackByMatch(teamId: string): Promise<OwedBack[]> {
-  const { data } = await supabase.rpc("team_owed_back_by_match", { p_team: teamId });
+async function owedBackByMatch(teamId: string, db: Asker = oneByOne): Promise<OwedBack[]> {
+  const { data } = await db.rpc("team_owed_back_by_match", { p_team: teamId });
   return ((data ?? []) as OwedBack[]).map((o) => ({ ...o, owed_paise: Number(o.owed_paise) }));
 }
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): captain, treasurer, or the admin (reverse / undo only). */
 async function loadTeamPaymentsRaw(teamId: string) {
+  const db = await oneTrip("payments", teamId);
   // Everything is asked for at once (the database only answers the captain, treasurer or admin);
   // the pay-back UPI IDs follow as soon as the team and its dues arrive.
-  const teamP = teamRow(teamId);
-  const meP = me();
-  const duesP = teamDues(teamId);
+  const teamP = teamRow(teamId, db);
+  const meP = me(db);
+  const duesP = teamDues(teamId, db);
   const payBackP = Promise.all([teamP, meP, duesP]).then(async ([t, id, dues]) => {
     const col = t ? collectorOf(t) : null;
     if (!col || col !== id) return {} as Record<string, string | null>;
@@ -852,31 +867,31 @@ async function loadTeamPaymentsRaw(teamId: string) {
     return Object.fromEntries(await Promise.all(owed.map(async (d) => [d.player_id, await upiFor(teamId, d.player_id)] as const)));
   });
   const [team, myId, { data: unlocked }, players, { data: pays }, dues, { data: nr }, { data: ru }, disputeRows, payBackUpi, openDuesRaw, owedBack, paidForRaw, access, { data: tb }] = await Promise.all([
-    teamP, meP, supabase.rpc("is_admin"),
-    roster(teamId),
-    supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80),
+    teamP, meP, db.rpc("is_admin"),
+    roster(teamId, db),
+    db.read("payments", () => supabase.from("payments").select(PAY_COLS).eq("team_id", teamId).order("paid_at", { ascending: false }).limit(80)),
     duesP,
-    supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true),
-    supabase.rpc("team_reverse_until", { p_team: teamId }),
+    db.read("not_received", () => supabase.from("payments").select("player_id").eq("team_id", teamId).eq("not_received", true)),
+    db.rpc("team_reverse_until", { p_team: teamId }),
     // The team's money disputes (security round 3b): the captain and treasurer see them; CricSplit decides.
     Promise.all([teamP, meP]).then(async ([t, id]) => {
       if (!t || roleOf(t, id) === "player") return { rows: [] as unknown, matches: [] as ReportMatches[] };
       const [{ data: rows }, { data: matches }] = await Promise.all([
-        supabase.rpc("team_disputes", { p_team: teamId }), supabase.rpc("report_matches", { p_team: teamId })]);
+        db.rpc("team_disputes", { p_team: teamId }), db.rpc("report_matches", { p_team: teamId })]);
       return { rows: rows as unknown, matches: (matches ?? []) as ReportMatches[] };
     }),
     payBackP,
     // "For which match?" (T3): what each player still owes per match (captain/treasurer only).
     Promise.all([teamP, meP]).then(async ([t, id]) => (t && roleOf(t, id) !== "player"
-      ? ((await supabase.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[] : [] as OpenDue[])),
+      ? ((await db.rpc("team_open_dues", { p_team: teamId })).data ?? []) as OpenDue[] : [] as OpenDue[])),
     // Which match each pay-back is for (W14).
-    Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? owedBackByMatch(teamId) : [] as OwedBack[])),
+    Promise.all([teamP, meP]).then(([t, id]) => (t && roleOf(t, id) !== "player" ? owedBackByMatch(teamId, db) : [] as OwedBack[])),
     // The match each payment in History was for (4y).
-    supabase.rpc("team_payment_matches", { p_team: teamId }).then(({ data }) => data),
+    db.rpc("team_payment_matches", { p_team: teamId }).then(({ data }) => data),
     // "Captains can reverse payments" (4y): off by default; the admin always can. The database enforces it.
-    loadAccess(),
+    loadAccessRaw(db),
     // How many payments each player took back in 30 days (4ad; captain/treasurer/admin, database-checked).
-    supabase.rpc("team_taken_back_counts", { p_team: teamId }),
+    db.rpc("team_taken_back_counts", { p_team: teamId }),
   ]);
   const takenBack = new Map(((tb ?? []) as { player_id: string; taken_back: number }[]).map((r) => [r.player_id, Number(r.taken_back)]));
   if (!team) return null;
@@ -1054,7 +1069,7 @@ async function loadAdminAnnouncementsRaw() {
 }
 
 // Every screen loader fails with "You're offline" when a request didn't get through, instead of showing gaps (4o).
-export const loadAccess = offlineSafe(loadAccessRaw);
+export const loadAccess = offlineSafe(() => loadAccessRaw());
 export const loadHome = offlineSafe(loadHomeRaw);
 export const loadTeams = offlineSafe(loadTeamsRaw);
 export const loadTeam = offlineSafe(loadTeamRaw);

@@ -166,7 +166,8 @@ describe("Team screen: Under Lights (0.6.0)", () => {
     for (const [action, count, at] of [["Next older match", "2 of 3", 1], ["Match before", "1 of 3", 0], ["Match before", "3 of 3", 2]] as const) {
       await move(action);
       await waitFor(() => expect(screen.getByTestId("stack-count")).toHaveTextContent(count), { timeout: 3000 });
-      expect(front()).toBe(at);
+      // The count changes at the swipe; the front ticket once the movement is over.
+      await waitFor(() => expect(front()).toBe(at), { timeout: 3000 });
       await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
     }
   });

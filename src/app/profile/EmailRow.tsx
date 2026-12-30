@@ -4,7 +4,7 @@ import { Pending } from "@/components/forms";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { Chip } from "@/components/kit";
+import { VerifiedPill } from "@/components/kit";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { ui } from "@/components/ui";
 
@@ -124,7 +124,7 @@ export function EmailRow({
           <p className="text-xs font-semibold capitalize text-muted">Email</p>
           <p className="truncate font-semibold normal-case">{email ?? "Not added yet"}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {email && (verified ? <Chip tone="green">Verified</Chip> : <Chip tone="gold">Not verified</Chip>)}
+            {email && <VerifiedPill ok={!!verified} />}
             {!canEdit && !email && <span className="text-xs text-muted">Adding an email is coming soon.</span>}
           </div>
           {trustLater && (
