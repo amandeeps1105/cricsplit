@@ -155,16 +155,19 @@ test.describe("Signing in and the first visit", () => {
     await page.goto("/login");
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto("/profile");
-    // Help & account card: FAQs, support email, privacy notice, log out, delete account.
+    // Help & account card: FAQs, support email, privacy notice. Log out and delete account: the three dots.
     await expect(page.getByRole("link", { name: /Support/ })).toHaveAttribute("href", /^mailto:hello@cricsplit\.com/);
     await expect(page.getByRole("link", { name: "Privacy notice" })).toHaveAttribute("href", "/privacy");
     await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await expect(page.getByRole("link", { name: "Delete account" })).toHaveAttribute("href", "/profile/delete");
+    await page.getByRole("button", { name: "Close", exact: true }).click();
     await page.getByRole("link", { name: "Help & FAQs" }).click();
     await openTab(page, "FAQs");
     await page.getByText("Where do I find the UTR?").click();
     await expect(page.getByText(/12-digit number called UPI reference/)).toBeVisible();
     await page.goto("/profile");
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/\/login/);
     // The FAQs are open to anyone, logged in or not.
@@ -314,6 +317,7 @@ test.describe("Profile", () => {
     // Logged in a while ago: deleting needs a fresh WhatsApp code first.
     sql(`update auth.users set last_sign_in_at = now() - interval '1 hour' where id = '${me.auth}'`);
     await page.goto("/profile");
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await page.getByRole("link", { name: "Delete account" }).click();
     await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
     await expect(page.getByText(/send a code on WhatsApp to your registered number/)).toContainText(me.phone.slice(-4));

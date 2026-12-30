@@ -203,6 +203,6 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   },
   {
     q: "How do I delete my account?",
-    a: "Profile, Delete account. It needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. Your number starts fresh if it's used again, unless a team gave up on money you owed in the last 12 months: then that record comes back with it.",
+    a: "On Profile, tap the three dots, then Delete Account. It needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. Your number starts fresh if it's used again, unless a team gave up on money you owed in the last 12 months: then that record comes back with it.",
   },
 ];

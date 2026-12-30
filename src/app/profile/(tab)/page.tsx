@@ -3,11 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/ActionForm";
 import { SubmitButton } from "@/components/forms";
-import { Chip, GradeBadge, SectionTitle } from "@/components/kit";
+import { Avatar, Chip, GradeBadge, SectionTitle } from "@/components/kit";
 import { Fold, OpenFromLink } from "@/components/Fold";
 import { Ground, GroundSheet } from "@/components/Ground";
 import { Board, COLUMN, GroundHead, PHOTO_LINE } from "@/components/GroundHead";
 import { GroundPreload } from "@/components/GroundPreload";
+import { MoreMenu } from "@/components/MoreMenu";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
 import {
@@ -66,7 +67,17 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
     <>
       <GroundPreload photo="rope" />
       <Ground photo="rope" height={92.31} room={80} top={<>
-        <GroundHead space={[60, 181]}>
+        <GroundHead space={[60, 181]} actions={
+          // Log Out and Delete Account (owner, 30 Dec 2026; they were two buttons at the end of the page).
+          <MoreMenu title={profile.full_name} badge={<Avatar name={profile.full_name} src={profile.avatar_url} size={52} />}>
+            <form action={signOut}>
+              <button className={`${ui.moreItem} !border-t-0`}><LogoutIcon size={20} /> Log Out</button>
+            </form>
+            <Link href="/profile/delete" className={`${ui.moreItem} !border-t !text-owe`}>
+              <TrashIcon size={20} /> {profile.deletion_requested_at ? "Account Deletion Requested" : "Delete Account"}
+            </Link>
+          </MoreMenu>
+        }>
           <h1 className="sr-only">Profile</h1>
           {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}
           <div className="flex items-start gap-4 pt-3">
@@ -198,15 +209,6 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
               <Row href="/profile/reports" icon={<AlertIcon size={20} />} title="Your Reports" hint="Problems you reported, and what came of them" />
               {isAdmin && <Row href="/admin" icon={<GridIcon size={20} />} title="Admin" hint="All teams and players" />}
             </Steady></ul>
-
-            <div className="mt-[1.125rem] flex flex-wrap gap-2.5">
-              <form action={signOut} className="flex-1">
-                <button className={`${ui.buttonGhost} whitespace-nowrap !px-3`}><LogoutIcon size={19} /> Log out</button>
-              </form>
-              <Link href="/profile/delete" className={`${ui.buttonGhost} !w-auto flex-1 whitespace-nowrap !px-3 !text-owe hover:!border-owe/40 hover:!bg-ball-soft`}>
-                <TrashIcon size={19} /> {profile.deletion_requested_at ? "Account deletion requested" : "Delete account"}
-              </Link>
-            </div>
           </PageMain>
         </GroundSheet>
       </Ground>

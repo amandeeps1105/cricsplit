@@ -14,6 +14,7 @@ import { Board, Fold, GlassTabs, Ground, GroundHead, GroundSheet, IconTile, Phot
 import { payTime } from "@/components/PlayerCard";
 import { tap } from "@/lib/haptics";
 import { HeaderBell } from "@/components/HeaderBell";
+import { MoreMenu } from "@/components/MoreMenu";
 import { AlertIcon, BellIcon, ChartIcon, CloseIcon, ChevronIcon, DocIcon, FlameIcon, GridIcon, HelpIcon, LockIcon, LogoutIcon, MailIcon, MoonIcon, PhoneIcon, ShieldIcon, SunIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { Avatar, Button, Card, Chip, ErrorText, Field, GradeBadge, Hint, Loading, Note, PavilionScreen, SectionTitle, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
@@ -30,7 +31,7 @@ import { useScreenTiming } from "@/lib/speed";
 /**
  * Profile (website src/app/profile/(tab)/page.tsx, Under Lights): the rope photo with your photo, name, player types, Form (a link to
  * What Form Means) and streak; your record on the strip; then four sections that open one at a time (Your Details, Login Details,
- * Appearance, What Form Means), Help & account, and Log out / Delete account.
+ * Appearance, What Form Means), and Help & account. Log Out and Delete Account are behind the three dots (owner, 30 Dec 2026).
  */
 export default function Profile() {
   const c = useColors();
@@ -47,10 +48,20 @@ export default function Profile() {
   const played = p.dues_count;
   const line = { color: c.ink, opacity: 0.85 };
 
+  const menu = (
+    <MoreMenu title={p.full_name} badge={<Avatar name={p.full_name} src={p.avatar_url} size={52} />} items={[
+      { label: "Log Out", icon: <LogoutIcon size={20} color={c.ink} />, testID: "log-out",
+        onPress: () => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
+          { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
+        ]) },
+      { label: p.deletion_requested_at ? "Account Deletion Requested" : "Delete Account", icon: <TrashIcon size={20} color={c.owe} />, danger: true, testID: "delete-account",
+        onPress: () => router.push("/account/delete") },
+    ]} />
+  );
   return (
     <PavilionScreen flush testID="profile-screen" onRefresh={() => q.refetch()} skyHeight={0}>
       <Ground photo="rope" height={92.31} room={80} top={<>
-        <GroundHead space={[60, 181]} bell={<HeaderBell />}>
+        <GroundHead space={[60, 181]} bell={<HeaderBell />} actions={menu}>
           {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 13, paddingTop: 12 }} testID="form-card">
             <Photo p={p} />
@@ -153,29 +164,11 @@ export default function Profile() {
             <LinkRow icon={<AlertIcon size={20} color={c.ink} />} title="Your Reports" subtitle="Problems you reported, and what came of them" onPress={() => router.push("/account/reports")} />
             {p.is_admin ? <LinkRow icon={<GridIcon size={20} color={c.ink} />} title="Admin" subtitle="All teams and players" onPress={() => router.push("/admin")} testID="admin-link" /> : null}
           </Card>
-
-          <View style={{ marginTop: 18, flexDirection: "row", gap: 10 }}>
-            <Pressable testID="log-out" accessibilityRole="button"
-              onPress={() => Alert.alert("Log out", "You'll need a WhatsApp code to log in again.", [
-                { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
-              ])}
-              style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-              <LogoutIcon size={19} color={c.ink} /><Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color: c.ink, fontFamily: font.bold, fontSize: 15.5 }}>Log Out</Text>
-            </Pressable>
-            <Pressable onPress={() => router.push("/account/delete")} testID="delete-account" accessibilityRole="button"
-              style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-              <TrashIcon size={19} color={c.owe} />
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: c.owe, fontFamily: font.bold, fontSize: 15.5 }}>{p.deletion_requested_at ? "Deletion Requested" : "Delete Account"}</Text>
-            </Pressable>
-          </View>
         </GroundSheet>
       </Ground>
     </PavilionScreen>
   );
 }
-
-const ghost = (c: ReturnType<typeof useColors>) => ({ flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card,
-  flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 8 });
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 

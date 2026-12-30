@@ -39,7 +39,7 @@ export default function ChangeNumber() {
   const email = s.email;
 
   let blocker: string | null = null;
-  if (s.deletion_pending) blocker = "Your account is waiting to be deleted. Cancel that first (Profile, Delete account), then change your number.";
+  if (s.deletion_pending) blocker = "Your account is waiting to be deleted. Cancel that first (Profile, the three dots, Delete Account), then change your number.";
   else if (s.next_allowed) blocker = `Your number was changed recently. You can change it again from ${when.format(new Date(s.next_allowed))}.`;
   else if (email.state === "none") blocker = "To change your number, first add & verify your email in Profile. We'll send a link there to confirm it's you.";
   else if (email.state === "unverified") blocker = "Confirm your email first: tap the link we sent you. You can send it again or cancel it in Profile.";

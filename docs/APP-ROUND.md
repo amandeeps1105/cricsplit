@@ -944,4 +944,5 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
 - Open/close sections: the space round the content comes from `Fold` alone (`rows` for full-width rows). It was there twice, on Profile,
   Help, Closed Teams, Each Player's Share and Paid a Different Amount. Icons turn white on the black heading on Team Profile too.
 - Appearance uses the same sliding tabs as everywhere else, with the website's words: Auto, Day, Night.
-- Photo 10% smaller (79 to 71, app and website), so "Amandeep Singh" fits on one line at 360 dp. "Delete Account" is no longer cut off.
+- Photo 10% smaller (79 to 71, app and website), so "Amandeep Singh" fits on one line at 360 dp.
+- Log Out and Delete Account moved behind the three dots beside the bell (app and website).

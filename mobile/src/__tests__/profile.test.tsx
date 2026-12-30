@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { act, fireEvent, screen, userEvent } from "@testing-library/react-native";
 import Profile from "@/app/(tabs)/profile";
 import { renderScreen } from "../../test/render";
@@ -42,6 +43,17 @@ describe("Profile", () => {
     expect(screen.getByText("Same day")).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId("form-link"));
     expect(await screen.findByTestId("form-list")).toBeOnTheScreen();
+  });
+
+  it("Log Out and Delete Account are behind the three dots", async () => {
+    mockProfile.mockResolvedValue(profile(null));
+    await renderScreen(<Profile />);
+    const more = await screen.findByTestId("more-menu");
+    expect(screen.queryByTestId("log-out")).toBeNull();
+    await fireEvent.press(more);
+    expect(await screen.findByTestId("log-out")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId("delete-account"));
+    expect(router.push).toHaveBeenCalledWith("/account/delete");
   });
 
   it("Light/Dark: the pill moves the moment it's tapped, before the new colours redraw (owner, 17 Dec)", async () => {
