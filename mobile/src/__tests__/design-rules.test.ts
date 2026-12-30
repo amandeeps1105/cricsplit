@@ -37,3 +37,9 @@ it("an open section's content adds no space of its own at the edges (Fold gives 
   }).map(() => f));
   expect(bad).toEqual([]);
 });
+
+it("no screen uses the old top or the old dark card (the look before Under Lights)", () => {
+  const old = [...files(join(SRC, "app")), join(SRC, "components/UpdateRequired.tsx"), join(SRC, "components/PlayerCard.tsx")]
+    .filter((f) => /<(HeroHeader|ObsCard)\b/.test(readFileSync(f, "utf8")));
+  expect(old).toEqual([]);
+});

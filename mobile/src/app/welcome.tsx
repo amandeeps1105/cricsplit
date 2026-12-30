@@ -4,7 +4,8 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
-import { Button, Card, ErrorText, Field, FormScreen, HeroHeader, Hint, Note, T } from "@/components/pavilion";
+import { Button, Card, ErrorText, Field, FormScreen, Hint, T } from "@/components/pavilion";
+import { PhotoPage } from "@/components/ground";
 import { useAppSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -49,12 +50,14 @@ export default function Welcome() {
   }
 
   return (
-    <FormScreen testID="welcome-screen">
-      <HeroHeader eyebrow="One quick step" title="Welcome to CricSplit" />
-      <View style={{ paddingHorizontal: 16 }}>
-      <Card style={{ marginTop: -80, padding: 20, gap: 20, borderRadius: 28 }}>
+    <FormScreen testID="welcome-screen" ground>
+      <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit" grass>
+      <View style={{ gap: 20 }}>
         {addedByCaptain && (
-          <Note tone="green">Your captain already added you. Check your name below. Any matches recorded so far are now linked to you.</Note>
+          <Card style={{ padding: 18 }}>
+            <T style={{ fontFamily: font.semibold }}>Your captain already added you.</T>
+            <T style={{ marginTop: 2, color: c.muted, fontSize: 14 }}>Check your name below. Any matches recorded so far are now linked to you.</T>
+          </Card>
         )}
         <View style={{ gap: 6 }}>
           <Field label="Your name" value={name} onChangeText={setName} maxLength={LIMITS.playerName} autoComplete="name"
@@ -67,7 +70,7 @@ export default function Welcome() {
           <Hint>Needed if you're a treasurer or captain, so teammates can pay you. Only your captain and treasurer see it.</Hint>
         </View>
         <Pressable onPress={() => setConsent((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}
-          testID="consent" style={{ flexDirection: "row", gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 16, padding: 14 }}>
+          testID="consent" style={{ flexDirection: "row", gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 26, backgroundColor: c.card1, padding: 16 }}>
           <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: consent ? c.cta : c.faint,
             backgroundColor: consent ? c.cta : "transparent", alignItems: "center", justifyContent: "center", marginTop: 2 }}>
             {consent ? <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={c.ctaInk} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12.5l4.5 4.5L19 7" /></Svg> : null}
@@ -82,8 +85,8 @@ export default function Welcome() {
         </Pressable>
         <ErrorText>{error}</ErrorText>
         <Button title="Continue" busyTitle="Saving…" busy={busy} onPress={onContinue} testID="continue" />
-      </Card>
       </View>
+      </PhotoPage>
     </FormScreen>
   );
 }

@@ -14,11 +14,11 @@ import { PAY_APP_LABEL } from "@shared/upi";
 import { formatRupees } from "@shared/money/split";
 import { matchReminderText, matchShareText, waLink } from "@shared/share";
 import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
-import { Board, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle } from "@/components/ground";
+import { Board, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle, PlainHead } from "@/components/ground";
 import { HeaderBell } from "@/components/HeaderBell";
 import { CATEGORY_META, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, HeroHeader, Loading, Note,
+  Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Loading, Note,
   PavilionScreen, SectionTitle, SlideSubmit, SmallButton, T,
 } from "@/components/pavilion";
 import { MoreMenu } from "@/components/MoreMenu";
@@ -45,7 +45,7 @@ export default function MatchScreen() {
   if (q.data === null) {
     return (
       <PavilionScreen tabBar="none">
-        <HeroHeader back title="Match" tall={false} />
+        <PlainHead back backTo="/teams" title="Match" />
         <Body><EmptyState title="Match not found">It may have been deleted, or you're not in this team.</EmptyState></Body>
       </PavilionScreen>
     );

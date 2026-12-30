@@ -1,39 +1,41 @@
 import { Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
-import { Button, FormScreen, HeroAmount, HeroHeader, Hint, ObsCard, T } from "@/components/pavilion";
+import { PlainHead } from "@/components/ground";
+import { Button, Card, FormScreen, HeroAmount, Hint, T } from "@/components/pavilion";
 import { emailSupport } from "@/lib/links";
 import { useAppSession } from "@/lib/session";
-import { obs } from "@/theme/colors";
+import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Kolkata" });
 
-/** A number that left a debt a team gave up on in the last 6 months (same words as the website's /on-hold). */
+/** A number that left a debt a team gave up on in the last 6 months (same look and words as the website's /on-hold). */
 export default function OnHold() {
+  const c = useColors();
   const { hold, signOut } = useAppSession();
   if (!hold) return null;
-  const team = hold.teams ?? "a team";
+  const words = { color: c.muted, fontSize: 15, lineHeight: 24 } as const;
   return (
-    <FormScreen testID="on-hold-screen">
-      <HeroHeader eyebrow="Account on hold" title="You can't use CricSplit yet" />
-      <View style={{ paddingHorizontal: 16 }}>
-        <ObsCard>
-          <T style={{ color: obs.muted, fontSize: 14 }}>Unpaid, written off by {team}</T>
-          <View style={{ marginTop: 8 }}><HeroAmount paise={hold.amountPaise} size={42} color={obs.owe} testID="hold-amount" /></View>
-          <T style={{ color: obs.ink, fontSize: 14.5, lineHeight: 21, marginTop: 12 }}>
+    <FormScreen testID="on-hold-screen" ground>
+      <PlainHead label="Account on hold" title="You Can't Use CricSplit Yet" />
+      <View style={{ paddingHorizontal: 16, paddingBottom: 40 }}>
+        <Card style={{ padding: 18 }}>
+          <T style={{ color: c.muted, fontSize: 14 }}>Unpaid, written off by {hold.teams ?? "a team"}</T>
+          <View style={{ marginTop: 4 }}><HeroAmount paise={hold.amountPaise} size={46} decimals={hold.amountPaise % 100 !== 0} color={c.owe} testID="hold-amount" /></View>
+          <T style={[words, { marginTop: 12 }]}>
             When you left, this money was still owed and the team gave up on it. So this number is on hold until{" "}
-            <Text style={{ fontFamily: font.bold }}>{dateFmt.format(new Date(hold.onHoldUntil))}</Text>.
+            <Text style={{ color: c.ink, fontFamily: font.semibold }}>{dateFmt.format(new Date(hold.onHoldUntil))}</Text>.
           </T>
-          <T style={{ color: obs.ink, fontSize: 14.5, lineHeight: 21, marginTop: 12 }}>
-            <Text style={{ fontFamily: font.bold }}>Want to use CricSplit sooner?</Text> Pay {hold.teams ?? "the team"} directly and ask the captain or
-            treasurer to mark it as paid. The hold lifts straight away.
+          <T style={{ marginTop: 16, fontFamily: font.semibold }}>Want to use CricSplit sooner?</T>
+          <T style={[words, { marginTop: 2 }]}>
+            Pay {hold.teams ?? "the team"} directly and ask the captain or treasurer to mark it as paid. The hold lifts straight away.
           </T>
-          <Hint style={{ marginTop: 12, color: obs.muted }}>
-            Think this is a mistake? Email{" "}
-            <Text style={{ color: obs.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={emailSupport}>{APP_INFO.supportEmail}</Text>.
-          </Hint>
-          <View style={{ marginTop: 20 }}><Button variant="ghost" title="Log out" onPress={signOut} testID="log-out" /></View>
-        </ObsCard>
+        </Card>
+        <Hint style={{ marginTop: 16, marginBottom: 20, paddingHorizontal: 8, textAlign: "center" }}>
+          Think this is a mistake? Email{" "}
+          <Text style={{ color: c.ink, fontFamily: font.semibold, textDecorationLine: "underline" }} accessibilityRole="link" onPress={emailSupport}>{APP_INFO.supportEmail}</Text>.
+        </Hint>
+        <Button variant="ghost" title="Log out" onPress={signOut} testID="log-out" />
       </View>
     </FormScreen>
   );

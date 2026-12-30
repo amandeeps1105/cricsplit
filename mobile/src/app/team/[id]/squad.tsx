@@ -12,11 +12,11 @@ import { closeBlockers } from "@shared/teams";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { HeaderBell } from "@/components/HeaderBell";
 import { AddPersonIcon, EditIcon, PeopleIcon, ShareIcon, WalletIcon, WhatsAppIcon } from "@/components/icons";
-import { Fold, GroundHead, PhotoLine, PhotoTitle, useFoldGroup } from "@/components/ground";
+import { Fold, GroundHead, PhotoLine, PhotoTitle, useFoldGroup, PlainHead } from "@/components/ground";
 import * as Clipboard from "expo-clipboard";
 import { PlayerMenu, VerifiedBadge, type MenuItem } from "@/components/PlayerMenu";
 import { PlayerName } from "@/components/PlayerCard";
-import { Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, HeroHeader, GradeBadge, Select, SectionTitle, SmallButton, SwitchRow, T, TeamBadge } from "@/components/pavilion";
+import { Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Field, Hint, ListCard, Loading, Note, PavilionScreen, GradeBadge, Select, SectionTitle, SmallButton, SwitchRow, T, TeamBadge } from "@/components/pavilion";
 import { success, tick } from "@/lib/haptics";
 import * as A from "@/lib/actions";
 import { CONFIG } from "@/lib/config";
@@ -38,7 +38,7 @@ export default function Squad() {
   if (q.data === null) {
     return (
       <PavilionScreen tabBar={false}>
-        <HeroHeader back title="Team profile" tall={false} />
+        <PlainHead back backTo="/teams" title="Team Profile" />
         <Body><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></Body>
       </PavilionScreen>
     );

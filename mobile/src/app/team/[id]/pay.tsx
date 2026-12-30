@@ -8,13 +8,13 @@ import { formatRupees, parseRupees } from "@shared/money/split";
 import { paidForLabel, paidWhen } from "@shared/payments";
 import { waLink } from "@shared/share";
 import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel } from "@shared/upi";
-import { BackSky, BALL_PHOTO, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, useU } from "@/components/ground";
+import { BackSky, BALL_PHOTO, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, useU, PlainHead } from "@/components/ground";
 import { PayBackList } from "@/components/PayBackList";
 import { PayByQr } from "@/components/PayByQr";
 import { PaymentRow } from "@/components/PaymentRow";
 import { AlertIcon, CheckIcon, ClockIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
 import {
-  Avatar, Body, Button, Card, EmptyState, ErrorText, HeroHeader, Hint, Loading, Note, PavilionScreen, SectionTitle, SlideSubmit, SmallButton, T, type InputRef,
+  Avatar, Body, Button, Card, EmptyState, ErrorText, Hint, Loading, Note, PavilionScreen, SectionTitle, SlideSubmit, SmallButton, T, type InputRef,
 } from "@/components/pavilion";
 import { claimPayment } from "@/lib/actions";
 import { ProofPicker } from "@/components/Proof";
@@ -37,7 +37,7 @@ export default function PayScreen() {
   if (q.data === null) {
     return (
       <PavilionScreen tabBar="none">
-        <HeroHeader back title="Pay" tall={false} />
+        <PlainHead back backTo="/teams" title="Pay" />
         <Body><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></Body>
       </PavilionScreen>
     );

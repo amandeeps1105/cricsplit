@@ -4,7 +4,7 @@ import { APP_INFO } from "@shared/app";
 import { checkMyEmailCode, sendMyEmailCode } from "@/lib/actions";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { Button, ErrorText, Field, Hint, T } from "./pavilion";
+import { Button, Card, ErrorText, Field, Hint, T } from "./pavilion";
 
 const RESEND_SECONDS = 60;
 
@@ -58,8 +58,8 @@ export function EmailCodeCheck({ email, title, intro, onDone }: {
   }
 
   return (
-    <View style={{ borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 20, padding: 16, gap: 12 }} testID="email-code-check">
-      <T style={{ fontFamily: font.bold, fontSize: 16 }}>{title}</T>
+    <Card style={{ padding: 18, gap: 12 }} testID="email-code-check">
+      <T style={{ fontFamily: font.semibold }}>{title}</T>
       <Hint>{intro}</Hint>
       {!email ? (
         <ErrorText>{`This account has no confirmed email. Email ${APP_INFO.supportEmail} and we'll help.`}</ErrorText>
@@ -81,6 +81,6 @@ export function EmailCodeCheck({ email, title, intro, onDone }: {
           <T style={{ color: c.muted, fontSize: 12 }}>Not there? Check spam. The code works for 10 minutes.</T>
         </View>
       )}
-    </View>
+    </Card>
   );
 }

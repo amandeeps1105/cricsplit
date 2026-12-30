@@ -12,7 +12,7 @@ import { ticketShare, type MyPart } from "@shared/ticket-share";
 import { collectingMatches, matchDueRows } from "@shared/dues-by-match";
 import { DuesMatchChips, MatchDuesList } from "@/components/DuesByMatch";
 import { collectSummary, duesRowLabel, myTeamPosition, ROLE_LABEL, type DuesRow } from "@shared/teams";
-import { Board, dateParts, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle, Ticket, TicketStub, type BoardFact } from "@/components/ground";
+import { Board, dateParts, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle, Ticket, TicketStub, type BoardFact, PlainHead } from "@/components/ground";
 import { AvailabilityCards } from "@/components/Availability";
 import { ArrowIcon, ClockIcon, PaidIcon, WhatsAppIcon } from "@/components/icons";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -27,7 +27,7 @@ import { PlayerName } from "@/components/PlayerCard";
 import { SetupChecklist } from "@/components/SetupChecklist";
 import { SwipeRow } from "@/components/SwipeRow";
 import {
-  Amount, Avatar, Body, Button, Card, EmptyState, GradeBadge, HeroHeader, Loading, Note, PavilionScreen, Row, SmallButton, T, TeamBadge,
+  Amount, Avatar, Body, Button, Card, EmptyState, GradeBadge, Loading, Note, PavilionScreen, Row, SmallButton, T, TeamBadge,
 } from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { loadTeam, type RosterRow } from "@/lib/data";
@@ -58,7 +58,7 @@ export default function TeamScreen() {
   if (d === null) {
     return (
       <PavilionScreen tabBar={false}>
-        <HeroHeader back title="Team" tall={false} />
+        <PlainHead back backTo="/teams" title="Team" />
         <Body><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></Body>
       </PavilionScreen>
     );

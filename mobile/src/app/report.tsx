@@ -7,7 +7,8 @@ import { REPORT_INTRO, REPORT_LIMITS, REPORT_REASONS, type ReportTarget } from "
 import { HINTS } from "@shared/text-rules";
 import { PROOF_TEXT } from "@shared/proof";
 import { CheckIcon } from "@/components/icons";
-import { Body, Button, Card, ErrorText, HeroHeader, Hint, LIFT, PavilionScreen, T } from "@/components/pavilion";
+import { PlainHead } from "@/components/ground";
+import { Body, Button, Card, ErrorText, Hint, PavilionScreen, T } from "@/components/pavilion";
 import { raiseReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
@@ -58,10 +59,10 @@ export default function Report() {
   }
 
   return (
-    <PavilionScreen tabBar={false} testID="report-screen">
-      <HeroHeader bell={<HeaderBell />} back eyebrow={q.data?.team_name ?? "CricSplit"} title="Report a problem" />
+    <PavilionScreen tabBar={false} testID="report-screen" skyHeight={0}>
+      <PlainHead bell={<HeaderBell />} back backTo="/account/reports" line={q.data?.team_name ?? "CricSplit"} title="Report a Problem" />
       <Body>
-        <Card style={[{ padding: 16, gap: 16, marginTop: -80 }, LIFT]}>
+        <Card style={{ padding: 18, gap: 16 }}>
           {!valid || q.data === null ? (
             <ErrorText>You can't report this.</ErrorText>
           ) : !q.data ? (

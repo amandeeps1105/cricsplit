@@ -953,3 +953,5 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   bottom bar is 32 px smaller (`bottom` in `PavilionScreen`).
 - A player's card (tap his name in Squad, Match, Payments) is the website's: the ground, large photo, seal, role, Form ring, last played.
   It was left out of the 0.6.0 round. The Verified tick is the website's green seal everywhere.
+- The last screens with the old look now match the website: Account on hold, Confirm It's You, Welcome, Please Update, Change Your Number,
+  Your Logins, Delete Your Account, Report a Problem, and the "not found" screens. `PlainHead` is the website's `PlainPage` top.

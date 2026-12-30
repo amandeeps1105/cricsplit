@@ -592,6 +592,22 @@ export function PhotoPage({ photo, back, backTo, label, line, title, actions, gr
   );
 }
 
+/** The top of a calm page without a photo (website `PlainPage`): a label in capitals or a line as written, then the name. */
+export function PlainHead({ back, backTo, label, line, title, bell }: {
+  back?: boolean; backTo?: string; label?: string; line?: React.ReactNode; title: string; bell?: React.ReactNode;
+}) {
+  return (
+    <View style={{ paddingBottom: 24 }}>
+      <GroundHead back={back} backTo={backTo} bell={bell} space={[0, 0]}>
+        <View style={{ paddingTop: 14 }}>
+          {label ? <PhotoLabel>{label}</PhotoLabel> : line ? <PhotoLine>{line}</PhotoLine> : null}
+          <PhotoTitle>{title}</PhotoTitle>
+        </View>
+      </GroundHead>
+    </View>
+  );
+}
+
 /** Add a Cost and Edit Cost (website `CostPage`): no photo, the name beside the back arrow, so the number pad fits on one screen. */
 export function CostHead({ title, team, backTo }: { title: string; team: string; backTo?: string }) {
   const c = useColors();

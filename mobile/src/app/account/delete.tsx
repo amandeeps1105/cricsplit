@@ -8,7 +8,8 @@ import { formatRupees } from "@shared/money/split";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { CheckIcon } from "@/components/icons";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Card, CompactHeader, ErrorText, Hint, Loading, PavilionScreen, SmallButton, T } from "@/components/pavilion";
+import { PlainHead } from "@/components/ground";
+import { Body, Card, ErrorText, Hint, Loading, PavilionScreen, SmallButton, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { loadDeletionCheck, loadProfile } from "@/lib/data";
 import { emailSupport } from "@/lib/links";
@@ -68,9 +69,9 @@ export default function DeleteAccount() {
   );
 
   return (
-    <PavilionScreen tabBar="profile" testID="delete-screen" skyHeight={200} bar={<CompactHeader title="Delete account" right={<HeaderBell />} />}>
+    <PavilionScreen tabBar="profile" testID="delete-screen" skyHeight={0}>
+      <PlainHead back backTo="/profile" bell={<HeaderBell />} label="Your account" title="Delete Your Account" />
       <Body style={{ gap: 16 }}>
-        <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9, marginTop: 8 }}>Delete your account</Text>
         <Card style={{ padding: 16, gap: 12 }}>
           {para("What gets erased", "Your name, mobile number, UPI ID, photo and player types, and your login. You'll be removed from every team.")}
           {para("What stays", "Past match amounts and payments stay, without your name (shown as \"Former player\"), so your teams' totals still add up.")}

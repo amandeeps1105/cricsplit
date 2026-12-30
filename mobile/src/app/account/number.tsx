@@ -5,7 +5,8 @@ import { Pressable, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Body, Button, Card, ErrorText, Field, HeroHeader, Hint, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
+import { PlainHead } from "@/components/ground";
+import { Body, Button, Card, ErrorText, Field, Hint, Loading, Note, PavilionScreen, T } from "@/components/pavilion";
 import * as A from "@/lib/actions";
 import { loadNumberChange, type NumberChangeState } from "@/lib/data";
 import { emailSupport } from "@/lib/links";
@@ -23,7 +24,6 @@ const KEY = ["numberChange"] as const;
  * WhatsApp code to the new number. The old number isn't needed, so a lost SIM is fine.
  */
 export default function ChangeNumber() {
-  const c = useColors();
   const q = useQuery({ queryKey: KEY, queryFn: loadNumberChange });
   const [now] = useState(() => Date.now());
   const waiting = !!q.data?.state.request && !q.data.state.request.confirmed;
@@ -48,11 +48,10 @@ export default function ChangeNumber() {
   }
 
   return (
-    <PavilionScreen tabBar="profile" testID="number-screen" onRefresh={() => q.refetch()}>
-      <HeroHeader back eyebrow="Your account" title="Change your number" bell={<HeaderBell />} />
+    <PavilionScreen tabBar="profile" testID="number-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+      <PlainHead back backTo="/profile" line={`Now ${phone ? formatPhone(phone) : "–"}`} title="Change Your Number" bell={<HeaderBell />} />
       <Body>
-        <Card style={{ marginTop: -80, padding: 20, gap: 16 }}>
-          <T style={{ color: c.muted, fontSize: 14 }}>Now: <T style={{ fontFamily: font.bold, fontSize: 14 }}>{phone ? formatPhone(phone) : "–"}</T></T>
+        <Card style={{ padding: 18, gap: 16 }}>
           {blocker ? <Note>{blocker}</Note> : <Steps s={s} refetch={() => q.refetch()} />}
         </Card>
         <Pressable onPress={emailSupport} style={{ marginTop: 20 }}>
