@@ -73,29 +73,13 @@ it("a tap on the bar keeps it shown; tab names stay for screen readers", async (
   expect(screen.getByRole("tab", { name: "Payments", selected: false })).toBeOnTheScreen();
 });
 
-it("the pill fits the longest label (Payments) and sits centred on the selected tab", async () => {
+// Owner, 30 Dec: different gaps at the top, bottom and sides of the selected tab.
+it("the lens is exactly the selected tab, and the row stands the same distance in from the bar on every side", async () => {
   await renderScreen(<StackTabBar current="payments" />);
   await screen.findByTestId("tab-new");
-  await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 200, y: 0, width: 70, height: 52 } } });
-  await fireEvent(screen.getByText("Payments", HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 54, height: 15 } } });
-  await fireEvent(screen.getByText("Home", HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 32, height: 15 } } });
-  const lens = screen.getByTestId("tab-lens", HIDDEN);
-  // 54 + 18 = 72 wide, centred on the tab (200 + 35 − 36 = 199).
-  expect(lens).toHaveStyle({ width: 72, transform: [{ translateX: 199 }] });
-});
-
-// Owner, 30 Dec: the lens stuck out of the bar on Home and Profile.
-it("the pill never leaves the bar, on Home or on Profile", async () => {
-  for (const [tab, x] of [["home", 0], ["profile", 203]] as const) {
-    const { unmount } = await renderScreen(<StackTabBar current={tab} />);
-    await screen.findByTestId("tab-new");
-    await fireEvent(screen.getByTestId("tab-row"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 262, height: 52 } } });
-    await fireEvent(screen.getByTestId(`tab-${tab}`), "layout", { nativeEvent: { layout: { x, y: 0, width: 59, height: 52 } } });
-    await fireEvent(screen.getByText("Payments", HIDDEN), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 54, height: 15 } } });
-    const lens = screen.getByTestId("tab-lens", HIDDEN);
-    expect(lens).toHaveStyle({ width: 72, transform: [{ translateX: tab === "home" ? 4 : 262 - 4 - 72 }] });
-    await unmount();
-  }
+  await fireEvent(screen.getByTestId("tab-payments"), "layout", { nativeEvent: { layout: { x: 126, y: 4, width: 61, height: 54 } } });
+  expect(screen.getByTestId("tab-lens", HIDDEN)).toHaveStyle({ width: 61, top: 4, bottom: 4, transform: [{ translateX: 126 }] });
+  expect(screen.getByTestId("tab-row")).toHaveStyle({ padding: 4 });
 });
 
 it("there's no pill on screens that aren't a tab", async () => {

@@ -11,7 +11,7 @@ import { Board, COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components
 import { GroundPreload } from "@/components/GroundPreload";
 import { MoreMenu } from "@/components/MoreMenu";
 import { Tabs } from "@/components/Tabs";
-import { CATEGORY_META, ChevronDownIcon, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
+import { ArchiveIcon, CATEGORY_META, ChevronDownIcon, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, RefreshIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
 import { DownloadPdfButton } from "./DownloadPdfButton";
 import { PageMain, Steady } from "@/components/Steady";
 import { ui } from "@/components/ui";
@@ -397,26 +397,28 @@ export default async function MatchPage({
     </>
   );
 
+  const canArchive = captain && unpaid.length === 0;
   const adjustTab = (
     <div className="[&>*:first-child]:mt-0">
       {adjusted}
       {!archived && (
         <>
           {adjustments.length === 0 && <p className={NOTE}>Forgot a cost, or got money back? Once the match is archived, add it here with a reason. Players are told on WhatsApp.</p>}
-          <div className="mt-4 space-y-2.5">
-            <ActionForm action={reopenMatch} className="text-center">
+          {/* Side by side when there are two (owner, 30 Dec 2026): the quiet one to change it, the dark one to close it for good. */}
+          <div className={`mt-4 grid gap-2.5 ${canArchive ? "grid-cols-2" : ""}`} data-testid="match-choices">
+            <ActionForm action={reopenMatch} className="min-w-0 text-center">
               <input type="hidden" name="match" value={id} />
               <input type="hidden" name="team" value={team.id} />
-              <ConfirmSubmit label="Reopen to Make Changes" confirmLabel="Reopen"
+              <ConfirmSubmit label={canArchive ? "Reopen" : "Reopen to Make Changes"} icon={<RefreshIcon size={19} />} confirmLabel="Reopen"
                 question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
-                className={`${ui.buttonGhost} !normal-case`} confirmClassName={ui.buttonSmallPrimary} />
+                sheet={{ title: "Reopen This Match?", pending: "Reopening…" }} className={`${ui.buttonGhost} !px-2.5 !normal-case`} />
             </ActionForm>
-            {captain && unpaid.length === 0 && (
-              <ActionForm action={archiveMatch} className="text-center" floating success="Match archived.">
+            {canArchive && (
+              <ActionForm action={archiveMatch} className="min-w-0 text-center" floating success="Match archived.">
                 <input type="hidden" name="match" value={id} />
-                <ConfirmSubmit label="Archive Now" confirmLabel="Archive"
+                <ConfirmSubmit label="Archive Now" icon={<ArchiveIcon size={19} />} confirmLabel="Archive"
                   question="Everyone has paid. It can't be reopened after this; fixes become adjustments."
-                  className={`${ui.buttonGhost} !normal-case`} confirmClassName={ui.buttonSmallPrimary} />
+                  sheet={{ title: "Archive This Match?", pending: "Archiving…" }} className={`${ui.button} whitespace-nowrap !px-2.5 !normal-case`} />
               </ActionForm>
             )}
           </div>

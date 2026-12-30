@@ -16,6 +16,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { FilterPills, Pager, SearchBox, TeamFilter } from "./kit";
 import type { Go } from "./Overview";
+import { Press } from "@/components/Press";
 
 type Params = Record<string, string | undefined>;
 const pageOf = (p?: string) => Math.max(1, Number(p) || 1);
@@ -263,14 +264,14 @@ function UndoChange({ id, old, refresh }: { id: number; old: string | null; refr
   const [busy, setBusy] = useState(false);
   return (
     <View style={{ gap: 8, alignItems: "flex-start" }}>
-      <Pressable onPress={() => setChecked(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }}
+      <Press onPress={() => setChecked(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }}
         style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
         <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 4, borderWidth: 1.5, borderColor: checked ? c.pitch : c.muted,
           backgroundColor: checked ? c.pitch : undefined, alignItems: "center", justifyContent: "center" }}>
           {checked && <CheckIcon size={12} color="#fff" />}
         </View>
         <T style={{ flex: 1, fontSize: 14 }}>I&apos;ve checked with the player that this change wasn&apos;t them.</T>
-      </Pressable>
+      </Press>
       <SmallButton title={busy ? "Undoing…" : `Undo: back to ${old}`} busy={busy} onPress={async () => {
         setBusy(true);
         const r = await A.adminUndoContactChange(id, checked);
@@ -363,7 +364,7 @@ function NewAnnouncement({ refresh }: { refresh: () => Promise<unknown> }) {
         {PLACES.map((p) => {
           const on = place === p.value;
           return (
-            <Pressable key={p.value} onPress={() => setPlace(p.value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+            <Press key={p.value} onPress={() => setPlace(p.value)} accessibilityRole="radio" accessibilityState={{ checked: on }}
               style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
               <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: on ? c.pitch : c.muted, alignItems: "center", justifyContent: "center" }}>
                 {on && <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: c.pitch }} />}
@@ -372,7 +373,7 @@ function NewAnnouncement({ refresh }: { refresh: () => Promise<unknown> }) {
                 <T style={{ fontSize: 14, fontFamily: font.semibold }}>{p.label}</T>
                 <T style={{ fontSize: 12, color: c.muted }}>{p.hint}</T>
               </View>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -382,7 +383,7 @@ function NewAnnouncement({ refresh }: { refresh: () => Promise<unknown> }) {
         </T>
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <SmallButton title={until ? shortDate(until) : "Pick a date"} onPress={() => setPicking(true)} />
-          {until ? <Pressable onPress={() => setUntil("")} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Clear</T></Pressable> : null}
+          {until ? <Press onPress={() => setUntil("")} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Clear</T></Press> : null}
         </View>
         {picking && (
           <DateTimePicker value={new Date(`${until || today}T12:00:00`)} mode="date" minimumDate={new Date(`${today}T00:00:00`)}

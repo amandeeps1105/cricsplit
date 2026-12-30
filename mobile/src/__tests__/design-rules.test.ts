@@ -43,3 +43,11 @@ it("no screen uses the old top or the old dark card (the look before Under Light
     .filter((f) => /<(HeroHeader|ObsCard)\b/.test(readFileSync(f, "utf8")));
   expect(old).toEqual([]);
 });
+
+it("every button shows when it's pressed: Press, or its own look (owner, 30 Dec 2026)", () => {
+  // Backdrops, the tab bar's and the sliding tabs' own movement, and the action behind a swiped row.
+  const own = ["Popover.tsx", "Sheet.tsx", "Splash.tsx", "SwipeRow.tsx", "TabBar.tsx", "Press.tsx"];
+  const bad = files(SRC).filter((f) => !own.some((o) => f.endsWith(o))).flatMap((f) => readFileSync(f, "utf8").split(/<Pressable\b/).slice(1)
+    .filter((part) => !/pressed|absoluteFill|accessibilityRole=\{kind\}/.test(part.slice(0, 900))).map((part) => `${f}: ${part.slice(0, 60)}`));
+  expect(bad).toEqual([]);
+});

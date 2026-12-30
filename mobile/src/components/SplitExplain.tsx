@@ -6,6 +6,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { ChevronIcon } from "./icons";
 import { Card, T } from "./pavilion";
+import { Press } from "./Press";
 
 /**
  * "How the split works" (4r, website src/app/matches/[id]/page.tsx): a finalized match's cost opens to show who paid
@@ -74,11 +75,11 @@ export function SplitTableCard({ table, collectorFirst, page }: {
 
   return (
     <Card style={{ marginTop: page ? 0 : 12, padding: 0, overflow: "hidden" }} testID="split-table">
-      {page ? null : <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="split-table-open"
+      {page ? null : <Press onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="split-table-open"
         style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 16, paddingVertical: 14 }}>
         <T style={{ fontFamily: font.semibold }}>Understand the Split Better</T>
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><ChevronIcon size={18} color={c.muted} /></View>
-      </Pressable>}
+      </Press>}
       {open && (
         <>
           {table.columns.length > 1 && (

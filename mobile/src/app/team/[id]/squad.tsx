@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Linking, Text, TextInput, View } from "react-native";
 import { lastSeenText } from "@shared/admin";
 import { maskPhone, shortDate } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
@@ -26,6 +26,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
+import { Press } from "@/components/Press";
 
 /** The team profile and squad (src/app/teams/[id]/players/page.tsx). Every action is checked again by the database. */
 export default function Squad() {
@@ -144,7 +145,7 @@ export default function Squad() {
             <View accessibilityLabel="Former players">
               {d.former.map((f, i) => (
                 <View key={f.player_id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                  <Avatar name={f.full_name} size={40} />
+                  <Avatar name={f.full_name} size={40} top />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <T style={{ fontFamily: font.semibold, color: c.muted }}>{f.deleted ? "Former player (account deleted)" : f.full_name}</T>
                     <T style={{ color: c.muted, fontSize: 14 }}>{`${f.left_at ? `Left ${shortDate(f.left_at.slice(0, 10))}. ` : ""}Played ${f.matches} match${f.matches === 1 ? "" : "es"}.`}</T>
@@ -202,7 +203,7 @@ function JoinRequests({ teamId, requests }: { teamId: string; requests: JoinRequ
       {requests.map((r, i) => (
         <View key={r.id} style={{ paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`join-${r.id}`}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <Avatar name={r.full_name} src={r.avatar_url} size={44} />
+            <Avatar name={r.full_name} src={r.avatar_url} size={44} top />
             <View style={{ flex: 1, minWidth: 0 }}>
               <T style={{ fontFamily: font.semibold }}>{r.full_name}</T>
               <T style={{ color: c.muted, fontSize: 14, marginTop: 2, fontVariant: ["tabular-nums"] }}>{`${r.phone_masked}${r.played_before ? " | Was in this team before" : ""}`}</T>
@@ -314,9 +315,9 @@ function TeamLogo({ teamId, name, logoUrl, canEdit }: { teamId: string; name: st
             <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12, rowGap: 6 }}>
               <SmallButton title={logoUrl ? "Change logo" : "Add team logo"} disabled={busy} onPress={pick} testID="team-logo" />
               {logoUrl && !busy && (
-                <Pressable onPress={() => void remove()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}>
+                <Press onPress={() => void remove()} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}>
                   <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15 }}>Remove</Text>
-                </Pressable>
+                </Press>
               )}
             </View>
             {status ? (
@@ -463,7 +464,7 @@ function PlayerRow({ r, first, teamId, me, captain, invite, upiReminder, notRece
   return (
     <View testID={`player-${r.player_id}`} style={{ paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={r.full_name} src={r.avatar_url} size={44} />
+        <Avatar name={r.full_name} src={r.avatar_url} size={44} top />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 4, minWidth: 0 }}>
             {/* Tap the name for his Form card (4p, W3 item 7); it looks like a plain name. */}
@@ -525,7 +526,7 @@ function WriteOff({ teamId, player, owes, cover, me, act, giveUpOpen }: {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const option = (k: "forgive" | "give_up", title: string, hint: string) => (
-    <Pressable key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ checked: kind === k }} testID={`writeoff-${k}`}
+    <Press key={k} onPress={() => setKind(k)} accessibilityRole="radio" accessibilityState={{ checked: kind === k }} testID={`writeoff-${k}`}
       style={{ flexDirection: "row", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: kind === k ? c.pitch : c.line, backgroundColor: kind === k ? c.turf : c.card, padding: 12 }}>
       <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: kind === k ? c.pitch : c.line, alignItems: "center", justifyContent: "center" }}>
         {kind === k ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.pitch }} /> : null}
@@ -534,7 +535,7 @@ function WriteOff({ teamId, player, owes, cover, me, act, giveUpOpen }: {
         <T style={{ fontFamily: font.bold, fontSize: 14 }}>{title}</T>
         <T style={{ color: c.muted, fontSize: 12 }}>{hint}</T>
       </View>
-    </Pressable>
+    </Press>
   );
   const submit = () => Alert.alert("Write off", "Can't be undone.", [
     { text: "Cancel", style: "cancel" },

@@ -955,3 +955,17 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   It was left out of the 0.6.0 round. The Verified tick is the website's green seal everywhere.
 - The last screens with the old look now match the website: Account on hold, Confirm It's You, Welcome, Please Update, Change Your Number,
   Your Logins, Delete Your Account, Report a Problem, and the "not found" screens. `PlainHead` is the website's `PlainPage` top.
+
+**After the second 0.6.0 build (30 Dec, afternoon), done on `beta`; the app part needs a new build with `npm ci` first (new: expo-navigation-bar):**
+- Login: the phone keyboard's own button followed no rules, so it could try a code before the Cloudflare check was done and the code sent.
+  It now has the same rules as the Log In button (app and website). Supabase always refused to *send* a code without the check.
+- Slide to submit (paying, sharing dues): dark with a spinner, then green with a tick, then the next screen. Never back to the start unless
+  it was refused. In Review: the steps' lines reach their circles, and the grey is only behind the top.
+- Every page ends on the grass and the rope, app and website (`Grass`, `GroundSheet`, `RopePage`). The white strip behind Android's own
+  buttons is gone (`expo-navigation-bar`, `enforceContrast: false`). The app's grass picture has its fade built in (`scripts/app-grass.mjs`).
+- App icon's long-press menu: white pictures on green (`scripts/shortcut-icons.mjs`).
+- The pile of tickets is moved by JavaScript, and a new swipe finishes the last one first, so none gets stuck. Ticket edges are the same all round.
+- "Active" is level with the arrow; player photos are level with the name in every list; no "Your Payments" on a player's Home (app and
+  website); the bottom bar's selected tab has the same gap on every side.
+- Adjust tab: Reopen and Archive Now side by side, one quiet and one dark, each with an icon and its own "working" look (app and website).
+- Every button shows its states: `Press` in the app, base rules in `globals.css` on the website (hand, softer on hover, pressed, dim when off).

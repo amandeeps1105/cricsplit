@@ -9,6 +9,8 @@ import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackIcon, ChevronDownIcon } from "./icons";
 import { EndRoom, GLASS_SHADOW, TEXT_SCALE, T, titleCase, useCountUp } from "./pavilion";
+import { Grass, GRASS_ROOM, type GroundPhoto, photoOf, useU } from "./photos";
+import { Press } from "./Press";
 
 /**
  * "Under Lights" (owner, 23 to 29 Dec 2026), the app's copy of the website's building blocks: the photo of the ground at the
@@ -18,31 +20,12 @@ import { EndRoom, GLASS_SHADOW, TEXT_SCALE, T, titleCase, useCountUp } from "./p
  */
 
 // ---------------------------------------------------------------------------
-// Photos
+// Photos (./photos.tsx)
+
+export { BALL_PHOTO, Grass, photoOf, useU, type GroundPhoto } from "./photos";
 
 /** The aerial photo under floodlights is bright: the strip on it gets darker glass. */
 const BrightCtx = createContext(false);
-
-export type GroundPhoto = "stadium" | "aerial" | "stumps" | "crease" | "bails" | "coin" | "rope";
-
-const PHOTOS: Record<GroundPhoto | "edge", { day: number; night: number }> = {
-  stadium: { day: require("../../assets/ul/stadium-day.webp"), night: require("../../assets/ul/stadium-night.webp") },
-  aerial: { day: require("../../assets/ul/aerial-day.webp"), night: require("../../assets/ul/aerial-night.webp") },
-  stumps: { day: require("../../assets/ul/stumps-day.webp"), night: require("../../assets/ul/stumps-night.webp") },
-  crease: { day: require("../../assets/ul/crease-day.webp"), night: require("../../assets/ul/crease-night.webp") },
-  bails: { day: require("../../assets/ul/bails-day.webp"), night: require("../../assets/ul/bails-night.webp") },
-  coin: { day: require("../../assets/ul/coin-day.webp"), night: require("../../assets/ul/coin-night.webp") },
-  rope: { day: require("../../assets/ul/rope-day.webp"), night: require("../../assets/ul/rope-night.webp") },
-  edge: { day: require("../../assets/ul/edge-day.webp"), night: require("../../assets/ul/edge-night.webp") },
-};
-export const BALL_PHOTO = require("../../assets/ul/ball.webp");
-export const photoOf = (p: GroundPhoto | "edge", c: Palette) => (c.dark ? PHOTOS[p].night : PHOTOS[p].day);
-
-/** 1% of the screen's width, up to a large phone's (website `--u`): photos stop growing there. */
-export function useU() {
-  const { width } = useWindowDimensions();
-  return Math.min(width / 100, 4.7);
-}
 
 /**
  * The cricket ground behind the top of a screen (website `Ground`). `height` is the photo's height and `room` how tall `top`
@@ -77,29 +60,18 @@ export function Ground({ photo, height, room, top, children, soft, bright, testI
   );
 }
 
-/** The part of the screen below the photo, rounded at the top (website `GroundSheet`). `grass` ends it on the mown grass. */
-export function GroundSheet({ children, grass, style }: { children: React.ReactNode; grass?: boolean; style?: StyleProp<ViewStyle> }) {
+/** The part of the screen below the photo, rounded at the top (website `GroundSheet`). It ends on the mown grass and the rope, as
+ * every screen does (owner, 30 Dec 2026). */
+export function GroundSheet({ children, grass = true, style }: { children: React.ReactNode; grass?: boolean; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const u = useU();
   const end = useContext(EndRoom);
   return (
-    <View style={[styles.sheet, { backgroundColor: c.sheet2, borderTopColor: c.line, paddingBottom: grass ? Math.max(u * 67, end) : end }, style]}>
+    <View style={[styles.sheet, { backgroundColor: c.sheet2, borderTopColor: c.line, paddingBottom: grass ? Math.max(u * GRASS_ROOM, end) : end }, style]}>
       <LinearGradient pointerEvents="none" colors={[c.sheet1, c.sheet2]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 420 }} />
       <LinearGradient pointerEvents="none" colors={[c.sheet2, c.sheet3]} style={{ position: "absolute", left: 0, right: 0, top: 420, bottom: 0 }} />
       {grass ? <Grass /> : null}
       <View style={{ paddingHorizontal: 16 }}>{children}</View>
-    </View>
-  );
-}
-
-/** Mown grass and the boundary rope at the end of a screen; no text ever stands on it. */
-export function Grass() {
-  const c = useColors();
-  const u = useU();
-  return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: u * 79.5 }}>
-      <Image source={photoOf("edge", c)} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
-      <LinearGradient colors={[c.sheet3, c.sheet3 + "80", c.sheet3 + "00"]} locations={[0.04, 0.3, 0.52]} style={StyleSheet.absoluteFill} />
     </View>
   );
 }
@@ -316,7 +288,7 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, o
   const body = (
     <View onLayout={onLayout} style={[{ flexDirection: "row", minHeight: Math.max(minHeight ?? 0, room) || undefined }, c.dark ? styles.ticketShadowDark : styles.ticketShadow]}>
       {size.w > 0 ? (
-        <Svg pointerEvents="none" width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
+        <Svg pointerEvents="none" width={size.w + 4} height={size.h + 4} viewBox={`-2 -2 ${size.w + 4} ${size.h + 4}`} style={{ position: "absolute", left: -2, top: -2 }}>
           <Defs>
             <SvgGradient id="stub" x1="0" y1="0" x2="0.55" y2="1">
               <Stop offset="0" stopColor={c.accent1} /><Stop offset="1" stopColor={c.accent2} />
@@ -368,7 +340,8 @@ function ticketPath(x0: number, x1: number, h: number, side: "left" | "right") {
   return `M${x0 + n},0 H${x1 - r} A${r},${r} 0 0 1 ${x1},${r} V${h - r} A${r},${r} 0 0 1 ${x1 - r},${h} H${x0 + n} A${n},${n} 0 0 0 ${x0},${h - n} V${n} A${n},${n} 0 0 0 ${x0 + n},0 Z`;
 }
 
-/** The whole ticket's outline, drawn half a pixel in so no side is cut off. */
+/** The whole ticket's outline. The picture is 2 px bigger than the ticket all round: cut to size, the phone's rounding shaved the bottom edge
+ * and it looked lighter than the rest (owner, 30 Dec 2026). */
 function ticketOutline(w: number, h: number, x: number) {
   const i = 0.5;
   const r = 24 - i;
@@ -501,13 +474,13 @@ export function Fold({ title, hint, icon, open, onToggle, children, testID, rows
   );
   return (
     <View testID={testID} style={open ? { margin: 8, borderRadius: 20, overflow: "hidden", backgroundColor: c.foldOpen } : null}>
-      <Pressable onPress={() => { tap(); onToggle(); }} accessibilityRole="button" accessibilityState={{ expanded: open }} testID={testID ? `${testID}-head` : undefined}>
+      <Press onPress={() => { tap(); onToggle(); }} accessibilityRole="button" accessibilityState={{ expanded: open }} testID={testID ? `${testID}-head` : undefined}>
         {open ? (
           c.foldBlack
             ? <View style={{ backgroundColor: c.foldBlack }}>{head}</View>
             : <LinearGradient colors={[c.accent1, c.accent2]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }}>{head}</LinearGradient>
         ) : head}
-      </Pressable>
+      </Press>
       {open ? <View testID={testID ? `${testID}-body` : undefined} style={rows ? { paddingVertical: 4 } : { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 14 }}>{children}</View> : null}
     </View>
   );
@@ -571,11 +544,11 @@ export type PagePhoto = keyof typeof PAGE_PHOTOS;
 
 /**
  * The top of a form or short page (New Match, Edit Match, Start a Team, Welcome): back arrow if there's somewhere to go back to, a
- * line or a label in capitals, the heading; then the rest on the sheet. `grass` ends it on the grass. Put it inside the screen.
+ * line or a label in capitals, the heading; then the rest on the sheet. Put it inside the screen.
  */
-export function PhotoPage({ photo, back, backTo, label, line, title, actions, grass, children }: {
+export function PhotoPage({ photo, back, backTo, label, line, title, actions, children }: {
   photo: PagePhoto; back?: boolean; backTo?: string; label?: string; line?: React.ReactNode; title: React.ReactNode;
-  actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
+  actions?: React.ReactNode; children: React.ReactNode;
 }) {
   const p = PAGE_PHOTOS[photo];
   return (
@@ -587,7 +560,7 @@ export function PhotoPage({ photo, back, backTo, label, line, title, actions, gr
         </View>
       </GroundHead>
     }>
-      <GroundSheet grass={grass}>{children}</GroundSheet>
+      <GroundSheet>{children}</GroundSheet>
     </Ground>
   );
 }

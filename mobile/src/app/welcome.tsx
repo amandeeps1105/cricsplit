@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { WELCOME_SAVE_FAILED, welcomeError } from "@shared/welcome";
@@ -10,6 +10,7 @@ import { useAppSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 /**
  * One quick step after the first login: name, UPI ID (optional) and the consent
@@ -51,7 +52,7 @@ export default function Welcome() {
 
   return (
     <FormScreen testID="welcome-screen" ground>
-      <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit" grass>
+      <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit">
       <View style={{ gap: 20 }}>
         {addedByCaptain && (
           <Card style={{ padding: 18 }}>
@@ -69,7 +70,7 @@ export default function Welcome() {
             autoCorrect={false} spellCheck={false} testID="upi-input" />
           <Hint>Needed if you're a treasurer or captain, so teammates can pay you. Only your captain and treasurer see it.</Hint>
         </View>
-        <Pressable onPress={() => setConsent((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}
+        <Press onPress={() => setConsent((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: consent }}
           testID="consent" style={{ flexDirection: "row", gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 26, backgroundColor: c.card1, padding: 16 }}>
           <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: consent ? c.cta : c.faint,
             backgroundColor: consent ? c.cta : "transparent", alignItems: "center", justifyContent: "center", marginTop: 2 }}>
@@ -82,7 +83,7 @@ export default function Welcome() {
               Read the privacy notice
             </Text>.
           </T>
-        </Pressable>
+        </Press>
         <ErrorText>{error}</ErrorText>
         <Button title="Continue" busyTitle="Saving…" busy={busy} onPress={onContinue} testID="continue" />
       </View>

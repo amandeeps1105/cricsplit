@@ -1,5 +1,6 @@
 "use client";
 
+import { RopePage } from "@/components/Ground";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BackLink } from "@/components/BackButton";
@@ -15,7 +16,7 @@ export function InboxFrame({ tab, children }: { tab: "reports" | "team-requests"
   const [picked, setPicked] = useState<string>(tab);
   const [loading, start] = useTransition();
   return (
-    <div className="min-h-dvh pb-36">
+    <RopePage>
       <GroundHead start={<BackLink href="/admin" className="sky-btn" />} bell={false} space={[0, 0]}>
         <p className={`${PHOTO_LABEL} pt-3.5`}>Things to answer</p>
         <h1 className={PHOTO_TITLE}>Inbox</h1>
@@ -28,6 +29,6 @@ export function InboxFrame({ tab, children }: { tab: "reports" | "team-requests"
           <Steady>{children}</Steady>
         </section>
       </PageMain>
-    </div>
+    </RopePage>
   );
 }

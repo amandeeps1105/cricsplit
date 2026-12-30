@@ -1,3 +1,4 @@
+import { RopePage } from "./Ground";
 import { BackButton } from "./BackButton";
 import { Brand } from "./Brand";
 import { COLUMN, GroundHead, PHOTO_LABEL, PHOTO_LINE, PHOTO_TITLE } from "./GroundHead";
@@ -11,13 +12,13 @@ export function PlainPage({ back, backTo, brand = false, label, line, title, col
   back?: string; backTo?: string; brand?: boolean; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; column?: string; children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-dvh pb-36">
+    <RopePage>
       <GroundHead back={back} start={backTo ? <BackButton fallback={backTo} /> : brand ? <Brand /> : undefined} bell={false} column={column} space={[0, 0]}>
         <p className={`${label ? PHOTO_LABEL : PHOTO_LINE} pt-3.5`}>{label ?? line}</p>
         <h1 className={PHOTO_TITLE}>{title}</h1>
       </GroundHead>
       <PageMain className={`${column} pt-6`}>{children}</PageMain>
-    </div>
+    </RopePage>
   );
 }
 

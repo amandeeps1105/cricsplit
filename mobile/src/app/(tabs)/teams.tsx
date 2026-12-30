@@ -125,7 +125,7 @@ function TeamCard({ team: t, sameName, players, money, closed }: {
           </View>
         </View>
         {/* The team's status when there's no money to show (owner, 9 Dec 2026): Active or Closed. */}
-        {closed ? <Chip>Closed</Chip> : !row ? <Chip tone="green">Active</Chip> : null}
+        {closed || !row ? <View>{closed ? <Chip>Closed</Chip> : <Chip tone="green">Active</Chip>}</View> : null}
         <ChevronIcon size={18} color={c.muted} />
       </Pressable>
       {row && (

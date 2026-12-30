@@ -26,6 +26,7 @@ import { PushSettings } from "@/components/PushSettings";
 import { useColors, useTheme, type ThemeMode } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
+import { Press } from "@/components/Press";
 
 /**
  * Profile (website src/app/profile/(tab)/page.tsx, Under Lights): the rope photo with your photo, name, player types, Form (a link to
@@ -70,10 +71,10 @@ export default function Profile() {
               <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center" }} testID="profile-form">
                 <PhotoLine style={line}>Form : </PhotoLine>
                 {grade ? <View style={{ marginRight: 6 }}><GradeBadge grade={grade} size={26} /></View> : null}
-                <Pressable onPress={() => folds.open("form")} accessibilityRole="link" hitSlop={8}
+                <Press onPress={() => folds.open("form")} accessibilityRole="link" hitSlop={8}
                   accessibilityLabel={`${grade ? GRADE_LABELS[grade] : "Not rated yet"}: what Form means`} testID="form-link">
                   <PhotoLine style={[line, { textDecorationLine: "underline" }]}>{grade ? GRADE_LABELS[grade] : "Not rated yet"}</PhotoLine>
-                </Pressable>
+                </Press>
               </View>
               {!grade ? <T style={{ fontSize: 14, color: c.ink, opacity: 0.85 }}>Rated after your first match</T>
                 : played < PROVISIONAL_BELOW ? <T style={{ fontSize: 14, color: c.ink, opacity: 0.85 }}>Based on {played} match{played === 1 ? "" : "es"} so far</T> : null}
@@ -222,13 +223,13 @@ function EmailRow({ p }: { p: ProfileData }) {
               : `We sent a link to ${pending}. Tap it within an hour to confirm (check spam too).`}
           </T>
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 4 }}>
-            <Pressable onPress={() => void run(() => A.resendEmail(pending), () => setNotice(email ? "Sent again: two new links. Use these; the old ones no longer work." : "Sent again. Use the new link; the old one no longer works."))}
+            <Press onPress={() => void run(() => A.resendEmail(pending), () => setNotice(email ? "Sent again: two new links. Use these; the old ones no longer work." : "Sent again. Use the new link; the old one no longer works."))}
               disabled={busy} accessibilityRole="button">
               <Text style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{busy ? "Sending…" : email ? "Send the links again" : "Send the link again"}</Text>
-            </Pressable>
-            <Pressable onPress={() => void run(A.cancelEmailChange)} disabled={busy} accessibilityRole="button">
+            </Press>
+            <Press onPress={() => void run(A.cancelEmailChange)} disabled={busy} accessibilityRole="button">
               <Text style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>Cancel change</Text>
-            </Pressable>
+            </Press>
           </View>
           {notice ? <T style={{ color: c.goldInk, fontSize: 14 }}>{notice}</T> : null}
           {email ? <T style={{ color: c.goldInk, fontSize: 12 }}>Lost access to {email}? Email hello@cricsplit.com and we'll check and fix it.</T> : null}
@@ -350,40 +351,40 @@ function Photo({ p }: { p: ProfileData }) {
   return (
     <View style={{ marginTop: 3, alignItems: "center", gap: 4 }}>
       <View style={{ opacity: busy ? 0.5 : 1 }}>
-        <Pressable onPress={() => (p.avatar_url ? setViewing(true) : void pick())} disabled={busy} accessibilityRole="button"
+        <Press onPress={() => (p.avatar_url ? setViewing(true) : void pick())} disabled={busy} accessibilityRole="button"
           accessibilityLabel={p.avatar_url ? "View your photo" : "Add photo"} testID="photo">
           <Avatar name={p.full_name} src={p.avatar_url} size={71} />
-        </Pressable>
-        <Pressable onPress={() => void pick()} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"} hitSlop={8}
+        </Press>
+        <Press onPress={() => void pick()} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"} hitSlop={8}
           testID="photo-add" style={{ position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }}>
           <PlusIcon size={14} strokeWidth={2.4} color={c.ctaInk} />
-        </Pressable>
+        </Press>
       </View>
       {status ? (
         <View accessibilityLiveRegion="polite" style={{ alignItems: "center", maxWidth: 110 }} testID="photo-status">
           <T style={{ fontSize: 12.5, fontFamily: font.semibold, color: state === "failed" ? c.owe : state === "updated" || state === "removed" ? c.pitch : c.muted, textAlign: "center" }}>{status}</T>
           {state === "failed" && lastUri ? (
-            <Pressable onPress={() => void upload(lastUri)} accessibilityRole="button" hitSlop={8} testID="photo-retry">
+            <Press onPress={() => void upload(lastUri)} accessibilityRole="button" hitSlop={8} testID="photo-retry">
               <T style={{ fontSize: 12.5, fontFamily: font.semibold, textDecorationLine: "underline" }}>Try Again</T>
-            </Pressable>
+            </Press>
           ) : null}
         </View>
       ) : null}
       <Modal visible={viewing && !!p.avatar_url} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setViewing(false)}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 20 }} testID="photo-view">
-          <Pressable onPress={() => setViewing(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
+          <Press onPress={() => setViewing(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
             <CloseIcon size={26} color="#fff" />
-          </Pressable>
+          </Press>
           {p.avatar_url ? <Image source={{ uri: p.avatar_url }} accessibilityLabel={`${p.full_name}'s photo`} style={{ width: "100%", aspectRatio: 1, borderRadius: 24 }} /> : null}
           <View style={{ marginTop: 20, flexDirection: "row", gap: 10 }}>
-            <Pressable onPress={() => void remove()} disabled={busy} accessibilityRole="button" testID="photo-remove"
+            <Press onPress={() => void remove()} disabled={busy} accessibilityRole="button" testID="photo-remove"
               style={{ flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: "#fff", fontFamily: font.semibold, fontSize: 16 }}>{state === "removing" ? "Removing…" : "Remove"}</Text>
-            </Pressable>
-            <Pressable onPress={() => void pick()} disabled={busy} accessibilityRole="button" testID="photo-change"
+            </Press>
+            <Press onPress={() => void pick()} disabled={busy} accessibilityRole="button" testID="photo-change"
               style={{ flex: 1, minHeight: 52, borderRadius: 999, backgroundColor: "#fff", alignItems: "center", justifyContent: "center" }}>
               <Text style={{ color: "#0b0f14", fontFamily: font.semibold, fontSize: 16 }}>Change Photo</Text>
-            </Pressable>
+            </Press>
           </View>
         </View>
       </Modal>
@@ -441,12 +442,12 @@ function Details({ p }: { p: ProfileData }) {
           {PLAYER_TYPES.map((t) => {
             const on = types.includes(t.value);
             return (
-              <Pressable key={t.value} accessibilityRole="checkbox" accessibilityState={{ checked: on }} testID={`type-${t.value}`}
+              <Press key={t.value} accessibilityRole="checkbox" accessibilityState={{ checked: on }} testID={`type-${t.value}`}
                 onPress={() => { setTypes((v) => (on ? v.filter((x) => x !== t.value) : [...v, t.value])); setSaved(false); }}
                 style={{ width: "48.5%", minHeight: 52, borderRadius: 18, alignItems: "center", justifyContent: "center", borderWidth: 1.5,
                   borderColor: on ? c.ink : c.line, backgroundColor: on ? c.wash : c.card }}>
                 <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14.5, textTransform: "capitalize" }}>{t.label}</Text>
-              </Pressable>
+              </Press>
             );
           })}
         </View>

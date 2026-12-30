@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useState } from "react";
-import { Image, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Modal, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { shortDate } from "@shared/format";
 import { GRADE_LABELS, payTime, PROVISIONAL_BELOW, streakText, type Grade } from "@shared/money/payScore";
@@ -11,6 +11,7 @@ import { font } from "@/theme/fonts";
 import { photoOf } from "./ground";
 import { CloseIcon, Seal } from "./icons";
 import { Avatar, GradeBadge, ModalBackdrop, SkyButton, T } from "./pavilion";
+import { Press } from "./Press";
 
 const ROLES: Record<string, string> = { captain: "Captain", treasurer: "Treasurer" };
 /** The stadium photo's height for each unit of width. */
@@ -37,9 +38,9 @@ function CardBody({ p, width, onPhoto }: { p: PlayerCardData; width: number; onP
       <View style={{ marginTop: -54, paddingHorizontal: 20, paddingBottom: 22, alignItems: "center" }}>
         <View style={{ borderRadius: 48, padding: 4, backgroundColor: c.card1, boxShadow: "0px 10px 24px -10px rgba(8,16,28,0.6)" }}>
           {p.avatar_url
-            ? <Pressable onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`Open ${p.full_name}'s photo`} testID="player-card-photo">
+            ? <Press onPress={onPhoto} accessibilityRole="button" accessibilityLabel={`Open ${p.full_name}'s photo`} testID="player-card-photo">
                 <Avatar name={p.full_name} src={p.avatar_url} size={88} />
-              </Pressable>
+              </Press>
             : <Avatar name={p.full_name} size={88} />}
         </View>
         <View style={{ marginTop: 8, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
@@ -142,9 +143,9 @@ export function PlayerName({ teamId, playerId, name, style, testID }: {
         </ModalBackdrop>
         {big && card?.avatar_url ? (
           <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.92)", justifyContent: "center", padding: 20 }} testID="player-photo-view">
-            <Pressable onPress={() => setBig(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
+            <Press onPress={() => setBig(false)} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{ position: "absolute", top: 52, right: 20 }}>
               <CloseIcon size={26} color="#fff" />
-            </Pressable>
+            </Press>
             <Image source={{ uri: card.avatar_url }} accessibilityLabel={`${card.full_name}'s photo`} style={{ width: "100%", aspectRatio: 1, borderRadius: 24 }} />
           </View>
         ) : null}

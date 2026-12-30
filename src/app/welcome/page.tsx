@@ -25,7 +25,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
 
   mustAnswer();
   return (
-    <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit" grass>
+    <PhotoPage photo="aerial-low" label="One quick step" title="Welcome to CricSplit">
       <WelcomeForm name={profile.full_name} upi={profile.upi_full ?? ""} addedByCaptain={addedByCaptain} next={safeNext(next)} />
     </PhotoPage>
   );

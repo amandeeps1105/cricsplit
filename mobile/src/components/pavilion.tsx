@@ -2,11 +2,11 @@ import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { createContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
-  Animated, PanResponder, Platform,
+  Animated, Easing, PanResponder, Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -15,7 +15,9 @@ import { withTap, tick } from "@/lib/haptics";
 import { font } from "@/theme/fonts";
 import { IS_BETA } from "@/lib/config";
 import { BAR_TRAVEL, reportScroll, StackTabBar, useBarHidden, type TabName } from "./TabBar";
-import { ArrowIcon, BackIcon } from "./icons";
+import { ArrowIcon, BackIcon, CheckIcon } from "./icons";
+import { Grass, GRASS_ROOM, useU } from "./photos";
+import { Press } from "./Press";
 
 /**
  * "Pavilion", the website's design (src/app/globals.css, src/components/kit.tsx and
@@ -306,6 +308,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const u = useU();
   // The bar's top edge is 74 up; the rest is the gap between it and the last line (owner, 30 Dec 2026: less blank space).
   const bottom = (tabBar ? 108 : 32) + insets.bottom + (footer ? 84 : 0);
   const [barH, setBarH] = useState(BAR_H);
@@ -317,7 +320,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   }, [barHidden, tabBar, footerDrop]);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <ScrollView ref={scrollRef} contentContainerStyle={flush ? { flexGrow: 1 } : { paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scrollRef} contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
         scrollEventThrottle={32} onScroll={tabBar ? (e) => {
@@ -331,6 +334,8 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
           try { await onRefresh(); } finally { setRefreshing(false); }
         }} /> : undefined}>
         <Sky height={skyHeight} />
+        {/* Every screen ends on the grass and the boundary rope (owner, 30 Dec 2026); a GroundSheet brings its own. */}
+        {flush ? null : <Grass />}
         {bar ? <View style={{ height: barH }} /> : null}
         <EndRoom.Provider value={bottom}>{children}</EndRoom.Provider>
       </ScrollView>
@@ -347,9 +352,9 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
       {footer ? (
         <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (tabBar ? 86 : 0) + insets.bottom,
           transform: [{ translateY: footerDrop }] }}>
-          <LinearGradient colors={[c.chalk + "00", c.chalk + "e6", c.chalk]} locations={[0, 0.35, 1]} style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBar ? 8 : 16 }}>
+          <View pointerEvents="box-none" style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: tabBar ? 8 : 16 }}>
             {footer}
-          </LinearGradient>
+          </View>
         </Animated.View>
       ) : null}
       {typeof tabBar === "string" && <StackTabBar current={tabBar === "none" ? undefined : tabBar} />}
@@ -527,14 +532,18 @@ export function BetaStrip() {
 }
 
 /** A full-screen form page (login, welcome): sky, safe area, scroll, keyboard. */
-export function FormScreen({ children, testID, ground }: { children: React.ReactNode; testID?: string;
+export function FormScreen({ children, testID, ground, grass }: { children: React.ReactNode; testID?: string;
   /** The screen draws its own photo ground (Under Lights): no sky, no bottom padding. */
   ground?: boolean;
+  /** A calm page without a photo: it ends on the grass and the rope. */
+  grass?: boolean;
 }) {
   const c = useColors();
+  const u = useU();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: ground ? 0 : 40, flexGrow: 1 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
+        {grass ? <Grass /> : null}
         {ground ? null : <Sky height={300} />}
         {children}
       </ScrollView>
@@ -617,13 +626,16 @@ export function Chip({ children, tone: t = "neutral" }: { children: React.ReactN
   );
 }
 
-export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
+export function Avatar({ name, src, size = 40, top }: { name: string; src?: string | null; size?: number;
+  /** In a list: level with the name, however many lines follow (owner, 30 Dec 2026). */
+  top?: boolean }) {
   const c = useColors();
-  if (src) return <Image source={{ uri: src }} accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.wash }} />;
+  const at = top ? ({ alignSelf: "flex-start" } as const) : null;
+  if (src) return <Image source={{ uri: src }} accessibilityLabel={name} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.wash }, at]} />;
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
   const [bg, fg] = c.av[[...name].reduce((s, ch) => s + ch.charCodeAt(0), 0) % c.av.length];
   return (
-    <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
+    <View accessibilityLabel={name} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }, at]}>
       <Text allowFontScaling={false} style={{ color: fg, fontFamily: font.bold, fontSize: size * 0.38 }}>{initials}</Text>
     </View>
   );
@@ -712,7 +724,7 @@ export function Note({ children, tone: t = "gold", onPress, testID, role }: {
     </View>
   );
   return onPress
-    ? <Pressable onPress={onPress} accessibilityRole="button" testID={testID}>{inner}</Pressable>
+    ? <Press onPress={onPress} accessibilityRole="button" testID={testID}>{inner}</Press>
     : <View testID={testID} accessibilityRole={role === "alert" ? "alert" : undefined} accessibilityLiveRegion="polite">{inner}</View>;
 }
 
@@ -738,11 +750,13 @@ export function titleCase(text: string): React.ReactNode {
   });
 }
 
-export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon, iconAfter }: {
+export function Button({ title, busyTitle, onPress, busy, disabled, variant = "primary", testID, icon, iconAfter, tight }: {
   title: string; busyTitle?: string; onPress: () => void; busy?: boolean; disabled?: boolean;
   variant?: "primary" | "ghost" | "whatsapp" | "link"; testID?: string; icon?: React.ReactNode;
   /** An icon after the words ("Pay ₹1,105 →"). */
   iconAfter?: React.ReactNode;
+  /** Two side by side: less room at the ends, so the words stay on one line. */
+  tight?: boolean;
 }) {
   const c = useColors();
   const off = disabled || busy;
@@ -758,8 +772,8 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   const fg = variant === "primary" ? c.ctaInk : variant === "whatsapp" ? "#fff" : c.ink;
   return (
     <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
-        variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : null]}>
+      style={({ pressed }) => [styles.button, { backgroundColor: variant === "ghost" && pressed ? c.wash : bg, opacity: busy ? 0.85 : off ? 0.5 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
+        variant === "ghost" ? { borderWidth: 1, borderColor: c.line } : null, tight ? { paddingHorizontal: 10 } : null]}>
       {busy ? <ActivityIndicator color={fg} /> : icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.bold, fontSize: 17, textTransform: "capitalize" }}>{titleCase(label)}</Text>
       {busy ? null : iconAfter}
@@ -778,30 +792,32 @@ export function SmallButton({ title, onPress, primary, danger, whatsapp, disable
   return (
     <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
       style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
-        backgroundColor: bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: off ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+        backgroundColor: bg === c.card && pressed ? c.wash : bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: busy ? 0.85 : off ? 0.6 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{title}</Text>
     </Pressable>
   );
 }
 
-/** Asks first (`ConfirmSubmit`), then runs and shows any error. */
-export function ConfirmButton({ title, confirmLabel, question, run, danger, primary, testID }: {
-  title: string; confirmLabel: string; question: string; run: () => Promise<{ error?: string }>; danger?: boolean; primary?: boolean; testID?: string;
+/** Asks first (`ConfirmSubmit`), then runs and shows any error. `big`: a full-size button, for the main choices on a screen. */
+export function ConfirmButton({ title, busyTitle, confirmLabel, question, run, danger, primary, testID, big, tight, icon, disabled, onBusy }: {
+  title: string; busyTitle?: string; confirmLabel: string; question: string; run: () => Promise<{ error?: string }>; danger?: boolean; primary?: boolean; testID?: string;
+  big?: boolean; tight?: boolean; icon?: React.ReactNode; disabled?: boolean; /** So the button beside it can wait too. */ onBusy?: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
-  return (
-    <SmallButton title={title} primary={primary} busy={busy} testID={testID} onPress={() =>
-      Alert.alert(title, question, [
-        { text: "Cancel", style: "cancel" },
-        { text: confirmLabel, style: danger ? "destructive" : "default", onPress: async () => {
-          setBusy(true);
-          const r = await run();
-          setBusy(false);
-          if (r.error) Alert.alert("Couldn't do that", r.error);
-        } },
-      ])} />
-  );
+  const working = (v: boolean) => { setBusy(v); onBusy?.(v); };
+  const ask = () => Alert.alert(title, question, [
+    { text: "Cancel", style: "cancel" },
+    { text: confirmLabel, style: danger ? "destructive" : "default", onPress: async () => {
+      working(true);
+      const r = await run();
+      working(false);
+      if (r.error) Alert.alert("Couldn't do that", r.error);
+    } },
+  ]);
+  return big
+    ? <Button title={title} busyTitle={busyTitle} variant={primary ? "primary" : "ghost"} icon={icon} tight={tight} busy={busy} disabled={disabled} testID={testID} onPress={ask} />
+    : <SmallButton title={title} primary={primary} busy={busy} disabled={disabled} testID={testID} onPress={ask} />;
 }
 
 export type InputRef = React.ComponentRef<typeof TextInput>;
@@ -892,12 +908,12 @@ export function Segments<K extends string>({ items, value, onChange }: { items: 
       {items.map((it) => {
         const on = it.id === value;
         return (
-          <Pressable key={it.id} onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`segment-${it.id}`}
+          <Press key={it.id} onPress={() => onChange(it.id)} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`segment-${it.id}`}
             style={[{ flex: 1, minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6 },
               on && [{ backgroundColor: c.card }, styles.tileShadow]]}>
             <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 15.5, textTransform: "capitalize" }}>{it.label}</Text>
             {it.count !== undefined ? <Text style={{ color: c.muted, fontFamily: font.mono, fontSize: 11 }}>{it.count}</Text> : null}
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -926,50 +942,70 @@ const styles = StyleSheet.create({
   badgeShadow: { shadowColor: "#101828", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
 });
 
+/** The dark knob you slide. */
+const KNOB = 76;
+
 /**
- * Slide to submit (the website's SlideSubmit): drag the knob to the end to send, so a
- * stray tap never submits a payment. Screen readers get a plain "activate" action.
+ * Slide to submit (the website's SlideSubmit): drag the knob to the end to send, so a stray tap never submits a payment. Slid: the whole
+ * button turns dark with a spinner; saved: green with a tick, until the next screen opens. It goes back to the start only when it was
+ * refused (owner, 30 Dec 2026: it went back for a moment, then the next screen came). `onSubmit` answers whether it was saved.
+ * Screen readers get a plain "activate" action.
  */
-export function SlideSubmit({ title, busyTitle, busy, disabled, onSubmit, testID, ghost }: {
-  title: string; busyTitle?: string; busy?: boolean; disabled?: boolean; onSubmit: () => void; testID?: string;
-  /** The light one, with a dark knob (website: Slide to Share Dues). */
-  ghost?: boolean;
+export function SlideSubmit({ title, busyTitle, savedTitle = "Saved", disabled, onSubmit, testID }: {
+  title: string; busyTitle?: string; savedTitle?: string; disabled?: boolean; onSubmit: () => Promise<boolean>; testID?: string;
 }) {
   const c = useColors();
   const [x] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
-  const off = !!(busy || disabled);
-  const max = Math.max(0, width - 64);
+  const [phase, setPhase] = useState<"idle" | "busy" | "saved">("idle");
+  const off = phase !== "idle" || !!disabled;
+  const max = Math.max(0, width - KNOB - 10);
+  const run = useCallback(async () => {
+    setPhase("busy");
+    const ok = await onSubmit().catch(() => false);
+    if (!ok) x.setValue(0);
+    setPhase(ok ? "saved" : "idle");
+  }, [onSubmit, x]);
   // Dragging moves the knob without re-rendering, so rebuilding this between gestures is cheap.
-  const pan = useMemo(() => PanResponder.create({
-    onStartShouldSetPanResponder: () => true,
-    onMoveShouldSetPanResponder: () => true,
-    onPanResponderMove: (_, g) => x.setValue(Math.max(0, Math.min(max, g.dx))),
-    onPanResponderRelease: (_, g) => {
-      if (!off && g.dx >= max * 0.85) {
-        Animated.timing(x, { toValue: max, duration: 120, useNativeDriver: true }).start();
-        onSubmit();
-      } else Animated.spring(x, { toValue: 0, useNativeDriver: true }).start();
-    },
-    onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(),
-  }), [max, off, onSubmit, x]);
-  // Back to the start once it's done (or refused).
-  useEffect(() => { if (!busy) Animated.spring(x, { toValue: 0, useNativeDriver: true }).start(); }, [busy, x]);
+  const pan = useMemo(() => {
+    const back = () => Animated.timing(x, { toValue: 0, duration: 260, easing: Easing.bezier(0.2, 0.8, 0.2, 1), useNativeDriver: true }).start();
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_, g) => x.setValue(Math.max(0, Math.min(max, g.dx))),
+      onPanResponderRelease: (_, g) => {
+        if (max > 0 && g.dx >= max * 0.85) void run();
+        else back();
+      },
+      onPanResponderTerminate: back,
+    });
+  }, [max, run, x]);
+  const label = phase === "saved" ? savedTitle : phase === "busy" ? busyTitle ?? title : title;
+  const ink = phase === "saved" ? c.card : phase === "busy" ? c.ctaInk : c.ink;
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} {...(off ? {} : pan.panHandlers)} testID={testID}
-      accessible accessibilityRole="button" accessibilityLabel={busy ? busyTitle ?? title : title} accessibilityHint="Slide right to send"
-      accessibilityState={{ disabled: off, busy: !!busy }} accessibilityActions={[{ name: "activate" }]}
-      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "activate" && !off) onSubmit(); }}
-      style={[{ height: 64, borderRadius: 999, backgroundColor: ghost ? c.card : c.cta, borderWidth: ghost ? 1 : 0, borderColor: c.line,
-        alignItems: "center", justifyContent: "center", overflow: "hidden", opacity: off && !busy ? 0.5 : 1 }, ghost ? null : styles.buttonShadow]}>
-      <Animated.View style={{ position: "absolute", left: 6, top: 6, width: 52, height: 52, borderRadius: 26, backgroundColor: ghost ? c.cta : c.ctaInk, alignItems: "center",
-        justifyContent: "center", transform: [{ translateX: x }] }}>
-        {busy ? <ActivityIndicator color={ghost ? c.ctaInk : c.cta} /> : <ArrowIcon size={22} color={ghost ? c.ctaInk : c.cta} strokeWidth={2.2} />}
-      </Animated.View>
-      <Text style={{ color: ghost ? c.ink : c.ctaInk, fontFamily: font.semibold, fontSize: 17, paddingLeft: 48 }}>{busy ? busyTitle ?? title : title}</Text>
+      accessible accessibilityRole="button" accessibilityLabel={label} accessibilityHint={phase === "idle" ? "Slide right to send" : undefined}
+      accessibilityState={{ disabled: off, busy: phase === "busy" }} accessibilityActions={[{ name: "activate" }]} accessibilityLiveRegion="polite"
+      onAccessibilityAction={(e) => { if (e.nativeEvent.actionName === "activate" && !off) void run(); }}
+      style={{ height: 64, borderRadius: 999, borderWidth: 1, alignItems: "center", justifyContent: "center", overflow: "hidden",
+        borderColor: phase === "idle" ? c.line : "transparent", backgroundColor: phase === "saved" ? c.pitch : phase === "busy" ? c.cta : c.card }}>
+      {phase === "idle" ? (
+        <Animated.View testID="slide-knob" style={{ position: "absolute", left: 4, top: 4, width: KNOB, height: 54, borderRadius: 27, backgroundColor: c.cta, alignItems: "center",
+          justifyContent: "center", opacity: disabled ? 0.4 : 1, transform: [{ translateX: x }] }}>
+          <ArrowIcon size={22} color={c.ctaInk} strokeWidth={2.2} />
+        </Animated.View>
+      ) : null}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: phase === "idle" ? KNOB + 8 : 16, paddingRight: 12 }}>
+        {phase === "busy" ? <ActivityIndicator color={c.ctaInk} /> : phase === "saved" ? <CheckIcon size={24} color={c.card} strokeWidth={2.6} /> : null}
+        <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={{ flexShrink: 1, color: disabled && phase === "idle" ? c.muted : ink, fontFamily: font.semibold, fontSize: 17, lineHeight: 21, textAlign: "center" }}>{label}</Text>
+      </View>
     </View>
   );
 }
+
+/** After a slide was saved: the green tick stays up this long before the screen moves on. */
+export const tickSeen = () => new Promise((done) => setTimeout(done, 700));
 
 /** A choice from a short list (the website's <select>): tap to open the options below. */
 export function Select<V extends string>({ label, placeholder, value, options, onChange, testID }: {
@@ -980,20 +1016,20 @@ export function Select<V extends string>({ label, placeholder, value, options, o
   const current = options.find((o) => o.value === value);
   return (
     <View>
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? placeholder ?? "choose"}`}
+      <Press onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={`${label}: ${current?.label ?? placeholder ?? "choose"}`}
         accessibilityState={{ expanded: open }} testID={testID}
         style={{ minHeight: 54, borderWidth: 1, borderColor: open ? c.ink : c.line, backgroundColor: c.card, borderRadius: 16, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Text numberOfLines={1} style={{ flex: 1, color: current ? c.ink : c.muted, fontFamily: font.medium, fontSize: 16 }}>{current?.label ?? placeholder ?? label}</Text>
         <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={c.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"
           style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}><Path d="M6 9l6 6 6-6" /></Svg>
-      </Pressable>
+      </Press>
       {open && (
         <View style={{ marginTop: 6, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
           {options.map((o, i) => (
-            <Pressable key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: o.value === value }}
+            <Press key={o.value} onPress={() => { onChange(o.value); setOpen(false); }} accessibilityRole="button" accessibilityState={{ selected: o.value === value }}
               style={{ paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: o.value === value ? c.wash : "transparent" }}>
               <Text style={{ color: c.ink, fontFamily: o.value === value ? font.semibold : font.medium, fontSize: 15 }}>{o.label}</Text>
-            </Pressable>
+            </Press>
           ))}
         </View>
       )}

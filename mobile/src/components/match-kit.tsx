@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { longDate, shortDate } from "@shared/format";
 import { shortNames } from "@shared/short-names";
 import { clockTime } from "@shared/availability";
@@ -11,6 +11,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { CalendarIcon, CheckIcon, ClockIcon } from "./icons";
 import { Avatar, Button, Card, Field, Hint, T } from "./pavilion";
+import { Press } from "./Press";
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const fromIso = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, (m || 1) - 1, d || 1); };
@@ -33,11 +34,11 @@ export function DateField({ label, value, onChange, testID, short }: { label: st
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{label}</Text>
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${label}: ${longDate(value)}. Change`} testID={testID}
+      <Press onPress={open} accessibilityRole="button" accessibilityLabel={`${label}: ${longDate(value)}. Change`} testID={testID}
         style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <T numberOfLines={1} style={{ flex: 1, fontSize: 17 }}>{short ? shortDate(value) + " " + value.slice(0, 4) : longDate(value)}</T>
         <CalendarIcon size={19} color={c.muted} />
-      </Pressable>
+      </Press>
       {iosOpen && Platform.OS === "ios" && (
         <DateTimePicker value={fromIso(value)} mode="date" display="inline" onChange={(_, d) => { if (d) onChange(iso(d)); }} />
       )}
@@ -61,11 +62,11 @@ export function TimeField({ label, value, onChange, testID }: { label: string; v
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{label}</Text>
-      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`${label}: ${clockTime(value || "07:00")}. Change`} testID={testID}
+      <Press onPress={open} accessibilityRole="button" accessibilityLabel={`${label}: ${clockTime(value || "07:00")}. Change`} testID={testID}
         style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 18, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
         <T numberOfLines={1} style={{ flex: 1, fontSize: 17 }}>{clockTime(value || "07:00")}</T>
         <ClockIcon size={19} color={c.muted} />
-      </Pressable>
+      </Press>
       {iosOpen && Platform.OS === "ios" && (
         <DateTimePicker value={asDate} mode="time" display="spinner" onChange={(_, d) => { if (d) onChange(hhmm(d)); }} />
       )}
@@ -91,7 +92,7 @@ export function Faces({ players, picked, onToggle, one, under, label, testPrefix
         const on = picked.has(p.id);
         const small = under?.(p.id);
         return (
-          <Pressable key={p.id} onPress={() => { tick(); onToggle(p.id); }} accessibilityRole={one ? "radio" : "checkbox"} accessibilityState={{ checked: on }}
+          <Press key={p.id} onPress={() => { tick(); onToggle(p.id); }} accessibilityRole={one ? "radio" : "checkbox"} accessibilityState={{ checked: on }}
             accessibilityLabel={label?.(p.name) ?? p.name} testID={`${testPrefix}-${p.id}`}
             style={{ width: "25%", alignItems: "center", paddingHorizontal: 3 }}>
             {({ pressed }) => (
@@ -114,7 +115,7 @@ export function Faces({ players, picked, onToggle, one, under, label, testPrefix
                 {small ? <T style={{ fontSize: 13, fontFamily: font.medium, color: c.muted, fontVariant: ["tabular-nums"] }}>{small}</T> : null}
               </>
             )}
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -146,13 +147,13 @@ export function PlayerPicker({ players, picked, onChange, last }: {
         <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 20, letterSpacing: -0.4 }}>
           Who Played? <Text style={{ color: c.muted, fontFamily: font.regular }} testID="who-played-count">{picked.size}</Text>
         </Text>
-        <Pressable onPress={() => onChange(all ? new Set() : new Set(players.map((p) => p.id)))} accessibilityRole="button" hitSlop={8} testID="select-all"
+        <Press onPress={() => onChange(all ? new Set() : new Set(players.map((p) => p.id)))} accessibilityRole="button" hitSlop={8} testID="select-all"
           style={{ minHeight: 44, justifyContent: "center" }}>
           <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{all ? "Clear all" : "Select all"}</Text>
-        </Pressable>
+        </Press>
       </View>
       {last && (
-        <Pressable onPress={() => onChange(new Set(last.ids))} accessibilityRole="button" accessibilityState={{ selected: sameAsLast }} testID="same-as-last"
+        <Press onPress={() => onChange(new Set(last.ids))} accessibilityRole="button" accessibilityState={{ selected: sameAsLast }} testID="same-as-last"
           style={{ marginBottom: 20 }}>
           <Card style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 18, paddingVertical: 10 }}>
             <View style={{ flex: 1 }}>
@@ -163,7 +164,7 @@ export function PlayerPicker({ players, picked, onChange, last }: {
               ? <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }}><CheckIcon size={14} strokeWidth={3} color={c.ctaInk} /></View>
               : <T style={{ fontSize: 15, fontFamily: font.semibold }}>Use</T>}
           </Card>
-        </Pressable>
+        </Press>
       )}
       <Faces players={players} picked={picked} onToggle={toggle} />
     </View>

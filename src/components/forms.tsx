@@ -44,8 +44,11 @@ export function ConfirmSubmit({
   confirmClassName = ui.buttonDanger,
   sheet,
   slide,
+  icon,
 }: {
   label: string;
+  /** Before the words. */
+  icon?: React.ReactNode;
   confirmLabel: string;
   question: string;
   className?: string;
@@ -60,7 +63,7 @@ export function ConfirmSubmit({
   const anchor = useRef<HTMLSpanElement>(null);
   const opener = slide ? <SlideSubmit pending={slide.pending} saved={slide.saved} onClickInstead={() => setAsking(true)}>{label}</SlideSubmit> : (
     <button type="button" className={className} onClick={() => setAsking(true)}>
-      {label}
+      {icon}{label}
     </button>
   );
   if (sheet) {
@@ -208,7 +211,7 @@ export function SlideSubmit({ children, pending: pendingLabel, saved: savedLabel
         else if (onClickInstead && !touch.current) onClickInstead();
         touch.current = false;
       }}
-      className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full border transition ${
+      className={`relative flex h-16 w-full touch-none select-none items-center justify-center overflow-hidden rounded-full border transition active:opacity-100 disabled:opacity-100 ${
         saved ? "border-transparent bg-pitch text-card" : busy ? "border-transparent bg-cta text-cta-ink" : "border-line bg-card text-ink disabled:cursor-not-allowed disabled:text-muted"}`}>
       {busy ? (
         <span aria-live="polite" className="flex items-center gap-2.5 px-4 text-[17px] font-semibold normal-case leading-tight">

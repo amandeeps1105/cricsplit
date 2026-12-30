@@ -11,6 +11,7 @@ import { font } from "@/theme/fonts";
 import { useQrScreen } from "@/lib/native";
 import { Ticket, TicketStub } from "./ground";
 import { Button, Hint, SmallButton, T } from "./pavilion";
+import { Press } from "./Press";
 
 /*
  * Paying by QR (src/components/PayByQr.tsx; owner, 28 Nov 2026). Every UPI app refuses a payment
@@ -114,10 +115,10 @@ export function PayByQr({ payment, payTo, compactLabel, onSaved, ticket }: {
         </Ticket>
         <View style={{ marginTop: 12, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 8 }}>
           <T style={{ flex: 1, minWidth: 0, color: c.muted, fontSize: 15 }}>{ticket.role}&apos;s UPI ID <T style={{ fontSize: 15, fontFamily: font.semibold }}>{ticket.upiMasked}</T></T>
-          <Pressable onPress={() => void copy()} accessibilityRole="button" accessibilityLabel={copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Copy the UPI ID"}
+          <Press onPress={() => void copy()} accessibilityRole="button" accessibilityLabel={copied === "yes" ? "UPI ID copied" : copied === "no" ? "Couldn't copy" : "Copy the UPI ID"}
             hitSlop={8} testID="copy-upi" style={{ minHeight: 44, justifyContent: "center" }}>
             <T style={{ color: c.muted, fontSize: 15, fontFamily: font.semibold, textDecorationLine: "underline" }}>{copied === "yes" ? "Copied" : copied === "no" ? "Couldn't copy" : "Copy"}</T>
-          </Pressable>
+          </Press>
         </View>
         <View style={{ marginHorizontal: 8, marginTop: 6, marginBottom: 16, gap: 7 }} accessibilityLabel="How to pay with the QR code">
           {steps.map((x, i) => <T key={i} style={{ color: c.muted, fontSize: 15 }}>{`${i + 1}. ${x}`}</T>)}

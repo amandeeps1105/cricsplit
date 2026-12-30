@@ -18,6 +18,7 @@ import { BackspaceIcon, CATEGORY_META, ChevronDownIcon, PeopleIcon, type Categor
 import { Avatar, Button, Card, ErrorText, Field, Hint, T } from "./pavilion";
 import { InfoTip } from "./InfoTip";
 import { ReasonPicker } from "./ReasonPicker";
+import { Press } from "./Press";
 
 type Mode = "none" | "fixed" | "waived" | "charged";
 type SplitType = "all" | "selected" | "single";
@@ -210,7 +211,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
     return (
       <View key={p.id} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`sharer-${p.id}`}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Avatar name={p.name} src={p.avatar} size={40} />
+          <Avatar name={p.name} src={p.avatar} size={40} top />
           <View style={{ flex: 1, minWidth: 0 }}>
             <T style={{ fontFamily: font.semibold }}>{p.name}</T>
             {p.waivedForMatch && <T style={{ color: c.goldInk, fontSize: 14 }}>{splitType !== "all" ? "Match fee waived | pays this cost" : "Match fee waived"}</T>}
@@ -219,18 +220,18 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
         </View>
         <View style={{ marginTop: 8, paddingLeft: 52, gap: 8 }}>
           <View style={{ alignSelf: "flex-start" }}>
-            <Pressable onPress={() => setOpenMode(openMode === p.id ? null : p.id)} accessibilityRole="button" accessibilityLabel={`Fee for ${p.name}: ${modes.find((m) => m.v === a.mode)?.t}`}
+            <Press onPress={() => setOpenMode(openMode === p.id ? null : p.id)} accessibilityRole="button" accessibilityLabel={`Fee for ${p.name}: ${modes.find((m) => m.v === a.mode)?.t}`}
               style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.field }}>
               <Text style={{ color: c.ink, fontFamily: font.medium, fontSize: 14 }}>{modes.find((m) => m.v === a.mode)?.t}</Text>
               <ChevronDownIcon size={14} color={c.ink} />
-            </Pressable>
+            </Press>
             {openMode === p.id && (
               <View style={{ marginTop: 4, borderRadius: 12, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
                 {modes.map((m, mi) => (
-                  <Pressable key={m.v} onPress={() => { setPlayer(p.id, { mode: m.v }); setOpenMode(null); }} accessibilityRole="button" accessibilityState={{ selected: a.mode === m.v }}
+                  <Press key={m.v} onPress={() => { setPlayer(p.id, { mode: m.v }); setOpenMode(null); }} accessibilityRole="button" accessibilityState={{ selected: a.mode === m.v }}
                     style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderTopWidth: mi ? 1 : 0, borderTopColor: c.line, backgroundColor: a.mode === m.v ? c.wash : "transparent" }}>
                     <Text style={{ color: c.ink, fontFamily: a.mode === m.v ? font.semibold : font.medium, fontSize: 14 }}>{m.t}</Text>
-                  </Pressable>
+                  </Press>
                 ))}
               </View>
             )}
@@ -274,7 +275,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
       </View>
 
       {/* The amount: large, in the middle. */}
-      <Pressable onPress={() => { if (!phoneKeys) setPad(true); }} accessibilityRole="button" accessibilityLabel={`Amount ${amount || "0"} rupees. Change`} testID="amount"
+      <Press onPress={() => { if (!phoneKeys) setPad(true); }} accessibilityRole="button" accessibilityLabel={`Amount ${amount || "0"} rupees. Change`} testID="amount"
         style={{ marginTop: 18, alignItems: "center", paddingHorizontal: 4 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "center" }}>
           <Text style={{ color: c.ink, fontFamily: font.light, fontSize: size * 0.5, marginTop: size * 0.12, marginRight: size * 0.06 }}>₹</Text>
@@ -292,7 +293,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
               : each !== null && splitType === "all" ? `${CATEGORY_META[category].label}, ${formatRupees(each)} each if everyone shares` : CATEGORY_META[category].label
             : `${each !== null ? `${formatRupees(each)} each. ` : ""}${phoneKeys ? "" : "Tap the amount to change it"}`}
         </T>
-      </Pressable>
+      </Press>
 
       {pad && !phoneKeys && (
         <View style={{ marginTop: 14 }} accessibilityLabel="Number pad">
@@ -306,9 +307,9 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
             ))}
           </View>
           <View style={{ marginTop: 12 }}><Button title="Next" disabled={!ready} onPress={() => setPad(false)} testID="pad-done" /></View>
-          <Pressable onPress={() => { setPhoneKeys(true); setPad(false); }} accessibilityRole="button" hitSlop={6} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", marginTop: 8 }}>
+          <Press onPress={() => { setPhoneKeys(true); setPad(false); }} accessibilityRole="button" hitSlop={6} style={{ alignSelf: "center", minHeight: 44, justifyContent: "center", marginTop: 8 }}>
             <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline", textDecorationColor: c.line, textTransform: "capitalize" }}>Use phone keyboard</Text>
-          </Pressable>
+          </Press>
         </View>
       )}
 
@@ -319,18 +320,18 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
           </View>
           <View style={{ marginTop: 16 }}>
             <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, marginBottom: 8, textTransform: "capitalize" }}>Who paid for it?</Text>
-            <Pressable onPress={() => setPickPayer((v) => !v)} accessibilityRole="button" accessibilityLabel={`Who paid: ${payer?.name ?? "choose"}`} testID="paid-by"
+            <Press onPress={() => setPickPayer((v) => !v)} accessibilityRole="button" accessibilityLabel={`Who paid: ${payer?.name ?? "choose"}`} testID="paid-by"
               style={[fieldBox, { flexDirection: "row", alignItems: "center", gap: 10 }]}>
               <Text style={{ flex: 1, color: c.ink, fontSize: 17 }}>{payer?.name ?? "Choose who paid"}</Text>
               <ChevronDownIcon size={18} color={c.muted} />
-            </Pressable>
+            </Press>
             {pickPayer && (
               <View style={{ marginTop: 6, borderRadius: 18, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: "hidden" }}>
                 {payers.map((p, i) => (
-                  <Pressable key={p.id} onPress={() => { setPaidBy(p.id); setPickPayer(false); }} accessibilityRole="button" accessibilityState={{ selected: p.id === paidBy }}
+                  <Press key={p.id} onPress={() => { setPaidBy(p.id); setPickPayer(false); }} accessibilityRole="button" accessibilityState={{ selected: p.id === paidBy }}
                     style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: c.line, backgroundColor: p.id === paidBy ? c.wash : "transparent" }}>
                     <Text style={{ color: c.ink, fontFamily: p.id === paidBy ? font.semibold : font.regular, fontSize: 16 }}>{p.name}</Text>
-                  </Pressable>
+                  </Press>
                 ))}
               </View>
             )}

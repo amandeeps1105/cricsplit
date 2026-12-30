@@ -17,10 +17,10 @@ const PHOTOS = {
 
 /**
  * Headings are written as they show ("Start a Team"). A form or a short page under a photo (New Match, Ask Who's Playing, Start a Team,
- * Welcome, Join Your Team, not found): back arrow if there is somewhere to go back to, a line, the heading, the rest. `grass` ends it on the grass.
+ * Welcome, Join Your Team, not found): back arrow if there is somewhere to go back to, a line, the heading, the rest.
  */
-export function PhotoPage({ photo, back, start, label, line, title, actions, grass = false, children }: {
-  photo: keyof typeof PHOTOS; back?: string; /** Another back arrow instead (one that goes to wherever he came from). */ start?: React.ReactNode; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; grass?: boolean; children: React.ReactNode;
+export function PhotoPage({ photo, back, start, label, line, title, actions, children }: {
+  photo: keyof typeof PHOTOS; back?: string; /** Another back arrow instead (one that goes to wherever he came from). */ start?: React.ReactNode; /** A short label, in capitals. */ label?: string; /** A name or a sentence, as written. */ line?: React.ReactNode; title: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode;
 }) {
   const p = PHOTOS[photo];
   const picture = photo === "aerial-short" || photo === "aerial-low" ? "aerial" : photo;
@@ -33,8 +33,8 @@ export function PhotoPage({ photo, back, start, label, line, title, actions, gra
           <h1 className={`${PHOTO_TITLE} ${label || line ? "" : "pt-3.5"}`}>{title}</h1>
         </GroundHead>
       }>
-        <GroundSheet grass={grass}>
-          <PageMain className={`${COLUMN} ${grass ? "pb-14" : ""}`}>{children}</PageMain>
+        <GroundSheet>
+          <PageMain className={`${COLUMN} pb-14`}>{children}</PageMain>
         </GroundSheet>
       </Ground>
     </>

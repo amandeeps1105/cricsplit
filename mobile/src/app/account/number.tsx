@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { formatPhone } from "@shared/format";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -14,6 +14,7 @@ import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 const RESEND_SECONDS = 30;
@@ -54,13 +55,13 @@ export default function ChangeNumber() {
         <Card style={{ padding: 18, gap: 16 }}>
           {blocker ? <Note>{blocker}</Note> : <Steps s={s} refetch={() => q.refetch()} />}
         </Card>
-        <Pressable onPress={emailSupport} style={{ marginTop: 20 }}>
+        <Press onPress={emailSupport} style={{ marginTop: 20 }}>
           <Hint>
             For your safety, a number change is confirmed by your email as well as the new number. Afterwards we let your old and new number and your
             email know, you're logged out everywhere else, and your old number can't be used on CricSplit for 7 days. Lost access to your email? Email{" "}
             <Text style={{ fontFamily: font.semibold, textDecorationLine: "underline" }}>{APP_INFO.supportEmail}</Text>.
           </Hint>
-        </Pressable>
+        </Press>
       </Body>
     </PavilionScreen>
   );
@@ -114,9 +115,9 @@ function Steps({ s, refetch }: { s: NumberChangeState; refetch: () => Promise<un
           <T style={{ fontFamily: font.bold, fontSize: 14 }}>{formatPhone(req.target)}</T>. Open it and press Confirm (check spam too). This screen moves on by itself.
         </T>
         <Button variant="ghost" title="I've confirmed it" onPress={() => void refetch()} />
-        <Pressable onPress={() => void cancel()} disabled={busy} style={{ alignItems: "center", minHeight: 40, justifyContent: "center" }}>
+        <Press onPress={() => void cancel()} disabled={busy} style={{ alignItems: "center", minHeight: 40, justifyContent: "center" }}>
           <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Cancel the change</Text>
-        </Pressable>
+        </Press>
       </View>
     );
   }
@@ -149,9 +150,9 @@ function Steps({ s, refetch }: { s: NumberChangeState; refetch: () => Promise<un
             onPress={() => void step(() => A.sendNewNumberCode(req.target), () => setResendIn(RESEND_SECONDS))} />
         </>
       )}
-      <Pressable onPress={() => void cancel()} disabled={busy} style={{ alignItems: "center", minHeight: 40, justifyContent: "center" }}>
+      <Press onPress={() => void cancel()} disabled={busy} style={{ alignItems: "center", minHeight: 40, justifyContent: "center" }}>
         <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Cancel the change</Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }

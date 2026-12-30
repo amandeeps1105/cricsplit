@@ -1,7 +1,7 @@
 import { CostHead } from "@/components/ground";
 import { useQuery } from "@tanstack/react-query";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { Alert, Pressable, Text } from "react-native";
+import { Alert, Text } from "react-native";
 import { CostEditor, editorFor } from "@/components/CostEditor";
 import { Body, Loading, PavilionScreen } from "@/components/pavilion";
 import { deleteExpense } from "@/lib/actions";
@@ -9,6 +9,7 @@ import { loadMatch } from "@/lib/data";
 import { keys, refreshMatch } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 /** Change or delete a cost (src/app/matches/[id]/expenses/[expenseId]/page.tsx). */
 export default function EditCost() {
@@ -34,9 +35,9 @@ export default function EditCost() {
       <CostHead title="Edit Cost" team={d.team.name} backTo={`/match/${id}`} />
       <Body>
         <CostEditor key={costId} matchId={id} roundingTo={e.roundingTo} players={e.players} payers={e.payers} initial={e.initial} onSaved={() => refreshMatch(id, d.team.id)} />
-        <Pressable onPress={remove} accessibilityRole="button" testID="delete-cost" style={{ alignSelf: "center", marginTop: 24, minHeight: 44, justifyContent: "center" }}>
+        <Press onPress={remove} accessibilityRole="button" testID="delete-cost" style={{ alignSelf: "center", marginTop: 24, minHeight: 44, justifyContent: "center" }}>
           <Text style={{ color: c.owe, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>Delete this cost</Text>
-        </Pressable>
+        </Press>
       </Body>
     </PavilionScreen>
   );

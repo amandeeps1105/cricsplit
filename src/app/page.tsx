@@ -36,7 +36,7 @@ export default async function Landing() {
       </header>
       <div aria-hidden className="h-[calc(var(--u)*108-190px)] shrink-0" />
       </>}>
-      <GroundSheet grass>
+      <GroundSheet>
         <main className="mx-auto w-full max-w-lg px-4 pb-8 sm:px-6"><Steady>
           {/* Log in right here: phone + WhatsApp code, or Google */}
           <section id="login" aria-label="Log in"><Steady>

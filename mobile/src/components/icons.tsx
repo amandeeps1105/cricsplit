@@ -67,6 +67,7 @@ export const SunIcon = (p: IconProps) => <Svg {...p}><Circle cx="12" cy="12" r="
 export const MoonIcon = (p: IconProps) => <Svg {...p}><Path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /></Svg>;
 export const PhoneIcon = (p: IconProps) => <Svg {...p}><Rect x="6.5" y="2.5" width="11" height="19" rx="3" /><Path d="M11 18.5h2" /></Svg>;
 export const MegaphoneIcon = (p: IconProps) => <Svg {...p}><Path d="M3.5 10v4l11 5V5zM14.5 8.5a3.5 3.5 0 010 7M6.5 14.5l1.5 5h3l-1.2-4" /></Svg>;
+export const ArchiveIcon = (p: IconProps) => <Svg {...p}><Path d="M3.5 4.5h17v4h-17zM5 8.5V18a1.5 1.5 0 001.5 1.5h11A1.5 1.5 0 0019 18V8.5M10 12.5h4" /></Svg>;
 export const RefreshIcon = (p: IconProps) => <Svg {...p}><Path d="M20 11a8 8 0 10-2.3 6.3M20 4v7h-7" /></Svg>;
 export const AlertIcon = (p: IconProps) => <Svg {...p}><Path d="M12 4l9 16H3z" /><Path d="M12 10v4M12 17h.01" /></Svg>;
 export const TogglesIcon = (p: IconProps) => <Svg {...p}><Rect x="3" y="5" width="18" height="6" rx="3" /><Circle cx="16" cy="8" r="1.6" fill="currentColor" /><Rect x="3" y="13" width="18" height="6" rx="3" /><Circle cx="8" cy="16" r="1.6" fill="currentColor" /></Svg>;

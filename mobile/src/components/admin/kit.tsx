@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { LabelMono, T } from "../pavilion";
+import { Press } from "@/components/Press";
 
 /** Shared pieces for the admin screens (src/app/admin/kit.tsx). */
 
@@ -32,12 +33,12 @@ export function FilterPills({ label, options, active, onChange }: {
       {options.map((o) => {
         const on = o.value === active;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }}
+          <Press key={o.value} onPress={() => onChange(o.value)} accessibilityRole="button" accessibilityState={{ selected: on }}
             style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : c.card, paddingHorizontal: 14, paddingVertical: 7 }}>
             <Text style={{ color: on ? c.ctaInk : c.ink, fontFamily: font.semibold, fontSize: 14, textTransform: "capitalize" }}>
               {o.label}{o.count !== undefined ? <Text style={{ opacity: on ? 0.75 : 1, color: on ? c.ctaInk : c.muted }}>  {o.count}</Text> : null}
             </Text>
-          </Pressable>
+          </Press>
         );
       })}
     </ScrollView>
@@ -53,10 +54,10 @@ export function SearchBox({ value, placeholder, onSearch }: { value: string; pla
       <TextInput value={q} onChangeText={setQ} placeholder={placeholder} accessibilityLabel={placeholder} returnKeyType="search" onSubmitEditing={() => onSearch(q.trim())}
         placeholderTextColor={c.muted + "99"} autoCapitalize="none" testID="admin-search"
         style={{ flex: 1, minHeight: 46, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 14, fontSize: 16, fontFamily: font.medium, color: c.ink }} />
-      <Pressable onPress={() => onSearch(q.trim())} accessibilityRole="button"
+      <Press onPress={() => onSearch(q.trim())} accessibilityRole="button"
         style={{ borderRadius: 999, backgroundColor: c.cta, paddingHorizontal: 20, justifyContent: "center" }}>
         <Text style={{ color: c.ctaInk, fontFamily: font.semibold, fontSize: 14 }}>Search</Text>
-      </Pressable>
+      </Press>
     </View>
   );
 }
@@ -68,10 +69,10 @@ export function Pager({ total, page, perPage, onPage }: { total: number; page: n
   const from = (page - 1) * perPage + 1;
   const to = Math.min(total, page * perPage);
   const btn = (label: string, p: number) => (
-    <Pressable onPress={() => onPage(p)} accessibilityRole="button"
+    <Press onPress={() => onPage(p)} accessibilityRole="button"
       style={{ minHeight: 40, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, paddingHorizontal: 16, justifyContent: "center" }}>
       <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14 }}>{label}</Text>
-    </Pressable>
+    </Press>
   );
   return (
     <View accessibilityLabel="Pages" style={{ marginTop: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
@@ -86,10 +87,10 @@ export function Pager({ total, page, perPage, onPage }: { total: number; page: n
 export function TeamFilter({ name, onClear }: { name: string; onClear: () => void }) {
   const c = useColors();
   return (
-    <Pressable onPress={onClear} accessibilityRole="button" accessibilityLabel={`Show every team, not just ${name}`}
+    <Press onPress={onClear} accessibilityRole="button" accessibilityLabel={`Show every team, not just ${name}`}
       style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, backgroundColor: c.goldSoft, paddingHorizontal: 12, paddingVertical: 6 }}>
       <Text style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14 }}>{name}</Text>
       <Text style={{ color: c.goldInk, fontSize: 16 }}>×</Text>
-    </Pressable>
+    </Press>
   );
 }

@@ -1,3 +1,4 @@
+import { RopePage } from "@/components/Ground";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -87,7 +88,7 @@ export default async function PlayersPage({
 
   mustAnswer();
   return (
-    <div className="min-h-dvh pb-36">
+    <RopePage>
       <OpenFromLink />
       <GroundHead back={`/teams/${id}`} space={[0, 0]}>
         <div className="flex items-end justify-between gap-3 pt-3.5">
@@ -249,7 +250,7 @@ export default async function PlayersPage({
             blockers={closeBlockers(life)} />
         )}
       </PageMain>
-    </div>
+    </RopePage>
   );
 }
 

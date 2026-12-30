@@ -25,6 +25,7 @@ import { closeAnnouncement, closedAnnouncement } from "@/lib/seen";
 import { useScreenTiming } from "@/lib/speed";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 const HIDE_KEY = "cs-hide-amounts";
 const HALVES = ["M347.1 134.9A150 150 0 0 0 134.9 347.1Z", "M164.9 377.1A150 150 0 0 0 377.1 164.9Z"];
@@ -149,7 +150,6 @@ export default function Home() {
       ? [pay ?? <InReviewButton key="in-review" />, <PhotoButton key="why" title="See why" glass onPress={() => router.push(whyPath as never)} testID="home-why" />]
       // Nothing to pay or approve: a captain has the + in the bottom bar for a new match (owner, 24 Dec 2026).
       : approve ? [approve]
-      : d.managed.length === 0 && active.length > 0 ? [<View key="yours" style={{ flex: 1, flexDirection: "row" }}><PhotoButton title="Your payments" glass onPress={() => router.push("/payments")} /></View>]
       : [];
 
   // Money between him and his teams, team by team. One team he owes is already the big amount above.
@@ -198,9 +198,9 @@ export default function Home() {
     );
   };
   const allMatches = (m: MatchLite) => (
-    <Pressable onPress={() => router.push(`/team/${m.team_id}`)} hitSlop={8} accessibilityRole="link">
+    <Press onPress={() => router.push(`/team/${m.team_id}`)} hitSlop={8} accessibilityRole="link">
       <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15 }}>All Matches</Text>
-    </Pressable>
+    </Press>
   );
   // The captain's Home keeps to what's next; his last match shows when nothing is coming up.
   const showLast = !!last && (!captainView || !next);
@@ -240,10 +240,10 @@ export default function Home() {
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 2, marginBottom: -6, zIndex: 1 }}>
               <T testID="home-label" style={{ fontSize: 15, fontFamily: font.medium, opacity: 0.8, flexShrink: 1 }}>{hero.label}</T>
-              <Pressable onPress={toggleHidden} accessibilityRole="button" accessibilityLabel={hidden ? "Show amounts" : "Hide amounts"} hitSlop={10}
+              <Press onPress={toggleHidden} accessibilityRole="button" accessibilityLabel={hidden ? "Show amounts" : "Hide amounts"} hitSlop={10}
                 style={{ width: 36, height: 36, alignItems: "center", justifyContent: "center" }} testID="hide-amounts">
                 {hidden ? <EyeOffIcon size={19} color={c.muted} /> : <EyeIcon size={19} color={c.muted} />}
-              </Pressable>
+              </Press>
             </View>
             <PhotoAmount paise={hero.amount} max={62} hidden={hidden} testID="home-amount" />
             {/* Owing nothing says it all, and a line here would sit on the floodlight (owner, 28 Dec 2026). */}
@@ -256,7 +256,7 @@ export default function Home() {
           {buttons.length ? <View style={{ marginTop: 12, flexDirection: "row", gap: 10 }} testID="home-actions">{buttons}</View> : null}
         </View>
       </>}>
-        <GroundSheet grass>
+        <GroundSheet>
           {d.announcement && closedId !== undefined && closedId !== d.announcement.id && (
             <Card style={{ marginBottom: 12, padding: 16, borderColor: c.goldLine, backgroundColor: c.goldSoft }} testID="announcement">
               <View style={{ flexDirection: "row", gap: 12 }}>
@@ -265,10 +265,10 @@ export default function Home() {
                   <T style={{ color: c.goldInk, fontFamily: font.semibold }}>{d.announcement.title}</T>
                   <T style={{ color: c.goldInk, fontSize: 14, lineHeight: 20 }}>{d.announcement.body}</T>
                 </View>
-                <Pressable accessibilityRole="button" accessibilityLabel="Close announcement" hitSlop={12}
+                <Press accessibilityRole="button" accessibilityLabel="Close announcement" hitSlop={12}
                   onPress={() => { const id = d.announcement!.id; setClosedId(id); void closeAnnouncement(id); }}>
                   <CloseIcon size={18} color={c.goldInk} />
-                </Pressable>
+                </Press>
               </View>
             </Card>
           )}
@@ -319,8 +319,8 @@ export default function Home() {
 
           {d.activity.length > 0 && (
             <>
-              <SectionTitle right={<Pressable onPress={() => router.push("/activity")} hitSlop={8} accessibilityRole="link" testID="activity-all">
-                <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15 }}>See All</Text></Pressable>}>Activity</SectionTitle>
+              <SectionTitle right={<Press onPress={() => router.push("/activity")} hitSlop={8} accessibilityRole="link" testID="activity-all">
+                <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15 }}>See All</Text></Press>}>Activity</SectionTitle>
               <ActivityList rows={d.activity} money={money} />
             </>
           )}
@@ -338,9 +338,9 @@ export default function Home() {
           )}
 
           <SectionTitle right={(active.length > 0 || d.joinRequests.length > 0) && canStart ? (
-            <Pressable onPress={() => router.push("/team/new")} hitSlop={8} accessibilityRole="link" testID="home-new-team">
+            <Press onPress={() => router.push("/team/new")} hitSlop={8} accessibilityRole="link" testID="home-new-team">
               <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15 }}>{d.access.canAskForTeam ? "Start a Team" : "New Team"}</Text>
-            </Pressable>
+            </Press>
           ) : undefined}>My Teams</SectionTitle>
           {d.joinRequests.length > 0 && (
             <Card style={{ marginBottom: 12, paddingHorizontal: 18 }} testID="home-join-requests">

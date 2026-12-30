@@ -13,7 +13,7 @@ import { PayBackList } from "@/components/PayBackList";
 import { PayByQr } from "@/components/PayByQr";
 import { PaymentRow } from "@/components/PaymentRow";
 import { AlertIcon, CheckIcon, ClockIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
-import {
+import { tickSeen,
   Avatar, Body, Button, Card, EmptyState, ErrorText, Hint, Loading, Note, PavilionScreen, SectionTitle, SlideSubmit, SmallButton, T, type InputRef,
 } from "@/components/pavilion";
 import { claimPayment } from "@/lib/actions";
@@ -22,11 +22,12 @@ import type { PickedProof } from "@/lib/proof";
 import { PROOF_TEXT } from "@shared/proof";
 import { loadPay, type PayData } from "@/lib/data";
 import { success, thunk, tick, warning } from "@/lib/haptics";
-import { keys, refreshTeam } from "@/lib/query";
+import { keys, queryClient, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
+import { Press } from "@/components/Press";
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by scanning the QR, then submit it for review. */
 export default function PayScreen() {
@@ -80,8 +81,11 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
   // Just submitted: the amount beside the ball, where the payment stands, and the receipt.
   if (lastClaim) {
     return (
-      <PavilionScreen flush testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
+      // Its own page, so it opens at the top.
+      <PavilionScreen flush key="receipt" testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
         <View testID="receipt">
+          {/* Only behind the top, as on the website: over the whole page it was one flat grey. */}
+          <View style={{ paddingBottom: 58 }}>
           <LinearGradient pointerEvents="none" colors={c.dark ? ["#04080b", "#10161e"] : ["#97a5b0", "#97a5b0", "#d5dee6"]} locations={c.dark ? [0, 1] : [0, 0.2, 1]}
             style={StyleSheet.absoluteFill} />
           <GroundHead space={[0, -40]} start={<View style={{ flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 }}>
@@ -98,7 +102,8 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
               <Image source={BALL_PHOTO} accessibilityIgnoresInvertColors style={{ width: Math.min(172, u * 43), height: Math.min(172, u * 43), marginRight: -4, marginTop: 4 }} />
             </View>
           </GroundHead>
-          <GroundSheet style={{ marginTop: 24 }}>
+          </View>
+          <GroundSheet style={{ marginTop: -34 }}>
             <PaymentSteps sentAt={clockTime(lastClaim.paid_at)} checker={first} />
             <View style={{ flexDirection: "row", gap: 10 }}>
               <View style={{ flex: 1 }}>
@@ -229,7 +234,8 @@ function PaymentSteps({ sentAt, checker }: { sentAt: string; checker: string }) 
     <Card style={{ marginBottom: 14, flexDirection: "row", paddingHorizontal: 8, paddingTop: 18, paddingBottom: 16 }} testID="payment-steps">
       {steps.map((x, i) => (
         <View key={x.name} style={{ flex: 1, minWidth: 0, alignItems: "center", gap: 8, paddingHorizontal: 4 }} accessibilityState={{ selected: i === 1 }}>
-          {i < 2 ? <View style={{ position: "absolute", left: "50%", marginLeft: 18, right: -18 + 4, top: 12, height: 2, backgroundColor: i === 0 ? c.pitch : c.line }} /> : null}
+          {/* From this circle to the next, with the same small gap at both ends (owner, 30 Dec 2026: it stopped short). */}
+          {i < 2 ? <View style={{ position: "absolute", left: "50%", width: "100%", top: 14, paddingHorizontal: 21 }}><View style={{ height: 2, borderRadius: 1, backgroundColor: i === 0 ? c.pitch : c.line }} /></View> : null}
           <View style={[{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
             i === 0 ? { backgroundColor: c.pitch } : i === 1 ? { backgroundColor: c.bail, borderWidth: 5, borderColor: c.bail + "40" } : { borderWidth: 2, borderColor: c.line, backgroundColor: c.field }]}>
             {i === 0 ? <CheckIcon size={15} strokeWidth={3.2} color={c.card} /> : i === 1 ? <ClockIcon size={14} strokeWidth={2.4} color="#fff" /> : null}
@@ -271,7 +277,6 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
   const [proof, setProof] = useState<PickedProof | null>(null);
   const [uploading, setUploading] = useState(false);
   const [showUtr, setShowUtr] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<InputRef>(null);
   const paise = parseRupees(amount) ?? 0;
@@ -280,20 +285,24 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
   const proven = proof !== null || (utr !== "" && isValidUtr(utr));
   const ready = paise > 0 && how !== "" && !uploading && (cash || (utrOk && proven));
 
-  async function submit() {
+  /** Whether it went. The slide stays green until this screen shows the payment In Review, which needs its new data first. */
+  async function submit(): Promise<boolean> {
     thunk();
-    setBusy(true);
     setError(null);
     const r = await claimPayment({ teamId: team.id, amount, how, utr, proof: cash ? null : proof?.path ?? null });
     if (r.error) {
-      setBusy(false);
       warning();
-      return setError(r.error);
+      setError(r.error);
+      return false;
     }
     success();
-    setBusy(false);
-    onSent();
-    void refreshTeam(team.id, "none");
+    // The news is fetched meanwhile, and shown only once the tick was seen: shown at once, "Nothing left to pay" flashed by first.
+    void Promise.all([loadPay(team.id).catch(() => null), tickSeen()]).then(([news]) => {
+      onSent();
+      if (news) queryClient.setQueryData(keys.pay(team.id), news);
+      void refreshTeam(team.id, "none");
+    });
+    return true;
   }
 
   const paid = (
@@ -369,9 +378,9 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
               <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "It's in the payment's details in your UPI app."}</Hint>
             </View>
           ) : (
-            <Pressable onPress={() => setShowUtr(true)} accessibilityRole="button" hitSlop={8} testID="utr-instead" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
+            <Press onPress={() => setShowUtr(true)} accessibilityRole="button" hitSlop={8} testID="utr-instead" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
               <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline" }}>{PROOF_TEXT.utrInstead}</T>
-            </Pressable>
+            </Press>
           )}
           {!proven && !uploading ? <Hint testID="proof-needed" style={{ paddingHorizontal: 6 }}>{PROOF_TEXT.needOne}</Hint> : null}
         </View>
@@ -379,7 +388,7 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
       {cash && <Hint style={{ paddingHorizontal: 6 }}>{first} will approve it once they have the cash.</Hint>}
       <ErrorText>{error}</ErrorText>
       <SlideSubmit title={ready ? `Submit ${formatRupees(paise)} for review` : how === "" ? "Choose How You Paid" : uploading ? "Uploading…" : "Add Your Proof First"}
-        busyTitle="Sending…" busy={busy} disabled={!ready} onSubmit={() => void submit()} testID="submit-payment" />
+        busyTitle="Sending…" savedTitle="Payment Sent" disabled={!ready} onSubmit={submit} testID="submit-payment" />
       <Hint style={{ textAlign: "center", paddingHorizontal: 8 }}>
         Your payment time is locked the moment you submit. It shows In Review until {first} approves it, and your Form uses the time you paid.
       </Hint>

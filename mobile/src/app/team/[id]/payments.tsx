@@ -31,6 +31,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
 import { InfoTip } from "@/components/InfoTip";
+import { Press } from "@/components/Press";
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record payments and refunds, the history. */
 export default function TeamPayments() {
@@ -167,7 +168,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
         <Card style={{ marginBottom: 16, paddingHorizontal: 18 }} testID="record-in-review">
           {waitingReview.map((x, i) => (
             <View key={x.player_id} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-              <Avatar name={x.full_name} src={photo.get(x.player_id) ?? null} size={46} />
+              <Avatar name={x.full_name} src={photo.get(x.player_id) ?? null} size={46} top />
               <View style={{ flex: 1, minWidth: 160 }}>
                 <T style={{ fontFamily: font.semibold }}>{x.full_name}</T>
                 <T style={{ color: c.muted, fontSize: 14 }}>{`${formatRupees(inReviewBy.get(x.player_id)!.paise)} In Review. Paid you another way? You can approve it as that.`}</T>
@@ -305,7 +306,7 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
         <T style={{ color: c.muted, fontSize: 14 }}>{p.method !== "cash" ? "Look for this in your bank" : `Cash given to ${cashTo}`}</T>
         <Text style={{ marginTop: 6, color: c.ink, fontFamily: font.light, fontSize: 36, letterSpacing: -1.4, fontVariant: ["tabular-nums"] }}>{formatRupees(p.amount_paise)}</Text>
         <View style={{ marginTop: 16, flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Avatar name={name} src={photo} size={36} />
+          <Avatar name={name} src={photo} size={36} top />
           <View style={{ flex: 1, minWidth: 0 }}>
             {/* Tap a name for the player's card (4z); former players stay plain text. */}
             <PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold, fontSize: 15 }} testID={`review-name-${p.id}`} />
@@ -341,9 +342,9 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
       {/* He picked UPI but handed over cash, or the other way round (4aa): approve it as what really happened. */}
       {!adminOnly && (p.method === "upi" || p.method === "cash") && (
         <View style={{ marginTop: 10, alignItems: "center" }} testID="approve-other-way">
-          <Pressable onPress={() => setOtherWay((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: otherWay }} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
+          <Press onPress={() => setOtherWay((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: otherWay }} hitSlop={6} style={{ minHeight: 44, justifyContent: "center" }}>
             <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline" }}>{`Paid ${other === "cash" ? "in cash" : "by UPI"} instead?`}</T>
-          </Pressable>
+          </Press>
           {otherWay && (
             <View style={{ marginTop: 6, gap: 8, alignSelf: "stretch" }}>
               <Hint>
@@ -374,9 +375,9 @@ function Reject({ paymentId, teamId, label, small, askWhy }: { paymentId: string
   const [error, setError] = useState<string | null>(null);
   if (!open) {
     return small ? (
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" hitSlop={8} testID="reverse">
+      <Press onPress={() => setOpen(true)} accessibilityRole="button" hitSlop={8} testID="reverse">
         <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{label}</Text>
-      </Pressable>
+      </Press>
     ) : <SmallButton title={label} onPress={() => setOpen(true)} testID="not-received" />;
   }
   async function send() {
@@ -394,12 +395,12 @@ function Reject({ paymentId, teamId, label, small, askWhy }: { paymentId: string
     void refreshTeam(teamId, keys.teamPayments(teamId));
   }
   const option = (v: "never_arrived" | "mistake", title: string, hint: string) => (
-    <Pressable key={v} onPress={() => setWhy(v)} accessibilityRole="radio" accessibilityState={{ checked: why === v }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+    <Press key={v} onPress={() => setWhy(v)} accessibilityRole="radio" accessibilityState={{ checked: why === v }} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
       <View style={{ marginTop: 2, width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: why === v ? c.ink : c.line, alignItems: "center", justifyContent: "center" }}>
         {why === v ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.ink }} /> : null}
       </View>
       <T style={{ flex: 1, fontSize: 14 }}><T style={{ fontFamily: font.bold, fontSize: 14 }}>{title}</T> <T style={{ color: c.muted, fontSize: 14 }}>{hint}</T></T>
-    </Pressable>
+    </Press>
   );
   return (
     <View style={{ width: "100%", gap: 8 }}>
@@ -415,7 +416,7 @@ function Reject({ paymentId, teamId, label, small, askWhy }: { paymentId: string
           placeholder={askWhy ? "Reason, e.g. Approved the wrong player" : "Reason, e.g. Not in my account"}
           style={{ flex: 1, minWidth: 160, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, fontSize: 14, fontFamily: font.medium, color: c.ink }} />
         <SmallButton danger title={label} busy={busy} onPress={() => void send()} testID="reject-send" />
-        <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
+        <Press onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Press>
       </View>
       {label === "Not received" && (
         <T style={{ color: c.muted, fontSize: 12 }}>The payment is removed and counts as a late mark on their Form. Check your account first. You can undo this for 7 days.</T>
@@ -443,7 +444,7 @@ function Holder({ h, photo, teamId }: { h: TeamPaymentsData["holders"][number]; 
   return (
     <Card style={{ padding: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={h.full_name} src={photo} size={38} />
+        <Avatar name={h.full_name} src={photo} size={38} top />
         <View style={{ flex: 1 }}>
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{h.full_name}</T>
           <T style={{ color: c.muted, fontSize: 12 }}>
@@ -456,9 +457,9 @@ function Holder({ h, photo, teamId }: { h: TeamPaymentsData["holders"][number]; 
         <SmallButton primary title={`Received ${formatRupees(h.passOn)} by UPI`} busy={busy === "upi"} disabled={!!busy} onPress={() => void receive("upi", full, "upi")} />
         <SmallButton title="Received in cash" busy={busy === "cash"} disabled={!!busy} onPress={() => void receive("cash", full, "cash")} />
       </View>
-      <Pressable onPress={() => setPart((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: part }} style={{ marginTop: 8, paddingLeft: 50 }}>
+      <Press onPress={() => setPart((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: part }} style={{ marginTop: 8, paddingLeft: 50 }}>
         <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 12 }}>Received only part of it?</Text>
-      </Pressable>
+      </Press>
       {part && (
         <View style={{ marginTop: 8, paddingLeft: 50, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
           <TextInput value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" accessibilityLabel="Amount received"
@@ -573,11 +574,11 @@ function HowPaid({ teamId, player, playerName, how, setHow, s, prefix, payBack =
         {([{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }] as const).map((o) => {
           const on = how === o.id;
           return (
-            <Pressable key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`${prefix}-how-${o.id}`} onPress={() => setHow(o.id)}
+            <Press key={o.id} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`${prefix}-how-${o.id}`} onPress={() => setHow(o.id)}
               style={[{ flex: 1, minHeight: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
                 on && { backgroundColor: c.card, shadowColor: "#0b0f14", shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 }]}>
               <T style={{ color: on ? c.ink : c.muted, fontFamily: font.semibold, fontSize: 14 }}>{o.label}</T>
-            </Pressable>
+            </Press>
           );
         })}
       </View>
@@ -723,7 +724,7 @@ function HistoryRow({ p, first, name, known, teamId, now, admin, canReverse, unt
   return (
     <View style={{ paddingHorizontal: 18, paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line, gap: 8 }} testID="history-item">
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, opacity: gone ? 0.6 : 1 }}>
-        <Avatar name={name} src={photo} size={46} />
+        <Avatar name={name} src={photo} size={46} top />
         <View style={{ flex: 1, minWidth: 0 }}>
           <View style={{ flexDirection: "row", alignItems: "baseline", minWidth: 0 }}>
             <View style={{ flexShrink: 1 }}><PlayerName teamId={teamId} playerId={known ? p.player_id : null} name={name} style={{ fontFamily: font.semibold }} testID={`history-name-${p.id}`} /></View>

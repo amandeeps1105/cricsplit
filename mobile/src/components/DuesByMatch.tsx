@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { owesLine, type CollectingMatch, type MatchDueRow } from "@shared/dues-by-match";
 import type { MatchProgress } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
@@ -10,6 +10,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { WhatsAppIcon } from "./icons";
 import { Amount, Avatar, Card, ListCard, Row, SmallButton, T } from "./pavilion";
+import { Press } from "./Press";
 
 /**
  * Dues by match (owner, 11 Dec 2026; DuesByMatch.tsx on the website): with two or more matches being collected, chips
@@ -18,10 +19,10 @@ import { Amount, Avatar, Card, ListCard, Row, SmallButton, T } from "./pavilion"
 export function DuesMatchChips({ matches, selected, onPick }: { matches: CollectingMatch[]; selected: string | null; onPick: (id: string | null) => void }) {
   const c = useColors();
   const chip = (label: string, on: boolean, id: string | null) => (
-    <Pressable key={id ?? "all"} onPress={() => onPick(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`dues-chip-${id ?? "all"}`}
+    <Press key={id ?? "all"} onPress={() => onPick(id)} accessibilityRole="tab" accessibilityState={{ selected: on }} testID={`dues-chip-${id ?? "all"}`}
       style={{ minHeight: 40, borderRadius: 20, paddingHorizontal: 14, justifyContent: "center", backgroundColor: on ? c.ink : c.wash }}>
       <T style={{ color: on ? c.card : c.ink, fontFamily: font.semibold, fontSize: 14 }}>{label}</T>
-    </Pressable>
+    </Press>
   );
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel="Dues for which match"
@@ -65,16 +66,16 @@ export function MatchDuesList({ teamId, teamName, rows, people, owedTotal, colle
                 : null;
               const ready = r.kind === "owed" && payBackReady(collectorHolding, owedTotal.get(r.player_id) ?? r.amount_paise).ready;
               return (
-                <Row key={`${r.kind}-${r.player_id}`} first={i === 0} chevron={false} left={<Avatar name={name} src={p?.avatar_url} size={40} />}
+                <Row key={`${r.kind}-${r.player_id}`} first={i === 0} chevron={false} left={<Avatar name={name} src={p?.avatar_url} size={40} top />}
                   title={name} subtitle={r.kind === "owes" ? owesLine(r) : "Team owes them for this match"}
                   right={
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                       <Amount text={formatRupees(r.amount_paise)} color={r.kind === "owes" ? c.owe : c.pitch} size={17} />
                       {remind && (
-                        <Pressable onPress={() => Linking.openURL(remind)} accessibilityRole="button" accessibilityLabel={`Remind ${name} on WhatsApp`} hitSlop={6}
+                        <Press onPress={() => Linking.openURL(remind)} accessibilityRole="button" accessibilityLabel={`Remind ${name} on WhatsApp`} hitSlop={6}
                           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.turf, alignItems: "center", justifyContent: "center" }}>
                           <WhatsAppIcon size={20} color={c.pitch} />
-                        </Pressable>
+                        </Press>
                       )}
                     </View>
                   }>

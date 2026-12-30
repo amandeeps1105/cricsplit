@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { SOMETHING_ELSE } from "@shared/waiver-reasons";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "./Press";
 
 /**
  * A reason for waiving, reducing or undoing a fee: tap a quick pick, or "Something else…" to type one
@@ -19,10 +20,10 @@ export function ReasonPicker({ picks, value, onChange, label, optional = false }
   const c = useColors();
   const [other, setOther] = useState(value !== "" && !picks.includes(value));
   const chip = (t: string, on: boolean, press: () => void) => (
-    <Pressable key={t} onPress={press} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${label}: ${t}`}
+    <Press key={t} onPress={press} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${label}: ${t}`}
       style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.wash : c.card }}>
       <Text style={{ color: c.ink, fontFamily: on ? font.semibold : font.medium, fontSize: 13 }}>{t}</Text>
-    </Pressable>
+    </Press>
   );
   return (
     <View style={{ width: "100%", gap: 8 }}>

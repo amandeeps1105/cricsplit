@@ -11,7 +11,7 @@ export function UpdateRequired() {
   const c = useColors();
   const { version } = useAppSession();
   return (
-    <FormScreen testID="update-required" ground>
+    <FormScreen testID="update-required" ground grass>
       <PlainHead label="New version" title="Please Update CricSplit" />
       <View style={{ paddingHorizontal: 16 }}>
         <Card style={{ padding: 18, gap: 14 }}>

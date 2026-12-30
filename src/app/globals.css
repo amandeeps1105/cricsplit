@@ -432,6 +432,17 @@ body {
   button, label { text-transform: capitalize; }
 }
 
+/* Every button shows its state (owner, 30 Dec 2026), also the plain text ones: a hand under a mouse, softer as it passes over, softer
+ * still while pressed, dim while it can't be used. The main kinds (components/ui.ts) add their own. */
+@layer base {
+  button:not(:disabled), summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  button[aria-busy="true"]:disabled { cursor: progress; opacity: 1; }
+  button { transition: opacity 150ms; }
+  button:not(:disabled):active { opacity: 0.6; }
+  @media (hover: hover) { button:not(:disabled):hover:not(:active) { opacity: 0.8; } }
+}
+
 /* No long-press preview or menu on links, buttons and pictures: tapping them is
  * how the app moves between screens, so the phone's "Open / Copy Link / Share"
  * pop-up only gets in the way. Text in the page can still be selected and copied. */
@@ -711,6 +722,10 @@ img.ticket-mark { right: -14px; bottom: -18px; width: 132px; height: 132px; bord
 .ground-bright .board small { color: var(--bright-muted); }
 /* Room for the grass, so no text is ever on it. */
 .ground-rope { padding-bottom: calc(var(--u) * 67); }
+.rope-page { --u: min(1vw, 4.7px); position: relative; isolation: isolate; min-height: 100dvh; }
+.rope-page > main { position: relative; z-index: 1; }
+.rope-page > .grass { width: 100%; max-width: 32rem; margin-inline: auto; }
+@media print { .grass { display: none; } .ground-rope { padding-bottom: 0; } }
 .grass { position: absolute; z-index: 0; inset: auto 0 0; height: calc(var(--u) * 79.5); pointer-events: none;
   -webkit-mask: linear-gradient(transparent 4%, rgb(0 0 0 / 0.5) 30%, #000 52%); mask: linear-gradient(transparent 4%, rgb(0 0 0 / 0.5) 30%, #000 52%); }
 .grass[data-near] { background: var(--ph-edge) 50% 100% / cover; }

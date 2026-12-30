@@ -81,6 +81,7 @@ export default function Login() {
   }
 
   async function onSendCode() {
+    if (busy || sending) return;
     const e164 = toE164(phoneInput);
     if (!e164) {
       setError(LOGIN_TEXT.badNumber);
@@ -105,6 +106,9 @@ export default function Login() {
   }
 
   async function onLogIn() {
+    // The keyboard's own button comes here too, so the same rules as the Log In button (owner, 30 Dec 2026: it got round them).
+    if (busy) return;
+    if (sending) return setError(LOGIN_TEXT.notSentYet);
     if (!/^[0-9]{6}$/.test(code)) {
       setError(LOGIN_TEXT.badCode);
       return;
@@ -130,7 +134,7 @@ export default function Login() {
         </GroundHead>
         <View style={{ height: Math.max(0, u * 92 - 190) }} />
       </>}>
-        <GroundSheet grass>
+        <GroundSheet>
           <View style={{ gap: 16 }}>
             {step === "phone" ? (
               <>

@@ -159,7 +159,7 @@ function PlayerAnswer({ p, me, first, question, edit, onSaved }: {
   return (
     <View style={{ paddingVertical: 14, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }} testID={`answer-row-${p.player_id}`}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={p.full_name} src={p.avatar_url} size={44} />
+        <Avatar name={p.full_name} src={p.avatar_url} size={44} top />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T style={{ fontFamily: font.medium }}>{p.full_name}{p.player_id === me ? " (You)" : ""}</T>
           {p.by_captain ? <T style={{ color: c.muted, fontSize: 14 }}>Answered by the captain</T> : null}

@@ -6,6 +6,7 @@ import { CheckIcon, ChevronIcon } from "@/components/icons";
 import { Card, T } from "@/components/pavilion";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "./Press";
 
 /** A new captain's first steps (website `SetupChecklist`): ticks itself off and goes once the first match is finalized; "Hide" on this phone. */
 export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, draftId }: {
@@ -29,9 +30,9 @@ export function SetupChecklist({ teamId, players, matches, hasCosts, finalized, 
         <Text accessibilityRole="header" style={{ color: c.ink, fontFamily: font.semibold, fontSize: 18 }}>Get your team going</Text>
         <View style={{ flexDirection: "row", alignItems: "baseline", gap: 12 }}>
           <T style={{ color: c.muted, fontSize: 14 }}>{steps.filter((s) => s.done).length} of {steps.length}</T>
-          <Pressable onPress={() => { void AsyncStorage.setItem(key, "1").catch(() => {}); setShow(false); }} accessibilityRole="button" hitSlop={8}>
+          <Press onPress={() => { void AsyncStorage.setItem(key, "1").catch(() => {}); setShow(false); }} accessibilityRole="button" hitSlop={8}>
             <T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Hide</T>
-          </Pressable>
+          </Press>
         </View>
       </View>
       <View style={{ marginTop: 12, gap: 4 }}>

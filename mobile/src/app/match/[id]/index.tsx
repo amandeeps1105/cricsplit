@@ -16,8 +16,8 @@ import { matchReminderText, matchShareText, waLink } from "@shared/share";
 import { AdjustmentForm, AdjustmentList } from "@/components/Adjustments";
 import { Board, GlassTabs, Ground, GroundHead, GroundSheet, ListHeading, PhotoButton, PHOTO_LINE, PhotoTitle, PlainHead } from "@/components/ground";
 import { HeaderBell } from "@/components/HeaderBell";
-import { CATEGORY_META, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
-import {
+import { ArchiveIcon, CATEGORY_META, ChevronIcon, ClockIcon, PaidIcon, PlusIcon, RefreshIcon, ReviewIcon, WhatsAppIcon } from "@/components/icons";
+import { tickSeen,
   Avatar, Body, Button, Card, Chip, ConfirmButton, EmptyState, ErrorText, Loading, Note,
   PavilionScreen, SectionTitle, SlideSubmit, SmallButton, T,
 } from "@/components/pavilion";
@@ -36,6 +36,7 @@ import { ReasonPicker } from "@/components/ReasonPicker";
 import { ExplainedCost } from "@/components/SplitExplain";
 import { PlayerName } from "@/components/PlayerCard";
 import { MatchLog } from "@/components/MatchLog";
+import { Press } from "@/components/Press";
 
 /** One match (website src/app/matches/[id]/page.tsx, Under Lights): the stumps photo with the fixture, then its tabs. */
 export default function MatchScreen() {
@@ -75,6 +76,8 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   const p = d.progress;
   const questioned = d.adjustments.some((a) => a.status === "questioned" && (captain || d.admin));
   const [done, setDone] = useState<string | null>(null);
+  // Reopen or Archive at work: the other one waits.
+  const [acting, setActing] = useState(false);
 
   // "How the split works" for everyone who played, once the match is finalized.
   const explained = draft ? [] : explainCosts({ costs: v.costs, shares: d.shares, participants, name, me: myId });
@@ -224,9 +227,9 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
       {explained.length > 0 && (manager || myLines.length === 0) && sumCard}
       {table && (
         // The whole match as a table, on its own screen.
-        <Pressable onPress={() => router.push(`/match/${id}/split`)} accessibilityRole="link" style={{ alignSelf: "center", minHeight: 44, justifyContent: "center" }} testID="split-better-link">
+        <Press onPress={() => router.push(`/match/${id}/split`)} accessibilityRole="link" style={{ alignSelf: "center", minHeight: 44, justifyContent: "center" }} testID="split-better-link">
           <T style={{ color: c.muted, fontSize: 15, fontFamily: font.semibold, textDecorationLine: "underline" }}>Understand the Split Better</T>
-        </Pressable>
+        </Press>
       )}
       {d.adminAccount && !draft && <MatchPdf matchId={id} unlocked={d.admin} />}
     </>
@@ -245,7 +248,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
           <View key={r.player_id} style={{ paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`owes-${r.player_id}`}>
             <PayBackRow>
               <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-                <Avatar name={r.name} src={photos.get(r.player_id)} size={44} />
+                <Avatar name={r.name} src={photos.get(r.player_id)} size={44} top />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
                     <View style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
@@ -291,19 +294,28 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
   );
   const adjusted = (archived || d.adjustments.length > 0) && <Adjustments d={d} total={v.total} after={after} />;
 
+  const canArchive = captain && d.unpaid.length === 0;
   const adjustTab = (
     <>
       {adjusted}
       {!archived && (
         <>
           {d.adjustments.length === 0 && <Quiet>Forgot a cost, or got money back? Once the match is archived, add it here with a reason. Players are told on WhatsApp.</Quiet>}
-          <View style={{ marginTop: 16, gap: 10 }}>
-            <ConfirmButton title="Reopen to Make Changes" confirmLabel="Reopen" testID="reopen-match"
-              question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
-              run={async () => { const r = await A.reopenMatch(id); if (r.ok) await after(); return r; }} />
-            {captain && d.unpaid.length === 0 && (
-              <ConfirmButton title="Archive Now" confirmLabel="Archive" question="Everyone has paid. It can't be reopened after this; fixes become adjustments."
-                run={async () => { const r = await A.archiveMatch(id); if (r.ok) { success(); await after(); } return r; }} />
+          {/* Side by side when there are two (owner, 30 Dec 2026): the quiet one to change it, the dark one to close it for good. */}
+          <View style={{ marginTop: 16, flexDirection: "row", gap: 10 }} testID="match-choices">
+            <View style={{ flex: 1 }}>
+              <ConfirmButton big tight={canArchive} title={canArchive ? "Reopen" : "Reopen to Make Changes"} busyTitle="Reopening…" confirmLabel="Reopen" testID="reopen-match"
+                icon={<RefreshIcon size={19} color={c.ink} />} disabled={acting} onBusy={setActing}
+                question="Its dues disappear until you finalize again. Payments already made stay. Late days still count from the first finalize."
+                run={async () => { const r = await A.reopenMatch(id); if (r.ok) await after(); return r; }} />
+            </View>
+            {canArchive && (
+              <View style={{ flex: 1 }}>
+                <ConfirmButton big tight primary title="Archive Now" busyTitle="Archiving…" confirmLabel="Archive" testID="archive-match"
+                  icon={<ArchiveIcon size={19} color={c.ctaInk} />} disabled={acting} onBusy={setActing}
+                  question="Everyone has paid. It can't be reopened after this; fixes become adjustments."
+                  run={async () => { const r = await A.archiveMatch(id); if (r.ok) { success(); await after(); } return r; }} />
+              </View>
             )}
           </View>
           <Quiet>
@@ -581,27 +593,25 @@ function StateChip({ children, tone, tip }: { children: string; tone?: "gold" | 
 
 /** "Slide to Share Dues" (website: the slide is the confirmation): Sharing Dues…, then the green line on the screen. */
 function Finalize({ matchId, teamId, hasCosts, onDone }: { matchId: string; teamId: string; hasCosts: boolean; onDone: () => void }) {
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function run() {
+  /** Whether they're shared: the slide stays green until the match shows itself as shared. */
+  async function run(): Promise<boolean> {
     thunk();
-    setBusy(true);
     setError(null);
     const r = await A.finalizeMatch(matchId);
     if (r.error) {
-      setBusy(false);
-      return setError(r.error);
+      setError(r.error);
+      return false;
     }
     success();
-    await refreshMatch(matchId, teamId);
-    setBusy(false);
-    onDone();
+    void tickSeen().then(() => refreshMatch(matchId, teamId)).catch(() => {}).then(onDone);
+    return true;
   }
   return (
     <>
       <ErrorText>{error}</ErrorText>
-      <SlideSubmit ghost title={hasCosts ? "Slide to Share Dues" : "Add costs to finalize"} busyTitle="Sharing Dues…" busy={busy} disabled={!hasCosts}
-        onSubmit={() => void run()} testID="finalize" />
+      <SlideSubmit title={hasCosts ? "Slide to Share Dues" : "Add costs to finalize"} busyTitle="Sharing Dues…" savedTitle="Dues Shared" disabled={!hasCosts}
+        onSubmit={run} testID="finalize" />
     </>
   );
 }
@@ -631,9 +641,9 @@ function Waiver({ matchId, playerId, playerName, waived, effect, after }: {
   }
   if (!open) {
     return (
-      <Pressable onPress={() => { setReason(""); setError(null); setOpen(true); }} accessibilityRole="button" hitSlop={8}>
+      <Press onPress={() => { setReason(""); setError(null); setOpen(true); }} accessibilityRole="button" hitSlop={8}>
         <Text style={{ color: waived ? c.pitch : c.muted, fontFamily: font.semibold, fontSize: 12, textTransform: "capitalize" }}>{waived ? "Undo waiver" : "Waive match fee"}</Text>
-      </Pressable>
+      </Press>
     );
   }
   return (
@@ -642,7 +652,7 @@ function Waiver({ matchId, playerId, playerName, waived, effect, after }: {
       <ReasonPicker picks={waived ? UNDO_PICKS : WAIVE_PICKS} optional={waived} value={reason} onChange={setReason}
         label={waived ? `Why remove ${playerName}'s waiver` : `Why waive ${playerName}`} />
       <SmallButton title={waived ? "Remove waiver" : "Waive match fee"} busy={busy} onPress={() => void run()} testID={waived ? "remove-waiver" : "waive-fee"} />
-      <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
+      <Press onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Press>
       {error ? <T style={{ width: "100%", color: c.owe, fontSize: 12 }}>{error}</T> : null}
     </View>
   );

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { APP_INFO } from "@shared/app";
 import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, guidePicture, type GuideTopic } from "@shared/guide";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -9,6 +9,7 @@ import { Fold, GlassTabs, GroundHead, PhotoTitle, useFoldGroup } from "@/compone
 import { CONFIG } from "@/lib/config";
 import { emailSupport, openSite } from "@/lib/links";
 import { useColors } from "@/theme/colors";
+import { Press } from "@/components/Press";
 
 type Section = "players" | "captains" | "faqs";
 
@@ -67,14 +68,14 @@ export default function Help() {
             ), i))}
           </Card>
         )}
-        <Pressable onPress={emailSupport} accessibilityRole="link" style={{ marginTop: 20, alignItems: "center" }}>
+        <Press onPress={emailSupport} accessibilityRole="link" style={{ marginTop: 20, alignItems: "center" }}>
           <Hint style={{ textAlign: "center" }}>Still stuck? Email <Text style={{ textDecorationLine: "underline" }}>{APP_INFO.supportEmail}</Text></Hint>
-        </Pressable>
+        </Press>
         <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16, rowGap: 4, marginTop: 8 }}>
           {[["Terms of Service", "/terms"], ["Privacy notice", "/privacy"], ["Open-source licences", "/licences"]].map(([t, path]) => (
-            <Pressable key={path} onPress={() => (path === "/licences" ? openSite(path) : router.push(`/legal${path}`))} accessibilityRole="link" hitSlop={6}>
+            <Press key={path} onPress={() => (path === "/licences" ? openSite(path) : router.push(`/legal${path}`))} accessibilityRole="link" hitSlop={6}>
               <Hint style={{ textDecorationLine: "underline", textTransform: "capitalize" }}>{t}</Hint>
-            </Pressable>
+            </Press>
           ))}
         </View>
       </View>

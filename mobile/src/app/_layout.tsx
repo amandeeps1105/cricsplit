@@ -3,6 +3,7 @@ import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { usePush } from "@/lib/push";
 import * as SplashScreen from "expo-splash-screen";
+import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { I18nManager, View } from "react-native";
@@ -75,6 +76,7 @@ function Gated() {
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }}>
       <StatusBar style={c.dark ? "light" : "dark"} />
+      <NavigationBar style={c.dark ? "light" : "dark"} />
       {gate === "home" && <HoldStrip />}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.chalk }, animation: "fade" }}>
         <Stack.Protected guard={gate === "login"}>

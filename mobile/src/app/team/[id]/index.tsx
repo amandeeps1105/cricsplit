@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import { matchTitle, todayIST } from "@shared/format";
 import { lockLabel, matchStage, type MatchLite, type MatchProgress, type Stage } from "@shared/matches";
 import { formatRupees } from "@shared/money/split";
@@ -35,6 +35,7 @@ import { keys } from "@/lib/query";
 import { useScreenTiming } from "@/lib/speed";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 type Tab = "matches" | "dues" | "squad";
 
@@ -195,9 +196,9 @@ export default function TeamScreen() {
                     <T style={{ color: c.goldInk, fontSize: 14.5, lineHeight: 20 }}>
                       <T style={{ color: c.goldInk, fontFamily: font.semibold }}>Add your UPI ID so players can pay you.</T> Until you do, there's no QR code on their Pay screen.
                     </T>
-                    <Pressable onPress={() => router.push("/profile")} accessibilityRole="link" hitSlop={6} style={{ marginTop: 8 }} testID="add-upi">
+                    <Press onPress={() => router.push("/profile")} accessibilityRole="link" hitSlop={6} style={{ marginTop: 8 }} testID="add-upi">
                       <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Add UPI ID</T>
-                    </Pressable>
+                    </Press>
                   </>
                 ) : (
                   <>
@@ -206,13 +207,13 @@ export default function TeamScreen() {
                     </T>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 8 }}>
                       {treasurerUpiReminder && (
-                        <Pressable onPress={() => Linking.openURL(treasurerUpiReminder)} accessibilityRole="link" hitSlop={6} testID="treasurer-upi-reminder">
+                        <Press onPress={() => Linking.openURL(treasurerUpiReminder)} accessibilityRole="link" hitSlop={6} testID="treasurer-upi-reminder">
                           <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Remind on WhatsApp</T>
-                        </Pressable>
+                        </Press>
                       )}
-                      <Pressable onPress={() => router.push(`/team/${id}/squad`)} accessibilityRole="link" hitSlop={6} testID="pick-treasurer">
+                      <Press onPress={() => router.push(`/team/${id}/squad`)} accessibilityRole="link" hitSlop={6} testID="pick-treasurer">
                         <T style={{ color: c.goldInk, fontFamily: font.semibold, textDecorationLine: "underline" }}>Pick another treasurer</T>
-                      </Pressable>
+                      </Press>
                     </View>
                   </>
                 )}
@@ -304,7 +305,7 @@ export default function TeamScreen() {
               <Card style={{ paddingHorizontal: 18 }} testID="squad-list">
                 {active.map((r, i) => (
                   <View key={r.player_id} style={{ minHeight: 72, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                    <Avatar name={r.full_name} src={r.avatar_url} size={44} />
+                    <Avatar name={r.full_name} src={r.avatar_url} size={44} top />
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
                         <PlayerName teamId={id} playerId={r.player_id} name={r.full_name} />
@@ -436,7 +437,7 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first, collectorHoldi
   const open = remind ? () => void Linking.openURL(remind) : null;
   return (
     <SwipeRow testID={`dues-swipe-${d.player_id}`} action={open ? { label: "Remind", icon: <WhatsAppIcon size={18} color="#fff" />, onPress: open } : undefined}>
-    <Row first={first} chevron={false} left={<Avatar name={d.full_name} src={r?.avatar_url} size={42} />}
+    <Row first={first} chevron={false} left={<Avatar name={d.full_name} src={r?.avatar_url} size={42} top />}
       title={d.full_name}
       subtitle={l.kind === "in_review" ? `${formatRupees(d.pending_claims_paise)} In Review` : l.text}
       right={
@@ -455,10 +456,10 @@ function DuesItem({ d, r, collector, teamName, teamId, me, first, collectorHoldi
                   accessibilityLabel={`Pay back ${d.full_name} later: not enough team money in hand yet`} onPress={() => router.push(`/team/${teamId}/payments`)} /></View>
           )}
           {open && (
-            <Pressable onPress={open} accessibilityRole="button" accessibilityLabel={`Remind ${d.full_name} on WhatsApp`} hitSlop={6}
+            <Press onPress={open} accessibilityRole="button" accessibilityLabel={`Remind ${d.full_name} on WhatsApp`} hitSlop={6}
               style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.turf, alignItems: "center", justifyContent: "center" }}>
               <WhatsAppIcon size={20} color={c.pitch} />
-            </Pressable>
+            </Press>
           )}
         </View>
       } />

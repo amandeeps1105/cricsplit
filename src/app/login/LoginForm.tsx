@@ -95,6 +95,9 @@ export function LoginForm({ next, googleEnabled }: { next: string; googleEnabled
 
   async function onCodeSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // The keyboard's own button: the same rules as the Log in button.
+    if (busy) return;
+    if (sending) return setError(LOGIN_TEXT.notSentYet);
     if (!/^[0-9]{6}$/.test(code)) {
       setError(LOGIN_TEXT.badCode);
       return;

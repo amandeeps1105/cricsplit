@@ -48,7 +48,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </header>
       <div aria-hidden className="h-[calc(var(--u)*92-190px)] shrink-0" />
       </>}>
-      <GroundSheet grass>
+      <GroundSheet>
         <main className="mx-auto w-full max-w-lg px-4 pb-14 sm:px-6"><Steady>
           {googleFailed && <p className={`${ui.error} mb-5`} role="alert">{googleFailed}</p>}
           {ended && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { RopePage } from "@/components/Ground";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { BackButton } from "@/components/BackButton";
@@ -20,7 +21,7 @@ export function UpdatesFrame({ tab, back = "/dashboard", action, children }: {
   const [picked, setPicked] = useState<string>(tab);
   const [loading, start] = useTransition();
   return (
-    <div className="min-h-dvh pb-36">
+    <RopePage>
       <GroundHead start={<BackButton fallback={back} />} bell={false} actions={action} space={[0, 0]}>
         <h1 className={`${PHOTO_TITLE} pt-3.5`}>Updates</h1>
       </GroundHead>
@@ -32,6 +33,6 @@ export function UpdatesFrame({ tab, back = "/dashboard", action, children }: {
           <Steady>{children}</Steady>
         </section>
       </PageMain>
-    </div>
+    </RopePage>
   );
 }

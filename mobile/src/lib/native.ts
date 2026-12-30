@@ -40,10 +40,10 @@ export async function setAppShortcuts(manage: { newMatch: string; collect: strin
   try {
     if (!(await QuickActions.isSupported())) return;
     await QuickActions.setItems([
-      { id: "pay", title: "Pay", icon: Platform.OS === "ios" ? "symbol:indianrupeesign.circle" : null, params: { href: "/payments" } },
+      { id: "pay", title: "Pay", icon: Platform.OS === "ios" ? "symbol:indianrupeesign.circle" : "shortcut_pay", params: { href: "/payments" } },
       ...(manage ? [
-        { id: "new-match", title: "New match", icon: Platform.OS === "ios" ? "add" : null, params: { href: manage.newMatch } },
-        { id: "collect", title: "Collect", icon: Platform.OS === "ios" ? "symbol:tray.and.arrow.down" : null, params: { href: manage.collect } },
+        { id: "new-match", title: "New match", icon: Platform.OS === "ios" ? "add" : "shortcut_match", params: { href: manage.newMatch } },
+        { id: "collect", title: "Collect", icon: Platform.OS === "ios" ? "symbol:tray.and.arrow.down" : "shortcut_collect", params: { href: manage.collect } },
       ] : []),
     ]);
   } catch { /* no shortcuts on this phone */ }

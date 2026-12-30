@@ -1,10 +1,11 @@
 import { createContext, useContext, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import type { PayBackLine } from "@shared/pay-back";
 import { PaidIcon, ReviewIcon } from "@/components/icons";
 import { T } from "@/components/pavilion";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "./Press";
 
 /**
  * A player who paid upfront (website `PayBack`, APP-ROUND 41): the row shows only a sign ("Paid Back", or "To get ₹30"); the details
@@ -22,11 +23,11 @@ export function PayBackSign({ label, done, who }: { label: string; done: boolean
   const row = useContext(Open)!;
   const color = done ? c.pitch : c.goldInk;
   return (
-    <Pressable onPress={row.toggle} accessibilityRole="button" accessibilityState={{ expanded: row.open }} accessibilityLabel={`${label}. Details for ${who}`}
+    <Press onPress={row.toggle} accessibilityRole="button" accessibilityState={{ expanded: row.open }} accessibilityLabel={`${label}. Details for ${who}`}
       hitSlop={12} testID="pay-back-sign" style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
       {done ? <PaidIcon size={18} color={color} /> : <ReviewIcon size={18} color={color} />}
       <T style={{ color, fontSize: 14, fontVariant: ["tabular-nums"] }}>{label}</T>
-    </Pressable>
+    </Press>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Alert, Text, TextInput, View } from "react-native";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import * as A from "@/lib/actions";
 import type { MatchAdjustment } from "@/lib/data";
@@ -7,6 +7,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { CATEGORY_META, CheckIcon, type Category } from "./icons";
 import { Card, Chip, ErrorText, ListCard, Select, SmallButton, T } from "./pavilion";
+import { Press } from "./Press";
 
 type Result = A.Result;
 const day = (s: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(s));
@@ -54,9 +55,9 @@ function Item({ a, myName, first, captain, admin, after, now }: { a: MatchAdjust
 
         {a.shares && !gone && (
           <View>
-            <Pressable onPress={() => setShowShares((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showShares }} hitSlop={6}>
+            <Press onPress={() => setShowShares((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showShares }} hitSlop={6}>
               <Text style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14 }}>{showShares ? "▾" : "▸"} Who shares it</Text>
-            </Pressable>
+            </Press>
             {showShares && a.shares.map((s) => (
               <View key={s.name} style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 2 }}>
                 <T style={{ color: c.muted, fontSize: 14 }}>{s.name}</T>
@@ -134,9 +135,9 @@ function NoteAction({ label, prompt, placeholder, submit, done, danger, noNote, 
     await after();
   }
   const link = (onPress: () => void) => (
-    <Pressable onPress={onPress} disabled={busy} accessibilityRole="button" hitSlop={6} testID={testID}>
+    <Press onPress={onPress} disabled={busy} accessibilityRole="button" hitSlop={6} testID={testID}>
       <Text style={{ color: danger ? c.owe : c.pitch, fontFamily: font.semibold, fontSize: 14 }}>{busy ? "…" : label}</Text>
-    </Pressable>
+    </Press>
   );
   if (noNote && run) return <>{link(() => void go(run))}{error ? <T style={{ color: c.owe, fontSize: 12 }}>{error}</T> : null}</>;
   if (!open) return link(() => setOpen(true));
@@ -149,7 +150,7 @@ function NoteAction({ label, prompt, placeholder, submit, done, danger, noNote, 
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
         {choices ? choices.map((ch) => <SmallButton key={ch.label} title={ch.label} busy={busy} onPress={() => void go(ch.run)} />)
           : run ? <SmallButton primary={!danger} title={submit} busy={busy} onPress={() => void go(run)} testID="note-submit" /> : null}
-        <Pressable onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Pressable>
+        <Press onPress={() => setOpen(false)} hitSlop={8}><Text style={{ color: c.muted, fontSize: 14 }}>Cancel</Text></Press>
       </View>
     </View>
   );
@@ -212,11 +213,11 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
         {label("What is it?")}
         <View accessibilityRole="radiogroup" style={{ flexDirection: "row", gap: 8 }}>
           {(["extra", "refund"] as const).map((k) => (
-            <Pressable key={k} onPress={() => { setKind(k); setCheck(null); if (k === "refund") setCategory("ground"); }} accessibilityRole="radio" accessibilityState={{ checked: kind === k }}
+            <Press key={k} onPress={() => { setKind(k); setCheck(null); if (k === "refund") setCategory("ground"); }} accessibilityRole="radio" accessibilityState={{ checked: kind === k }}
               testID={`adj-${k}`} style={{ flex: 1, borderRadius: 16, borderWidth: 1, borderColor: kind === k ? c.pitch : c.line, backgroundColor: kind === k ? c.turf : c.card, padding: 10 }}>
               <Text style={{ color: kind === k ? c.pitch : c.ink, fontFamily: kind === k ? font.semibold : font.medium, fontSize: 14 }}>{k === "extra" ? "Extra cost" : "Refund"}</Text>
               <T style={{ color: c.muted, fontSize: 12 }}>{k === "extra" ? "Something you forgot to add" : "Money given back to the team"}</T>
-            </Pressable>
+            </Press>
           ))}
         </View>
       </View>
@@ -243,25 +244,25 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
       </View>
       <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
         {label("Who shares it?")}
-        <Pressable onPress={() => setWho("all")} accessibilityRole="radio" accessibilityState={{ checked: who === "all" }} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        <Press onPress={() => setWho("all")} accessibilityRole="radio" accessibilityState={{ checked: who === "all" }} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           {radio(who === "all")}<T style={{ flex: 1, fontSize: 14 }}>Everyone who played ({paying}). Waived players don't share it.</T>
-        </Pressable>
-        <Pressable onPress={() => setWho("some")} accessibilityRole="radio" accessibilityState={{ checked: who === "some" }} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+        </Press>
+        <Press onPress={() => setWho("some")} accessibilityRole="radio" accessibilityState={{ checked: who === "some" }} style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           {radio(who === "some")}<T style={{ fontSize: 14 }}>Only some players</T>
-        </Pressable>
+        </Press>
         {who === "some" && (
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 6 }}>
             {players.map((p) => {
               const on = picked.has(p.player_id);
               return (
-                <Pressable key={p.player_id} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
+                <Press key={p.player_id} accessibilityRole="checkbox" accessibilityState={{ checked: on }}
                   onPress={() => setPicked((s) => { const n = new Set(s); if (on) n.delete(p.player_id); else n.add(p.player_id); return n; })}
                   style={{ width: "49%", flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, borderWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingVertical: 8 }}>
                   <View style={{ width: 18, height: 18, borderRadius: 4, borderWidth: 2, borderColor: on ? c.cta : c.line, backgroundColor: on ? c.cta : "transparent", alignItems: "center", justifyContent: "center" }}>
                     {on ? <CheckIcon size={12} strokeWidth={3} color={c.ctaInk} /> : null}
                   </View>
                   <T numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>{p.name}</T>
-                </Pressable>
+                </Press>
               );
             })}
           </View>
@@ -285,7 +286,7 @@ export function AdjustmentForm({ matchId, players, people, collectorId, original
       {!check && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <SmallButton primary title={kind === "extra" ? "Add extra cost" : "Add refund"} busy={busy} onPress={() => void send(false)} testID="adj-save" />
-          <Pressable onPress={onClose} hitSlop={8}><Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Cancel</Text></Pressable>
+          <Press onPress={onClose} hitSlop={8}><Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Cancel</Text></Press>
         </View>
       )}
     </Card>

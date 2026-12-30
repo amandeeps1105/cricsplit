@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, View } from "react-native";
 import { todayIST } from "@shared/format";
 import { formatRupees } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
@@ -15,6 +15,7 @@ import { RecordCheck, type RecordCheckWords } from "./RecordCheck";
 import type { PickedProof } from "@/lib/proof";
 import { recordCheckText } from "@shared/record";
 import { ownPocketQuestion, payBackReady, payBackWaitText } from "@shared/payback";
+import { Press } from "./Press";
 
 /**
  * One card per player the team owes (PayBackList.tsx): pay them by scanning the QR (when we're
@@ -43,7 +44,7 @@ function Head({ d }: { d: OwedPlayer }) {
   return (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar name={d.full_name} src={d.avatar_url} size={38} />
+        <Avatar name={d.full_name} src={d.avatar_url} size={38} top />
         <View style={{ flex: 1 }}>
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{d.full_name}</T>
           <T style={{ color: c.muted, fontSize: 12 }}>Team owes them</T>
@@ -92,9 +93,9 @@ function Item({ d, upiId, teamId, teamName, holdingHint, holdingPaise }: {
               </View>
             </View>
           ) : (
-            <Pressable onPress={() => setAsking(true)} accessibilityRole="button" hitSlop={6} testID="own-pocket" style={{ minHeight: 32, justifyContent: "center" }}>
+            <Press onPress={() => setAsking(true)} accessibilityRole="button" hitSlop={6} testID="own-pocket" style={{ minHeight: 32, justifyContent: "center" }}>
               <T style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>Pay from my own pocket</T>
-            </Pressable>
+            </Press>
           )}
         </View>
       </Card>

@@ -1,3 +1,4 @@
+import { RopePage } from "@/components/Ground";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { COLUMN, GroundHead, PHOTO_LINE, PHOTO_TITLE } from "@/components/GroundHead";
@@ -40,7 +41,7 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
 
   mustAnswer();
   return (
-    <div className="split-page min-h-dvh pb-36">
+    <RopePage className="split-page">
       <GroundHead back={`/matches/${id}`} space={[0, 0]}>
         <p className={`${PHOTO_LINE} pt-3.5`}>{matchTitle(match)}</p>
         <h1 className={PHOTO_TITLE}>Every Player&apos;s Split</h1>
@@ -97,6 +98,6 @@ export default async function SplitPage({ params }: { params: Promise<{ id: stri
           costs only. Payments are on the Payments page.
         </p>
       </PageMain>
-    </div>
+    </RopePage>
   );
 }

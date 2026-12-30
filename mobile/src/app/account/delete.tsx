@@ -17,6 +17,7 @@ import { keys, queryClient } from "@/lib/query";
 import { useAppSession } from "@/lib/session";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 const KEY = ["deletionCheck"] as const;
 
@@ -84,11 +85,11 @@ export default function DeleteAccount() {
           <View style={{ borderRadius: 16, borderWidth: 1, borderColor: c.goldLine, backgroundColor: c.goldSoft, paddingHorizontal: 16, paddingVertical: 12, gap: 6 }}>
             <T style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14 }}>First hand over captaincy of:</T>
             {check.captain_of.map((t) => (
-              <Pressable key={t.team_id} onPress={() => router.push(`/team/${t.team_id}/squad`)} accessibilityRole="link">
+              <Press key={t.team_id} onPress={() => router.push(`/team/${t.team_id}/squad`)} accessibilityRole="link">
                 <T style={{ color: c.goldInk, fontSize: 14 }}>
                   <T style={{ color: c.goldInk, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{t.name}</T> (open the team, then "Make captain" on another player)
                 </T>
-              </Pressable>
+              </Press>
             ))}
           </View>
         )}
@@ -99,9 +100,9 @@ export default function DeleteAccount() {
             {owes.map((t) => t.held > 0 && t.balance <= 0 ? (
               <T key={t.team_id} style={{ color: c.muted, fontSize: 14 }}>You hold {formatRupees(t.net)} of {t.name}'s money. Hand it to the captain or treasurer.</T>
             ) : (
-              <Pressable key={t.team_id} onPress={() => router.push(`/team/${t.team_id}/pay`)} accessibilityRole="link">
+              <Press key={t.team_id} onPress={() => router.push(`/team/${t.team_id}/pay`)} accessibilityRole="link">
                 <T style={{ color: c.muted, fontSize: 14 }}>You owe <T style={{ color: c.ink, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{t.name}</T> {formatRupees(t.net)}.</T>
-              </Pressable>
+              </Press>
             ))}
             <T style={{ color: c.muted, fontSize: 14 }}>Your account is deleted automatically once this is settled, or your captain writes it off.</T>
           </Card>
@@ -136,7 +137,7 @@ export default function DeleteAccount() {
               <CheckIcon size={16} color={c.pitch} strokeWidth={2.4} />
               <T style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14 }}>Confirmed it's you. Finish within 10 minutes.</T>
             </View>
-            <Pressable onPress={() => setTicked((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} testID="delete-tick"
+            <Press onPress={() => setTicked((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} testID="delete-tick"
               style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
               <View style={{ marginTop: 1, width: 20, height: 20, borderRadius: 5, borderWidth: 2, borderColor: ticked ? c.ball : c.line, backgroundColor: ticked ? c.ball : "transparent",
                 alignItems: "center", justifyContent: "center" }}>
@@ -145,7 +146,7 @@ export default function DeleteAccount() {
               <T style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
                 I understand my account will be deleted{owes.length > 0 ? " once what's open is settled" : ""}, and this can't be undone.
               </T>
-            </Pressable>
+            </Press>
             <ErrorText>{error}</ErrorText>
             <Pressable onPress={() => void remove()} disabled={busy} accessibilityRole="button" testID="delete-confirm"
               style={({ pressed }) => ({ minHeight: 52, borderRadius: 999, backgroundColor: c.ball, alignItems: "center", justifyContent: "center", opacity: busy ? 0.6 : 1,
@@ -155,9 +156,9 @@ export default function DeleteAccount() {
           </Card>
         ) : null}
 
-        <Pressable onPress={emailSupport}>
+        <Press onPress={emailSupport}>
           <Hint>Can't use the app any more? Email <Text style={{ textDecorationLine: "underline" }}>{APP_INFO.supportEmail}</Text> from anywhere and we'll do it for you.</Hint>
-        </Pressable>
+        </Press>
       </Body>
     </PavilionScreen>
   );

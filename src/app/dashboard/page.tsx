@@ -244,7 +244,7 @@ export default async function HomePage() {
           {glassLink(whyHref, "See why")}
         </>
       // Nothing to pay or approve: a captain has the + in the bottom bar for a new match (owner, 24 Dec 2026).
-      : approve || (managed.length === 0 && active.length > 0 && glassLink("/payments", "Your payments", true));
+      : approve;
 
   // Money between him and his teams, team by team. One team he owes is already the big amount above.
   const showOwing = owing.length > 0 && (captainView || owing.length > 1);
@@ -348,7 +348,7 @@ export default async function HomePage() {
           {buttons && <div className="mt-3 flex gap-2.5" data-testid="home-actions"><Steady>{buttons}</Steady></div>}
         </div>
       </>}>
-      <GroundSheet grass>
+      <GroundSheet>
           <PageMain className="mx-auto w-full max-w-lg px-4 sm:px-6 [&>*:first-child]:mt-0">
             <Announcement data={announcement && { id: announcement.id, title: announcement.title, body: announcement.body }} className="mb-3" />
 

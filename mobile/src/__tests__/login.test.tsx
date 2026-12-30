@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, userEvent } from "@testing-library/react-native";
 import { LOGIN_TEXT, SIGNUPS_PAUSED } from "@shared/login";
 import Login from "@/app/login";
 import { setSplashState } from "@/lib/splash";
@@ -63,6 +63,20 @@ describe("Login", () => {
     expect(await screen.findByTestId("code-status")).toHaveTextContent(/Sending your code to WhatsApp/);
     await act(async () => finish({ error: null }));
     expect(screen.getByTestId("code-status")).toHaveTextContent(/^Code sent\./);
+  });
+
+  // Owner, 30 Dec: the keyboard's own button got round the Cloudflare check.
+  it("the keyboard's button can't log in before the code has gone out, as the Log in button can't", async () => {
+    let finish: (v: { error: null }) => void = () => {};
+    mockAuth.signInWithOtp.mockReturnValue(new Promise((r) => { finish = r; }));
+    const user = await enterNumber("98110 22334");
+    const box = await screen.findByTestId("code-input");
+    await user.type(box, "123456", { submitEditing: true });
+    expect(mockAuth.verifyOtp).not.toHaveBeenCalled();
+    expect(screen.getByText(LOGIN_TEXT.notSentYet)).toBeOnTheScreen();
+    await act(async () => finish({ error: null }));
+    await fireEvent(box, "submitEditing");
+    expect(mockAuth.verifyOtp).toHaveBeenCalledTimes(1);
   });
 
   it("a code that can't go out takes him back to his number with the reason (section 33)", async () => {

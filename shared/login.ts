@@ -14,6 +14,8 @@ export const SIGNUPS_PAUSED = NUMBER_REFUSED;
 export const LOGIN_TEXT = {
   badNumber: "Enter your 10-digit mobile number.",
   junkNumber: "That doesn't look like a real mobile number. Check it and try again.",
+  /** Logging in before the code went out: Cloudflare may want a tick first (owner, 30 Dec 2026). */
+  notSentYet: "Your code hasn't been sent yet. If there's a box to tick below, tick it first.",
   badCode: "Enter the 6-digit code from WhatsApp.",
   wrongCode: "That code didn't work. Check it, or ask for a new one.",
   tooMany: "Too many attempts. Please wait a few minutes and try again.",

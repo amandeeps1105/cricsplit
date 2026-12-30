@@ -107,7 +107,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-font",
       "expo-web-browser",
       // App icon shortcuts (Pay, New match, Collect); set while the app runs (src/lib/native.ts).
-      "expo-quick-actions",
+      // Their pictures (scripts/shortcut-icons.mjs): white on CricSplit's green, clear on a light and a dark menu.
+      ["expo-quick-actions", { androidIcons: Object.fromEntries(["pay", "match", "collect"].map((n) => [`shortcut_${n}`,
+        { foregroundImage: `./assets/shortcut-${n}.png`, backgroundColor: "#0a7a4d" }])) }],
+      // No white strip behind the phone's own buttons: the grass runs to the very bottom (owner, 30 Dec 2026).
+      ["expo-navigation-bar", { enforceContrast: false }],
       // Push notifications (scripts/notification-icons.mjs). The small icon: the split ball, in the logo's colours. Android itself
       // turns small icons into one flat colour on most phones; the coloured logo is the large icon, beside the words.
       ["expo-notifications", { icon: "./assets/notification-icon.png", largeIcon: "./assets/logo.png", color: "#c9392d" }],

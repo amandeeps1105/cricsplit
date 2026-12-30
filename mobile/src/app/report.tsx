@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { HeaderBell } from "@/components/HeaderBell";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { REPORT_INTRO, REPORT_LIMITS, REPORT_REASONS, type ReportTarget } from "@shared/reports";
 import { HINTS } from "@shared/text-rules";
 import { PROOF_TEXT } from "@shared/proof";
@@ -13,6 +13,7 @@ import { raiseReport } from "@/lib/actions";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -78,7 +79,7 @@ export default function Report() {
                 {REPORT_REASONS[target!].map((r) => {
                   const on = reason === r.value;
                   return (
-                    <Pressable key={r.value} onPress={() => { setReason(r.value); setError(null); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    <Press key={r.value} onPress={() => { setReason(r.value); setError(null); }} accessibilityRole="radio" accessibilityState={{ checked: on }}
                       testID={`reason-${r.value}`}
                       style={{ flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: on ? c.pitch : c.line,
                         backgroundColor: on ? c.turf : c.card, paddingHorizontal: 14, paddingVertical: 12 }}>
@@ -86,7 +87,7 @@ export default function Report() {
                         {on ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.pitch }} /> : null}
                       </View>
                       <T style={{ flex: 1, fontSize: 15 }}>{r.label}</T>
-                    </Pressable>
+                    </Press>
                   );
                 })}
               </View>
@@ -101,7 +102,7 @@ export default function Report() {
                 <Hint>{HINTS.text}</Hint>
               </View>
               {q.data.hasProof && REPORT_REASONS[target!].some((r) => r.value === reason && r.dispute) ? (
-                <Pressable onPress={() => setShareProof((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: shareProof }} testID="share-proof"
+                <Press onPress={() => setShareProof((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: shareProof }} testID="share-proof"
                   style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, borderRadius: 16, borderWidth: 1, borderColor: c.line, paddingHorizontal: 14, paddingVertical: 12 }}>
                   <View style={{ marginTop: 2, width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: shareProof ? c.pitch : c.line,
                     backgroundColor: shareProof ? c.pitch : c.card, alignItems: "center", justifyContent: "center" }}>
@@ -111,7 +112,7 @@ export default function Report() {
                     <T style={{ fontFamily: font.semibold }}>{PROOF_TEXT.shareWithAdmin}</T>
                     <Hint>{PROOF_TEXT.shareHint}</Hint>
                   </View>
-                </Pressable>
+                </Press>
               ) : null}
               <ErrorText>{error}</ErrorText>
               <Button title="Send to CricSplit" busyTitle="Sending…" busy={busy} disabled={!reason} onPress={() => void send()} testID="report-send" />

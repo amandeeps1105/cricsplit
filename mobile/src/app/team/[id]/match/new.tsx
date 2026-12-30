@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { todayIST } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { PhotoPage, PhotoPill } from "@/components/ground";
@@ -14,6 +14,7 @@ import { success } from "@/lib/haptics";
 import { keys, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "@/components/Press";
 
 type Data = NonNullable<Awaited<ReturnType<typeof loadNewMatch>>>;
 
@@ -121,13 +122,13 @@ function RepeatCosts({ costs, setCosts, payer, setPayer, players, kept }: {
           const label = r.description || CATEGORY_META[r.category].label;
           return (
             <View key={r.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-              <Pressable onPress={() => change(r.id, { on: !r.on })} accessibilityRole="checkbox" accessibilityState={{ checked: r.on }} accessibilityLabel={`Include ${label}`}
+              <Press onPress={() => change(r.id, { on: !r.on })} accessibilityRole="checkbox" accessibilityState={{ checked: r.on }} accessibilityLabel={`Include ${label}`}
                 style={{ flex: 1, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 12 }}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: r.on ? c.cta : "transparent", borderWidth: r.on ? 0 : 1.5, borderColor: c.muted }}>
                   {r.on ? <CheckIcon size={14} strokeWidth={3} color={c.ctaInk} /> : null}
                 </View>
                 <T style={{ flex: 1, fontFamily: font.semibold, color: r.on ? c.ink : c.muted }}>{label}</T>
-              </Pressable>
+              </Press>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <T style={{ color: c.muted }}>₹</T>
                 <TextInput value={r.amount} onChangeText={(t) => change(r.id, { amount: t.replace(/[^0-9.]/g, "") })} editable={r.on} keyboardType="decimal-pad"

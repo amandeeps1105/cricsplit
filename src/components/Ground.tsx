@@ -60,12 +60,12 @@ function LiveSky({ top }: { /** Keeps the sky on the photo's sky where a wide sc
   );
 }
 
-/** The part of the screen below the photo, with rounded corners. `grass` ends it on the mown grass and the rope. */
-export function GroundSheet({ grass = false, children }: { grass?: boolean; children: React.ReactNode }) {
+/** The part of the screen below the photo, with rounded corners. It ends on the mown grass and the rope, as every page does (owner, 30 Dec 2026). */
+export function GroundSheet({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`ground-sheet ${grass ? "ground-rope" : ""}`}>
+    <div className="ground-sheet ground-rope">
       <Steady>{children}</Steady>
-      {grass && <Grass />}
+      <Grass />
     </div>
   );
 }
@@ -82,4 +82,9 @@ export function Grass() {
     return () => watch.disconnect();
   }, [near]);
   return <div ref={ref} aria-hidden data-near={near ? "" : undefined} className="grass" />;
+}
+
+/** A page without a photo: at least as tall as the screen, and it ends on the grass and the rope too. */
+export function RopePage({ className = "", children }: { className?: string; children: React.ReactNode }) {
+  return <div className={`rope-page ground-rope ${className}`}><Steady>{children}</Steady><Grass /></div>;
 }

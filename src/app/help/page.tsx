@@ -1,3 +1,4 @@
+import { RopePage } from "@/components/Ground";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ui } from "@/components/ui";
@@ -33,7 +34,7 @@ function Topics({ topics, group }: { topics: GuideTopic[]; group: string }) {
 
 export default function HelpPage() {
   return (
-    <div className="min-h-dvh pb-36">
+    <RopePage>
       <GroundHead back="/profile" space={[0, 0]}>
         <h1 className={`${PHOTO_TITLE} pt-3.5`}>How It Works</h1>
       </GroundHead>
@@ -67,6 +68,6 @@ export default function HelpPage() {
           <Link href="/licences" className={ui.link}>Open-source licences</Link>
         </p>
       </PageMain>
-    </div>
+    </RopePage>
   );
 }

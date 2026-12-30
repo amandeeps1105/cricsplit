@@ -1,12 +1,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, PanResponder, Pressable, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, Animated, Easing, PanResponder, View, useWindowDimensions } from "react-native";
 import { TicketRoom } from "@/components/ground";
 import { InfoTip } from "@/components/InfoTip";
 import { T } from "@/components/pavilion";
 import { tick } from "@/lib/haptics";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { Press } from "./Press";
 
 /** How far each ticket behind peeks out below the one before it. */
 const PEEK = 13;
@@ -19,7 +20,9 @@ interface Order { top: number; /** The ticket being brought back, drawn over the
 
 /**
  * The movement of one pile, outside React: React only knows which ticket is in front (and draws the order), every ticket keeps its own
- * place and slides there on the phone's graphics side. A ticket is never rebuilt while it moves (owner, 30 Dec 2026: the pile flashed).
+ * place and slides there. A ticket is never rebuilt while it moves (owner, 30 Dec 2026: the pile flashed).
+ * Moved by JavaScript, not on the graphics side: there, a screen redrawn in the middle of a movement could leave a ticket standing
+ * half-way (owner, 30 Dec 2026: it got stuck). Whatever happens, `settle` puts every ticket in its place.
  * `x`: how far to the side; `depth`: its place in the pile (0 = front); `seen`: 0 or 1.
  */
 class Pile {
@@ -39,8 +42,10 @@ class Pile {
     this.cards = Array.from({ length: n }, (_v, i) => ({
       x: new Animated.Value(0), depth: new Animated.Value(Math.min(i, this.peek)), seen: new Animated.Value(i <= this.peek ? 1 : 0) }));
     this.handlers = PanResponder.create({
-      onMoveShouldSetPanResponder: (_e, g) => !this.busy && Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy),
       onPanResponderTerminationRequest: () => false,
+      // A new swipe while the last one is still moving: that one is finished at once, so no swipe is ever lost.
+      onPanResponderGrant: () => { if (this.busy) this.settle(); },
       onPanResponderMove: (_e, g) => this.drag(g.dx),
       onPanResponderRelease: (_e, g) => {
         const far = Math.abs(g.dx) > this.w * 0.24 || (Math.abs(g.vx) > 0.45 && Math.abs(g.dx) > 28);
@@ -57,7 +62,7 @@ class Pile {
 
   private at(i: number) { return (i - this.top + this.n) % this.n; }
   private to(v: Animated.Value, toValue: number, duration: number, easing = EASE) {
-    return Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
+    return Animated.timing(v, { toValue, duration, easing, useNativeDriver: false });
   }
   /** Every ticket but `skip` slides to its place. */
   private lay(ms: number, skip = -1) {
@@ -70,7 +75,21 @@ class Pile {
       return [this.to(card.depth, depth, ms), this.to(card.seen, seen, ms)];
     }));
   }
-  private done = () => { this.busy = false; };
+  /** Counts the movements: one that was cut short must not finish the next one's work. */
+  private turn = 0;
+  private start(movement: Animated.CompositeAnimation, then: () => void) {
+    const turn = ++this.turn;
+    movement.start(() => { if (turn === this.turn) then(); });
+  }
+  /** Everything where it belongs, now. */
+  private settle = () => {
+    this.turn++;
+    this.afterDraw = null;
+    this.pulling = null;
+    this.busy = false;
+    this.lay(0);
+    this.show({ top: this.top, over: null });
+  };
 
   /** The finger is on it: to the left pulls the front one away, to the right brings the one before back in from the left. */
   private drag(dx: number) {
@@ -114,11 +133,11 @@ class Pile {
     if (this.busy) return;
     if (this.pulling === null) {
       this.busy = true;
-      Animated.parallel([this.to(this.cards[this.top].x, 0, 240), this.lay(240)]).start(this.done);
+      this.start(Animated.parallel([this.to(this.cards[this.top].x, 0, 240), this.lay(240)]), this.settle);
       return;
     }
     this.busy = true;
-    this.to(this.cards[this.pulling].x, -this.w * OUT, 200).start(() => { this.busy = false; this.dropPulled(); });
+    this.start(this.to(this.cards[this.pulling].x, -this.w * OUT, 200), this.settle);
   }
 
   /** 1: the next older match; -1: back to the one before. */
@@ -129,24 +148,20 @@ class Pile {
     tick();
     void AsyncStorage.setItem(SEEN, "1").catch(() => {});
     if (this.calm) {
-      this.pulling = null;
       this.top = (this.top + dir + this.n) % this.n;
-      this.lay(0);
-      this.done();
-      return this.show({ top: this.top, over: null });
+      return this.settle();
     }
     if (dir === 1) {
       const i = this.top;
       const card = this.cards[i];
       this.top = (i + 1) % this.n;
-      // Nothing is redrawn until both are done: a redraw in the middle of a movement can make a ticket jump on Android.
-      Animated.parallel([this.lay(300, i), this.to(card.x, -this.w * OUT, 210, Easing.out(Easing.ease))]).start(() => {
+      this.start(Animated.parallel([this.lay(300, i), this.to(card.x, -this.w * OUT, 210, Easing.out(Easing.ease))]), () => {
         // Out of sight now. Once it's drawn behind the others, it comes back in to the bottom of the pile.
         this.afterDraw = () => {
           card.depth.setValue(this.peek);
-          this.to(card.x, 0, 310).start(() => {
-            if (this.at(i) > this.peek) this.to(card.seen, 0, 140).start(this.done);
-            else this.done();
+          this.start(this.to(card.x, 0, 310), () => {
+            if (this.at(i) > this.peek) this.start(this.to(card.seen, 0, 140), this.settle);
+            else this.settle();
           });
         };
         this.show({ top: this.top, over: null });
@@ -157,7 +172,7 @@ class Pile {
     if (this.pulling === null) this.pull(i);
     this.pulling = null;
     this.top = i;
-    this.afterDraw = () => { Animated.parallel([this.lay(330, i), this.to(this.cards[i].x, 0, 330)]).start(this.done); };
+    this.afterDraw = () => { this.start(Animated.parallel([this.lay(330, i), this.to(this.cards[i].x, 0, 330)]), this.settle); };
     this.show({ top: i, over: null });
   }
 
@@ -251,9 +266,9 @@ function Footer({ text, button, onPress, tip, actions }: {
         <T testID="stack-count" accessibilityLiveRegion="polite" style={{ color: c.muted, fontSize: 15, fontVariant: ["tabular-nums"] }}>{text}</T>
         {tip ? <InfoTip id="stack" label="swiping the tickets" /> : null}
       </View>
-      <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: "center" }} testID="stack-toggle">
+      <Press onPress={onPress} accessibilityRole="button" hitSlop={8} style={{ minHeight: 44, justifyContent: "center" }} testID="stack-toggle">
         <T style={{ fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline", textDecorationColor: c.line }}>{button}</T>
-      </Pressable>
+      </Press>
     </View>
   );
 }

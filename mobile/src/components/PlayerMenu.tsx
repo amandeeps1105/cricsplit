@@ -4,6 +4,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { MoreIcon, Seal } from "./icons";
 import { type Anchor, anchorOf, Popover } from "./Popover";
+import { Press } from "./Press";
 
 export interface MenuItem {
   label: string;
@@ -49,10 +50,10 @@ export function PlayerMenu({ name, items }: { name: string; items: MenuItem[] })
                       <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>{item.label}</Text>
                       {item.note ? <Text style={{ color: c.muted, fontFamily: font.regular, fontSize: 12, marginTop: 2 }}>{item.note}</Text> : null}
                       {item.action ? (
-                        <Pressable onPress={() => { const a = item.action!; setAt(null); a.onPress(); }} accessibilityRole="link" testID={item.action.testID} hitSlop={6}
+                        <Press onPress={() => { const a = item.action!; setAt(null); a.onPress(); }} accessibilityRole="link" testID={item.action.testID} hitSlop={6}
                           style={{ marginTop: 6, minHeight: 32, justifyContent: "center" }}>
                           <Text style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14, textDecorationLine: "underline" }}>{item.action.label}</Text>
-                        </Pressable>
+                        </Press>
                       ) : null}
                     </View>
                   ) : (

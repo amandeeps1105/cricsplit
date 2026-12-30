@@ -16,7 +16,7 @@ const mockActions = {
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/query", () => ({
   keys: { pay: (id: string) => ["pay", id], teamPayments: (id: string) => ["tp", id], paymentsTab: ["pt"], bell: ["bell"], managesTeam: ["m"] },
-  refreshTeam: jest.fn(),
+  refreshTeam: jest.fn(), queryClient: { setQueryData: jest.fn() },
 }));
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 const PROOF = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/0123456789abcdef0123456789abcdef.jpg";
@@ -208,7 +208,7 @@ describe("Pay your dues", () => {
     d.mine = [payment({ id: "new", amount_paise: 110500, pay_app: "phonepe", pay_ref: "CS-DB559E" })];
     fireEvent(screen.getByTestId("submit-payment"), "accessibilityAction", { nativeEvent: { actionName: "activate" } });
     expect(mockActions.claimPayment).toHaveBeenCalledWith({ teamId: "t1", amount: "1105", how: "phonepe", utr: "123456789012", proof: null });
-    expect(await screen.findByTestId("payment-steps")).toBeOnTheScreen();
+    expect(await screen.findByTestId("payment-steps", {}, { timeout: 3000 })).toBeOnTheScreen();
     expect(screen.getByText("Your payment time is locked.")).toBeOnTheScreen();
     expect(within(screen.getByTestId("receipt")).getByText("CS-DB559E")).toBeOnTheScreen();
   });

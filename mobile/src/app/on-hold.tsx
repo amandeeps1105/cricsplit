@@ -16,9 +16,9 @@ export default function OnHold() {
   if (!hold) return null;
   const words = { color: c.muted, fontSize: 15, lineHeight: 24 } as const;
   return (
-    <FormScreen testID="on-hold-screen" ground>
+    <FormScreen testID="on-hold-screen" ground grass>
       <PlainHead label="Account on hold" title="You Can't Use CricSplit Yet" />
-      <View style={{ paddingHorizontal: 16, paddingBottom: 40 }}>
+      <View style={{ paddingHorizontal: 16 }}>
         <Card style={{ padding: 18 }}>
           <T style={{ color: c.muted, fontSize: 14 }}>Unpaid, written off by {hold.teams ?? "a team"}</T>
           <View style={{ marginTop: 4 }}><HeroAmount paise={hold.amountPaise} size={46} decimals={hold.amountPaise % 100 !== 0} color={c.owe} testID="hold-amount" /></View>

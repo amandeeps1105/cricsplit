@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import type { MatchLogLine } from "@/lib/data";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { ChevronIcon } from "./icons";
 import { Card, T } from "./pavilion";
+import { Press } from "./Press";
 
 const WHEN = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -19,14 +20,14 @@ export function MatchLog({ lines }: { lines: MatchLogLine[] }) {
   const dot = { green: c.pitch, gold: c.goldInk, red: c.owe, neutral: c.faint };
   return (
     <Card style={{ marginTop: 16, padding: 0, overflow: "hidden" }} testID="match-log">
-      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="match-log-open"
+      <Press onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} testID="match-log-open"
         style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14 }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontFamily: font.bold }}>Match log</T>
           <T style={{ color: c.muted, fontSize: 13 }}>{`${lines.length} ${lines.length === 1 ? "entry" : "entries"} | only captain, treasurer and admin`}</T>
         </View>
         <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}><ChevronIcon size={18} color={c.muted} /></View>
-      </Pressable>
+      </Press>
       {open && (
         <>
           {lines.slice(0, shown).map((l, i) => (
@@ -39,10 +40,10 @@ export function MatchLog({ lines }: { lines: MatchLogLine[] }) {
             </View>
           ))}
           {lines.length > shown && (
-            <Pressable onPress={() => setShown((n) => n + 20)} accessibilityRole="button" testID="match-log-more"
+            <Press onPress={() => setShown((n) => n + 20)} accessibilityRole="button" testID="match-log-more"
               style={{ borderTopWidth: 1, borderTopColor: c.line, paddingVertical: 12, alignItems: "center" }}>
               <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Show more</T>
-            </Pressable>
+            </Press>
           )}
         </>
       )}

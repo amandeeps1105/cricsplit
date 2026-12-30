@@ -45,6 +45,7 @@ export function EmailCodeCheck({ email, title, intro, onDone }: {
   }
 
   async function check() {
+    if (busy) return;
     if (!/^[0-9]{6}$/.test(code)) return setError("Enter the 6-digit code from the email.");
     setBusy(true);
     setError(null);

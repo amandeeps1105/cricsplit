@@ -8,6 +8,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { CheckIcon } from "./icons";
 import { ErrorText, Hint, SmallButton, T } from "./pavilion";
+import { Press } from "./Press";
 
 /**
  * "Add payment screenshot" (section T, APP-ROUND 4l): the gallery, never the camera. Once it's
@@ -126,10 +127,10 @@ function ProofModal({ uri, onClose }: { uri: string | null; onClose: () => void 
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={{ flex: 1, backgroundColor: "#000", paddingTop: insets.top, paddingBottom: insets.bottom }}>
         <View style={{ alignItems: "flex-end", padding: 12 }}>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} testID="proof-close"
+          <Press onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} testID="proof-close"
             style={{ minHeight: 44, minWidth: 64, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", paddingHorizontal: 16 }}>
             <T style={{ color: "#fff", fontFamily: font.semibold }}>Close</T>
-          </Pressable>
+          </Press>
         </View>
         {uri ? <ZoomImage uri={uri} /> : null}
       </View>
@@ -157,13 +158,13 @@ export function ProofView({ paymentId, thumbUrl, link = "View screenshot", label
   return (
     <>
       {thumbUrl ? (
-        <Pressable onPress={() => void open()} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
+        <Press onPress={() => void open()} accessibilityRole="button" accessibilityLabel={label} testID={testID}>
           <Image source={{ uri: thumbUrl }} style={{ width: 48, height: 64, borderRadius: 8, backgroundColor: c.wash }} />
-        </Pressable>
+        </Press>
       ) : (
-        <Pressable onPress={() => void open()} accessibilityRole="button" hitSlop={8} testID={testID} style={{ minHeight: 32, justifyContent: "center" }}>
+        <Press onPress={() => void open()} accessibilityRole="button" hitSlop={8} testID={testID} style={{ minHeight: 32, justifyContent: "center" }}>
           <T style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 13, textDecorationLine: "underline" }}>{link}</T>
-        </Pressable>
+        </Press>
       )}
       {error ? <T style={{ color: c.muted, fontSize: 12 }}>Couldn&apos;t open it. Try again.</T> : null}
       <ProofModal uri={uri} onClose={() => setUri(null)} />

@@ -14,6 +14,7 @@ import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { FilterPills, Pager, SearchBox } from "./kit";
 import type { Go } from "./Overview";
+import { Press } from "@/components/Press";
 
 const STATUS = [
   { value: "all", label: "All" },
@@ -144,7 +145,7 @@ export function Players({ params, go }: { params: Record<string, string | undefi
             <ListCard label="Standing">
               {standings.map((x, i) => (
                 <View key={x.player_id} testID={`standing-${x.player_id}`} style={{ flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
-                  <Avatar name={x.full_name} src={x.avatar_url} size={40} />
+                  <Avatar name={x.full_name} src={x.avatar_url} size={40} top />
                   <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                     <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4 }}>
                       <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{x.full_name}</T>
@@ -210,7 +211,7 @@ function PlayerRow({ p, first, now, blocked, isKeep, isRemove, merging, onEdit, 
       <Pressable onPress={gone ? undefined : () => setOpen(!open)} accessibilityRole="button" accessibilityLabel={`Manage ${p.full_name}`}
         accessibilityState={{ expanded: showTools }} disabled={gone}
         style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, opacity: pressed ? 0.75 : 1 })}>
-        <Avatar name={p.full_name} src={p.avatar_url} size={44} />
+        <Avatar name={p.full_name} src={p.avatar_url} size={44} top />
         <View style={{ flex: 1, minWidth: 0 }}>
           <T style={{ fontFamily: font.semibold, fontSize: 16.5 }}>{p.full_name}</T>
           <T style={{ color: c.muted, fontSize: 14 }}>{`${chip.text}, ${p.teams || "No teams"}`}</T>
@@ -308,7 +309,7 @@ function StandingPanel({ player, row, onClose, refresh }: { player: FoundPlayer;
           <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{player.full_name}</T>
           {row && <StandingChips row={row} />}
         </View>
-        <Pressable onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Pressable>
+        <Press onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Press>
       </View>
       {(row?.flags ?? []).length > 0 && <T style={{ color: c.goldInk, fontSize: 14 }}>{`Flags (nothing happens by itself): ${(row?.flags ?? []).join(". ")}.`}</T>}
       {saved && <T accessibilityRole="alert" style={{ color: c.pitch, fontFamily: font.semibold, fontSize: 14 }}>Saved. He'll be emailed.</T>}
@@ -392,7 +393,7 @@ function MergeSlot({ label, player, onChange }: { label: string; player: FoundPl
             <T numberOfLines={1} style={{ fontFamily: font.semibold }}>{player.full_name}</T>
             <T numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>{player.login === "none" ? "Not verified" : "Verified"}{player.teams ? `. ${player.teams}` : ""}</T>
           </View>
-          <Pressable onPress={onChange} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold }}>Change</T></Pressable>
+          <Press onPress={onChange} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 12, fontFamily: font.semibold }}>Change</T></Press>
         </View>
       ) : <T style={{ marginTop: 4, color: c.muted, fontSize: 14 }}>Not picked yet</T>}
     </View>
@@ -408,7 +409,7 @@ function FixPlayer({ p, onClose, refresh }: { p: FoundPlayer; onClose: () => voi
     <Card style={{ padding: 16, marginTop: 16, gap: 12 }} testID="admin-fix-player">
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <T style={{ fontFamily: font.semibold, textTransform: "capitalize" }}>Fix player details</T>
-        <Pressable onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Pressable>
+        <Press onPress={onClose} accessibilityRole="button"><T style={{ color: c.muted, fontSize: 14, fontFamily: font.semibold }}>Close</T></Press>
       </View>
       <Field label="Name" value={name} onChangeText={setName} maxLength={LIMITS.playerName} />
       <View>

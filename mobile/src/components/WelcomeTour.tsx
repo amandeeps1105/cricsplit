@@ -6,6 +6,7 @@ import { CONFIG } from "@/lib/config";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { ModalBackdrop, Sky, T } from "./pavilion";
+import { Press } from "./Press";
 
 /** Saved on this phone once the slides are done or skipped (the website keeps its own, `cs-tour-done`). */
 export const TOUR_KEY = "cs-tour-done";
@@ -46,9 +47,9 @@ export function WelcomeTour({ joinedAt }: { joinedAt: string | null }) {
             <T style={{ marginTop: 6, color: c.muted, fontSize: 14, lineHeight: 20 }}>{s.text}</T>
             <View style={{ marginTop: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               {last ? <View /> : (
-                <Pressable onPress={done} accessibilityRole="button" testID="tour-skip" hitSlop={6} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
+                <Press onPress={done} accessibilityRole="button" testID="tour-skip" hitSlop={6} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 12 }}>
                   <Text style={{ color: c.muted, fontFamily: font.semibold, fontSize: 14 }}>Skip</Text>
-                </Pressable>
+                </Press>
               )}
               <Pressable onPress={() => (last ? done() : setStep(step + 1))} accessibilityRole="button" testID="tour-next"
                 style={({ pressed }) => ({ minHeight: 44, borderRadius: 999, backgroundColor: c.cta, paddingHorizontal: 20, justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
