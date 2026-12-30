@@ -10,7 +10,7 @@ import { todayIST } from "@shared/format";
 import { toProgressMap, type MatchLite, type MatchProgress } from "@shared/matches";
 import {
   byName, collectorOf, collectSummary, creationAccess, homeSummary, isScheduled, roleOf, sameNameLabels, teamsSharingAName, toDuesRows, toMyDues,
-  type DuesRow, type MyDues, type Role,
+  lastPlayed, type DuesRow, type MyDues, type Role,
 } from "@shared/teams";
 import type { PlayerType } from "@shared/profile";
 import type { MatchExpense, MatchParticipant, MatchShare, PayDetail } from "@shared/match-view";
@@ -544,13 +544,24 @@ async function loadBellRaw(): Promise<BellStatus | null> {
 export interface PlayerCardData {
   full_name: string; avatar_url: string | null; player_types: string[] | null; pay_grade: string | null;
   dues_count: number; on_time_pct: number | null; avg_days_to_pay: number | null; streak: number | null;
+  /** In this team: his role, whether he has logged in, and when he last played. */
+  role?: string; verified?: boolean; last_played?: string | null;
 }
 
 async function loadPlayerCardRaw(teamId: string, playerId: string): Promise<PlayerCardData | null> {
-  const { data, error } = await supabase.rpc("player_card", { p_team: teamId, p_player: playerId });
+  const today = todayIST();
+  const [{ data, error }, { data: roster }, { data: played }] = await Promise.all([
+    supabase.rpc("player_card", { p_team: teamId, p_player: playerId }),
+    supabase.rpc("team_roster", { p_team: teamId }),
+    // This team's matches only (the database shows them to teammates). A few rows: today's may not be played yet.
+    supabase.from("matches").select("match_date, status, match_participants!inner(player_id)")
+      .eq("team_id", teamId).eq("match_participants.player_id", playerId).lte("match_date", today)
+      .order("match_date", { ascending: false }).limit(5),
+  ]);
   if (error) throw new Error(error.message);
   const row = ((data ?? []) as PlayerCardData[])[0];
-  return row ? { ...row, dues_count: Number(row.dues_count) || 0 } : null;
+  const mine = ((roster ?? []) as RosterRow[]).find((r) => r.player_id === playerId);
+  return row ? { ...row, dues_count: Number(row.dues_count) || 0, role: mine?.role, verified: mine?.verified, last_played: lastPlayed(played ?? [], today) } : null;
 }
 
 export interface NotificationItem { id: string; kind: string; title: string; body: string; created_at: string; read_at: string | null }

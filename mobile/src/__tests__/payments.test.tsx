@@ -611,7 +611,8 @@ describe("A team's Payments", () => {
     await user.press(await screen.findByTestId("history-name-h1"));
     expect(mockLoad.card).toHaveBeenCalledWith("t1", "p2");
     const card = await screen.findByTestId("player-card");
-    expect(within(card).getByText("83% paid on time across 6 matches")).toBeOnTheScreen();
+    expect(within(card).getByText("Last 3 matches paid on time")).toBeOnTheScreen();
+    expect(within(card).getByText("83%")).toBeOnTheScreen();
     expect(within(card).queryByText(/@|\+91/)).toBeNull();
     await user.press(screen.getByTestId("player-card-close"));
     await user.press(screen.getByTestId("history-name-gone"));

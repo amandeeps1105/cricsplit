@@ -44,14 +44,17 @@ describe("Player card (4p)", () => {
   it("tapping a teammate's name in the squad shows his Form card, nothing private", async () => {
     const user = userEvent.setup();
     mockCard.mockResolvedValue({ full_name: "Rahul Sharma", avatar_url: null, player_types: [], pay_grade: "A", dues_count: 2,
-      on_time_pct: 100, avg_days_to_pay: 0.2, streak: 2 });
+      on_time_pct: 100, avg_days_to_pay: 0.2, streak: 2, role: "treasurer", verified: true, last_played: "2026-12-28" });
     mockSquad.mockResolvedValue(squad("player"));
     await renderScreen(<Squad />);
     await user.press(await screen.findByTestId("name-p1"));
     expect(mockCard).toHaveBeenCalledWith("t1", "p1");
     const card = await screen.findByTestId("player-card");
     expect(within(card).getByText("Based on 2 matches so far")).toBeOnTheScreen();
-    expect(within(card).getByText("Last 2 matches paid on time")).toBeOnTheScreen();
+    expect(within(card).getByText(/Form$/)).toBeOnTheScreen();
+    expect(within(card).getByText("Treasurer")).toBeOnTheScreen();
+    expect(within(card).getByTestId("card-verified")).toBeOnTheScreen();
+    expect(within(card).getByText("Last played 28 Dec")).toBeOnTheScreen();
     expect(within(card).queryByText(/okaxis|98765/)).toBeNull();
     // The screen behind is dimmed by its own layer (owner, 17 Dec); a tap on the card keeps it open, outside closes it.
     expect(screen.getByTestId("modal-dim", { includeHiddenElements: true })).toBeOnTheScreen();

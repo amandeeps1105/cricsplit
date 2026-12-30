@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
-import { CheckIcon, MoreIcon } from "./icons";
+import { MoreIcon, Seal } from "./icons";
 import { type Anchor, anchorOf, Popover } from "./Popover";
 
 export interface MenuItem {
@@ -83,9 +83,7 @@ export function VerifiedBadge() {
       <Pressable onPress={(e) => setAt(at ? null : anchorOf(e, 24))} hitSlop={8} accessibilityRole="button" accessibilityLabel="Verified"
         accessibilityState={{ expanded: !!at }} testID="verified"
         style={({ pressed }) => ({ marginLeft: 4, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed || at ? c.wash : undefined })}>
-        <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: c.pitch, alignItems: "center", justifyContent: "center" }}>
-          <CheckIcon size={12} strokeWidth={3.2} color="#ffffff" />
-        </View>
+        <Seal />
       </Pressable>
       <Popover at={at} onClose={() => setAt(null)} width={boxW} role="text" testID="verified-note">
         <View style={{ paddingHorizontal: 12, paddingVertical: 8 }}>

@@ -306,7 +306,8 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
-  const bottom = (tabBar ? 140 : 40) + insets.bottom + (footer ? 84 : 0);
+  // The bar's top edge is 74 up; the rest is the gap between it and the last line (owner, 30 Dec 2026: less blank space).
+  const bottom = (tabBar ? 108 : 32) + insets.bottom + (footer ? 84 : 0);
   const [barH, setBarH] = useState(BAR_H);
   // The pinned green buttons slide down to the bottom edge when the tab bar hides (owner, 18 Dec).
   const barHidden = useBarHidden();

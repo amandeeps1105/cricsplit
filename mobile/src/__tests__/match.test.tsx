@@ -192,7 +192,7 @@ describe("Match", () => {
     await user.press(await screen.findByTestId("tab-squad"));
     await user.press(await screen.findByTestId("name-p2"));
     expect(mockCard).toHaveBeenCalledWith("t1", "p2");
-    expect(within(await screen.findByTestId("player-card")).getByText("Rated after their first match")).toBeOnTheScreen();
+    expect(within(await screen.findByTestId("player-card")).getByText("No history yet. Rated after their first match")).toBeOnTheScreen();
     expect(screen.queryByText("Match log")).toBeNull();
   });
 

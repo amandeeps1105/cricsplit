@@ -119,3 +119,15 @@ export type Category = keyof typeof CATEGORY_META;
 
 /** App only: the camera on a photo (Profile). */
 export const CameraIcon = (p: IconProps) => <Svg strokeWidth={2.2} {...p}><Path d="M4 8h3l1.5-2h7L17 8h3v11H4z" /><Circle cx="12" cy="13" r="3.5" /></Svg>;
+
+/** Verified: a green badge with a white tick (website `Seal`, owner's pick of four, 24 Dec 2026). */
+export function Seal({ size = 18 }: { size?: number }) {
+  const c = useColors();
+  return (
+    <RNSvg width={size} height={size} viewBox="0 0 24 24">
+      <Path fill={c.seal} stroke={c.seal} strokeWidth={1.4} strokeLinejoin="round"
+        d="M12 1.8l2.5 1.9 3.1-.3 1.2 2.9 2.9 1.2-.3 3.1L23.2 12l-1.8 2.4.3 3.1-2.9 1.2-1.2 2.9-3.1-.3L12 23.2l-2.5-1.9-3.1.3-1.2-2.9-2.9-1.2.3-3.1L.8 12l1.8-2.4-.3-3.1 2.9-1.2 1.2-2.9 3.1.3z" />
+      <Path fill="none" stroke="#fff" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round" d="M7.6 12.4l3 3 5.8-6.2" />
+    </RNSvg>
+  );
+}

@@ -949,3 +949,7 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
 - A tapped notification opens the news at once (`freshFor` in `lib/query.ts`): its screen forgets what the phone remembered and loads
   again, and everything else counts as old. Before, data loaded in the last 15 seconds was shown as it was. A pop-up that arrives while
   CricSplit is open also updates the screen in front.
+- Every screen's end (30 Dec): checked on all 36 screens. The strip below the page is gone, and the gap between the last line and the
+  bottom bar is 32 px smaller (`bottom` in `PavilionScreen`).
+- A player's card (tap his name in Squad, Match, Payments) is the website's: the ground, large photo, seal, role, Form ring, last played.
+  It was left out of the 0.6.0 round. The Verified tick is the website's green seal everywhere.
