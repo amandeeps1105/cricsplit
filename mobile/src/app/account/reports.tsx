@@ -38,7 +38,7 @@ export default function MyReports() {
       <GroundHead back backTo="/profile" bell={<HeaderBell />} space={[0, 0]}>
         <View style={{ paddingTop: 14 }}><PhotoLabel>Your account</PhotoLabel><PhotoTitle>Your Reports</PhotoTitle></View>
       </GroundHead>
-      <View style={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: 140, gap: 12 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 24, gap: 12 }}>
         {sent && !takenBack && <Note tone="green" role="status">{REPORT_SENT}</Note>}
         {takenBack && <Note tone="green" role="status">Taken back.</Note>}
         {reports.length === 0 ? (

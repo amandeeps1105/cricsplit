@@ -51,6 +51,8 @@ export const light = {
   /** The sliding tabs: a pressed-in blue-grey track with a white lens (owner, 24 Dec 2026). */
   tabs: "rgba(207,219,231,0.92)",
   tabsLens: "#ffffff",
+  /** The same track without see-through, for the bottom bar that floats over the page (website --tabs-solid). */
+  tabsSolid: "#cfdbe7",
   sheet1: "#eef3f7",
   sheet2: "#f3f5f7",
   sheet3: "#e6ebf0",
@@ -119,6 +121,7 @@ export const dark: Palette = {
   lens: "rgba(255,255,255,0.17)",
   tabs: "rgba(16,24,34,0.66)",
   tabsLens: "rgba(255,255,255,0.17)",
+  tabsSolid: "#161f2b",
   sheet1: "#0b1017",
   sheet2: "#06080b",
   sheet3: "#040608",

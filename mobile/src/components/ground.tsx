@@ -3,12 +3,12 @@ import { router } from "expo-router";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, View, useWindowDimensions,
   type LayoutChangeEvent, type StyleProp, type TextStyle, type ViewStyle } from "react-native";
-import Svg, { Circle, Defs, Line, LinearGradient as SvgGradient, Path, Stop } from "react-native-svg";
+import Svg, { Circle, ClipPath, Defs, G, Image as SvgImage, Line, LinearGradient as SvgGradient, Path, Rect, Stop } from "react-native-svg";
 import { tap, thunk } from "@/lib/haptics";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { BackIcon, ChevronDownIcon } from "./icons";
-import { TEXT_SCALE, T, titleCase, useCountUp } from "./pavilion";
+import { EndRoom, GLASS_SHADOW, TEXT_SCALE, T, titleCase, useCountUp } from "./pavilion";
 
 /**
  * "Under Lights" (owner, 23 to 29 Dec 2026), the app's copy of the website's building blocks: the photo of the ground at the
@@ -81,8 +81,9 @@ export function Ground({ photo, height, room, top, children, soft, bright, testI
 export function GroundSheet({ children, grass, style }: { children: React.ReactNode; grass?: boolean; style?: StyleProp<ViewStyle> }) {
   const c = useColors();
   const u = useU();
+  const end = useContext(EndRoom);
   return (
-    <View style={[styles.sheet, { backgroundColor: c.sheet2, borderTopColor: c.line, paddingBottom: grass ? u * 67 : 130 }, style]}>
+    <View style={[styles.sheet, { backgroundColor: c.sheet2, borderTopColor: c.line, paddingBottom: grass ? Math.max(u * 67, end) : end }, style]}>
       <LinearGradient pointerEvents="none" colors={[c.sheet1, c.sheet2]} style={{ position: "absolute", left: 0, right: 0, top: 0, height: 420 }} />
       <LinearGradient pointerEvents="none" colors={[c.sheet2, c.sheet3]} style={{ position: "absolute", left: 0, right: 0, top: 420, bottom: 0 }} />
       {grass ? <Grass /> : null}
@@ -309,7 +310,7 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, o
   const mainW = Math.max(0, size.w - STUB_W);
   const paper = look === "bat" ? c.ticketSky : c.ticketPaper;
   const body = (
-    <View onLayout={onLayout} style={[{ flexDirection: "row", minHeight }, styles.ticketShadow, { shadowColor: c.dark ? "#000" : "#12283a" }]}>
+    <View onLayout={onLayout} style={[{ flexDirection: "row", minHeight }, c.dark ? styles.ticketShadowDark : styles.ticketShadow]}>
       {size.w > 0 ? (
         <Svg pointerEvents="none" width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
           <Defs>
@@ -319,15 +320,21 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, o
             <SvgGradient id="team" x1="0" y1="0" x2="1" y2="0.6">
               <Stop offset="0" stopColor={c.ticketTeam1} /><Stop offset="1" stopColor={c.ticketTeam2} />
             </SvgGradient>
+            <ClipPath id="main"><Path d={ticketPath(0, mainW, size.h, "left")} /></ClipPath>
+            <SvgGradient id="batFade" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0.03" stopColor={c.ticketSky} /><Stop offset="0.27" stopColor={c.ticketSky} stopOpacity={0.82} /><Stop offset="0.66" stopColor={c.ticketSky} stopOpacity={0} />
+            </SvgGradient>
           </Defs>
-          <Path d={ticketPath(0, mainW, size.h, "left")} fill={look === "team" ? "url(#team)" : paper} stroke={c.ticketEdge} strokeWidth={0.6} />
+          <Path d={ticketPath(0, mainW, size.h, "left")} fill={look === "team" ? "url(#team)" : paper} />
+          {look === "bat" ? <BatBehind w={mainW} h={size.h} /> : null}
           <Path d={ticketPath(mainW, size.w, size.h, "right")} fill="url(#stub)" />
           <Line x1={mainW + 1} y1={NOTCH + 4} x2={mainW + 1} y2={size.h - NOTCH - 4} stroke="rgba(255,255,255,0.42)" strokeWidth={2} strokeDasharray="5 5" />
           {look === "lines" ? <GroundLines x={mainW} h={size.h} color={c.dark ? "rgba(242,244,247,0.11)" : "rgba(11,15,20,0.11)"} /> : null}
+          {/* One fine edge all the way round, notches included, over the photo (owner, 30 Dec 2026: it showed only at the left corners). */}
+          <Path d={ticketOutline(size.w, size.h, mainW)} fill="none" stroke={c.ticketEdge} strokeWidth={1} testID="ticket-edge" />
         </Svg>
       ) : null}
       <View style={{ flex: 1, padding: 18, overflow: "hidden", borderTopLeftRadius: 24, borderBottomLeftRadius: 24 }}>
-        {look === "bat" ? <BatBehind /> : null}
         {mark}
         {title ? <Text maxFontSizeMultiplier={TEXT_SCALE.figure} style={{ color: c.ink, fontFamily: font.medium, fontSize: 23, lineHeight: 26.5, letterSpacing: -0.7 }}>{title}</Text> : null}
         {children ? <View style={{ marginTop: title ? 12 : 0 }}>{children}</View> : null}
@@ -357,6 +364,15 @@ function ticketPath(x0: number, x1: number, h: number, side: "left" | "right") {
   return `M${x0 + n},0 H${x1 - r} A${r},${r} 0 0 1 ${x1},${r} V${h - r} A${r},${r} 0 0 1 ${x1 - r},${h} H${x0 + n} A${n},${n} 0 0 0 ${x0},${h - n} V${n} A${n},${n} 0 0 0 ${x0 + n},0 Z`;
 }
 
+/** The whole ticket's outline, drawn half a pixel in so no side is cut off. */
+function ticketOutline(w: number, h: number, x: number) {
+  const i = 0.5;
+  const r = 24 - i;
+  const n = NOTCH + i;
+  return `M${24},${i} H${x - n} A${n},${n} 0 0 0 ${x + n},${i} H${w - 24} A${r},${r} 0 0 1 ${w - i},24 V${h - 24} A${r},${r} 0 0 1 ${w - 24},${h - i} `
+    + `H${x + n} A${n},${n} 0 0 0 ${x - n},${h - i} H24 A${r},${r} 0 0 1 ${i},${h - 24} V24 A${r},${r} 0 0 1 24,${i} Z`;
+}
+
 /** A cricket ground in fine printed lines in the ticket's lower right (website ground-lines.svg). */
 function GroundLines({ x, h, color }: { x: number; h: number; color: string }) {
   const cx = x - 40;
@@ -370,14 +386,15 @@ function GroundLines({ x, h, color }: { x: number; h: number; color: string }) {
   );
 }
 
-/** Bat and stumps (the crease photo) fading in behind the right of Last Match's ticket. */
-function BatBehind() {
+/** Bat and stumps (the crease photo) fading in behind the right of Last Match's ticket, cut to the ticket's own shape. */
+function BatBehind({ w, h }: { w: number; h: number }) {
   const c = useColors();
+  const x = w - 192;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -40, width: 232 }}>
-      <Image source={photoOf("crease", c)} resizeMode="cover" style={{ width: "100%", height: "100%" }} />
-      <LinearGradient colors={[c.ticketSky, c.ticketSky + "d1", c.ticketSky + "00"]} locations={[0.03, 0.27, 0.66]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
-    </View>
+    <G clipPath="url(#main)">
+      <SvgImage href={photoOf("crease", c)} x={x} y={0} width={232} height={h} preserveAspectRatio="xMidYMid slice" />
+      <Rect x={x - 1} y={0} width={234} height={h} fill="url(#batFade)" />
+    </G>
   );
 }
 
@@ -516,11 +533,10 @@ export function ListHeading({ children, side, testID, style }: { children: React
 
 const styles = StyleSheet.create({
   sheet: { flexGrow: 1, marginTop: 0, paddingTop: 24, borderTopLeftRadius: 34, borderTopRightRadius: 34, borderTopWidth: 1, overflow: "hidden" },
-  skyBtn: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center",
-    shadowColor: "#18283a", shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 3 },
-  board: { flexDirection: "row", borderRadius: 24, paddingVertical: 9, borderWidth: 1,
-    shadowColor: "#18283a", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 2 },
-  ticketShadow: { shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
+  skyBtn: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", boxShadow: GLASS_SHADOW },
+  board: { flexDirection: "row", borderRadius: 24, paddingVertical: 9, borderWidth: 1, boxShadow: GLASS_SHADOW },
+  ticketShadow: { borderRadius: 24, boxShadow: "0px 8px 16px -4px rgba(24,40,58,0.2)" },
+  ticketShadowDark: { borderRadius: 24, boxShadow: "0px 10px 18px -6px rgba(0,0,0,0.7)" },
   tabsInset: { borderWidth: 1, borderColor: "rgba(20,45,70,0.07)" },
   lens: { position: "absolute", left: 0, top: 4, bottom: 4, borderRadius: 999 },
   lensShadow: { shadowColor: "#14283c", shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 },

@@ -141,7 +141,7 @@ export default function TeamScreen() {
   ];
 
   return (
-    <PavilionScreen testID="team-screen" onRefresh={() => q.refetch()} tabBar="teams" skyHeight={0}>
+    <PavilionScreen flush testID="team-screen" onRefresh={() => q.refetch()} tabBar="teams" skyHeight={0}>
       <Ground photo="aerial" height={153.85} room={100} bright top={<>
         <GroundHead back backTo="/teams" space={[64, 148]} bell={<HeaderBell />}
           actions={<MoreMenu title={team.name} line={lines.join("\n")} badge={<TeamBadge name={team.name} logoUrl={team.logo_url} size={52} />} items={moreItems} />}>

@@ -80,7 +80,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
   // Just submitted: the amount beside the ball, where the payment stands, and the receipt.
   if (lastClaim) {
     return (
-      <PavilionScreen testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
+      <PavilionScreen flush testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
         <View testID="receipt">
           <LinearGradient pointerEvents="none" colors={c.dark ? ["#04080b", "#10161e"] : ["#97a5b0", "#97a5b0", "#d5dee6"]} locations={c.dark ? [0, 1] : [0, 0.2, 1]}
             style={StyleSheet.absoluteFill} />
@@ -137,7 +137,7 @@ function Pay({ d, sent, onSent, refetch }: { d: PayData; sent: boolean; onSent: 
 
   const paise = parseRupees(amount) ?? 0;
   return (
-    <PavilionScreen testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
+    <PavilionScreen flush testID="pay-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
       <Ground photo="crease" height={95.38} room={87} top={
         <GroundHead space={[84, 174]} start={
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 }}>

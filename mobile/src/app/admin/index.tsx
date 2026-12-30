@@ -84,7 +84,7 @@ export default function Admin() {
   // back arrow returns to the Admin home.
   if (home) {
     return (
-      <PavilionScreen tabBar="profile" skyHeight={0} onRefresh={refresh} testID="admin">
+      <PavilionScreen flush tabBar="profile" skyHeight={0} onRefresh={refresh} testID="admin">
         <Ground photo="aerial" height={153.85} room={81} bright top={
           <View>
             <GroundHead back backTo="/profile" bell={<HeaderBell />} space={[64, 148]}>
@@ -117,7 +117,7 @@ export default function Admin() {
           <PhotoTitle>{open ? title : "Admin"}</PhotoTitle>
         </View>
       </GroundHead>
-      <View style={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: 140 }}>{content}</View>
+      <View style={{ paddingHorizontal: 16, paddingTop: 24 }}>{content}</View>
     </PavilionScreen>
   );
 }

@@ -80,7 +80,7 @@ export default function Squad() {
           </PhotoLine></View>
         </View>
       </GroundHead>
-      <View style={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 140 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 20 }}>
       {isNew && <View style={{ marginBottom: 16 }}><Note>Your team is ready. Add your squad below, then pick a treasurer if someone else handles the money.</Note></View>}
 
       {d.join && d.join.requests.length > 0 && <JoinRequests teamId={id} requests={d.join.requests} />}

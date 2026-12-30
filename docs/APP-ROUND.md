@@ -917,3 +917,12 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
 - **Native:** hold the app icon (Pay / New match / Collect); hold a match ticket and a team card; Android back swipe shows the screen behind.
 - **Admin:** home, tiles, App Switches page, players list.
 - Then "ship it" for the website part (Help wording, shared files) and the SQL on Live (`cricsplit`) when you're happy.
+
+### Fixes after the owner's 0.6.0 phone test (from 30 Dec 2026), page by page
+**Home (30 Dec), done on `beta`, needs a new build:**
+- Octagon inside the bell: Android's `elevation` shadow showing through see-through glass. The bell, back arrow, "…", glass pills and the
+  board now use `boxShadow` (`GLASS_SHADOW`), in both modes. Never put `elevation` on something see-through (`design-rules.test.ts`).
+- Match tickets: one fine edge all the way round; Last Match's photo is cut to the ticket's shape, notches included.
+- Bottom bar: the sliding tabs' colours (`tabsSolid`, `tabsLens`) instead of ink; the lens always stays inside the bar.
+- Page ending: `PavilionScreen flush` for every screen that ends in a `GroundSheet` or `PhotoPage`, so the page runs to the bottom.
+- Updates: Notifications and Activity are one screen (`components/Updates.tsx`); a tab only switches, nothing loads again.

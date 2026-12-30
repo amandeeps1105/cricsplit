@@ -1,10 +1,15 @@
 /** The Activity screen (4p, W4 item 6): 30 money events at a time, "Show older" loads the next 30. */
 import { screen, userEvent } from "@testing-library/react-native";
+import { router } from "expo-router";
 import ActivityScreen from "@/app/activity";
 import { renderScreen } from "../../test/render";
 
 const mockLoad = jest.fn();
-jest.mock("@/lib/data", () => ({ ACTIVITY_PAGE: 30, loadActivity: (b: string | null) => mockLoad(b) }));
+const mockNews = jest.fn(async () => ({ items: [], announcements: [{ id: "a1", title: "Pay by QR", body: "Scan it.", created_at: "2026-12-03T10:00:00Z", showing: true, seen: false }] }));
+jest.mock("@/lib/data", () => ({ ACTIVITY_PAGE: 30, loadActivity: (b: string | null) => mockLoad(b), loadNotifications: () => mockNews(),
+  loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null) }));
+const mockSeen = jest.fn(async (_upto: string) => ({ ok: true }));
+jest.mock("@/lib/actions", () => ({ markAllRead: jest.fn(), openNotification: jest.fn(), markAnnouncementsSeenEverywhere: (x: string) => mockSeen(x) }));
 jest.mock("@/lib/speed", () => ({ useScreenTiming: jest.fn() }));
 
 const row = (k: number) => ({ kind: "paid", at: new Date(Date.UTC(2026, 11, 1, 10) - k * 3600_000).toISOString(), team_id: "t1",
@@ -27,4 +32,23 @@ it("says so when there's nothing yet", async () => {
   mockLoad.mockResolvedValue([]);
   await renderScreen(<ActivityScreen />);
   expect(await screen.findByText("No activity yet")).toBeOnTheScreen();
+});
+
+// Owner, 30 Dec: tapping Notifications or Activity loaded the whole screen again.
+it("the tabs only switch: same screen, nothing loaded again, and announcements count as seen only once shown", async () => {
+  const user = userEvent.setup();
+  mockLoad.mockReset().mockResolvedValue([row(1)]);
+  mockNews.mockClear();
+  await renderScreen(<ActivityScreen />);
+  expect(await screen.findByText("Payment approved")).toBeOnTheScreen();
+  expect(mockSeen).not.toHaveBeenCalled();
+  await user.press(screen.getByTestId("tab-notifications"));
+  expect(await screen.findByText("Pay by QR")).toBeOnTheScreen();
+  expect(mockSeen).toHaveBeenCalledWith("2026-12-03T10:00:00Z");
+  await user.press(screen.getByTestId("tab-activity"));
+  expect(screen.getByText("Payment approved")).toBeOnTheScreen();
+  expect(screen.queryByTestId("skeleton")).toBeNull();
+  expect(router.replace).not.toHaveBeenCalled();
+  expect(mockLoad).toHaveBeenCalledTimes(1);
+  expect(mockNews).toHaveBeenCalledTimes(1);
 });

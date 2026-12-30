@@ -7,7 +7,7 @@ import Notifications from "@/app/notifications";
 import { renderScreen } from "../../test/render";
 
 const mockLoad = jest.fn();
-jest.mock("@/lib/data", () => ({ loadNotifications: () => mockLoad(), loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null) }));
+jest.mock("@/lib/data", () => ({ loadNotifications: () => mockLoad(), ACTIVITY_PAGE: 30, loadActivity: () => Promise.resolve([]), loadManagesTeam: () => Promise.resolve(false), loadBell: () => Promise.resolve(null) }));
 const mockEverywhere = jest.fn(async (_upto: string) => ({ ok: true }));
 jest.mock("@/lib/actions", () => ({ markAllRead: jest.fn(), openNotification: jest.fn(), markAnnouncementsSeenEverywhere: (x: string) => mockEverywhere(x) }));
 jest.mock("@/lib/links", () => ({ openSite: jest.fn() }));
@@ -19,6 +19,7 @@ describe("Notifications", () => {
   it("an announcement not seen yet comes first, under From CricSplit, and opening marks it seen", async () => {
     mockLoad.mockResolvedValue({ items: [item({})], announcements: [news({})] });
     await renderScreen(<Notifications />);
+    await screen.findByText("From CricSplit");
     const titles = (await screen.findAllByRole("header")).map((h) => h.props.children).filter((t) => typeof t === "string");
     expect(titles.indexOf("From CricSplit")).toBeLessThan(titles.indexOf("New"));
     expect(screen.getByLabelText("New from CricSplit")).toBeOnTheScreen();

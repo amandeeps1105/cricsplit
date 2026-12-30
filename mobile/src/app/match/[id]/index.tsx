@@ -529,7 +529,7 @@ function Tabbed({ top, items, initial, before, after, onPhoto, photo, screen }: 
   const [tab, setTab] = useState<Tab>(items.some((i) => i.id === initial) ? initial : items[0].id);
   const tabs = <GlassTabs items={items.map((i) => ({ id: i.id, label: i.label, testID: `tab-${i.id}` }))} value={tab} onChange={setTab} />;
   return (
-    <PavilionScreen testID="match-screen" onRefresh={screen.refetch} tabBar="none" footer={screen.footer} skyHeight={0}>
+    <PavilionScreen flush testID="match-screen" onRefresh={screen.refetch} tabBar="none" footer={screen.footer} skyHeight={0}>
       <Ground photo="stumps" height={110.26} room={photo.room} top={<>
         {top}
         {onPhoto ? <View style={{ paddingHorizontal: 16, paddingBottom: 18 }}>{tabs}</View> : null}

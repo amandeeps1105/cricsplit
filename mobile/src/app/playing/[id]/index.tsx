@@ -34,7 +34,7 @@ export default function Playing() {
 
   if (!d.found) {
     return (
-      <PavilionScreen testID="playing-screen" tabBar={false} skyHeight={0}>
+      <PavilionScreen flush testID="playing-screen" tabBar={false} skyHeight={0}>
         <Ground photo="coin" height={92.31} room={86} top={
           <GroundHead back backTo="/home" space={[85, 178]}>
             <View style={{ paddingTop: 14 }}><PhotoLabel>Who&apos;s playing</PhotoLabel><PhotoTitle>Nothing to see here</PhotoTitle></View>
@@ -64,7 +64,7 @@ export default function Playing() {
   const rows = ORDER.flatMap((a) => d.players.filter((p) => p.answer === a));
 
   return (
-    <PavilionScreen testID="playing-screen" onRefresh={() => q.refetch()} tabBar={false} skyHeight={0}>
+    <PavilionScreen flush testID="playing-screen" onRefresh={() => q.refetch()} tabBar={false} skyHeight={0}>
       <Ground photo="coin" height={92.31} room={86} top={
         <GroundHead back backTo={`/team/${d.team_id}`} space={[85, 178]} bell={<HeaderBell />}>
           <View style={{ paddingTop: 14 }}>

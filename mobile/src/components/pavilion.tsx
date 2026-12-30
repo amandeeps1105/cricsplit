@@ -2,7 +2,7 @@ import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View,
   type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle,
@@ -109,6 +109,15 @@ export function Sky({ height }: { height: number }) {
   const c = useColors();
   return <Image source={c.dark ? SKY.dark : SKY.light} resizeMode="stretch" style={{ position: "absolute", top: 0, left: 0, right: 0, height }} />;
 }
+
+/**
+ * The shadow under anything see-through (bell, back arrow, "…", the board). Never `elevation` there: Android draws that shadow under the
+ * whole shape, so it shows through the glass as an octagon (owner, 30 Dec 2026). `boxShadow` is drawn only outside the shape.
+ */
+export const GLASS_SHADOW = "0px 6px 14px -4px rgba(24,40,58,0.3)";
+
+/** How much room a screen leaves at its end for the bottom bar; `GroundSheet` ends itself with it on `flush` screens. */
+export const EndRoom = createContext(130);
 
 /** A round glass button at the top of a screen: back, bell (website `.sky-btn`, Under Lights). */
 export function SkyButton({ onPress, label, children, testID }: { onPress: () => void; label: string; children: React.ReactNode; testID?: string }) {
@@ -283,7 +292,7 @@ export function useCountUp(target: number, ms = 500) {
  * `tabBar`: true on the tab screens (the tabs layout draws the bar); a tab name ("teams") or
  * "none" on other screens draws the same bar here, as the website does; false for none (forms).
  */
-export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef, bar }: {
+export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef, bar, flush }: {
   children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean | TabName | "none"; testID?: string;
   /** To jump to a section (Help's "For players", "FAQs"). */
   scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
@@ -291,6 +300,8 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   footer?: React.ReactNode;
   /** The small top bar (`CompactHeader`), pinned and frosted while the page scrolls under it (website `TopBar`). */
   bar?: React.ReactNode;
+  /** The screen ends in a `GroundSheet` (or grass): that runs to the very bottom, behind the bar, with no blank strip after it. */
+  flush?: boolean;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -305,7 +316,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   }, [barHidden, tabBar, footerDrop]);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scrollRef} contentContainerStyle={flush ? { flexGrow: 1 } : { paddingBottom: bottom }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
         scrollEventThrottle={32} onScroll={tabBar ? (e) => {
@@ -320,7 +331,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
         }} /> : undefined}>
         <Sky height={skyHeight} />
         {bar ? <View style={{ height: barH }} /> : null}
-        {children}
+        <EndRoom.Provider value={bottom}>{children}</EndRoom.Provider>
       </ScrollView>
       {bar ? (
         <View testID="top-bar" style={{ position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" }}
@@ -900,10 +911,8 @@ export function IconWell({ children, bg, size = 44, radius = 16 }: { children: R
 
 const styles = StyleSheet.create({
   h1: { fontFamily: font.semibold, fontSize: 31, lineHeight: 34, letterSpacing: -0.9 },
-  skyBtn: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: 1,
-    shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
-  skyPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1,
-    shadowColor: "#101828", shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  skyBtn: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", borderWidth: 1, boxShadow: GLASS_SHADOW },
+  skyPill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center", borderWidth: 1, boxShadow: GLASS_SHADOW },
   obsShadow: { borderRadius: 28, shadowColor: "#101828", shadowOpacity: 0.45, shadowRadius: 30, shadowOffset: { width: 0, height: 24 }, elevation: 10 },
   obs: { borderRadius: 28, overflow: "hidden", borderWidth: 1, borderColor: "rgba(255,255,255,0.1)" },
   card: { borderRadius: 26, borderWidth: 1 },

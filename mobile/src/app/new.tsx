@@ -37,7 +37,7 @@ export default function NewMatchChooser() {
 
   if (!access.canCreateMatch) {
     return (
-      <PavilionScreen tabBar="none" testID="new-chooser" skyHeight={0}>
+      <PavilionScreen flush tabBar="none" testID="new-chooser" skyHeight={0}>
         <PhotoPage photo="coin" back backTo="/home" title="New Match"><MatchesPaused onBack={() => router.back()} /></PhotoPage>
       </PavilionScreen>
     );
@@ -67,7 +67,7 @@ export default function NewMatchChooser() {
 function Choose({ title, teams, to, children }: { title: string; teams: Team[]; to: (id: string) => string; children: React.ReactNode }) {
   const c = useColors();
   return (
-    <PavilionScreen tabBar="none" testID="new-chooser" skyHeight={0}>
+    <PavilionScreen flush tabBar="none" testID="new-chooser" skyHeight={0}>
       <PhotoPage photo="coin" back backTo="/home" label="New Match" title={title}>
         {teams.length === 0 ? children : (
           <Card style={{ paddingHorizontal: 18 }}>

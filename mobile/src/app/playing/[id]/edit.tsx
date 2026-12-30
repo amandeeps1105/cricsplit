@@ -12,7 +12,7 @@ export default function ChangeWhosPlaying() {
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back rows={3} />;
   const d = q.data;
   return (
-    <PavilionScreen tabBar={false} testID="edit-playing-screen" skyHeight={0}>
+    <PavilionScreen flush tabBar={false} testID="edit-playing-screen" skyHeight={0}>
       <PhotoPage photo="coin" back backTo={`/playing/${id}`} line={d.found ? d.team_name : undefined} title="Change Details">
         {d.found && d.is_captain && d.state === "open" ? <AvailabilityForm teamId={d.team_id} saved={d} />
           : <EmptyState title="Can't change this">Only the captain can, while it's still open.</EmptyState>}

@@ -48,7 +48,7 @@ export default function Teams() {
   );
 
   return (
-    <PavilionScreen testID="teams-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+    <PavilionScreen flush testID="teams-screen" onRefresh={() => q.refetch()} skyHeight={0}>
       <Ground photo="rope" height={92.31} room={80} top={
         <GroundHead space={[81, 148]} bell={<HeaderBell />}
           // Left of the bell (owner, 28 Dec 2026). With no teams yet, the button is in the empty box instead.

@@ -43,7 +43,7 @@ function Form({ d }: { d: MatchData }) {
   }
 
   return (
-    <PavilionScreen tabBar={false} testID="edit-match-screen" skyHeight={0}>
+    <PavilionScreen flush tabBar={false} testID="edit-match-screen" skyHeight={0}>
       <PhotoPage photo="coin" back backTo={`/match/${match.id}`} line={match.opponent ? `vs ${match.opponent}` : undefined} title="Edit Match">
         <View style={{ gap: 18 }}>
         <MatchFields teamName={d.team.name} opponent={opponent} setOpponent={setOpponent} date={date} setDate={setDate} venue={venue} setVenue={setVenue} played={picked.size} />

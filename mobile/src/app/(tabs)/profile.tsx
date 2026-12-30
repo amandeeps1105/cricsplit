@@ -48,7 +48,7 @@ export default function Profile() {
   const line = { color: c.ink, opacity: 0.85 };
 
   return (
-    <PavilionScreen testID="profile-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+    <PavilionScreen flush testID="profile-screen" onRefresh={() => q.refetch()} skyHeight={0}>
       <Ground photo="rope" height={92.31} room={80} top={<>
         <GroundHead space={[60, 181]} bell={<HeaderBell />}>
           {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}

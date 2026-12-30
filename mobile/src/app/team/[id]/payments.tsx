@@ -194,7 +194,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
 
   const line = { color: c.ink, opacity: 0.85 };
   return (
-    <PavilionScreen testID="team-payments-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
+    <PavilionScreen flush testID="team-payments-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
       <Ground photo="bails" height={101} room={84} soft top={
         <GroundHead back backTo={`/team/${teamId}`} bell={<HeaderBell />} space={[82, 173]}>
           <View style={{ paddingTop: 14 }} accessibilityRole="header" accessibilityLabel={`Payments, ${team.name}`}>

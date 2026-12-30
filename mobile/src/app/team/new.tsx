@@ -24,7 +24,7 @@ export default function NewTeam() {
   const { access, start, maxPlayers } = q.data;
   const asks = !access.canCreateTeam && access.canAskForTeam && !!start;
   return (
-    <PavilionScreen tabBar={false} testID="new-team-screen" skyHeight={0}>
+    <PavilionScreen flush tabBar={false} testID="new-team-screen" skyHeight={0}>
       <PhotoPage photo={asks ? "aerial-short" : "aerial"} back backTo="/teams" title="Start a Team">
         {access.canCreateTeam ? <CreateForm start={start} />
           : asks ? <RequestTeam start={start} maxPlayers={maxPlayers} onSent={() => void q.refetch()} />

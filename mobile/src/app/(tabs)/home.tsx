@@ -207,7 +207,7 @@ export default function Home() {
   const canStart = d.access.canCreateTeam || d.access.canAskForTeam;
 
   return (
-    <PavilionScreen testID="home-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+    <PavilionScreen flush testID="home-screen" onRefresh={() => q.refetch()} skyHeight={0}>
       {/* A new player's three quick slides, once on this phone (website WelcomeTour; joined in the last 14 days). */}
       <WelcomeTour joinedAt={d.profile?.history_consent_at ?? null} />
       {/* Without buttons the top is shorter: a smaller `room` keeps the floodlight off the amount on narrow phones. */}

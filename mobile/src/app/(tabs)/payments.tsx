@@ -39,7 +39,7 @@ export default function PaymentsTab() {
   const team = new Map(teams.map((t) => [t.id, t]));
   const row = { minHeight: 80, flexDirection: "row" as const, alignItems: "center" as const, gap: 12, paddingHorizontal: 18, paddingVertical: 14 };
   return (
-    <PavilionScreen testID="payments-screen" onRefresh={() => q.refetch()} skyHeight={0}>
+    <PavilionScreen flush testID="payments-screen" onRefresh={() => q.refetch()} skyHeight={0}>
       <Ground photo="bails" height={92.31} room={85} top={
         <GroundHead space={[82, 173]} bell={<HeaderBell />}>
           <View style={{ paddingTop: 14 }} accessibilityRole="header" accessibilityLabel={`Payments. ${owe > 0 ? "Left to pay" : "You're all paid up"}`}>

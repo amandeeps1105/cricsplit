@@ -12,7 +12,7 @@ export default function AskWhosPlaying() {
   const q = useQuery({ queryKey: keys.team(id), queryFn: () => loadTeam(id) });
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back rows={3} />;
   return (
-    <PavilionScreen tabBar={false} testID="ask-playing-screen" skyHeight={0}>
+    <PavilionScreen flush tabBar={false} testID="ask-playing-screen" skyHeight={0}>
       <PhotoPage photo="coin" back backTo={`/team/${id}`} line={q.data.team.name} title="Who's Playing?">
         <AvailabilityForm teamId={id} />
       </PhotoPage>

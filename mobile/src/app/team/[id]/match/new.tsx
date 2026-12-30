@@ -27,7 +27,7 @@ export default function NewMatch() {
   const q = useQuery({ queryKey: keys.newMatch(id, how), queryFn: () => loadNewMatch(id, { repeat: repeat === "1", from: from ?? null }) });
   if (q.data === null) {
     return (
-      <PavilionScreen tabBar={false} skyHeight={0}>
+      <PavilionScreen flush tabBar={false} skyHeight={0}>
         <PhotoPage photo="coin" back title="New Match"><EmptyState title="Team not found">It may have been deleted, or you're no longer in it.</EmptyState></PhotoPage>
       </PavilionScreen>
     );
@@ -51,7 +51,7 @@ function Form({ teamId, data }: { teamId: string; data: Data }) {
 
   if (!access.canCreateMatch) {
     return (
-      <PavilionScreen tabBar={false} skyHeight={0}>
+      <PavilionScreen flush tabBar={false} skyHeight={0}>
         <PhotoPage photo="coin" back backTo={`/team/${teamId}`} line={team.name} title="New Match"><MatchesPaused onBack={() => router.back()} /></PhotoPage>
       </PavilionScreen>
     );
@@ -75,7 +75,7 @@ function Form({ teamId, data }: { teamId: string; data: Data }) {
   }
 
   return (
-    <PavilionScreen tabBar={false} testID="new-match-screen" skyHeight={0}>
+    <PavilionScreen flush tabBar={false} testID="new-match-screen" skyHeight={0}>
       <PhotoPage photo="coin" back backTo={from ? `/playing/${from.id}` : `/team/${teamId}`} line={team.name} title={repeat ? "Repeat Last Match" : "New Match"}
         actions={data.hasLast && !repeat && !from
           ? <PhotoPill title="Repeat last match" onPress={() => router.setParams({ repeat: "1" })} testID="repeat-last" /> : undefined}>

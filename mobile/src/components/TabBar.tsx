@@ -15,10 +15,11 @@ import { setAppShortcuts } from "@/lib/native";
 import { TeamBadge } from "./pavilion";
 
 /**
- * The floating tab bar (owner, 18 Dec 2026: "split dock", ink): a dark four-tab bar (Home, Teams, Payments, Profile)
+ * The floating tab bar (owner, 18 Dec 2026: "split dock"): a four-tab bar (Home, Teams, Payments, Profile)
  * with the round green "+" for a new match beside it (captains and treasurers; players get the full-width bar).
- * - Ink in both modes (a lifted dark grey in dark mode), solid, so no blur is needed and Android draws a real shadow.
- * - A white pill behind the selected tab, one width that fits the longest label ("Payments"), springs there on the
+ * - The same look as the sliding tabs everywhere else (`GlassTabs`; owner, 30 Dec 2026, before: ink): a blue-grey track with a
+ *   white lens by day, steel with a light lens at night. Solid, so the page never shines through the names.
+ * - The lens behind the selected tab, one width that fits the longest label ("Payments"), always inside the bar, springs there on the
  *   phone's graphics side; the selected icon pops; a light tick on each tap. No spring with "Reduce motion".
  * - Hides while scrolling down, back on the slightest scroll up, at the top, at the very bottom, on another screen
  *   (`reportScroll` from PavilionScreen). The pinned green buttons slide down with it. "Reduce motion": always shown.
@@ -95,6 +96,8 @@ function useA11yFlag(read: () => Promise<boolean>, event: "reduceMotionChanged" 
 // --- The bar --------------------------------------------------------------------------------------------------------
 
 const H = 64;
+/** Between the lens and the bar's edge. */
+const GAP = 4;
 const TABS: { name: TabName; label: string; Icon: typeof HomeIcon }[] = [
   { name: "home", label: "Home", Icon: HomeIcon }, { name: "teams", label: "Teams", Icon: PeopleIcon },
   { name: "payments", label: "Payments", Icon: WalletIcon }, { name: "profile", label: "Profile", Icon: UserIcon },
@@ -160,17 +163,21 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
   const placed = useRef(false);
   const spot = current ? spots[current] : undefined;
   const widest = Math.max(0, ...Object.values(labels));
-  const pillW = Math.max(56, Math.round(widest) + 26);
+  const [barW, setBarW] = useState(0);
+  const pillW = Math.max(56, Math.round(widest) + 18);
+  // The outer tabs move in just enough for the lens to stay inside the bar (GAP from its edge) and centred on Home and Profile.
+  const side = barW > 0 && widest > 0 ? Math.max(GAP, Math.ceil((4 / 3) * (GAP + pillW / 2 - barW / 8))) : GAP;
   useEffect(() => {
     if (!spot || !widest) return; // placed only once the labels are measured, so it never jumps on first show
-    const to = spot.x + spot.w / 2 - pillW / 2;
+    const centred = spot.x + spot.w / 2 - pillW / 2;
+    const to = barW > 0 ? Math.min(Math.max(centred, GAP), barW - GAP - pillW) : centred;
     if (!placed.current || reduceMotion) {
       pillX.setValue(to);
       placed.current = true;
       return;
     }
     Animated.spring(pillX, { toValue: to, useNativeDriver: true, speed: 16, bounciness: 7 }).start();
-  }, [spot, pillW, widest, reduceMotion, pillX]);
+  }, [spot, pillW, widest, barW, reduceMotion, pillX]);
   const onTabLayout = (name: string) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     setSpots((s) => (s[name]?.x === x && s[name]?.w === width ? s : { ...s, [name]: { x, w: width } }));
@@ -180,26 +187,23 @@ function FloatingBar({ current, go }: { current?: string; go: (name: string) => 
     setLabels((s) => (s[name] === w ? s : { ...s, [name]: w }));
   };
 
-  const barBg = c.dark ? "#1c2430" : "#141a23";
-  const inactive = "#9aa4b2";
-  const selected = "#0b0f14";
-  const pillBg = c.dark ? "#f2f4f7" : "#ffffff";
   const plusBg = c.pitch;
   const plusInk = c.dark ? "#0b0f14" : "#ffffff";
 
   return (
     <Animated.View pointerEvents="box-none" testID="tab-dock" accessibilityHint={hidden ? "Hidden" : undefined}
-      style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 10, flexDirection: "row", alignItems: "center", gap: 10,
+      style={{ position: "absolute", left: 12, right: 12, bottom: insets.bottom + 10, flexDirection: "row", alignItems: "center", gap: 8,
         transform: [{ translateY: drop }] }}>
       <View testID="tab-bar" onTouchStart={() => resetBar()}
-        style={[styles.bar, { backgroundColor: barBg, borderColor: c.dark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.04)" }]}>
+        style={[styles.bar, { backgroundColor: c.tabsSolid, borderColor: c.dark ? "rgba(255,255,255,0.16)" : "rgba(20,45,70,0.07)" }]}>
         {spot && widest > 0 && (
           <Animated.View pointerEvents="none" testID="tab-lens"
-            style={[styles.pill, { width: pillW, backgroundColor: pillBg, transform: [{ translateX: pillX }] }]} />
+            style={[styles.pill, { width: pillW, backgroundColor: c.tabsLens, transform: [{ translateX: pillX }] },
+              c.dark ? styles.pillNight : styles.pillDay]} />
         )}
-        <View style={styles.row}>
+        <View testID="tab-row" style={[styles.row, { paddingHorizontal: side }]} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
           {TABS.map((t) => (
-            <Tab key={t.name} t={t} on={current === t.name} color={current === t.name ? selected : inactive} reduceMotion={reduceMotion}
+            <Tab key={t.name} t={t} on={current === t.name} color={c.ink} reduceMotion={reduceMotion}
               onPress={() => { tap(); resetBar(); go(t.name); }} onLayout={onTabLayout(t.name)} onLabelLayout={onLabelLayout(t.name)} />
           ))}
         </View>
@@ -256,12 +260,12 @@ function Tab({ t, on, color, reduceMotion, onPress, onLayout, onLabelLayout }: {
   }, [on, reduceMotion, pop]);
   return (
     <Pressable onPress={onPress} onLayout={onLayout} accessibilityRole="tab" accessibilityState={{ selected: on }}
-      accessibilityLabel={t.label} testID={`tab-${t.name}`} style={styles.item}>
+      accessibilityLabel={t.label} testID={`tab-${t.name}`} style={[styles.item, { opacity: on ? 1 : 0.72 }]}>
       <Animated.View style={{ transform: [{ scale: pop }] }}>
         <t.Icon size={22} color={color} strokeWidth={on ? 2.1 : 1.8} />
       </Animated.View>
       <Text maxFontSizeMultiplier={1.2} numberOfLines={1} importantForAccessibility="no" onLayout={onLabelLayout}
-        style={{ color, fontFamily: font.semibold, fontSize: 11.5 }}>
+        style={{ color, fontFamily: font.semibold, fontSize: 11 }}>
         {t.label}
       </Text>
     </Pressable>
@@ -270,10 +274,12 @@ function Tab({ t, on, color, reduceMotion, onPress, onLayout, onLabelLayout }: {
 
 const styles = StyleSheet.create({
   bar: { flex: 1, height: H, borderRadius: H / 2, borderWidth: 1, justifyContent: "center",
-    shadowColor: "#0b0f14", shadowOpacity: 0.28, shadowRadius: 18, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
-  row: { flexDirection: "row", alignItems: "center", paddingHorizontal: 4 },
-  pill: { position: "absolute", top: 6, bottom: 6, left: 0, borderRadius: (H - 12) / 2 },
+    boxShadow: "0px 12px 28px -8px rgba(12,24,38,0.45)" },
+  row: { flexDirection: "row", alignItems: "center" },
+  pill: { position: "absolute", top: 4, bottom: 4, left: 0, borderRadius: H / 2 },
+  pillDay: { boxShadow: "0px 3px 8px -2px rgba(20,40,60,0.28)" },
+  pillNight: { borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" },
   item: { flex: 1, alignItems: "center", gap: 2, minHeight: 48, justifyContent: "center" },
   plus: { width: H, height: H, borderRadius: H / 2, alignItems: "center", justifyContent: "center",
-    shadowColor: "#0b0f14", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 10 }, elevation: 12 },
+    boxShadow: "0px 12px 24px -8px rgba(12,24,38,0.45)" },
 });
