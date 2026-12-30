@@ -946,3 +946,6 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
 - Appearance uses the same sliding tabs as everywhere else, with the website's words: Auto, Day, Night.
 - Photo 10% smaller (79 to 71, app and website), so "Amandeep Singh" fits on one line at 360 dp.
 - Log Out and Delete Account moved behind the three dots beside the bell (app and website).
+- A tapped notification opens the news at once (`freshFor` in `lib/query.ts`): its screen forgets what the phone remembered and loads
+  again, and everything else counts as old. Before, data loaded in the last 15 seconds was shown as it was. A pop-up that arrives while
+  CricSplit is open also updates the screen in front.

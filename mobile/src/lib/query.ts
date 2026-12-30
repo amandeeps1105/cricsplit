@@ -82,6 +82,30 @@ export const keys = {
   teamPayments: (teamId: string) => ["teamPayments", teamId] as const,
 };
 
+/** What each app screen shows, by its path: the data a tapped notification is about. */
+export function screenKey(path: string): QueryKey | null {
+  const [, area, id, sub] = path.split("/");
+  if (area === "team" && id && id !== "new") {
+    if (!sub) return keys.team(id);
+    return ({ pay: keys.pay(id), payments: keys.teamPayments(id), squad: keys.squad(id) } as Record<string, QueryKey>)[sub] ?? null;
+  }
+  if (area === "match" && id) return keys.match(id);
+  if (area === "playing" && id) return ["playing", id];
+  return ({ home: keys.home, teams: keys.teams, payments: keys.paymentsTab, profile: keys.profile, notifications: keys.notifications,
+    activity: keys.activity } as Record<string, QueryKey>)[area] ?? null;
+}
+
+/**
+ * Before a notification opens its screen (owner, 30 Dec 2026: the payment only appeared after a refresh). Something has just
+ * changed, so nothing kept on the phone counts as fresh any more, however new: open screens load again now, the others when they're next
+ * opened. The notification's own screen forgets what it had, so it opens with the loading outline and then the news, never the old list.
+ */
+export function freshFor(path: string) {
+  const key = screenKey(path);
+  if (key) queryClient.removeQueries({ queryKey: key, type: "inactive" });
+  void queryClient.invalidateQueries();
+}
+
 /** After a match changed: the match, its team (and Home, the lists). */
 export function refreshMatch(matchId: string, teamId: string) {
   return Promise.all([queryClient.invalidateQueries({ queryKey: keys.match(matchId) }), refreshTeam(teamId)]);

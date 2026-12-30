@@ -12,7 +12,7 @@ import { markAnnouncementsSeenEverywhere, openNotification } from "@/lib/actions
 import { bellTarget } from "@/lib/bell-link";
 import type { loadNotifications, NewsItem, NotificationItem } from "@/lib/data";
 import { openSite } from "@/lib/links";
-import { keys, queryClient } from "@/lib/query";
+import { freshFor, keys, queryClient } from "@/lib/query";
 import { useColors, type Palette } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
@@ -70,7 +70,7 @@ export function NotificationsList({ data, refresh }: { data: NotificationsData; 
     const link = await openNotification(n.id);
     void refresh();
     const t = bellTarget(link);
-    if ("app" in t) router.push(t.app as never);
+    if ("app" in t) { freshFor(t.app); router.push(t.app as never); }
     else void openSite(t.web);
   };
 

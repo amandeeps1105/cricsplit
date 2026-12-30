@@ -53,6 +53,12 @@ jobs:
         run: npm run e2e
         env:
           E2E_BROWSER: safari
+      # What was on the screen, and the website's own messages, right in the log (made-up data only).
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          find test-results -name error-context.md -exec sh -c 'echo "=== $1"; head -c 6000 "$1"' _ {} \;
+          tail -n 60 e2e/.run/app.log || true
       - name: Keep the report if something failed
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Linking, Platform } from "react-native";
 import { bellTarget } from "@/lib/bell-link";
 import { CONFIG } from "@/lib/config";
-import { queryClient } from "@/lib/query";
+import { freshFor, queryClient } from "@/lib/query";
 import { forgetPushToken, markRead, registerPushToken } from "@/lib/actions";
 
 /**
@@ -27,11 +27,11 @@ export type PushGroup = (typeof PUSH_GROUPS)[number]["id"];
 const projectId = (Constants.expoConfig?.extra?.eas as { projectId?: string } | undefined)?.projectId;
 let myToken: string | null = null;
 
-// A pop-up shows even while CricSplit is open; the bell updates at the same moment.
+// A pop-up shows even while CricSplit is open; the bell and the screen in front update at the same moment.
 if (Platform.OS !== "web") {
   Notifications.setNotificationHandler({
     handleNotification: async () => {
-      void queryClient.invalidateQueries({ queryKey: ["bell"] });
+      void queryClient.invalidateQueries();
       return { shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false };
     },
   });
@@ -89,7 +89,7 @@ function openLink(data: Record<string, unknown> | undefined) {
   if (typeof data?.id === "string") void markRead(data.id).then(() => queryClient.invalidateQueries({ queryKey: ["bell"] })).catch(() => {});
   const link = data?.link;
   const t = bellTarget(typeof link === "string" ? link : null);
-  if ("app" in t) router.push(t.app as never);
+  if ("app" in t) { freshFor(t.app); router.push(t.app as never); }
   else void Linking.openURL(`${CONFIG.site}${t.web}`);
 }
 

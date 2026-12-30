@@ -73,7 +73,9 @@ if [ "${1:-}" != "--no-build" ]; then
   npx next build > "$RUN/build.log" 2>&1 || { tail -40 "$RUN/build.log"; exit 1; }
 fi
 echo "== app on :$APP_PORT"
-npx next start -p "$APP_PORT" > "$RUN/app.log" 2>&1 & echo $! > "$RUN/app.pid"
+# Keep idle connections open, as Vercel does. By default Next closes them after 5 seconds, and Safari then sends the next tap
+# down a closed line: the tap is lost ("network connection was lost"), which failed Safari tests at random (Dec 2026).
+npx next start -p "$APP_PORT" --keepAliveTimeout 120000 > "$RUN/app.log" 2>&1 & echo $! > "$RUN/app.pid"
 
 for i in $(seq 1 60); do
   if curl -sf -o /dev/null "http://localhost:$APP_PORT/login" && curl -sf -o /dev/null "http://localhost:54321/rest/v1/"; then
