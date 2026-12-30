@@ -350,7 +350,7 @@ export function CostEditor({ matchId, roundingTo, players, payers, initial, onSa
             <Card style={{ marginTop: 16, overflow: "hidden" }}>
               <Fold icon={<PeopleIcon size={20} color={sharesOpen ? "#fff" : c.ink} />} title="Each Player's Share" hint="Reduce or waive someone's fee"
                 open={sharesOpen} onToggle={() => setSharesOpen((v) => !v)} testID="player-shares">
-                <View style={{ paddingHorizontal: 14 }}>{players.map(shareRow)}</View>
+                {players.map(shareRow)}
               </Fold>
             </Card>
           ) : (

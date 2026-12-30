@@ -511,7 +511,7 @@ function OtherRefund({ teamId, owed }: { teamId: string; owed: TeamPaymentsData[
   return (
     <Card style={{ marginTop: 12, overflow: "hidden" }}>
       <Fold icon={<CalendarIcon size={20} color={open ? "#fff" : c.ink} />} title="Paid a Different Amount" hint="Or on another day" open={open} onToggle={() => setOpen((v) => !v)} testID="other-refund">
-        <View style={{ padding: 16, gap: 12 }}>
+        <View style={{ gap: 12 }}>
           <Select label="Who did you pay back?" placeholder="Who did you pay back?" value={s.player} onChange={s.setPlayer} testID="refund-player"
             options={owed.map((x) => ({ value: x.player_id, label: `${whoLabel(x)}, team owes ${formatRupees(-x.net_paise)}` }))} />
           <Field label="Amount" value={amount} onChangeText={(t) => setAmount(t.replace(/[^0-9.]/g, ""))} keyboardType="decimal-pad" placeholder="₹" testID="refund-amount" />

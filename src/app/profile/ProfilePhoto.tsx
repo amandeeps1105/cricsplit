@@ -85,8 +85,8 @@ export function ProfilePhoto({ playerId, name, avatarUrl }: { playerId: string; 
       <div className={`relative ${busy ? "animate-pulse" : ""}`}>
         {/* Tap it: the photo opens large. Without one, it picks a photo, like the +. */}
         {avatarUrl
-          ? <button type="button" onClick={() => setViewing(true)} aria-label="View your photo" aria-haspopup="dialog" className="block rounded-full"><Avatar name={name} src={avatarUrl} size={79} /></button>
-          : <span className="block cursor-pointer" onClick={() => input.current?.click()}><Avatar name={name} src={null} size={79} /></span>}
+          ? <button type="button" onClick={() => setViewing(true)} aria-label="View your photo" aria-haspopup="dialog" className="block rounded-full"><Avatar name={name} src={avatarUrl} size={71} /></button>
+          : <span className="block cursor-pointer" onClick={() => input.current?.click()}><Avatar name={name} src={null} size={71} /></span>}
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="peer sr-only" id="profile-photo"
           onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
         <label htmlFor="profile-photo" aria-label={avatarUrl ? "Change photo" : "Add photo"}

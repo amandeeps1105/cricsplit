@@ -28,3 +28,12 @@ it("see-through glass never uses Android's elevation (it shows through as an oct
     }
   }
 });
+
+it("an open section's content adds no space of its own at the edges (Fold gives it; it was there twice)", () => {
+  const bad = files(SRC).flatMap((f) => readFileSync(f, "utf8").split(/<Fold\s/).slice(1).filter((part) => {
+    const [head] = part.split(/\n\s*</);
+    const first = part.slice(head.length).trimStart().split("\n")[0];
+    return !/\srows>/.test(head) && /^<View style=\{\{[^}]*padding(Horizontal|)?:/.test(first);
+  }).map(() => f));
+  expect(bad).toEqual([]);
+});

@@ -431,8 +431,10 @@ export function TicketStub({ top, main, bottom, amount }: { top?: React.ReactNod
  * Two to four choices as sliding glass tabs (website `GlassTabs`): a pressed-in track and a bright lens that slides to the
  * chosen one, with a light tick. No slide with "Reduce motion".
  */
-export function GlassTabs<K extends string>({ items, value, onChange, testID, style }: {
-  items: { id: K; label: string; count?: number; testID?: string }[]; value: K; onChange: (k: K) => void; testID?: string; style?: StyleProp<ViewStyle>;
+export function GlassTabs<K extends string>({ items, value, onChange, testID, style, kind = "tab" }: {
+  /** "radio": a choice (Appearance), not a page of its own. */
+  kind?: "tab" | "radio";
+  items: { id: K; label: string; count?: number; icon?: React.ReactNode; testID?: string }[]; value: K; onChange: (k: K) => void; testID?: string; style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
   const [w, setW] = useState(0);
@@ -449,16 +451,17 @@ export function GlassTabs<K extends string>({ items, value, onChange, testID, st
     Animated.spring(x, { toValue: to, useNativeDriver: true, speed: 14, bounciness: 9 }).start();
   }, [i, each, calm, x]);
   return (
-    <View accessibilityRole="tablist" testID={testID} onLayout={(e) => setW(e.nativeEvent.layout.width)}
+    <View accessibilityRole={kind === "radio" ? "radiogroup" : "tablist"} testID={testID} onLayout={(e) => setW(e.nativeEvent.layout.width)}
       style={[{ flexDirection: "row", padding: 4, borderRadius: 999, backgroundColor: c.tabs }, c.dark ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.16)" } : styles.tabsInset, style]}>
       {each > 0 ? <Animated.View pointerEvents="none" style={[styles.lens, { width: each, backgroundColor: c.tabsLens, transform: [{ translateX: x }] },
         c.dark ? { borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" } : styles.lensShadow]} /> : null}
       {items.map((t) => {
         const on = t.id === value;
         return (
-          <Pressable key={t.id} onPress={() => { if (!on) { tap(); onChange(t.id); } }} accessibilityRole="tab" accessibilityState={{ selected: on }}
+          <Pressable key={t.id} onPress={() => { if (!on) { tap(); onChange(t.id); } }} accessibilityRole={kind} accessibilityState={{ selected: on }}
             accessibilityLabel={t.count != null ? `${t.label}, ${t.count}` : t.label} testID={t.testID ?? `tab-${t.id}`}
             style={{ flex: 1, minHeight: 44, paddingHorizontal: 6, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
+            {t.icon ? <View style={{ opacity: on ? 1 : 0.72 }}>{t.icon}</View> : null}
             <Text maxFontSizeMultiplier={TEXT_SCALE.control} numberOfLines={1} style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize", opacity: on ? 1 : 0.72 }}>{t.label}</Text>
             {t.count != null ? <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: c.muted, fontFamily: font.medium, fontSize: 13 }}>{t.count}</Text> : null}
           </Pressable>
@@ -473,10 +476,13 @@ export function GlassTabs<K extends string>({ items, value, onChange, testID, st
 
 /**
  * An open/close section (website `Fold`). Open: the heading turns black by day (steel at night), the arrow turns, and the section
- * sits in its own rounded box. Keep one open at a time with `useFoldGroup`.
+ * sits in its own rounded box. The section gives the space round its content, so the content adds none of its own (owner, 30 Dec 2026:
+ * it was there twice). Keep one open at a time with `useFoldGroup`.
  */
-export function Fold({ title, hint, icon, open, onToggle, children, testID }: {
+export function Fold({ title, hint, icon, open, onToggle, children, testID, rows = false }: {
   title: React.ReactNode; hint?: React.ReactNode; icon?: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode; testID?: string;
+  /** Full-width rows with their own spacing and lines between them: the section adds none. */
+  rows?: boolean;
 }) {
   const c = useColors();
   const head = (
@@ -502,7 +508,7 @@ export function Fold({ title, hint, icon, open, onToggle, children, testID }: {
             : <LinearGradient colors={[c.accent1, c.accent2]} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }}>{head}</LinearGradient>
         ) : head}
       </Pressable>
-      {open ? <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 14 }}>{children}</View> : null}
+      {open ? <View testID={testID ? `${testID}-body` : undefined} style={rows ? { paddingVertical: 4 } : { paddingHorizontal: 16, paddingBottom: 16, paddingTop: 14 }}>{children}</View> : null}
     </View>
   );
 }

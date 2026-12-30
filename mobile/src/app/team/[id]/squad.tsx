@@ -88,19 +88,19 @@ export default function Squad() {
       {captain && (
         <Card testID="team-sections">
           {!team.closed_at && (
-            <Fold icon={<AddPersonIcon size={20} color={c.ink} />} title="Add a Player" testID="fold-add" {...fold("add")}
+            <Fold icon={<AddPersonIcon size={20} color={folds.isOpen("add") ? "#fff" : c.ink} />} title="Add a Player" testID="fold-add" {...fold("add")}
               hint={d.allowance?.paused_until ? `Paused until ${pauseTime(d.allowance.paused_until)}`
                 : d.allowance ? `${d.allowance.team_count} of ${d.allowance.team_max} places used` : "By mobile number"}>
               <AddPlayer teamId={id} allowance={d.allowance} />
             </Fold>
           )}
           {d.join && (
-            <Fold icon={<ShareIcon size={20} color={c.ink} />} title="Team Join Link" testID="fold-join" {...fold("join")}
+            <Fold icon={<ShareIcon size={20} color={folds.isOpen("join") ? "#fff" : c.ink} />} title="Team Join Link" testID="fold-join" {...fold("join")}
               hint={d.join.link ? `Works until ${pauseTime(d.join.link.expires_at)}` : "One link for your WhatsApp group"}>
               <JoinLinkCard teamId={id} teamName={team.name} link={d.join.link} signupsOpen={d.access.signupsOpen !== false} />
             </Fold>
           )}
-          <Fold icon={<WalletIcon size={20} color={c.ink} />} title="Who Collects the Money" testID="fold-money" {...fold("money")}
+          <Fold icon={<WalletIcon size={20} color={folds.isOpen("money") ? "#fff" : c.ink} />} title="Who Collects the Money" testID="fold-money" {...fold("money")}
             hint={team.treasurer_id ? `${treasurerName ?? "Your treasurer"}, treasurer` : "You, captain & treasurer"}>
             {team.treasurer_id ? (
               <View style={{ gap: 14 }}>
@@ -114,7 +114,7 @@ export default function Squad() {
               <T style={{ color: c.muted, fontSize: 15 }}>You collect and approve payments. Want someone else to? Tap the three dots in their row below, then Make treasurer.</T>
             )}
           </Fold>
-          <Fold icon={<EditIcon size={20} color={c.ink} />} title="Team Name and Logo" hint={team.name} testID="fold-name" {...fold("name")}>
+          <Fold icon={<EditIcon size={20} color={folds.isOpen("name") ? "#fff" : c.ink} />} title="Team Name and Logo" hint={team.name} testID="fold-name" {...fold("name")}>
             <TeamLogo teamId={id} name={team.name} logoUrl={team.logo_url} canEdit />
             <View style={{ marginTop: 16 }}><Rename teamId={id} current={team.name} /></View>
           </Fold>
@@ -139,7 +139,7 @@ export default function Squad() {
 
       {d.former.length > 0 && (
         <Card style={{ marginTop: 12 }}>
-          <Fold icon={<PeopleIcon size={20} color={c.ink} />} title={`Former players (${d.former.length})`} hint="Left the team, with their history"
+          <Fold icon={<PeopleIcon size={20} color={showFormer ? "#fff" : c.ink} />} title={`Former players (${d.former.length})`} hint="Left the team, with their history"
             open={showFormer} onToggle={() => setShowFormer((v) => !v)} testID="fold-former">
             <View accessibilityLabel="Former players">
               {d.former.map((f, i) => (

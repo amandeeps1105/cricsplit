@@ -10,7 +10,7 @@ import { formatPhone } from "@shared/format";
 import { GRADE_HINTS, GRADE_LABELS, GRADES, type Grade } from "@shared/money/payScore";
 import { PLAYER_TYPES, playerTypesLabel, UPI_PATTERN } from "@shared/profile";
 import { PROVISIONAL_BELOW, streakText } from "@shared/money/payScore";
-import { Board, Fold, Ground, GroundHead, GroundSheet, IconTile, PhotoLine, useFoldGroup } from "@/components/ground";
+import { Board, Fold, GlassTabs, Ground, GroundHead, GroundSheet, IconTile, PhotoLine, useFoldGroup } from "@/components/ground";
 import { payTime } from "@/components/PlayerCard";
 import { tap } from "@/lib/haptics";
 import { HeaderBell } from "@/components/HeaderBell";
@@ -52,7 +52,7 @@ export default function Profile() {
       <Ground photo="rope" height={92.31} room={80} top={<>
         <GroundHead space={[60, 181]} bell={<HeaderBell />}>
           {/* The photo starts level with the name, however long the text beside it is (owner, 24 Dec 2026). */}
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 16, paddingTop: 12 }} testID="form-card">
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 13, paddingTop: 12 }} testID="form-card">
             <Photo p={p} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ color: c.ink, fontFamily: font.medium, fontSize: 32, lineHeight: 35, letterSpacing: -1.4 }} testID="profile-heading">{p.full_name}</Text>
@@ -91,7 +91,7 @@ export default function Profile() {
             </Fold>
             <View style={{ height: 1, backgroundColor: c.line }} />
             <Fold icon={<LockIcon size={20} color={folds.isOpen("login") ? "#fff" : c.ink} />} title="Login Details" hint="Number and email"
-              open={folds.isOpen("login")} onToggle={() => folds.toggle("login")} testID="fold-login">
+              open={folds.isOpen("login")} onToggle={() => folds.toggle("login")} testID="fold-login" rows>
               <View>
                 <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 12, padding: 16 }}>
                   <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
@@ -116,15 +116,15 @@ export default function Profile() {
             {Platform.OS !== "web" && (
               <>
                 <Fold icon={<BellIcon size={20} color={folds.isOpen("push") ? "#fff" : c.ink} />} title="Notifications" hint="What pops up on this phone"
-                  open={folds.isOpen("push")} onToggle={() => folds.toggle("push")} testID="fold-push">
+                  open={folds.isOpen("push")} onToggle={() => folds.toggle("push")} testID="fold-push" rows>
                   {folds.isOpen("push") ? <PushSettings /> : null}
                 </Fold>
                 <View style={{ height: 1, backgroundColor: c.line }} />
               </>
             )}
             <Fold icon={<ChartIcon size={20} color={folds.isOpen("form") ? "#fff" : c.ink} />} title="What Form Means" hint="How quickly you pay"
-              open={folds.isOpen("form")} onToggle={() => folds.toggle("form")} testID="fold-form">
-              <View style={{ paddingHorizontal: 8, paddingTop: 8, paddingBottom: 16 }} testID="form-list">
+              open={folds.isOpen("form")} onToggle={() => folds.toggle("form")} testID="fold-form" rows>
+              <View style={{ paddingHorizontal: 8, paddingTop: 4, paddingBottom: 12 }} testID="form-list">
                 {GRADES.map((g, i) => (
                   <View key={g} style={[{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 10, paddingVertical: 10 },
                     g === grade ? { borderRadius: 16, backgroundColor: c.dark ? "rgba(242,244,247,0.06)" : "rgba(11,15,20,0.06)" } : { borderTopWidth: i ? 1 : 0, borderTopColor: c.line }]}>
@@ -160,12 +160,12 @@ export default function Profile() {
                 { text: "Cancel", style: "cancel" }, { text: "Log out", style: "destructive", onPress: () => void signOut() },
               ])}
               style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-              <LogoutIcon size={19} color={c.ink} /><Text style={{ color: c.ink, fontFamily: font.bold, fontSize: 16 }}>Log Out</Text>
+              <LogoutIcon size={19} color={c.ink} /><Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color: c.ink, fontFamily: font.bold, fontSize: 15.5 }}>Log Out</Text>
             </Pressable>
             <Pressable onPress={() => router.push("/account/delete")} testID="delete-account" accessibilityRole="button"
               style={({ pressed }) => [ghost(c), { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
               <TrashIcon size={19} color={c.owe} />
-              <Text numberOfLines={1} style={{ flexShrink: 1, color: c.owe, fontFamily: font.bold, fontSize: 16 }}>{p.deletion_requested_at ? "Deletion Requested" : "Delete Account"}</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={1.15} adjustsFontSizeToFit minimumFontScale={0.8} style={{ flexShrink: 1, color: c.owe, fontFamily: font.bold, fontSize: 15.5 }}>{p.deletion_requested_at ? "Deletion Requested" : "Delete Account"}</Text>
             </Pressable>
           </View>
         </GroundSheet>
@@ -175,7 +175,7 @@ export default function Profile() {
 }
 
 const ghost = (c: ReturnType<typeof useColors>) => ({ flex: 1, minHeight: 52, borderRadius: 999, borderWidth: 1, borderColor: c.line, backgroundColor: c.card,
-  flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 8, paddingHorizontal: 12 });
+  flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "center" as const, gap: 6, paddingHorizontal: 8 });
 
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -290,7 +290,7 @@ function LinkRow({ icon, title, subtitle, onPress, first, testID }: { icon: Reac
   );
 }
 
-/** Auto / Light / Dark (the website's Appearance card), saved on this phone. */
+/** Auto / Day / Night (the website's ThemeSwitch, with the same sliding tabs as everywhere else), saved on this phone. */
 function Appearance() {
   const c = useColors();
   const { mode, setMode } = useTheme();
@@ -303,28 +303,15 @@ function Appearance() {
     setPicked(m);
     requestAnimationFrame(() => setTimeout(() => setMode(m), 0));
   };
-  const items: { id: ThemeMode; label: string; icon: (color: string) => React.ReactNode }[] = [
-    { id: "auto", label: "Auto", icon: (k) => <PhoneIcon size={17} color={k} /> },
-    { id: "light", label: "Light", icon: (k) => <SunIcon size={17} color={k} /> },
-    { id: "dark", label: "Dark", icon: (k) => <MoonIcon size={17} color={k} /> },
+  const items: { id: ThemeMode; label: string; hint: string; icon: React.ReactNode }[] = [
+    { id: "auto", label: "Auto", hint: "Follows your phone", icon: <PhoneIcon size={16} color={c.ink} /> },
+    { id: "light", label: "Day", hint: "Always light", icon: <SunIcon size={16} color={c.ink} /> },
+    { id: "dark", label: "Night", hint: "Always dark", icon: <MoonIcon size={16} color={c.ink} /> },
   ];
   return (
-    <View style={{ padding: 14, gap: 10 }} testID="appearance">
-      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", backgroundColor: c.wash, borderRadius: 18, padding: 4, gap: 4 }}>
-        {items.map((it) => {
-          const on = shown === it.id;
-          return (
-            <Pressable key={it.id} onPress={() => pick(it.id)} accessibilityRole="radio" accessibilityState={{ selected: on }} testID={`theme-${it.id}`}
-              style={({ pressed }) => [{ flex: 1, minHeight: 46, borderRadius: 14, flexDirection: "row", gap: 6, alignItems: "center", justifyContent: "center",
-                opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-                on && { backgroundColor: c.card, shadowColor: "#101828", shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 2 }]}>
-              {it.icon(on ? c.ink : c.muted)}
-              <Text style={{ color: on ? c.ink : c.muted, fontFamily: on ? font.semibold : font.medium, fontSize: 15 }}>{it.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      <T style={{ color: c.muted, fontSize: 12.5 }}>{shown === "auto" ? "Follows your phone. Saved on this device." : "Saved on this device."}</T>
+    <View style={{ gap: 10 }} testID="appearance">
+      <GlassTabs kind="radio" value={shown} onChange={pick} items={items.map(({ id, label, icon }) => ({ id, label, icon, testID: `theme-${id}` }))} />
+      <T style={{ color: c.muted, fontSize: 14, textAlign: "center" }}>{items.find((it) => it.id === shown)?.hint}. Saved on this device.</T>
     </View>
   );
 }
@@ -373,7 +360,7 @@ function Photo({ p }: { p: ProfileData }) {
       <View style={{ opacity: busy ? 0.5 : 1 }}>
         <Pressable onPress={() => (p.avatar_url ? setViewing(true) : void pick())} disabled={busy} accessibilityRole="button"
           accessibilityLabel={p.avatar_url ? "View your photo" : "Add photo"} testID="photo">
-          <Avatar name={p.full_name} src={p.avatar_url} size={79} />
+          <Avatar name={p.full_name} src={p.avatar_url} size={71} />
         </Pressable>
         <Pressable onPress={() => void pick()} disabled={busy} accessibilityRole="button" accessibilityLabel={p.avatar_url ? "Change photo" : "Add photo"} hitSlop={8}
           testID="photo-add" style={{ position: "absolute", right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: c.cta, alignItems: "center", justifyContent: "center" }}>
@@ -451,7 +438,7 @@ function Details({ p }: { p: ProfileData }) {
   }
 
   return (
-    <View style={{ padding: 16, gap: 16 }} testID="details">
+    <View style={{ gap: 16 }} testID="details">
       <View style={{ gap: 6 }}>
         <Field label="Name" value={name} onChangeText={(t) => { setName(t); setSaved(false); }} maxLength={LIMITS.playerName} testID="profile-name" />
         <Hint>{HINTS.playerName}</Hint>

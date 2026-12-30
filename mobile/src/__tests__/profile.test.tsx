@@ -51,7 +51,7 @@ describe("Profile", () => {
     await fireEvent.press(await screen.findByTestId("theme-dark"));
     expect(screen.getByTestId("theme-dark").props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
     expect(screen.getByTestId("theme-auto").props.accessibilityState).toEqual(expect.objectContaining({ selected: false }));
-    expect(screen.getByText("Saved on this device.")).toBeOnTheScreen();
+    expect(screen.getByText("Always dark. Saved on this device.")).toBeOnTheScreen();
   });
 
   it("a first UPI ID saves straight away, through our server", async () => {

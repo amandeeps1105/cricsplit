@@ -23,7 +23,7 @@ export default function Help() {
   const fold = (key: string, title: string, content: React.ReactNode, i: number) => (
     <View key={key} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
       <Fold title={title} open={folds.isOpen(key)} onToggle={() => folds.toggle(key)} testID={`help-${key}`}>
-        <View style={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 4 }}>{content}</View>
+        {content}
       </Fold>
     </View>
   );

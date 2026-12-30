@@ -79,7 +79,7 @@ export default function Teams() {
           {closed.length > 0 && (
             <Card style={{ marginTop: 24, overflow: "hidden" }}>
               <Fold title="Closed Teams" hint={`${closed.length} closed`} open={closedOpen} onToggle={() => setClosedOpen((v) => !v)} testID="closed-teams">
-                <View style={{ padding: 12, gap: 12 }}>{closed.map(card)}</View>
+                <View style={{ gap: 12 }}>{closed.map(card)}</View>
               </Fold>
             </Card>
           )}

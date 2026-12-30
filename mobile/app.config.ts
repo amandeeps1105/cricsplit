@@ -108,8 +108,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-web-browser",
       // App icon shortcuts (Pay, New match, Collect); set while the app runs (src/lib/native.ts).
       "expo-quick-actions",
-      // Push notifications: the small icon in the status bar is the ball, one colour.
-      ["expo-notifications", { icon: "./assets/android-icon-monochrome.png", color: "#c9392d" }],
+      // Push notifications (scripts/notification-icons.mjs). The small icon: the split ball, in the logo's colours. Android itself
+      // turns small icons into one flat colour on most phones; the coloured logo is the large icon, beside the words.
+      ["expo-notifications", { icon: "./assets/notification-icon.png", largeIcon: "./assets/logo.png", color: "#c9392d" }],
       // Profile photos come from the photo library only (no camera or microphone).
       ["expo-image-picker", { photosPermission: "CricSplit uses your photos so you can choose a profile picture.", cameraPermission: false, microphonePermission: false }],
       // Paying by QR: "Save QR to gallery" only adds a picture (never reads other photos or their locations).

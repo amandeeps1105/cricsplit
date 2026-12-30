@@ -936,3 +936,12 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
   rebuilt on each swipe, which flashed), and nothing is redrawn in the middle of a movement.
 - Ticket edges and the page ending: the Home fixes above cover this page too (checked in pictures, day and night).
 - "Collected" on the team board (app and website) rounds down, so it says 100% only when every rupee is in.
+
+**Profile and notifications (30 Dec), done on `beta`, needs a new build (the website part doesn't):**
+- Notifications: the coloured logo is the large icon beside the words (`largeIcon` in `app.config.ts`). The small icon is a new picture that
+  fills its space (`scripts/notification-icons.mjs`), in the logo's colours; most Android phones still paint small icons in one flat colour,
+  and an app can't change that.
+- Open/close sections: the space round the content comes from `Fold` alone (`rows` for full-width rows). It was there twice, on Profile,
+  Help, Closed Teams, Each Player's Share and Paid a Different Amount. Icons turn white on the black heading on Team Profile too.
+- Appearance uses the same sliding tabs as everywhere else, with the website's words: Auto, Day, Night.
+- Photo 10% smaller (79 to 71, app and website), so "Amandeep Singh" fits on one line at 360 dp. "Delete Account" is no longer cut off.
