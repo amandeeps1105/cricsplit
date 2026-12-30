@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { placeNote } from "@shared/place-note";
 import { PaidIcon } from "./icons";
 import { TIPS, type TipContent, type TipKey } from "@/lib/tips";
 
@@ -26,7 +27,7 @@ export function Tip({ id, content, label, current, inPill = false, sign = false 
   // Where the note sits on screen. It is drawn in its own top layer (a portal on <body>),
   // so cards or buttons further down the page can never cover it; kept on screen sideways
   // (a note poking past the edge would let the whole page scroll sideways).
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; maxHeight: number } | null>(null);
   useLayoutEffect(() => {
     if (!open) { setPos(null); return; }
     const place = () => {
@@ -38,7 +39,8 @@ export function Tip({ id, content, label, current, inPill = false, sign = false 
       let left = r.left;
       if (left + width > room - margin) left = room - margin - width;
       if (left < margin) left = margin;
-      setPos({ top: r.bottom + 4, left });
+      // Under the ⓘ, else above it, else wherever all of it shows (owner, 30 Dec 2026).
+      setPos({ ...placeNote({ anchorTop: r.top, anchorBottom: r.bottom, height: note.current.scrollHeight + 2, top: 12, bottom: window.innerHeight - 12 }), left });
     };
     place();
     window.addEventListener("scroll", place, true);
@@ -71,8 +73,8 @@ export function Tip({ id, content, label, current, inPill = false, sign = false 
         </svg>}
       </button>
       {open && typeof document !== "undefined" && createPortal(
-        <span ref={note} id={box} role="note" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? "visible" : "hidden" }}
-          className={`fixed z-[100] block ${sign ? "pointer-events-none w-max max-w-[calc(100vw-2rem)] !px-3 !py-2 !font-semibold" : "w-[min(18rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]`}>
+        <span ref={note} id={box} role="note" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, maxHeight: pos?.maxHeight, visibility: pos ? "visible" : "hidden" }}
+          className={`fixed z-[100] block overflow-y-auto overscroll-contain ${sign ? "pointer-events-none w-max max-w-[calc(100vw-2rem)] !px-3 !py-2 !font-semibold" : "w-[min(18rem,calc(100vw-2rem))]"} rounded-2xl border border-line bg-card p-3 text-left font-sans text-sm font-normal normal-case leading-snug tracking-normal text-ink shadow-[0_12px_30px_-12px_rgb(16_24_40/0.45)]`}>
           <TipBody content={sign ? label : content ?? TIPS[id!]} current={current} />
         </span>,
         document.body,

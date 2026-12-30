@@ -926,3 +926,12 @@ data and take phone-sized pictures, light and dark, as the reference. The bottom
 - Bottom bar: the sliding tabs' colours (`tabsSolid`, `tabsLens`) instead of ink; the lens always stays inside the bar.
 - Page ending: `PavilionScreen flush` for every screen that ends in a `GroundSheet` or `PhotoPage`, so the page runs to the bottom.
 - Updates: Notifications and Activity are one screen (`components/Updates.tsx`); a tab only switches, nothing loads again.
+
+**Team (30 Dec), done on `beta`, needs a new build (the website part doesn't):**
+- ⓘ tips, the Verified tick and the ⋮ menu open where all of them shows: below, else above, else moved over the button; one taller than
+  the screen scrolls. One rule for both (`shared/place-note.ts`): the app's `components/Popover.tsx`, the website's `components/Tip.tsx`.
+  The website's player ⋮ menu (`RowMenu`) opens upwards when the bottom of the screen would hide it.
+- The pile of tickets (`components/MatchStack.tsx`) moves like the website's: the front one flies off to the left and slides back in at
+  the bottom of the pile; a swipe to the right brings the one before in from the left. Every ticket stays mounted while it moves (it was
+  rebuilt on each swipe, which flashed), and nothing is redrawn in the middle of a movement.
+- Ticket edges and the page ending: the Home fixes above cover this page too (checked in pictures, day and night).

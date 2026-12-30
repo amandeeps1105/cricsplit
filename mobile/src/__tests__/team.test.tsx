@@ -1,4 +1,4 @@
-import { screen, within, userEvent } from "@testing-library/react-native";
+import { act, within, fireEvent, screen, userEvent, waitFor } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
 import TeamScreen from "@/app/team/[id]";
@@ -154,6 +154,21 @@ describe("Team screen: Under Lights (0.6.0)", () => {
     await user.press(screen.getByTestId("stack-toggle"));
     expect(screen.getByTestId("stack-count")).toHaveTextContent("3 matches");
     expect(screen.getByText(/Opp m3/)).toBeOnTheScreen();
+  });
+
+  it("the pile goes round: next puts the front one at the back, before brings it back; no ticket is rebuilt", async () => {
+    const ms = [settled("m1", "2026-12-27"), settled("m2", "2026-12-26"), settled("m3", "2026-12-25")];
+    mockTeam.mockResolvedValue({ ...team("c1", "captain", null), matches: ms, progress: new Map(ms.map((m) => [m.id, paidUp])) });
+    await renderScreen(<TeamScreen />);
+    const front = () => [0, 1, 2].find((i) => screen.getByTestId(`stack-done-${i}`, { includeHiddenElements: true }).props.pointerEvents === "auto");
+    const move = (actionName: string) => fireEvent(screen.getByTestId("stack-count"), "accessibilityAction", { nativeEvent: { actionName } });
+    expect(await screen.findByTestId("stack-count")).toHaveTextContent("1 of 3");
+    for (const [action, count, at] of [["Next older match", "2 of 3", 1], ["Match before", "1 of 3", 0], ["Match before", "3 of 3", 2]] as const) {
+      await move(action);
+      await waitFor(() => expect(screen.getByTestId("stack-count")).toHaveTextContent(count), { timeout: 3000 });
+      expect(front()).toBe(at);
+      await act(async () => { await new Promise((r) => setTimeout(r, 700)); });
+    }
   });
 
   it("a player's strip shows what he owes, and Pay", async () => {

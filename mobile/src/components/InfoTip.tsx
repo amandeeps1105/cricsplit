@@ -1,30 +1,23 @@
 import { useState } from "react";
-import { type GestureResponderEvent, Modal, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { TIPS, type TipContent, type TipKey } from "@shared/tips";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+import { type Anchor, anchorOf, Popover } from "./Popover";
 
 /**
  * A small ⓘ that opens a short answer right where the word appears (the website's Tip.tsx,
- * same words from shared/tips.ts). Tap it again or anywhere else to close.
+ * same words from shared/tips.ts), below or above it, wherever all of it fits (`Popover`). Tap anywhere to close.
  */
 export function InfoTip({ id, label, current }: { id: TipKey; label: string; /** In a list of terms: the one that applies here. */ current?: string }) {
   const c = useColors();
   const { width } = useWindowDimensions();
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
-  const boxW = Math.min(288, width - 32);
-
-  // Just under the ⓘ that was tapped, slid sideways so the note stays on screen (16 px from each edge).
-  function open(e: GestureResponderEvent) {
-    const { pageX = 0, pageY = 0, locationX = 0, locationY = 0 } = e.nativeEvent ?? {};
-    const x = pageX - locationX, y = pageY - locationY;
-    setAt({ x: Math.min(Math.max(16, x - 12), width - 16 - boxW), y: y + 28 });
-  }
+  const [at, setAt] = useState<Anchor | null>(null);
 
   return (
     <>
-      <Pressable onPress={(e) => (at ? setAt(null) : open(e))} hitSlop={8} accessibilityRole="button"
+      <Pressable onPress={(e) => setAt(at ? null : anchorOf(e, 24))} hitSlop={8} accessibilityRole="button"
         accessibilityLabel={`What is ${label}?`} accessibilityState={{ expanded: !!at }} testID={`tip-${id}`}
         style={({ pressed }) => ({ marginLeft: 4, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed || at ? c.wash : undefined })}>
         <Svg width={16} height={16} viewBox="0 0 16 16">
@@ -33,17 +26,9 @@ export function InfoTip({ id, label, current }: { id: TipKey; label: string; /**
           <Circle cx={8} cy={4.9} r={0.95} fill={at ? c.ink : c.muted} />
         </Svg>
       </Pressable>
-      <Modal visible={!!at} transparent animationType="fade" onRequestClose={() => setAt(null)} statusBarTranslucent>
-        <Pressable style={{ flex: 1 }} onPress={() => setAt(null)} accessibilityLabel="Close">
-          {at && (
-            <View accessibilityRole="text" testID={`tip-note-${id}`} style={{ position: "absolute", left: at.x, top: at.y, width: boxW,
-              borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, padding: 12,
-              shadowColor: "#101828", shadowOpacity: 0.25, shadowRadius: 20, shadowOffset: { width: 0, height: 12 }, elevation: 8 }}>
-              <TipBody content={TIPS[id]} current={current} />
-            </View>
-          )}
-        </Pressable>
-      </Modal>
+      <Popover at={at} onClose={() => setAt(null)} width={Math.min(288, width - 32)} role="text" testID={`tip-note-${id}`}>
+        <View style={{ padding: 12 }}><TipBody content={TIPS[id]} current={current} /></View>
+      </Popover>
     </>
   );
 }

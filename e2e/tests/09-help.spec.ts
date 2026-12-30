@@ -34,6 +34,22 @@ test.describe("Help", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   });
 
+  test("a tip low on the screen opens above its ⓘ, all of it in sight", async ({ as }) => {
+    const page = await as("rahul");
+    await page.goto(`/teams/${sqlValue("select id from teams where name = 'Office XI'")}`);
+    const button = page.getByRole("button", { name: "What is Draft, Collecting, Settled and Archived?" });
+    await expect(button).toBeVisible();
+    // A shorter screen, so that the ⓘ is near its bottom edge.
+    const at = (await button.boundingBox())!;
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: Math.ceil(at.y + at.height + 30) });
+    await button.evaluate((el: HTMLElement) => el.click());
+    const note = page.getByRole("note").filter({ hasText: /Collecting/ });
+    await expect(note).toBeVisible();
+    const b = (await button.boundingBox())!, n = (await note.boundingBox())!;
+    expect(n.y).toBeGreaterThanOrEqual(0);
+    expect(n.y + n.height).toBeLessThanOrEqual(b.y);
+  });
+
   test("holding down a link doesn't open the phone's link menu", async ({ as }) => {
     const page = await as("rahul");
     await page.goto("/profile");

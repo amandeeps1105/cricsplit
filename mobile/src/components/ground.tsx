@@ -284,6 +284,9 @@ export function dateParts(iso: string) {
   return { top: part({ weekday: "short" }), main: part({ day: "numeric" }), bottom: part({ month: "short" }) };
 }
 
+/** In a pile (MatchStack) every ticket is as tall as the tallest, so they line up; 0 = its own height. */
+export const TicketRoom = createContext(0);
+
 type TicketLook = "plain" | "team" | "bat" | "lines";
 const STUB_W = 108;
 const NOTCH = 9;
@@ -302,6 +305,7 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, o
   onLongPress?: () => void;
 }) {
   const c = useColors();
+  const room = useContext(TicketRoom);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -310,7 +314,7 @@ export function Ticket({ title, children, stub, look = "plain", mark, onPress, o
   const mainW = Math.max(0, size.w - STUB_W);
   const paper = look === "bat" ? c.ticketSky : c.ticketPaper;
   const body = (
-    <View onLayout={onLayout} style={[{ flexDirection: "row", minHeight }, c.dark ? styles.ticketShadowDark : styles.ticketShadow]}>
+    <View onLayout={onLayout} style={[{ flexDirection: "row", minHeight: Math.max(minHeight ?? 0, room) || undefined }, c.dark ? styles.ticketShadowDark : styles.ticketShadow]}>
       {size.w > 0 ? (
         <Svg pointerEvents="none" width={size.w} height={size.h} style={StyleSheet.absoluteFill}>
           <Defs>

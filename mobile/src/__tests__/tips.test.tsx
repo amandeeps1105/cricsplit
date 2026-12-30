@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
-import { screen, userEvent } from "@testing-library/react-native";
+import { fireEvent, screen, userEvent } from "@testing-library/react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { TIPS } from "@shared/tips";
 import { InfoTip } from "@/components/InfoTip";
 import { renderScreen } from "../../test/render";
@@ -29,6 +30,20 @@ describe("ⓘ tips", () => {
     expect(await screen.findByText(TIPS.utr)).toBeOnTheScreen();
     await user.press(screen.getByLabelText("Close"));
     expect(screen.queryByText(TIPS.utr)).toBeNull();
+  });
+
+  it("low on the screen it opens above the ⓘ, all of it in sight", async () => {
+    const { height } = Dimensions.get("window");
+    await renderScreen(<InfoTip id="stages" label="the stages" />);
+    const tapped = { nativeEvent: { pageX: 200, pageY: height - 100, locationX: 10, locationY: 10 } };
+    await fireEvent.press(screen.getByLabelText("What is the stages?"), tapped);
+    const note = await screen.findByTestId("tip-note-stages");
+    const laid = { nativeEvent: { layout: { x: 0, y: 0, width: 288, height: 240 } } };
+    await fireEvent(screen.getByText("Draft:"), "layout", laid);
+    const { top } = StyleSheet.flatten(screen.getByTestId("tip-note-stages").props.style);
+    expect(note).toBeOnTheScreen();
+    expect(top + 242).toBeLessThanOrEqual(height - 110);
+    expect(top).toBeGreaterThan(0);
   });
 
   it("shows terms one per line with the closing note", async () => {
