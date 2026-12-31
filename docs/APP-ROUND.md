@@ -991,3 +991,8 @@ page for 5 to 17 seconds in Safari's engine, and taps waited behind it. That was
 connection). Cause: the ticket's drop-shadow filter around its cut-out notches; the shadow alone or the notches alone are quick, and cutting them with
 clip-path was as slow. Now plain box-shadows drawn behind the ticket (`.ticket::before`, `::after` in globals.css), same look. Measured in WebKit on
 GitHub: 36 tickets about 10 s before, 1 s after; the test passed 20 of 20 (7 of 15 before). Not measured on a real iPhone.
+
+**Security updates of packages (31 Dec 2026), on `beta`; phones get their part with the next build:** glob 15.0.14, minimatch 11.0.26 (with its two helper
+packages), ws 8.23.4 and 7.5.16, js-yaml 4.3.3 and 3.15.3, and in the app ua-parser-js 1.0.42. `npm audit` 0 for website and app. glob and minimatch
+are pinned in "overrides" of both `package.json` files (move them together). Some were 5 days old (exception to the two-week rule: they are the fix). CricSplit
+doesn't use live connections (ws), and ws isn't in the website's built server files.
