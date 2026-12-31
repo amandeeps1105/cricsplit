@@ -32,14 +32,10 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 ## Where things live
 
 - Next.js 15 App Router + server actions (`src/app`, `src/lib/actions`), Tailwind v4 tokens in `src/app/globals.css`.
-- The public front page (31 Dec 2026): `src/app/page.tsx` and `src/components/front/` (`FrontPage.tsx` the words, `engine.js` the split,
-  scroll and camera path, `ground.js` the 3D ground, `demos.js` pay/collect/Form/features). All its styles are inside `.fp`. three and
-  lenis load only there, after the words. No logo intro on it, no sounds. Files it needs go through `import`, not `public/` (logged-out
-  visitors get the login page for most `public/` addresses: see the matcher in `src/middleware.ts`). The ground is the owner's own: good
-  grass, tall nets on the boundary, players' cars parked behind them, plain fields, a main road far off. Never houses, a worn pitch or a stadium.
-  **Being rebuilt in three rounds** (owner's GO, 31 Dec 2026): 1. opening, story, split (done on `beta`); 2. the week: dues, pay, approve and
-  reminders on their own days, on the scoreboard; 3. Form, features, the end, sharing picture, a proper no-3D backup. His story is in his words;
-  everywhere else a player is "they". GO is needed for each round.
+- The public front page (31 Dec 2026): `src/app/page.tsx` and `src/components/front/` (`FrontPage.tsx` the words, `engine.js` scroll and
+  camera path, `stadium.js` the 3D ground, `demos.js` pay/collect/Form/features, `sound.js`). All its styles are inside `.fp`. three and
+  lenis load only there, after the words. No logo intro on it. Files it needs go through `import`, not `public/` (logged-out visitors get
+  the login page for most `public/` addresses: see the matcher in `src/middleware.ts`).
 - Supabase: every rule is in `supabase/migrations` (RLS for reads, security-definer functions for writes, audit triggers).
   The owner runs each new migration in the Supabase SQL Editor; send him the file. Beta first, then Live.
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;

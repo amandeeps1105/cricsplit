@@ -3,15 +3,13 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { APP } from "@/config/app";
-import { saira } from "./font";
 import "./front.css";
 
 /** How long a scene lasts, in hundredths of a screen of scrolling. */
 const len = (n: number) => ({ "--len": n }) as CSSProperties;
 
 /**
- * The public front page: one match told as you scroll, over a live 3D ground like the owner's own (31 Dec 2026). Being rebuilt in
- * three rounds: the opening, the story and the split are the new design; from "Now tell the team" on is still the first one.
+ * The public front page: one match told as you scroll, over a live 3D ground (owner, 31 Dec 2026).
  * This is only the words; `engine.js` moves them, and brings the 3D and the smooth scrolling once the words are showing.
  */
 export function FrontPage() {
@@ -23,66 +21,54 @@ export function FrontPage() {
     return () => { left = true; stop(); };
   }, []);
   return (
-    <div className={`fp ${saira.variable}`} ref={root}>
-      <div id="sky" aria-hidden="true"><div id="ground" /><div id="shR" /><div id="shade" /></div>
+    <div className="fp" ref={root}>
+      <div id="sky" aria-hidden="true"><div id="ground" /><div id="shade" /></div>
 
       <header id="nav">
         <a className="brand" href="#start" aria-label="CricSplit, back to the top">
           <svg viewBox="96 96 320 320" aria-hidden="true"><path className="ha" d="M362.1 149.9A150 150 0 0 0 149.9 362.1Z"/><path className="hb" d="M149.9 362.1A150 150 0 0 0 362.1 149.9Z"/></svg>
           CricSplit</a>
-        <nav><Link className="quiet" href="/login">Log in</Link><Link className="cta small" href="/teams/new" prefetch={false}>Request a team</Link></nav>
+        <nav><button id="snd" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path className="w" d="M15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4"/><path className="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button><Link className="quiet" href="/login">Log in</Link><Link className="cta small" href="/teams/new" prefetch={false}>Start a team</Link></nav>
       </header>
 
       <main>
-      <section id="start" className="scene" style={len(150)}>
+      <section id="start" className="scene" style={len(330)}>
         <div className="stage">
-          <h1>The match ends at six. Asking for the money goes on all week.</h1>
-          <div className="ask">
-            <div className="fp-bill">
-              <div className="bmain">
-                <div className="bq"><label htmlFor="cost">Ground cost</label><div className="bstep"><button type="button" data-f="cost" data-d="-200" aria-label="₹200 less">−</button><span className="bin"><i>₹</i><input id="cost" inputMode="numeric" autoComplete="off" defaultValue="4,400" maxLength={6} /></span><button type="button" data-f="cost" data-d="200" aria-label="₹200 more">+</button></div></div>
-                <div className="bq"><label htmlFor="count">Players</label><div className="bstep"><button type="button" data-f="count" data-d="-1" aria-label="One player fewer">−</button><span className="bin"><input id="count" inputMode="numeric" autoComplete="off" defaultValue="11" maxLength={2} /></span><button type="button" data-f="count" data-d="1" aria-label="One player more">+</button></div></div>
-              </div>
-              <div className="bstub" aria-live="polite"><span data-eachl>Each owes</span><b data-each>₹400</b></div>
-            </div>
-            <div className="arow"><Link className="cta" href="/teams/new" prefetch={false}>Request a team</Link><p>We&apos;re letting teams in a few at a time. Send a short request.</p></div>
+          <div className="hero" id="hero">
+            <h1><span id="h1a">Match costs,</span> <span id="h1b">settled.</span></h1>
+            <p>CricSplit works out who owes what after every game, sends each player his share, and helps the captain collect it.</p>
+            <div className="row"><Link className="cta" href="/teams/new" prefetch={false}><span className="ball" aria-hidden="true"><i /><i /></span>Start a team</Link><a className="quiet" href="#split">Try it on the field</a></div>
+          </div>
+          <div className="after" id="after">
+            <p className="big" id="six">The match ends at six.</p>
+            <p className="big" id="week">Asking for the money goes on all week.</p>
           </div>
         </div>
       </section>
 
-      <section id="why" aria-labelledby="whyh">
-        <h2 id="whyh">&ldquo;I have paid it.&rdquo;</h2>
-        <div className="story">
-          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager. Developer of CricSplit.</p>
-          <div className="told">
-            <p>I love cricket, and I run a team. Playing was the easy part. Collecting the money afterwards wasn&apos;t.</p>
-            <p>A player would forget to pay for last week&apos;s match. The next week he&apos;d pay for the new one. When I asked about the old one, he&apos;d say, &ldquo;I have paid it.&rdquo;</p>
-            <p>He wasn&apos;t lying. He had paid, just not for that match. And I had nothing to show him, because there was no record. So I paid from my own pocket.</p>
-          </div>
-        </div>
-        <div className="so">
-          <figure><div className="fp-bill"><div className="bmain"><p>Arjun paid today <b>₹600</b></p>
-              <dl><div className="ok"><dt>Last week&apos;s match</dt><dd>Paid</dd></div><div><dt>This week&apos;s match</dt><dd>₹600 left</dd></div></dl></div>
-            <div className="bstub"><span>Saturday</span><b>10:42</b><span>by UPI</span></div></div><figcaption>The same payment, with a record. Made-up player.</figcaption></figure>
-          <div><h3>So I built CricSplit.</h3>
-            <p>Now every rupee has a name, a match and a date. When someone pays, his oldest match is cleared first, and we can both see what&apos;s left.</p></div>
-        </div>
-        <div className="know">
-          <h3>If you run a team, you know the rest.</h3>
-          <ul><li>You scroll through WhatsApp to find who said &ldquo;done&rdquo;.</li><li>You feel bad asking a friend for the same ₹600 again.</li><li>The ground wants its money today, and the team pays whenever it remembers.</li><li>Someone asks where the money went, and you work it out from memory.</li></ul>
+      <section id="bill" className="scene" style={len(330)} aria-label="One bill becomes eleven shares">
+        <div className="stage">
+          <ul className="adds" id="adds"><li>Ground <b>₹4,400</b></li><li>Umpire <b>₹1,100</b></li><li>Two balls <b>₹1,100</b></li></ul>
+          <p className="total" id="total" aria-label="₹6,600"><small>₹</small><span id="totaln">0</span></p>
+          <p className="under" id="under">Eleven played. ₹600 each.</p>
         </div>
       </section>
 
-      <section id="split" className="scene" style={len(330)}>
+      <section id="split" className="scene" style={len(260)}>
         <div className="stage">
           <div className="panel" id="panel">
-            <h2>Split it before you leave the ground.</h2>
-            <div className="fp-bill">
-              <div className="bmain"><ul id="costs" /></div>
-              <div className="bstub"><span data-eachl>Each owes</span><b id="each" data-each>₹600</b></div>
+            <h2>You're the captain. Split it.</h2>
+            <p className="hint">Tap a fielder to waive his fee. Tap again if he didn't play.</p>
+            <div className="fp-ticket">
+              <div className="tmain">
+                <p className="vs">Office XI <span>vs</span> Home XI</p>
+                <ul id="costs" />
+                <div className="chips" id="chips" role="group" aria-label="Add a cost" />
+              </div>
+              <div className="tstub"><span id="eachl">Each pays</span><b id="each">₹600</b><span id="paying">11 paying</span></div>
             </div>
-            <p id="say" role="status">Tap a player to waive their fee. Tap again if they didn&apos;t play.</p>
-            <button className="link" id="reset" type="button" hidden>Start over</button>
+            <p className="say" id="say" role="status">Every cost is split among the players who pay.</p>
+            <button className="link" id="reset" hidden>Start over</button>
           </div>
         </div>
       </section>
@@ -91,7 +77,7 @@ export function FrontPage() {
         <div className="stage">
           <div className="dues" id="dues">
             <h2 id="lh">Now tell the team.</h2>
-            <p id="lp">Slide once, or just keep scrolling. Every player gets their own share on WhatsApp, with a QR code to pay it.</p>
+            <p id="lp">Slide once, or just keep scrolling. Every player gets his own share on WhatsApp, with a QR code to pay it.</p>
             <div className="slide" id="slide">
               <span className="slabel">Slide to share dues</span>
               <button aria-label="Share dues with the team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -128,6 +114,27 @@ export function FrontPage() {
         </div></div>
       </section>
 
+      <section id="why" aria-labelledby="whyh">
+        <h2 id="whyh">&ldquo;I have paid it.&rdquo;</h2>
+        <div className="story">
+          <p>I love cricket, and I run a team. Playing was the easy part. Collecting the money afterwards wasn't.</p>
+          <p>A player would forget to pay for last week's match. The next week he'd pay for the new one. When I asked about the old one, he'd say, &ldquo;I have paid it.&rdquo;</p>
+          <p>He wasn't lying. He had paid, just not for that match. And I had nothing to show him, because there was no record. So I paid from my own pocket.</p>
+        </div>
+        <div className="know">
+          <h3>If you run a team, you know the rest.</h3>
+          <ul><li>You scroll through WhatsApp to find who said &ldquo;done&rdquo;.</li><li>You feel bad asking a friend for the same ₹600 again.</li><li>The ground wants its money today, and the team pays whenever it remembers.</li><li>Someone asks where the money went, and you work it out from memory.</li></ul>
+        </div>
+        <div className="so">
+          <div><p className="lead">So I built CricSplit.</p>
+            <p>Now every rupee has a name, a match and a date. When someone pays, his oldest match is cleared first, and we can both see what's left.</p>
+            <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager. Developer of CricSplit.</p></div>
+          <figure><div className="fp-ticket"><div className="tmain"><span>Arjun paid today</span><b>₹600</b>
+              <dl><div className="ok"><dt>Last week's match</dt><dd>Paid</dd></div><div><dt>This week's match</dt><dd>₹600 left</dd></div></dl></div>
+            <div className="tstub"><span>UPI</span><b>Sat</b><span>10:42 am</span></div></div><figcaption>The same payment, with a record. Made-up player.</figcaption></figure>
+        </div>
+      </section>
+
       <section id="all" className="fp-sheet">
         <div className="head"><h2>What else it does.</h2></div>
         <ul id="ten" />
@@ -146,7 +153,7 @@ export function FrontPage() {
         <div className="stage"><div className="end" id="end">
           <p className="left"><b id="zero">₹6,600</b><span>left to collect</span></p>
           <div id="endc"><h2>Settled. Go and play.</h2>
-            <Link className="cta" href="/teams/new" prefetch={false}>Request a team</Link>
+            <Link className="cta" href="/teams/new" prefetch={false}><span className="ball" aria-hidden="true"><i /><i /></span>Start a team</Link>
             <p>We're letting teams in a few at a time. Send a short request and we'll message you.</p></div>
         </div></div>
       </section>
@@ -162,14 +169,7 @@ export function FrontPage() {
         </div>
       </footer>
 
-      <div id="field" role="group" aria-label="Who played" />
-
-      <aside id="score" aria-label="The collection so far">
-        <div className="cell"><span>Collected</span><b className="plates" id="got" /></div>
-        <div className="cell"><span>Bill</span><b className="plates" id="bill" /></div>
-        <div className="cell"><span>Paid</span><b className="plates" id="paid" /></div>
-        <div className="cell"><span>To go</span><b className="plates" id="togo" /></div>
-      </aside>
+      <div id="field" aria-label="The eleven players" />
     </div>
   );
 }

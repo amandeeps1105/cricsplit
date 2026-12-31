@@ -5,7 +5,7 @@ test.describe("Signing in and the first visit", () => {
   test("visitors see the landing page; private pages send them to log in", async ({ as }) => {
     const page = await as(null);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: "The match ends at six. Asking for the money goes on all week." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Match costs, settled." })).toBeVisible();
     for (const path of ["/dashboard", "/teams", "/profile", "/admin"]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login/);
@@ -63,7 +63,7 @@ test.describe("Signing in and the first visit", () => {
     await expect(page).toHaveURL(/\/login$/);
     await page.goto("/privacy");
     await page.getByRole("button", { name: "Back" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "The match ends at six. Asking for the money goes on all week." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Match costs, settled." })).toBeVisible();
   });
 
   test("the privacy notice covers messages, helpers, retention and rights; licences are public", async ({ as }) => {

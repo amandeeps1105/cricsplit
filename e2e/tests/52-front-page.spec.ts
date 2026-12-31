@@ -13,7 +13,7 @@ async function scene(page: Page, at: number) {
     window.scrollTo({ top: s.top + scrollY + (t % 1) * s.height, behavior: "instant" });
   }, at);
 }
-const ready = (page: Page) => expect(page.locator("#field button")).toHaveCount(16);   // as many as the visitor can ask for; only those who played show
+const ready = (page: Page) => expect(page.locator("#field button")).toHaveCount(11);
 
 test("no sideways scrolling, from a small phone to a computer", async ({ as }) => {
   const page = await as(null);
@@ -21,7 +21,7 @@ test("no sideways scrolling, from a small phone to a computer", async ({ as }) =
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await ready(page);
-    for (const at of [0, 1.3, 2.6, 7.2, 8.5]) {
+    for (const at of [0, 2.4, 7.2, 8.2, 9.6]) {
       await scene(page, at);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `scene ${at} at ${width}`).toBeLessThanOrEqual(0);
     }
@@ -38,7 +38,7 @@ test("log in and start a team lead where they should, and the page works again o
   await expect(footer.getByText("iOS and Android apps coming soon")).toBeVisible();
 
   const menu = page.getByRole("banner");
-  await menu.getByRole("link", { name: "Request a team" }).click();
+  await menu.getByRole("link", { name: "Start a team" }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fteams%2Fnew/);
   await expect(page.getByRole("heading", { name: "Log in to start a team" })).toBeVisible();
   await page.goBack();
@@ -51,67 +51,32 @@ test("the captain's demo: waive a player, add a cost, and the shares follow; sta
   const page = await as(null);
   await page.goto("/");
   await ready(page);
-  await scene(page, 2.6);
-  const stub = page.locator("#each"), row = (name: string) => page.locator("#costs").getByRole("button", { name });
-  await expect(stub).toHaveText("₹600");   // the umpire and the balls have joined the ground
+  await scene(page, 2.35);
+  const stub = page.locator("#each");
+  await expect(stub).toHaveText("₹600");
   await page.getByRole("button", { name: /^Arjun: pays ₹600/ }).click();
   await expect(stub).toHaveText("₹660");
-  await expect(page.locator("#togo")).toHaveText("10");
-  await row("Lunch").click();
-  await expect(stub).toHaveText("₹825");
-  await expect(page.locator("#bill")).toHaveText("₹8,250");
-  await row("Lunch").click();
-  await page.getByRole("button", { name: /^Arjun: waived/ }).click();
-  await expect(page.getByRole("button", { name: /^Arjun: didn't play/ })).toBeVisible();
-  await expect(stub).toHaveText("₹660");
+  await expect(page.locator("#paying")).toHaveText("10 paying");
+  await page.getByRole("button", { name: "+ Scorer" }).click();
+  await expect(stub).toHaveText("₹693");
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(stub).toHaveText("₹600");
-  await expect(page.locator("#togo")).toHaveText("11");
 });
 
-test("the first screen: your own ground cost and players, shared to the last rupee; the scoreboard makes room while you type", async ({ as }) => {
+test("the fielders never cover the ticket, in any window size", async ({ as }) => {
   const page = await as(null);
-  await page.goto("/");
-  await ready(page);
-  const each = page.locator("#start [data-each]"), score = page.locator("#score");
-  await expect(each).toHaveText("₹400");
-  await page.getByLabel("Ground cost").fill("5000");
-  await expect(score).toBeHidden();
-  await page.getByRole("textbox", { name: "Players" }).fill("16");
-  await page.getByRole("textbox", { name: "Players" }).press("Enter");
-  await expect(score).toBeVisible();
-  await expect(page.getByLabel("Ground cost")).toHaveValue("5,000");
-  await expect(each).toHaveText("₹312");
-  await expect(page.locator("#start").getByText("About")).toBeVisible();   // ₹5,000 by 16 leaves ₹8: some pay a rupee more
-  await expect(page.locator("#bill")).toHaveText("₹5,000");
-  await page.getByRole("button", { name: "One player fewer" }).click();
-  await expect(page.locator("#togo")).toHaveText("15");
-  // Nobody can break it: no players and no money go back to something that works
-  await page.getByRole("textbox", { name: "Players" }).fill("0");
-  await page.getByRole("textbox", { name: "Players" }).press("Enter");
-  await expect(page.getByRole("textbox", { name: "Players" })).toHaveValue("11");
-  await page.getByRole("button", { name: "₹200 more" }).click();
-  await scene(page, 2.6);
-  await expect(page.locator("#field button:visible")).toHaveCount(11);
-  const shares = await page.locator("#field button:visible i").allTextContents();
-  expect(shares).toHaveLength(11);
-  expect(shares.reduce((a, t) => a + Number(t.replace(/\D/g, "")), 0)).toBe(7400);   // 5,200 + 1,100 + 1,100
-});
-
-test("the players never cover the ticket or each other, in any window size", async ({ as }) => {
-  const page = await as(null);
-  for (const [width, height] of [[360, 640], [360, 740], [390, 844], [900, 700], [1024, 768], [1201, 915], [1440, 900]]) {
+  for (const [width, height] of [[360, 740], [900, 700], [1024, 768], [1201, 915], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await ready(page);
-    for (let i = 11; i < 16; i++) await page.getByRole("button", { name: "One player more" }).click();
-    await scene(page, 2.6);
-    await expect(page.locator("#field button:visible")).toHaveCount(16);
+    await scene(page, 2.35);
     await expect(page.locator("#panel")).toHaveCSS("opacity", "1");
     await expect.poll(() => page.evaluate(() => {
-      const hit = (a: DOMRect, b: DOMRect) => a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
-      const ticket = document.querySelector("#panel")!.getBoundingClientRect(), tags = [...document.querySelectorAll("#field button i")].map((i) => ({ who: i.parentElement!.textContent, box: i.getBoundingClientRect() }));
-      return tags.filter((t, i) => hit(t.box, ticket) || tags.some((u, j) => j > i && hit(t.box, u.box))).map((t) => t.who);
+      const p = document.querySelector("#panel")!.getBoundingClientRect();
+      return [...document.querySelectorAll("#field button")].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;
+      }).map((b) => b.textContent);
     }), { message: `${width}x${height}` }).toEqual([]);
   }
 });
@@ -186,13 +151,15 @@ test("search engines and shared links: title, picture and the list of pages, ope
   expect(await map.text()).toContain("/help</loc>");
 });
 
-test("no sounds: nothing to switch on, and none are fetched", async ({ as }) => {
+test("sounds are only fetched once the visitor turns them on", async ({ as }) => {
   const page = await as(null);
   const sounds: string[] = [];
-  page.on("request", (r) => { if (r.url().includes(".mp3")) sounds.push(r.url()); });
+  page.on("response", (r) => { if (r.url().includes(".mp3")) sounds.push(`${r.status()}`); });
   await page.goto("/");
   await ready(page);
   await scene(page, 3.5);
-  await expect(page.getByRole("button", { name: "Sound" })).toHaveCount(0);
   expect(sounds).toEqual([]);
+  await page.getByRole("button", { name: "Sound" }).click();
+  await expect.poll(() => sounds).toEqual(["200", "200", "200", "200"]);
+  await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
 });
