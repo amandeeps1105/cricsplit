@@ -15,7 +15,9 @@ const PARTS: { name: string; what: string; licence: string; href: string }[] = [
   { name: "react-easy-crop", what: "cropping photos and logos", licence: "MIT", href: "https://github.com/ValentinH/react-easy-crop/blob/main/LICENSE" },
   { name: "pdf-lib and @pdf-lib/fontkit", what: "match PDFs", licence: "MIT", href: "https://github.com/Hopding/pdf-lib/blob/master/LICENSE.md" },
   { name: "node-qrcode", what: "QR codes on match PDFs", licence: "MIT", href: "https://github.com/soldair/node-qrcode/blob/master/license" },
+  { name: "Lenis", what: "smooth scrolling on the front page", licence: "MIT", href: "https://github.com/darkroomengineering/lenis/blob/main/LICENSE" },
   { name: "Urbanist", what: "the main typeface", licence: "SIL Open Font License 1.1", href: "https://github.com/coreyhu/Urbanist/blob/main/OFL.txt" },
+  { name: "Saira Condensed", what: "the scoreboard figures on the front page", licence: "SIL Open Font License 1.1", href: "https://github.com/Omnibus-Type/Saira/blob/master/OFL.txt" },
   { name: "Plus Jakarta Sans", what: "the typeface on match PDFs", licence: "SIL Open Font License 1.1", href: "https://github.com/tokotype/PlusJakartaSans/blob/master/OFL.txt" },
 ];
 

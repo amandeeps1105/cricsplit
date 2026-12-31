@@ -32,10 +32,14 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 ## Where things live
 
 - Next.js 15 App Router + server actions (`src/app`, `src/lib/actions`), Tailwind v4 tokens in `src/app/globals.css`.
-- The public front page (31 Dec 2026): `src/app/page.tsx` and `src/components/front/` (`FrontPage.tsx` the words, `engine.js` scroll and
-  camera path, `stadium.js` the 3D ground, `demos.js` pay/collect/Form/features, `sound.js`). All its styles are inside `.fp`. three and
-  lenis load only there, after the words. No logo intro on it. Files it needs go through `import`, not `public/` (logged-out visitors get
-  the login page for most `public/` addresses: see the matcher in `src/middleware.ts`).
+- The public front page (31 Dec 2026): `src/app/page.tsx` and `src/components/front/` (`FrontPage.tsx` the words, `engine.js` the split,
+  scroll and sizes, `ground.js` the pictures and players on a 2D canvas, `demos.js` share/pay/approve/Form/features, `sound.js`, `img/`).
+  All its styles are inside `.fp`. The pictures load after the words, sounds only when asked for. No logo intro on it. Files it needs go
+  through `import`, not `public/` (logged-out visitors get the login page for most `public/` addresses: see the matcher in `src/middleware.ts`).
+  Cricket rules the owner set: never more than 11 on the field (others share the bill from the bench), everyone inside the rope and facing the
+  pitch, at most 5 outside the 30-yard circle, the bowler without a cap and just left of the stumps, batters in another kit (cream when the
+  fielders wear white), one kit per visit. His own ground: good grass, tall nets, cars and bikes behind them, plain fields; never houses or a
+  worn pitch. No charge for a lost ball. No "howzat" sound. He approves changes as a private prototype first, then says "beta".
 - Supabase: every rule is in `supabase/migrations` (RLS for reads, security-definer functions for writes, audit triggers).
   The owner runs each new migration in the Supabase SQL Editor; send him the file. Beta first, then Live.
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;

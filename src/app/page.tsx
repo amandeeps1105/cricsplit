@@ -6,8 +6,8 @@ import { APP, IS_BETA } from "@/config/app";
 import { landingAnnouncement } from "@/lib/announcement";
 
 const title = `${IS_BETA ? "[Beta] " : ""}${APP.name}: split cricket match costs and collect them`;
-const description = "CricSplit works out who owes what after every cricket match, sends each player his share on WhatsApp with a UPI QR code, and helps the captain collect it.";
-const picture = { url: share.src, width: share.width, height: share.height, alt: "A cricket stadium seen from above, with the words Match costs, settled." };
+const description = "CricSplit works out who owes what after every cricket match, sends each player their share on WhatsApp with a UPI QR code, and helps the captain collect it.";
+const picture = { url: share.src, width: share.width, height: share.height, alt: "A local cricket ground with a match going on, and the words: Won by 4 runs. Now collect ₹4,400 from 11 players." };
 
 export const metadata: Metadata = {
   title: { absolute: title },
