@@ -69,7 +69,9 @@ export function start(root) {
   let keys, fit = 600; const PH = { y: .088, z: 10.11, h: .16 }; // the phone: where it stands, and how tall it is
   function path() {
     const a = innerWidth / innerHeight, tall = a < 1, wide = innerWidth > 820;
-    const over = 74 / (Math.tan(19 * Math.PI / 180) * Math.min(wide ? .94 : innerHeight < 700 ? .50 : .60, a * 1.02));
+    // On a computer the fielders (up to 54 m out, from 31.5% across) keep clear of the ticket on the right
+    const W = innerWidth, room = (W * .685 - Math.min(430, W * .4) - Math.max(W * .05, 20) - 54) * 2 * 74 / (54 * innerHeight);
+    const over = 74 / (Math.tan(19 * Math.PI / 180) * Math.min(wide ? Math.min(.94, room) : innerHeight < 700 ? .50 : .60, a * 1.02));
     fit = innerWidth > 820 ? Math.min(innerHeight * .84, 700) : Math.min(innerHeight * .73, 640, innerWidth * .9 * 1.82);
     const near = PH.h / (2 * Math.tan(19 * Math.PI / 180) * fit / innerHeight);
     const low = [tall ? -.62 : -1.15, .42, tall ? 13.6 : 13.0], look = [tall ? -.30 : -.62, tall ? 1.75 : 1.62, 9.2];
@@ -182,7 +184,7 @@ export function start(root) {
     /* the players fly from the middle of the bill to their places */
     const seen = step(p2, .50, .56) * (1 - step(t, 2.76, 2.92)); field.style.visibility = seen < .01 ? 'hidden' : '';
     if (seen > .01) { const [W, H] = S ? S.size() : [innerWidth, innerHeight];
-      men.forEach((m, i) => { const f = step(p2, .50 + (i % 6) * .022, .74 + (i % 6) * .022); let q = S ? S.place(m.x, m.z) : [W * (innerWidth > 820 ? .34 : .5) + m.x * W * (innerWidth > 820 ? .0045 : .0066), innerWidth > 820 ? H * .5 + m.z * H * .0062 : H * .33 + m.z * H * .0043];
+      men.forEach((m, i) => { const f = step(p2, .50 + (i % 6) * .022, .74 + (i % 6) * .022); let q = S ? S.place(m.x, m.z) : [W * (innerWidth > 820 ? .3 : .5) + m.x * W * (innerWidth > 820 ? .0037 : .0066), innerWidth > 820 ? H * .5 + m.z * H * .0062 : H * .33 + m.z * H * .0043];
         const arc = Math.sin(f * Math.PI) * -46; m.el.style.opacity = seen; m.el.style.transform = `translate(${mix(W / 2, q[0], f)}px,${mix(vh / 2, q[1], f) + arc}px) scale(${mix(.5, 1, f)})`; }); }
 
     /* scene 5: the phone starts as a speck against the stumps and grows as the camera reaches it */

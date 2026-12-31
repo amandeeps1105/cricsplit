@@ -63,6 +63,24 @@ test("the captain's demo: waive a player, add a cost, and the shares follow; sta
   await expect(stub).toHaveText("₹600");
 });
 
+test("the fielders never cover the ticket, in any window size", async ({ as }) => {
+  const page = await as(null);
+  for (const [width, height] of [[360, 740], [900, 700], [1024, 768], [1201, 915], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await ready(page);
+    await scene(page, 2.35);
+    await expect(page.locator("#panel")).toHaveCSS("opacity", "1");
+    await expect.poll(() => page.evaluate(() => {
+      const p = document.querySelector("#panel")!.getBoundingClientRect();
+      return [...document.querySelectorAll("#field button")].filter((b) => {
+        const r = b.getBoundingClientRect();
+        return r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;
+      }).map((b) => b.textContent);
+    }), { message: `${width}x${height}` }).toEqual([]);
+  }
+});
+
 test("the player's and the captain's demos: pay by UPI, approve, remind", async ({ as }) => {
   const page = await as(null);
   await page.goto("/");
