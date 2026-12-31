@@ -35,7 +35,7 @@ export function FrontPage() {
         <a className="brand" href="#start" aria-label="CricSplit, back to the top">
           <svg viewBox="96 96 320 320" aria-hidden="true"><path className="ha" d="M362.1 149.9A150 150 0 0 0 149.9 362.1Z"/><path className="hb" d="M149.9 362.1A150 150 0 0 0 362.1 149.9Z"/></svg>
           CricSplit</a>
-        <nav><button id="snd" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path className="w" d="M15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4"/><path className="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button><Link className="quiet" href="/login">Log in</Link><Link className="cta small" href="/teams/new" prefetch={false}>Request a team</Link></nav>
+        <nav><button id="snd" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path className="w" d="M15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4"/><path className="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button><Link className="quiet" href="/login">Log In</Link><Link className="cta small" href="/teams/new" prefetch={false}>Request a Team</Link></nav>
       </header>
 
       <main>
@@ -50,7 +50,7 @@ export function FrontPage() {
               </div>
               <div className="bstub" aria-live="polite"><span data-eachl>Each owes</span><b data-each>₹400</b></div>
             </div>
-            <div className="arow"><Link className="cta" href="/teams/new" prefetch={false}>Request a team</Link><p>We&rsquo;re letting teams in a few at a time. Send a short request.</p></div>
+            <div className="arow"><Link className="cta" href="/teams/new" prefetch={false}>Request a Team</Link><p>We&rsquo;re letting teams in a few at a time. Send a short request.</p></div>
           </div>
         </div>
       </section>
@@ -58,7 +58,7 @@ export function FrontPage() {
       <section id="why" aria-labelledby="whyh">
         <h2 id="whyh">&ldquo;I have paid it.&rdquo;</h2>
         <div className="story">
-          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager. Developer of CricSplit.</p>
+          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager<br />Engineered by Amandeep</p>
           <div className="told">
             <p>I love cricket, and I run a team. Playing was the easy part. Collecting the money afterwards wasn&rsquo;t.</p>
             <p>A player would forget to pay for last week&rsquo;s match. The next week he&rsquo;d pay for the new one. When I asked about the old one, he&rsquo;d say, &ldquo;I have paid it.&rdquo;</p>
@@ -90,7 +90,7 @@ export function FrontPage() {
             </div>
             <div id="bench" hidden><p>On the bench, sharing the bill</p><div id="subs" /></div>
             <p id="say" role="status">Tap a fielder to waive his fee. Tap again if he didn&rsquo;t play.</p>
-            <button className="link" id="reset" type="button" hidden>Start over</button>
+            <button className="link" id="reset" type="button" hidden>Start Over</button>
           </div>
         </div>
       </section>
@@ -98,7 +98,7 @@ export function FrontPage() {
       <section id="week" className="scene" style={len(600)} aria-label="How the money comes in, step by step">
         <div className="stage"><div className="days">
           <div className="day" id="d0"><h2>Share the dues. Everyone gets their own.</h2><p className="lead">One slide sends each player their share on WhatsApp, with a QR code to pay it. The money comes straight to you.</p>
-            <div className="slide" id="slide"><span className="slabel">Slide to share dues</span><button type="button" aria-label="Share dues with the team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+            <div className="slide" id="slide"><span className="slabel">Slide to Share Dues</span><button type="button" aria-label="Share dues with the team"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
             <p className="wa" id="wa0" role="status" /><p className="tinyn">A demo with made-up players. Nothing is sent.</p></div>
           <div className="day" id="d1"><h2>Now you&rsquo;re the player. Pay it.</h2><p className="lead">The QR already has your amount in it. The money goes straight to your captain, never through CricSplit.</p><p className="turn" id="turn">Go on, pay on the phone.</p></div>
           <div className="day" id="d2"><h2>Seen it in your bank? Approve it.</h2><div id="deck" /><div id="acts" /><p id="csay" role="status" /></div>
@@ -106,7 +106,7 @@ export function FrontPage() {
           <div className="day" id="d4"><h2>Still nothing? It asks again.</h2><p className="lead" id="p4" /><p className="wa" id="wa4" /></div>
           <div className="day" id="d5"><h2>All in. That&rsquo;s your second win.</h2><p className="lead" id="p5" /></div>
         </div>
-          <div id="over" role="group" aria-label="The six steps"><button type="button"><i aria-hidden="true" /><span>Share</span></button><button type="button"><i aria-hidden="true" /><span>Pay</span></button><button type="button"><i aria-hidden="true" /><span>Approve</span></button><button type="button"><i aria-hidden="true" /><span>Remind</span></button><button type="button"><i aria-hidden="true" /><span>Again</span></button><button type="button"><i aria-hidden="true" /><span>All in</span></button></div></div>
+          <div id="over" role="group" aria-label="The six steps"><button type="button"><i aria-hidden="true" /><span>Share</span></button><button type="button"><i aria-hidden="true" /><span>Pay</span></button><button type="button"><i aria-hidden="true" /><span>Approve</span></button><button type="button"><i aria-hidden="true" /><span>Remind</span></button><button type="button"><i aria-hidden="true" /><span>Again</span></button><button type="button"><i aria-hidden="true" /><span>All In</span></button></div></div>
       </section>
 
       <section id="form" className="scene" style={len(170)}>
@@ -115,7 +115,7 @@ export function FrontPage() {
             <div className="row2"><div id="flap" aria-hidden="true" /><p role="status"><b id="gw" /><span id="gh" /></p></div>
             <p className="how">How long you took to pay for your last five matches, newest on the right. Tap one to pay later.</p>
             <div id="balls" />
-            <div id="presets" role="group" aria-label="Examples"><button data-d="1,1,1,1,1">Always quick</button><button data-d="1,1,5,1,1">Late once</button><button data-d="5,10,20,20,40">Always chased</button></div>
+            <div id="presets" role="group" aria-label="Examples"><button data-d="1,1,1,1,1">Always Quick</button><button data-d="1,1,5,1,1">Late Once</button><button data-d="5,10,20,20,40">Always Chased</button></div>
           </div><i className="leg" /><i className="leg" />
         </div></div>
       </section>
@@ -129,14 +129,14 @@ export function FrontPage() {
             <div id="who" role="group" aria-label="Show features for"><button data-w="all" aria-pressed="true">Everyone</button><button data-w="c" aria-pressed="false">Captains</button><button data-w="p" aria-pressed="false">Players</button></div></div>
           <p id="n" role="status" />
           <div id="list" />
-          <p id="none" hidden>We couldn't find that. <button className="link" id="clear">Show everything</button></p>
-          <button className="ghostd" id="less">Show fewer</button>
+          <p id="none" hidden>We couldn't find that. <button className="link" id="clear">Show Everything</button></p>
+          <button className="ghostd" id="less">Show Fewer</button>
         </div>
       </section>
 
       <section id="settled" className="scene" style={len(170)}>
         <div className="stage"><div className="end" id="end"><h2><span>Nothing left to collect.</span> <span>Go and play.</span></h2>
-          <Link className="cta" href="/teams/new" prefetch={false}>Request a team</Link>
+          <Link className="cta" href="/teams/new" prefetch={false}>Request a Team</Link>
           <p>We&rsquo;re letting teams in a few at a time. Send a short request and we&rsquo;ll message you.</p></div></div>
       </section>
       </main>
@@ -144,10 +144,10 @@ export function FrontPage() {
       <div id="phone"><div className="bezel"><div id="screen" /><i id="finger" aria-hidden="true" /></div></div>
 
       <footer>
-        <nav className="flinks" aria-label="More"><Link className="quiet" href="/login">Log in</Link><Link className="quiet" href="/help">Help</Link><Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link><a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><a className="quiet totop" href="#start">Back to top</a></nav>
+        <nav className="flinks" aria-label="More"><Link className="quiet" href="/login">Log In</Link><Link className="quiet" href="/help">Help</Link><Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link><a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><a className="quiet totop" href="#start">Back to Top</a></nav>
         <div className="foot">
           <AppsSoon />
-          <p>Developed by Amandeep Singh</p>
+          <p>Engineered by Amandeep</p>
         </div>
       </footer>
 
@@ -156,7 +156,7 @@ export function FrontPage() {
       <aside id="score" aria-label="The collection so far">
         <div className="cell"><span>Collected</span><b className="plates" id="got" /></div>
         <div className="cell target"><span>Target</span><b className="plates" id="bill" /></div>
-        <div id="chase"><div className="cell"><span>Need</span><b className="plates" id="need" /></div><div className="cell from"><span>from</span><b className="plates" id="togo" /><span id="pl">players</span></div><b id="won">Chased down.</b></div>
+        <div id="chase"><div className="cell"><span>Need</span><b className="plates" id="need" /></div><div className="cell from"><span>from</span><b className="plates" id="togo" /><span id="pl">Players</span></div><b id="won">Chased down.</b></div>
       </aside>
     </div>
   );

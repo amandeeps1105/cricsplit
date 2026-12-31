@@ -24,7 +24,7 @@ export function SiteContents({ items }: { items: { id: string; title: string }[]
     const box = list.current, line = box?.querySelector<HTMLElement>("[aria-current]");
     if (!box || !line) return;
     const a = line.getBoundingClientRect(), b = box.getBoundingClientRect();
-    if (a.top < b.top || a.bottom > b.bottom) box.scrollTop += a.top - b.top - box.clientHeight / 2;
+    if (a.top < b.top || a.bottom > b.bottom - 40) box.scrollTop += a.top - b.top - box.clientHeight / 2;
   }, [now]);
   return (
     <nav className="toc" aria-label="On this page" ref={list}>

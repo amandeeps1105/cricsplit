@@ -136,7 +136,7 @@ test("the six steps: share, pay by UPI, approve, refuse, reminders, and all in",
   const phone = page.locator("#phone");
   await phone.getByRole("button", { name: "I've Paid" }).click();
   await expect(phone.getByRole("button", { name: "Submit for review" })).toBeDisabled();
-  await phone.getByRole("button", { name: /Add the payment screenshot/ }).click();
+  await phone.getByRole("button", { name: /Add the Payment Screenshot/ }).click();
   await phone.getByRole("button", { name: "Submit for review" }).press("Enter");
   await expect(phone.getByText("In Review")).toBeVisible();
 
@@ -151,7 +151,7 @@ test("the six steps: share, pay by UPI, approve, refuse, reminders, and all in",
 
   await step(page, "Remind");
   await expect(page.locator("#wa3")).toContainText("Reminder: ₹600");
-  await step(page, "All in");
+  await step(page, "All In");
   await expect(page.locator("#got")).toHaveText("₹6,600");
   await expect(page.getByText("Chased down.")).toBeVisible();
 });
@@ -173,7 +173,7 @@ test("Form changes with how late you pay; every feature can be searched", async 
   await expect(page.getByText("Exceptional")).toBeVisible();
   await page.getByRole("button", { name: "Always chased" }).click();
   await expect(page.getByText("Slow", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: /See all \d+ features/ }).click();
+  await page.getByRole("button", { name: /See All \d+ Features/ }).click();
   await page.getByRole("searchbox", { name: "Search the features" }).fill("treasurer");
   await expect(page.locator("#list").getByText("Appoint a treasurer")).toBeVisible();
   await expect(page.locator("#list").getByText("Delete your account")).toBeHidden();

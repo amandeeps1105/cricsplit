@@ -27,7 +27,7 @@ export function start(root) {
   // The other side's two batters and the umpire: on the field, never on your bill
   const others = [['bat', .55, -7.7], ['bat', 2.3, 7.7], ['umpire', .4, 12.6]].map(([role, x, z]) => ({ role, x, z, len: 1, on: 1, ring: 0, s: '' })), all = [...men, ...others];
   Object.assign(men[0], { endtall: -3.3 }); Object.assign(others[1], { end: 4.4, endtall: 3.4 }); Object.assign(others[2], { tall: -.55 });
-  const costs = [['Ground', 4400, true], ['Umpire', 1100, false], ['Two balls', 1100, false], ['Lunch', 1650, false]].map(([name, amount, on]) => ({ name, amount, on }));
+  const costs = [['Ground', 4400, true], ['Umpire', 1100, false], ['Two Balls', 1100, false], ['Lunch', 1650, false]].map(([name, amount, on]) => ({ name, amount, on }));
   // `count`: how many played (typed by the visitor). `touched`: they changed the bill themselves, so scrolling no longer does. `sent`: the dues went out
   let fly = 0, count = 11, touched = false, playing = false, sent = false, w = -1, cards = [], ok = new Set(), waiting = null;
   const team = () => men.slice(0, count), payers = () => team().filter((m) => !m.s), bill = () => costs.reduce((a, c) => a + (c.on ? c.amount : 0), 0);
@@ -73,7 +73,7 @@ export function start(root) {
       const state = m.paid ? 'paid' : m.s || (review ? 'review' : ''), text = m.paid ? 'Paid' : m.s === 'waived' ? 'Waived' : m.s ? 'Out' : review ? 'Check' : inr(m.due);
       if (m.el.dataset.s !== state) m.el.dataset.s = state; if (m.el.firstChild.textContent !== text) m.el.firstChild.textContent = text; m.el.tabIndex = playing ? 0 : -1;
       m.el.setAttribute('aria-label', playing ? `${m.name}: ${m.s === 'waived' ? 'waived' : m.s ? "didn't play" : `pays ${text}`}. Tap to change.` : `${m.name}: ${text}`); });
-    plates($('got'), inr(done.reduce((a, m) => a + m.due, 0))); plates($('bill'), inr(bill())); const left = pay.filter((m) => !done.includes(m)); plates($('need'), inr(left.reduce((a, m) => a + m.due, 0))); plates($('togo'), String(left.length)); $('pl').textContent = left.length === 1 ? 'player' : 'players'; $('chase').classList.toggle('done', !left.length); dirty = true;
+    plates($('got'), inr(done.reduce((a, m) => a + m.due, 0))); plates($('bill'), inr(bill())); const left = pay.filter((m) => !done.includes(m)); plates($('need'), inr(left.reduce((a, m) => a + m.due, 0))); plates($('togo'), String(left.length)); $('pl').textContent = left.length === 1 ? 'Player' : 'Players'; $('chase').classList.toggle('done', !left.length); dirty = true;
   }
   const owing = () => payers().filter((m) => !paid(m)).at(-1);
   function show(msg) {
@@ -105,7 +105,7 @@ export function start(root) {
     submitted(m, app) { waiting = m; sound.play('bat', .5, 1.1); D.paidWith(m, app); tags(); },
     approved(m) { ok.add(m); sound.play('bat', .9); tags(); }, refused(m) { m.no = true; sound.play('clunk', .7, .75); tags(); }
   });
-  const dues = D.slider($('slide'), 'Slide to share dues', (say) => {
+  const dues = D.slider($('slide'), 'Slide to Share Dues', (say) => {
     sent = true; sound.play('bat', 1); $('d0').classList.add('sent'); const to = payers().filter((m) => m.name !== 'You'); say(to.length ? `Shared with ${to.length} player${to.length > 1 ? 's' : ''}` : 'Only you are paying');
     if (to[0]) wa($('wa0'), to[0].name, `Your share vs Home XI is ${inr(to[0].due)}. Scan the QR to pay.`);
   });

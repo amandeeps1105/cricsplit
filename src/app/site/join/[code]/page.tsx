@@ -25,7 +25,7 @@ export default async function SiteJoinPage({ params }: { params: Promise<{ code:
           <h1>Join Your Team</h1>
           <div className="team"><TeamBadge name={info.team_name} logoUrl={info.logo_url} size={84} /><b data-testid="join-team">{info.team_name}</b></div>
           <p className="lead">Log in with your mobile number, then ask the captain to let you in.</p>
-          <Link className="cta big" href={`/login?next=${encodeURIComponent(`/join/${code}`)}`}>Log in to join</Link>
+          <Link className="cta big" href={`/login?next=${encodeURIComponent(`/join/${code}`)}`}>Log In to Join</Link>
         </>
       ) : (
         <>

@@ -28,7 +28,7 @@ export function createDemos(root, signal, on) {
   let payer = null, app = 'Google Pay', proof = false, onReset = () => {};
   function pay(m, step = 1) {
     payer = m; const el = $('screen');
-    if (!m) { el.innerHTML = '<div class="empty"><b>Nobody owes you anything.</b><p>You are covering the whole bill yourself.</p><button class="pbtn" id="undo">Bring them back</button></div>'; $('undo').onclick = onReset; return; }
+    if (!m) { el.innerHTML = '<div class="empty"><b>Nobody owes you anything.</b><p>You are covering the whole bill yourself.</p><button class="pbtn" id="undo">Bring Them Back</button></div>'; $('undo').onclick = onReset; return; }
     const top = `<div class="ptop"><small>${step < 3 ? `Step ${step} of 2` : 'Sent for review'}</small><span>${m.name}, you ${step < 3 ? 'owe' : 'sent'} your captain</span><b><i>₹</i>${m.due.toLocaleString('en-IN')}</b></div>`;
     if (step === 1) {
       el.innerHTML = top + `<div class="pbody"><div class="pt"><div>${qr}</div><p><span>Amount</span><b>${inr(m.due)}</b><span>Reference</span><em>CS-1912DD</em></p></div>
@@ -38,12 +38,12 @@ export function createDemos(root, signal, on) {
       el.innerHTML = top + `<div class="pbody"><h3>How did you pay?</h3><div class="apps6">${APPS.map((a) => `<button aria-pressed="${a === app}">${a}</button>`).join('')}</div>
         <button class="proof" id="proof"></button><div class="slide" id="psl"><span class="slabel"></span><button aria-label="Submit for review"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div><p class="tiny">Your payment time is locked when you submit.</p></div>`;
       const s = psl = slider($('psl'), '', () => { setTimeout(() => { if (signal.aborted) return; pay(m, 3); if (!ghost) on.submitted(m, app); }, calm ? 0 : 650); });
-      const draw = () => { const cash = app === 'Cash'; $('proof').hidden = cash; $('proof').classList.toggle('on', proof); $('proof').innerHTML = proof ? '<b>✓ Screenshot added</b><span>Only you and whoever collects can see it</span>' : '<b>+ Add the payment screenshot</b><span>Tap to add a pretend one</span>'; s.lock(!cash && !proof, cash || proof ? 'Submit for review' : 'Add your proof first'); };
+      const draw = () => { const cash = app === 'Cash'; $('proof').hidden = cash; $('proof').classList.toggle('on', proof); $('proof').innerHTML = proof ? '<b>✓ Screenshot Added</b><span>Only you and whoever collects can see it</span>' : '<b>+ Add the Payment Screenshot</b><span>Tap to add a pretend one</span>'; s.lock(!cash && !proof, cash || proof ? 'Submit for Review' : 'Add Your Proof First'); };
       $('proof').onclick = () => { proof = !proof; draw(); };
       el.querySelectorAll('.apps6 button').forEach((b) => b.onclick = () => { app = b.textContent; el.querySelectorAll('.apps6 button').forEach((x) => x.setAttribute('aria-pressed', x === b)); draw(); }); draw();
     } else {
       const now = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-      el.innerHTML = top + `<div class="pbody"><div class="rc"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M24 12v12l8 5"/></svg><b>In Review</b><p>Waiting for your captain to approve.</p><dl><dt>Paid with</dt><dd>${app}</dd><dt>Time locked</dt><dd>${now}</dd></dl></div><p class="tiny">Even if the captain checks it tomorrow, you paid on time.</p><button class="pbtn ghost" id="again">${ghost ? "Now you try" : "Pay again"}</button></div>`;
+      el.innerHTML = top + `<div class="pbody"><div class="rc"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M24 12v12l8 5"/></svg><b>In Review</b><p>Waiting for your captain to approve.</p><dl><dt>Paid with</dt><dd>${app}</dd><dt>Time locked</dt><dd>${now}</dd></dl></div><p class="tiny">Even if the captain checks it tomorrow, you paid on time.</p><button class="pbtn ghost" id="again">${ghost ? "Now You Try" : "Pay Again"}</button></div>`;
       $('again').onclick = () => pay(m, 1); el.querySelector('.rc').setAttribute('role', 'status');
     }
   }
@@ -84,7 +84,7 @@ export function createDemos(root, signal, on) {
     const el = $('deck'), acts = $('acts'); el.innerHTML = ''; acts.innerHTML = '';
     deck.slice(0, 3).reverse().forEach((c, i, a) => { const d = a.length - 1 - i, t = document.createElement('div'); t.className = 'fp-bill pc'; t.style.setProperty('--d', d); if (d) t.setAttribute('aria-hidden', 'true');
       t.innerHTML = `<div class="bmain"><span>${c.app === 'Cash' ? 'Count this in your hand' : 'Look for this in your bank'}</span><b>${inr(c.m.due)}</b><span>From ${c.m.name}, vs Home XI</span></div><div class="bstub"><strong>${c.app}</strong>${c.app === 'Cash' ? '' : `<span>UTR</span><em>${c.utr}</em>`}</div>`; el.append(t); if (!d) drag(t); });
-    if (deck.length) { acts.innerHTML = '<button type="button" class="cta yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>Approve</button><button type="button" class="ghostb no">Not received</button>'; acts.children[0].onclick = () => act(true); acts.children[1].onclick = () => act(false); }
+    if (deck.length) { acts.innerHTML = '<button type="button" class="cta yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>Approve</button><button type="button" class="ghostb no">Not Received</button>'; acts.children[0].onclick = () => act(true); acts.children[1].onclick = () => act(false); }
     else el.innerHTML = `<div class="done"><b>${total ? "That's the quick ones." : 'Nothing to check.'}</b><p>${total ? 'Each of them has been told on WhatsApp.' : 'You are covering this one yourself.'}</p></div>`;
   }
   function act(yes) {
@@ -107,7 +107,7 @@ export function createDemos(root, signal, on) {
   const DAYS = [1, 5, 10, 20, 40], pts = (d) => d <= 1 ? 1 : d <= 3 ? .85 : d <= 7 ? .65 : d <= 14 ? .35 : d <= 30 ? .1 : 0;
   let days = [1, 1, 1, 1, 1], shown = 0, flipT;
   function form(first) {
-    $('balls').innerHTML = days.map((d, i) => `<button data-l="${DAYS.indexOf(d)}" aria-label="Match ${i + 1} of 5${i === 4 ? ', the newest' : ''}: paid after ${d} day${d > 1 ? 's' : ''}. Tap to change."><b>${d}</b><span>day${d > 1 ? 's' : ''}</span></button>`).join('');
+    $('balls').innerHTML = days.map((d, i) => `<button data-l="${DAYS.indexOf(d)}" aria-label="Match ${i + 1} of 5${i === 4 ? ', the newest' : ''}: paid after ${d} day${d > 1 ? 's' : ''}. Tap to change."><b>${d}</b><span>Day${d > 1 ? 's' : ''}</span></button>`).join('');
     [...$('balls').children].forEach((b, i) => b.onclick = () => { days[i] = DAYS[(DAYS.indexOf(days[i]) + 1) % DAYS.length]; form(); $('balls').children[i].focus({ preventScroll: true }); $('balls').children[i].classList.add('hit'); });
     let w = 1, a = 0, b = 0; for (const d of [...days].reverse()) { a += w * pts(d); b += w; w *= .9; } const v = a / b;
     const g = days.every((d) => d <= 3) ? 0 : v >= .8 ? 1 : v >= .6 ? 2 : v >= .4 ? 3 : v >= .2 ? 4 : 5;
@@ -139,7 +139,7 @@ export function createDemos(root, signal, on) {
       ['Before the match', [['Team join link', 'Post one link in the WhatsApp group. Players ask to join, you approve.'], ["Who's playing", 'Players answer In, Maybe or Out with one tap.'], ['Straight to a match', 'Everyone who said In is already ticked.'], ['Repeat last match', 'Same players, same ground, same costs, already filled in.']]],
       ['At the ground', [['Different costs for different players', 'Lunch for nine, a cold drink for one, the ground for all.'], ['Reduce a fee', 'Set a smaller amount for one player.'], ['Someone else paid first', 'Record who paid upfront, and it comes off what they owe.'], ['The whole split as a table', 'Every cost, every player, every sum, in one place.']]],
       ['After the match', [['Cash counts too', 'A player says they paid in cash, and you confirm you have it.'], ['Pay players back', 'If someone paid for the ground, you can see what the team owes them.'], ['Appoint a treasurer', 'Someone else can collect the money. You stay captain.'], ['Numbers and UPI IDs stay masked', 'They are only ever shown in part.']]]];
-    $('ten').innerHTML = DAYS.map(([g, l]) => `<div><h3>${g}</h3><ul>${l.map(([n, d]) => `<li><b>${n}</b><span>${d}</span></li>`).join('')}</ul></div>`).join(''); $('more').textContent = `See all ${N} features`;
+    $('ten').innerHTML = DAYS.map(([g, l]) => `<div><h3>${g}</h3><ul>${l.map(([n, d]) => `<li><b>${n}</b><span>${d}</span></li>`).join('')}</ul></div>`).join(''); $('more').textContent = `See All ${N} Features`;
     const open = (o) => { $('full').hidden = !o; $('ten').hidden = o; $('more').hidden = o; $('more').setAttribute('aria-expanded', o); dispatchEvent(new Event('resize')); };
     $('more').onclick = () => { open(true); $('q').focus({ preventScroll: true }); };
     $('less').onclick = () => { q.value = ''; root.querySelector('#who button').click(); open(false); $('all').scrollIntoView(); $('more').focus({ preventScroll: true }); };

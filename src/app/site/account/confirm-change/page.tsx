@@ -17,7 +17,7 @@ export default async function SiteConfirmChangePage({ searchParams }: { searchPa
   if (status === "waiting") {
     return (
       <Message title={title}
-        actions={<><form action={confirmChange}><input type="hidden" name="t" value={t} /><button className="cta">Yes, confirm the change</button></form>{open}</>}
+        actions={<><form action={confirmChange}><input type="hidden" name="t" value={t} /><button className="cta">Yes, Confirm the Change</button></form>{open}</>}
         foot={<>Not you? Don&apos;t press anything, and email <a href="mailto:hello@cricsplit.com">hello@cricsplit.com</a> straight away. Nothing changes without this confirmation.</>}>
         Someone asked to move your CricSplit login to the number ending <b>{ending}</b>. Only confirm if that was you.
       </Message>

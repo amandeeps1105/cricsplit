@@ -81,7 +81,7 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await computer.goto(link);
     await expect(computer.locator(".site").getByText(target.slice(-4), { exact: true })).toBeVisible();
     expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("0");
-    await press(computer, "Yes, confirm the change");
+    await press(computer, "Yes, Confirm the Change");
     await expect(computer.locator(".site").getByRole("heading", { name: "Confirmed" })).toBeVisible();
     expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("1");
     sql(`update contact_change_requests set confirmed_at = null where auth_user_id = '${me.auth}'`);

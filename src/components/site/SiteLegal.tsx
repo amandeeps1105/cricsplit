@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { inline, type LegalDoc } from "@shared/legal";
 import { Steady } from "@/components/Steady";
+import { titleCase } from "@/lib/title-case";
 import { SiteContents } from "./SiteContents";
 import { Strip } from "./SiteShell";
 
@@ -8,8 +9,8 @@ function Line({ text }: { text: string }) {
   return (
     <>
       {inline(text).map((x, i) => x.bold ? <strong key={i}>{x.text}</strong>
-        : x.href?.startsWith("/") ? <Link key={i} href={x.href}>{x.text}</Link>
-          : x.href ? <a key={i} href={x.href}>{x.text}</a> : x.text)}
+        : x.href?.startsWith("/") ? <Link key={i} href={x.href}>{titleCase(x.text)}</Link>
+          : x.href ? <a key={i} href={x.href}>{titleCase(x.text)}</a> : x.text)}
     </>
   );
 }
@@ -18,7 +19,7 @@ const anchor = (title: string) => title.toLowerCase().replace(/[’']/g, "").rep
 
 /** Terms and Privacy on the website: one document, with its contents beside it. The words are shared/legal.ts, as in the app. */
 export function SiteLegal({ doc, look, also }: { doc: LegalDoc; look: "a" | "b"; also?: React.ReactNode }) {
-  const sections = doc.sections.map((s) => ({ ...s, id: anchor(s.title) }));
+  const sections = doc.sections.map((s) => ({ ...s, id: anchor(s.title), title: titleCase(s.title) }));
   return (
     <>
       <Strip look={look} title={doc.title.replace(/\b[a-z]{4,}/g, (w) => w[0].toUpperCase() + w.slice(1))} />

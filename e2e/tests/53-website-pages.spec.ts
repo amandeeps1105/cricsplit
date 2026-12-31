@@ -64,10 +64,10 @@ test("Terms on a computer: the contents list opens a section and marks where you
   const page = await as(null, PC);
   await page.goto("/terms");
   const list = page.getByRole("navigation", { name: "On this page" });
-  await expect(list.locator("[aria-current]")).toHaveText("Who we are");
+  await expect(list.locator("[aria-current]")).toHaveText("Who We Are");
   await list.getByRole("link", { name: "Fair use" }).click();
   await expect(page.getByRole("heading", { name: "Fair use" })).toBeInViewport();
-  await expect(list.locator("[aria-current]")).toHaveText("Fair use");
+  await expect(list.locator("[aria-current]")).toHaveText("Fair Use");
   await expect(list).toBeInViewport();
 });
 

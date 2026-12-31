@@ -21,15 +21,15 @@ export function SiteNav() {
         CricSplit
       </Link>
       <nav aria-label="Menu">
-        <Link className="quiet" href="/login" aria-current={path === "/login" ? "page" : undefined}>Log in</Link>
-        <Link className="cta" href="/teams/new" prefetch={false}>Request a team</Link>
+        <Link className="quiet" href="/login" aria-current={path === "/login" ? "page" : undefined}>Log In</Link>
+        <Link className="cta" href="/teams/new" prefetch={false}>Request a Team</Link>
       </nav>
     </header>
   );
 }
 
 export function BackToTop() {
-  return <button className="quiet totop" type="button" onClick={() => window.scrollTo({ top: 0, behavior: glide() })}>Back to top</button>;
+  return <button className="quiet totop" type="button" onClick={() => window.scrollTo({ top: 0, behavior: glide() })}>Back to Top</button>;
 }
 
 /** Smooth, unless the visitor asked for less movement. */

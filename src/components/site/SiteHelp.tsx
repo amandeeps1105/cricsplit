@@ -3,20 +3,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { APP } from "@/config/app";
 import { CAPTAIN_GUIDE, FAQS, guidePicture, PLAYER_GUIDE } from "@shared/guide";
+import { titleCase } from "@/lib/title-case";
 import { FAQ_GROUPS } from "./faq-groups";
 
 type Kind = "players" | "captains" | "faqs";
 interface Topic { id: string; kind: Kind; title: string; steps?: string[]; answer?: string; picture?: string }
 
 const anchor = (q: string) => q.toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
-const guide = (kind: Kind, topics: typeof PLAYER_GUIDE): Topic[] => topics.map((t) => ({ id: t.id, kind, title: t.title, steps: t.steps, picture: t.id }));
+const guide = (kind: Kind, topics: typeof PLAYER_GUIDE): Topic[] => topics.map((t) => ({ id: t.id, kind, title: titleCase(t.title), steps: t.steps, picture: t.id }));
 
 const KINDS: { id: Kind; name: string; groups: [name: string, topics: Topic[]][] }[] = [
   { id: "players", name: "Players", groups: [["", guide("players", PLAYER_GUIDE)]] },
   { id: "captains", name: "Captains", groups: [["", guide("captains", CAPTAIN_GUIDE)]] },
   { id: "faqs", name: "FAQs", groups: FAQ_GROUPS.map(([name, questions]) => [name, questions.flatMap((q) => {
     const f = FAQS.find((x) => x.q === q);
-    return f ? [{ id: f.id ?? anchor(f.q), kind: "faqs" as const, title: f.q, answer: f.a, picture: f.picture }] : [];
+    return f ? [{ id: f.id ?? anchor(f.q), kind: "faqs" as const, title: titleCase(f.q), answer: f.a, picture: f.picture }] : [];
   })]) },
 ];
 const inKind = (kind: Kind) => KINDS.find((k) => k.id === kind)!.groups.flatMap(([, topics]) => topics);
@@ -95,7 +96,7 @@ export function SiteHelp() {
         </div>
         <p className="found" role="status">
           {looking && (count > 0 ? `${count} ${count === 1 ? "answer" : "answers"}`
-            : <>We couldn&rsquo;t find that. <button type="button" onClick={() => { setTyped(""); box.current?.focus(); }}>Show everything</button></>)}
+            : <>We couldn&rsquo;t find that. <button type="button" onClick={() => { setTyped(""); box.current?.focus(); }}>Show Everything</button></>)}
         </p>
         <nav className="list" aria-label="Topics">
           {groups.map(([name, topics]) => (
