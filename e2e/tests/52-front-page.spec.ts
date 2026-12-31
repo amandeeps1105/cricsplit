@@ -222,3 +222,29 @@ test("sounds are only fetched once the visitor turns them on", async ({ as }) =>
   await expect.poll(() => sounds).toEqual(["200", "200", "200", "200", "200"]);
   await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("when the browser can't start sound, the button goes back to off and a tap tries again", async ({ as }) => {
+  const page = await as(null);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    const w = window as unknown as { noSpeaker: boolean };
+    w.noSpeaker = true;
+    const real = AudioContext.prototype.resume;
+    AudioContext.prototype.resume = function () {
+      return w.noSpeaker ? Promise.reject(new DOMException("Failed to start the audio device", "InvalidStateError")) : real.call(this);
+    };
+  });
+  await page.goto("/");
+  await ready(page);
+  const sound = page.getByRole("button", { name: "Sound" });
+  const loaded = page.waitForResponse((r) => r.url().includes("stumps") && r.url().endsWith(".mp3"));
+  await sound.click();
+  await loaded;
+  await expect(sound).toHaveAttribute("aria-pressed", "false");
+  await page.evaluate(() => { (window as unknown as { noSpeaker: boolean }).noSpeaker = false; });
+  await sound.click();
+  await page.waitForTimeout(500);
+  await expect(sound).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});
