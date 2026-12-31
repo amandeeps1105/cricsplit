@@ -7,6 +7,7 @@ import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guid
 import { Fold } from "@/components/Fold";
 import { COLUMN, GroundHead, PHOTO_TITLE } from "@/components/GroundHead";
 import { PageMain, Steady } from "@/components/Steady";
+import { HelpBack } from "@/components/HelpBack";
 import { GuidePicture } from "@/components/GuidePicture";
 import { Tabs } from "@/components/Tabs";
 
@@ -35,7 +36,7 @@ function Topics({ topics, group }: { topics: GuideTopic[]; group: string }) {
 export default function HelpPage() {
   return (
     <RopePage>
-      <GroundHead back="/profile" space={[0, 0]}>
+      <GroundHead start={<HelpBack />} space={[0, 0]}>
         <h1 className={`${PHOTO_TITLE} pt-3.5`}>How It Works</h1>
       </GroundHead>
       <PageMain className={`${COLUMN} pt-4`}>

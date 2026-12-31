@@ -3,6 +3,7 @@ import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server
 import { PHONE_OTP_LIVE, SESSION_COOKIE_OPTIONS } from "@/lib/supabase/env";
 import { loginEnded, WAS_LOGGED_IN } from "@/lib/auth/ended";
 import { WAIT_MS, within } from "@/lib/wait-limits";
+import { websitePath } from "@/lib/website";
 
 /** Pages anyone can open without signing in. */
 const PUBLIC_PATHS = ["/", "/login", "/privacy", "/terms", "/licences", "/help", "/auth/callback", "/auth/confirm", "/auth/ended", "/email-confirmed", "/account/confirm-change", "/bot-check"];
@@ -20,6 +21,15 @@ const BEFORE_PHONE = ["/verify-phone", "/privacy", "/terms", "/licences", "/help
 /** A Supabase login cookie (sb-<project>-auth-token, maybe split into .0/.1) or "was logged in here". */
 function hasLoginCookie(request: NextRequest) {
   return request.cookies.getAll().some(({ name }) => /^sb-.+-auth-token(\.\d+)?$/.test(name) || name === WAS_LOGGED_IN);
+}
+
+/** Logged out on a computer or tablet: the website's look of the page, at the same address (src/lib/website.ts). */
+function website(request: NextRequest) {
+  const to = websitePath(request.nextUrl.pathname, request.headers.get("user-agent"));
+  if (!to) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = to;
+  return NextResponse.rewrite(url, { request });
 }
 
 export async function middleware(request: NextRequest, event?: NextFetchEvent) {
@@ -40,7 +50,7 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
   // A logged-out visitor (no login cookie, never logged in here) on a public page: nothing
   // below applies to them, so skip the login check. Most of these are bots and link
   // previews; this keeps them from using server time (Vercel CPU, 16 Dec 2026).
-  if (isPublic && !hasLoginCookie(request)) return NextResponse.next({ request });
+  if (isPublic && !hasLoginCookie(request)) return website(request) ?? NextResponse.next({ request });
 
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -141,6 +151,14 @@ export async function middleware(request: NextRequest, event?: NextFetchEvent) {
     login.search = "";
     login.searchParams.set("next", path);
     return redirectTo(login);
+  }
+  if (!user) {
+    const shown = website(request);
+    if (shown) {
+      // Cookies that clear a login that has ended still go to the browser.
+      for (const c of response.cookies.getAll()) shown.cookies.set(c);
+      return shown;
+    }
   }
   // Signed-in people skip the landing and login pages (page loads only: the login
   // form's own "after login" step is a POST to /login).

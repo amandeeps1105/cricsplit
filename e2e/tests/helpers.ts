@@ -199,6 +199,8 @@ export const test = base.extend<{ /** `screen`: what differs from the usual phon
 export { expect };
 /** A screen with a mouse, for `as(who, LAPTOP)`. */
 export const LAPTOP = { isMobile: false, hasTouch: false, viewport: { width: 1280, height: 800 } };
+/** A computer, by its browser's name too: logged out, it gets the website's look of the public pages (src/lib/website.ts). */
+export const PC = { ...LAPTOP, viewport: { width: 1440, height: 900 }, userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" };
 
 /** Click, then wait for any "Working…" on the page to finish. */
 export async function press(page: Page, name: string | RegExp, opts: { exact?: boolean; nth?: number } = {}) {

@@ -5,7 +5,7 @@ import { mustAnswer, noteUnanswered } from "./answered";
 
 it("every page that loads something checks the database answered before showing it", () => {
   const pages = execSync("find src/app -name page.tsx", { encoding: "utf8" }).trim().split("\n");
-  const without = pages.filter((p) => { const s = readFileSync(p, "utf8"); return s.includes("await createClient()") && !s.includes("mustAnswer();"); });
+  const without = pages.filter((p) => { const s = readFileSync(p, "utf8"); return /await (createClient|checkStatement|changeState|googleProblem|joinInfo|noticeNow)\(|joinInfo\(code\)/.test(s) && !s.includes("mustAnswer();"); });
   expect(without).toEqual([]);
 });
 

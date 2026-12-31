@@ -3,8 +3,8 @@ import Link from "next/link";
 import { AlertIcon, PaidIcon } from "@/components/icons";
 import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
-import { createClient } from "@/lib/supabase/server";
 import { confirmChange } from "./actions";
+import { changeState } from "./state";
 import { mustAnswer } from "@/lib/server/answered";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +17,7 @@ export const metadata: Metadata = { title: "Confirm your new number", robots: { 
  */
 export default async function ConfirmChangePage({ searchParams }: { searchParams: Promise<{ t?: string; done?: string }> }) {
   const { t = "", done } = await searchParams;
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("preview_contact_change", { p_token: t });
-  const p = (data ?? { status: "invalid" }) as { status: "waiting" | "confirmed" | "used" | "expired" | "invalid"; target?: string };
-  const status = done === "confirmed" || p.status === "confirmed" ? "confirmed" : p.status;
-
-  const title = status === "waiting" ? "Change Your CricSplit Number?" : status === "confirmed" ? "Confirmed"
-    : status === "used" ? "This Number Change Is Already Done" : status === "expired" ? "This Link Has Expired" : "This Link Didn't Work";
+  const { status, title, ending } = await changeState(t, done);
 
   mustAnswer();
   return (
@@ -33,7 +27,7 @@ export default async function ConfirmChangePage({ searchParams }: { searchParams
           <form action={confirmChange} className={`${ui.card} space-y-4 p-[1.125rem]`}>
             <input type="hidden" name="t" value={t} />
             <p className="text-[15px] leading-relaxed text-muted">
-              Someone asked to move your CricSplit login to the number ending <b className="text-ink">{p.target?.slice(-4)}</b>.
+              Someone asked to move your CricSplit login to the number ending <b className="text-ink">{ending}</b>.
               Only confirm if that was you.
             </p>
             <button className={ui.button}>Yes, confirm the change</button>

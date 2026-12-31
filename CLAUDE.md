@@ -40,6 +40,11 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   pitch, at most 5 outside the 30-yard circle, the bowler without a cap and just left of the stumps, batters in another kit (cream when the
   fielders wear white), one kit per visit. His own ground: good grass, tall nets, cars and bikes behind them, plain fields; never houses or a
   worn pitch. No charge for a lost ball. No "howzat" sound. He approves changes as a private prototype first, then says "beta".
+- The website's other pages (31 Dec 2026): Help, Terms, Privacy, Licences, Log in, join link, PDF check and the short messages have two
+  looks at the same address. Logged-out visitors on a computer or tablet get `src/app/site/` and `src/components/site/` (styles inside
+  `.site`); phones and logged-in players keep the app's own pages. `src/lib/website.ts` decides, the middleware rewrites. The words and data
+  are shared files beside the app's page (`parts`, `text`, `state`, `statement`, `info`, `notice`), so change them once. A new Help question
+  goes in a group in `src/components/site/faq-groups.ts`. Tests: `e2e/tests/53-website-pages.spec.ts` (`PC` in the helpers is a computer).
 - Supabase: every rule is in `supabase/migrations` (RLS for reads, security-definer functions for writes, audit triggers).
   The owner runs each new migration in the Supabase SQL Editor; send him the file. Beta first, then Live.
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;

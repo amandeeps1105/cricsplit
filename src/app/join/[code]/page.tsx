@@ -12,6 +12,7 @@ import { longDate } from "@/lib/format";
 import { getMyProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { mustAnswer } from "@/lib/server/answered";
+import { joinInfo } from "./info";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -21,10 +22,6 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
 };
 
-type Info =
-  | { found: false }
-  | { found: true; team_name: string; logo_url: string | null; state: "open" | "pending" | "member" | "declined"; team_id?: string; again_at?: string };
-
 /**
  * A team's join link (W27), posted by the captain in the team's WhatsApp group. Anyone with the link sees the team's
  * name and logo, nothing else. Opening it does nothing by itself: the player logs in and taps Ask to join, and the
@@ -33,15 +30,8 @@ type Info =
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const supabase = await createClient();
-  const valid = /^[A-Za-z0-9_-]{20,40}$/.test(code);
   const here = `/join/${code}`;
-  const [{ data, error }, { data: claims }] = await Promise.all([
-    valid ? supabase.rpc("join_link_info", { p_token: code }) : Promise.resolve({ data: null, error: null }),
-    supabase.auth.getClaims(),
-  ]);
-  // Couldn't ask the database: an error page with "try again", not "this link is dead".
-  if (error) throw new Error("Could not check the join link");
-  const info = (data ?? { found: false }) as Info;
+  const [info, { data: claims }] = await Promise.all([joinInfo(code), supabase.auth.getClaims()]);
   const signedIn = !!claims?.claims?.sub;
 
   if (info.found && signedIn) {

@@ -3,25 +3,12 @@ import { AlertIcon, PaidIcon } from "@/components/icons";
 import { PageNote, PlainPage, Verdict } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { APP } from "@/config/app";
-import { createClient } from "@/lib/supabase/server";
-import { formatRupees } from "@/lib/money/split";
-import { shortDateTime } from "@/lib/format";
 import { Steady } from "@/components/Steady";
 import { mustAnswer } from "@/lib/server/answered";
+import { checkStatement, statementRows, VERDICT } from "./statement";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Check a match statement", robots: { index: false, follow: false } };
-
-type Check =
-  | { found: false }
-  | { found: true; ref: string; issued_at: string; team_name: string; match_label: string; total_paise: number;
-      players: number; collected_paise: number; state: "same" | "changed" | "gone" };
-
-const VERDICT = {
-  same: { head: "Genuine", title: "Genuine CricSplit statement", tone: "good", body: "It matches our records: the match's costs and who shares them haven't changed since it was made." },
-  changed: { head: "Changed Since", title: "Genuine, but the match has changed since", tone: "careful", body: "This statement was made by CricSplit, but the match's costs or players have been changed since. Ask the captain for a new one." },
-  gone: { head: "Match Deleted", title: "Genuine, but the match no longer exists", tone: "careful", body: "This statement was made by CricSplit, but the match has since been deleted." },
-} as const;
 
 /**
  * Where the QR code on a match PDF leads. Anyone can open it, without logging
@@ -29,9 +16,7 @@ const VERDICT = {
  */
 export default async function CheckStatementPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const valid = /^[A-Za-z0-9_-]{20,40}$/.test(code);
-  const { data } = valid ? await (await createClient()).rpc("check_statement", { p_token: code }) : { data: null };
-  const c = (data ?? { found: false }) as Check;
+  const c = await checkStatement(code);
 
   mustAnswer();
   return (
@@ -46,13 +31,7 @@ export default async function CheckStatementPage({ params }: { params: Promise<{
             {VERDICT[c.state].body}
           </Verdict>
           <dl className={`${ui.card} mt-3.5 divide-y divide-line px-[1.125rem] text-[15px]`}><Steady>
-            <Row label="Reference" value={c.ref} />
-            <Row label="Team" value={c.team_name} />
-            <Row label="Match" value={c.match_label} />
-            <Row label="Total cost" value={formatRupees(c.total_paise)} />
-            <Row label="Players" value={String(c.players)} />
-            <Row label="Collected when made" value={formatRupees(c.collected_paise)} />
-            <Row label="Made on" value={shortDateTime(c.issued_at)} />
+            {statementRows(c).map(([label, value]) => <Row key={label} label={label} value={value} />)}
           </Steady></dl>
           <PageNote>
             The reference number on the PDF should match the one above. Players&apos; names and payments aren&apos;t shown here;

@@ -1,4 +1,4 @@
-import { emailsTo, expect, newPerson, press, sql, sqlValue, test, uid, openFold, openTab, fits } from "./helpers";
+import { emailsTo, expect, newPerson, PC, press, sql, sqlValue, test, uid, openFold, openTab, fits } from "./helpers";
 const newNumber = () => "98" + String(Date.now() + Math.floor(Math.random() * 1e5)).slice(-8);
 
 test.describe("Account safety: email and number changes (G2-G4)", () => {
@@ -76,6 +76,15 @@ test.describe("Account safety: email and number changes (G2-G4)", () => {
     await expect(mailApp.getByText(target.slice(-4), { exact: true })).toBeVisible();
     expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("0");
     await fits(mailApp, "confirm-waiting");
+    // The same on a computer: opening changes nothing, pressing confirms. (Then taken back, to do it on the phone.)
+    const computer = await as(null, PC);
+    await computer.goto(link);
+    await expect(computer.locator(".site").getByText(target.slice(-4), { exact: true })).toBeVisible();
+    expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("0");
+    await press(computer, "Yes, confirm the change");
+    await expect(computer.locator(".site").getByRole("heading", { name: "Confirmed" })).toBeVisible();
+    expect(sqlValue(`select count(*) from contact_change_requests where auth_user_id = '${me.auth}' and confirmed_at is not null`)).toBe("1");
+    sql(`update contact_change_requests set confirmed_at = null where auth_user_id = '${me.auth}'`);
     await press(mailApp, "Yes, confirm the change");
     await expect(mailApp.getByRole("heading", { name: "Confirmed" })).toBeVisible();
     await fits(mailApp, "confirm-done");

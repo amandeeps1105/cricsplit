@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { expect, openMore, PEOPLE, sql, sqlValue, test, fits } from "./helpers";
+import { expect, openMore, PC, PEOPLE, sql, sqlValue, test, fits } from "./helpers";
 
 const finalized = () => sqlValue(`select m.id from matches m join teams t on t.id = m.team_id
   where t.name = 'Office XI' and m.status = 'finalized' order by m.match_date desc limit 1`);
@@ -31,6 +31,12 @@ test.describe("Match PDF", () => {
     await anyone.goto("/check/this-is-not-a-real-statement-code");
     await expect(anyone.getByText("Not a CricSplit statement")).toBeVisible();
     await fits(anyone, "check-none");
+    // The same summary on a computer.
+    const computer = await as(null, PC);
+    await computer.goto(`/check/${token}`);
+    await expect(computer.locator(".site").getByText("Genuine CricSplit statement")).toBeVisible();
+    await expect(computer.getByText(ref)).toBeVisible();
+    await expect(computer.getByText(PEOPLE.rahul.name)).toHaveCount(0);
 
     await page.goto(`/admin/activity`);
     await expect(page.getByText(`Admin made a match PDF (${ref})`)).toBeVisible();
