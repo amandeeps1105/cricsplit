@@ -25,8 +25,8 @@ export default async function Landing() {
   const announcement = await landingAnnouncement();
   return (
     <>
-      {/* Above the page, so it moves down to make room; outside .fp, so it looks as it does on Home. Its colors follow this page's own Day/Night. */}
-      <div className="front-note relative z-10 mx-auto w-full max-w-lg px-4"><Announcement data={announcement} className="py-3" /></div>
+      {/* Above the page, so it moves down to make room; outside .fp, so it looks as it does on Home. */}
+      <div className="relative z-10 mx-auto w-full max-w-lg px-4"><Announcement data={announcement} className="py-3" /></div>
       <FrontPage />
     </>
   );

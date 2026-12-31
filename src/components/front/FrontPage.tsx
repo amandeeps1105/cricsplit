@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { APP } from "@/config/app";
-import { applySavedMode } from "./mode";
 import "./front.css";
 
 /** How long a scene lasts, in hundredths of a screen of scrolling. */
@@ -18,7 +17,6 @@ export function FrontPage() {
   // A layout effect: it stops the moment the page is left, before its elements are gone.
   useLayoutEffect(() => {
     let stop = () => {}, left = false;
-    applySavedMode();
     import("./engine").then(({ start }) => { if (!left && root.current) stop = start(root.current); }).catch(() => {});
     return () => { left = true; stop(); };
   }, []);
@@ -29,8 +27,8 @@ export function FrontPage() {
       <header id="nav">
         <a className="brand" href="#start" aria-label="CricSplit, back to the top">
           <svg viewBox="96 96 320 320" aria-hidden="true"><path className="ha" d="M362.1 149.9A150 150 0 0 0 149.9 362.1Z"/><path className="hb" d="M149.9 362.1A150 150 0 0 0 362.1 149.9Z"/></svg>
-          <span>CricSplit</span></a>
-        <nav><button id="mode" type="button" aria-label="Night mode" aria-pressed="false" title="Switch to night"><svg viewBox="0 0 24 24" aria-hidden="true"><path className="moon" d="M20 14.2A8.2 8.2 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"/><g className="sun"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/></g></svg></button><button id="snd" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path className="w" d="M15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4"/><path className="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button><Link className="quiet" href="/login">Log in</Link><Link className="cta small" href="/teams/new" prefetch={false}>Start a team</Link></nav>
+          CricSplit</a>
+        <nav><button id="snd" type="button" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path className="w" d="M15.5 9.2a4 4 0 010 5.6M18 6.8a7.4 7.4 0 010 10.4"/><path className="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg><span>Sound</span></button><Link className="quiet" href="/login">Log in</Link><Link className="cta small" href="/teams/new" prefetch={false}>Start a team</Link></nav>
       </header>
 
       <main>
