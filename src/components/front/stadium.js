@@ -14,10 +14,10 @@ export function createStadium(holder, font, signal) {
   const N = 10;
   const U = {
     night: { value: 0 }, flood: { value: 0 }, time: { value: 0 }, sun: { value: new T.Vector3(0.5, 0.6, 0.4) },
-    warm: { value: 0 }, focus: { value: 0 }, eye: { value: new T.Vector3() }
+    warm: { value: 0 }, moon: { value: 0 }, focus: { value: 0 }, eye: { value: new T.Vector3() }
   };
   const COMMON = `
-    uniform float night, flood, time, warm, focus; uniform vec3 sun, eye;
+    uniform float night, flood, time, warm, focus, moon; uniform vec3 sun, eye;
     float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
     float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
       return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
@@ -30,6 +30,7 @@ export function createStadium(holder, font, signal) {
       vec3 sunc=mix(vec3(1.,.97,.9),vec3(1.,.62,.36),warm)*(1.-night);
       vec3 amb=mix(mix(vec3(.60,.635,.68),vec3(.64,.58,.64),warm),vec3(.10,.13,.19),night);
       vec3 fl=vec3(.95,1.,1.08)*flood*(.68+.32*max(n.y,0.));
+      amb+=moon*night*vec3(.35,.44,.59)*(.55+.45*max(dot(n,normalize(vec3(.30,.50,-.81))),0.)); /* a night match before its lights are on */
       return col*(amb+sunc*.62*max(dot(n,normalize(sun)),0.)*lit+fl*night); }`;
   const VS = `varying vec3 w; varying vec3 nn; varying vec2 vuv;
     void main(){ vuv=uv; vec4 p=vec4(position,1.); vec3 n=normal;
@@ -171,7 +172,7 @@ export function createStadium(holder, font, signal) {
       if (last && dpr <= .8) { stuck = Math.max(0, stuck + (now - last > 100 ? 1 : -1)); if (stuck > 15) return false; }
       if (last) { slow += now - last > 100 ? 5 : now - last > 28 ? 1 : -.5; slow = Math.max(0, slow); if (slow > 24 && dpr > .8) { dpr = Math.max(.8, dpr * .8); slow = 0; size(); } } last = now;
       cam.position.set(...s.pos); cam.fov = s.fov; cam.setViewOffset(W, H, s.ox * W, s.oy * H, W, H); cam.lookAt(...s.to); cam.updateMatrixWorld();
-      U.eye.value.copy(cam.position); U.time.value = now / 1000; U.night.value = s.night; U.warm.value = s.warm; U.focus.value = s.focus;
+      U.eye.value.copy(cam.position); U.time.value = now / 1000; U.night.value = s.night; U.warm.value = s.warm; U.focus.value = s.focus; U.moon.value = s.moon;
       const e = s.sun; U.sun.value.set(.80 * Math.cos(e), Math.sin(e), .60 * Math.cos(e));
       zing.value = s.zing; const p = Math.min(s.pop, 1.6);
       bails.forEach((b, i) => { const d = i ? 1 : -1; b.s.material.opacity = Math.max(s.zing, p > 0 && p < 1.6 ? .8 : 0); b.visible = !(s.pop > 1.6);

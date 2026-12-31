@@ -163,3 +163,55 @@ test("sounds are only fetched once the visitor turns them on", async ({ as }) =>
   await expect.poll(() => sounds).toEqual(["200", "200", "200", "200"]);
   await expect(page.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("Day/Night is this page's own: it stays after a reload, and never touches the portal's Light/Dark, nor the other way round", async ({ as }) => {
+  const page = await as(null);
+  const portal = () => page.evaluate(() => [localStorage.getItem("cs-theme"), document.documentElement.dataset.theme ?? null]);
+  const sheet = () => page.locator("#all").evaluate((e) => getComputedStyle(e).backgroundColor);
+  // A dark phone, and Dark chosen in the portal: the front page still starts by day.
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("cs-theme", "dark"));
+  await page.reload();
+  await ready(page);
+  const button = page.getByRole("button", { name: "Night mode" });
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(await sheet()).toBe("rgb(243, 245, 247)");
+  // Night here, Light in the portal: both stay.
+  await page.evaluate(() => { localStorage.setItem("cs-theme", "light"); document.documentElement.dataset.theme = "light"; });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(sheet).toBe("rgb(13, 18, 25)");
+  await expect(page.locator("h1")).toHaveCSS("color", "rgb(246, 249, 252)");
+  expect(await portal()).toEqual(["light", "light"]);
+  // Saved Night is there from the first paint, before any of the page's own code has run.
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("html")).toHaveAttribute("data-front", "night");
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("banner").getByRole("link", { name: "Log in" }).click();
+  await expect(page.getByLabel("Mobile number")).toBeVisible();
+  expect(await portal()).toEqual(["light", "light"]);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("light");
+  // Opened on another page first, then the front page: still Night. And back to Day.
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Back" }).or(page.getByRole("link", { name: "Back" })).first().click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect.poll(sheet).toBe("rgb(243, 245, 247)");
+  await page.reload();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+});
+
+test("the menu fits on the smallest phones: nothing overlaps or is cut off", async ({ as }) => {
+  const page = await as(null);
+  for (const width of [320, 360, 390, 412, 430, 820]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/");
+    await ready(page);
+    const boxes = await page.locator("#nav .brand, #nav nav > *").evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }));
+    expect(boxes).toHaveLength(5);
+    expect(boxes[0][0]).toBeGreaterThanOrEqual(0);
+    expect(boxes[4][1], `at ${width}`).toBeLessThanOrEqual(width);
+    for (let i = 1; i < boxes.length; i++) expect(boxes[i][0], `item ${i} at ${width}`).toBeGreaterThanOrEqual(boxes[i - 1][1] - 0.5);
+  }
+});

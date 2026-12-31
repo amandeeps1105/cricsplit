@@ -167,3 +167,29 @@ html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!
 .fp{position:relative}.fp #ground{height:100%}html:has(.fp){background:#aecbe4}
 /* No 3D: the picture goes dark behind the bill and the field, as the 3D ground does */
 .fp #sky.flat #ground{display:none}.fp #sky.flat::before{content:"";position:absolute;inset:0;background:rgb(6 26 18/.8);opacity:var(--dim,0)}
+
+/* ---------- Day/Night, this page only (mode.ts). Night starts dark; from scene 4 to 8 the two are the same ---------- */
+.fp #mode{pointer-events:auto;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border-radius:99px}
+.fp #mode svg{width:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s var(--spring)}
+.fp #mode:hover svg{transform:rotate(18deg) scale(1.1)}
+.fp #mode .sun{display:none}[data-front=night] .fp #mode .sun{display:block}[data-front=night] .fp #mode .moon{display:none}
+@media(max-width:429px){.fp .brand span{display:none}.fp .brand{min-width:44px}}
+html:has(.fp),.fp .fp-sheet,.fp #nav{transition:background-color .5s,color .5s}
+html[data-front=night]:has(.fp){background:#0b1119}
+[data-front=night] .fp{--ink:#f6f9fc}
+[data-front=night] .fp #sky:not(.flat){background:linear-gradient(#070b12,#141c29 60%,#0d1712)}
+[data-front=night] .fp #sky.flat.night.above{background:#0b1119 url(../../assets/under-lights/aerial-night.webp) 50% 60%/cover}
+[data-front=night] .fp #sky.flat::before{background:rgb(5 11 20/.8)}
+[data-front=night] .fp .cta{background:#f2f4f7;color:#0b0f14}
+[data-front=night] .fp #nav.solid{background:rgb(13 18 25/.97);box-shadow:0 1px 0 #263140}
+[data-front=night] .fp .fp-sheet{color-scheme:dark;--mut:#a9b5c3;background:#0d1219;color:#f2f4f7}
+[data-front=night] .fp #ten li{border-color:#4a5868}
+[data-front=night] .fp #ten span,[data-front=night] .fp #list li span{color:#c0cad6}
+[data-front=night] .fp .fp-sheet .more{background:#f2f4f7;color:#0b0f14}
+[data-front=night] .fp .ghostd{box-shadow:inset 0 0 0 1.5px #8593a3}
+[data-front=night] .fp #q{background:#161e29;border-color:#5a697a}
+[data-front=night] .fp #who{background:#1d2733}[data-front=night] .fp #who [aria-pressed=true]{background:#f2f4f7;color:#0b0f14}
+[data-front=night] .fp #list section{border-color:#4a5868}[data-front=night] .fp #list li{border-color:#263140}
+/* The announcement above the page: the app's gold box, in this page's own mode whatever the portal's is */
+.front-note{--color-gold-soft:#fff2d2;--color-gold-ink:#875700;--color-gold-line:#f1dfa8;--color-card:#fff}
+[data-front=night] .front-note{--color-gold-soft:#2a2210;--color-gold-ink:#f3c266;--color-gold-line:#4a3c17;--color-card:#121821}

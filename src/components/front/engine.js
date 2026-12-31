@@ -1,4 +1,5 @@
 import { createDemos } from './demos';
+import { chooseMode, isNight } from './mode';
 import { createSound } from './sound';
 
 /** Starts the front page inside `root` and returns how to stop it (all of it: the 3D, the sound, every listener). */
@@ -128,6 +129,14 @@ export function start(root) {
   if (!calm) import('lenis').then(({ default: Lenis }) => { if (!signal.aborted) lenis = new Lenis({ lerp: .09 }); }).catch(() => {});
   root.querySelectorAll('a[href^="#"]').forEach((a) => a.onclick = (e) => { e.preventDefault(); const to = a.getAttribute('href') === '#split' ? tops[2][0] + innerHeight * .35 : 0; go(to, to); });
 
+  /* ---------- Day/Night, for this page only ----------
+     `dk` goes from 0 (day) to 1 (night) in half a second. A night match starts under the moon with the floodlights off, so they still
+     come on in scene 4, and it ends with all of them on instead of a sunrise. */
+  let dk = isNight() ? 1 : 0, before = 0;
+  const paintMode = () => { const n = isNight(), b = $('mode'); b.setAttribute('aria-pressed', n); b.title = n ? 'Switch to day' : 'Switch to night';
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = n ? '#0b1119' : '#a3c4e0'; }); };
+  $('mode').onclick = () => { chooseMode(!isNight()); paintMode(); }; paintMode();
+
   const set = (el, o, tf) => { el.style.opacity = o; el.style.visibility = o < .01 ? 'hidden' : ''; if (tf !== undefined) el.style.transform = tf; };
   let cur = null, was = 0, clunkAt = 0;
   const adds = [...$('adds').children];
@@ -137,6 +146,7 @@ export function start(root) {
     if (!tops[0][1]) return; // hidden: a phone held sideways shows "Turn your phone upright"
     let goal = 0; tops.forEach(([a, h], i) => { if (y >= a && i < 10) goal = Math.min(i + (y - a) / h, 10); });
     if (cur === null || calm) cur = goal; cur += (goal - cur) * (Math.abs(goal - cur) > 1.5 ? .3 : .16); if (Math.abs(goal - cur) < 1e-4) cur = goal;
+    { const to = isNight() ? 1 : 0, by = before && !calm ? Math.min(now - before, 50) / 500 : 1; dk = to > dk ? Math.min(to, dk + by) : Math.max(to, dk - by); before = now; }
     const t = cur, loc = (i) => { const [, h] = tops[i]; return (t - i) * h / (h - vh); };
 
     /* scene 1: the headline spreads and thins as the camera passes through it */
@@ -161,13 +171,13 @@ export function start(root) {
     field.classList.toggle('play', t > 2.02 && t < 2.72);
 
     /* scene 4: the sun goes, then the lights come on one tower at a time */
-    const p4 = loc(3), dawn = t >= 8.5, p9 = loc(9), night = dawn ? .3 * (1 - step(p9, 0, .2)) : step(p4, -.02, .52), warm = dawn ? 1 - .8 * step(p9, .1, .75) : step(p4, -.2, .12) * (1 - step(p4, .30, .55));
+    const p4 = loc(3), dawn = t >= 8.5, p9 = loc(9), night = mix(dawn ? .3 * (1 - step(p9, 0, .2)) : step(p4, -.02, .52), 1, dk), warm = (1 - dk) * (dawn ? 1 - .8 * step(p9, .1, .75) : step(p4, -.2, .12) * (1 - step(p4, .30, .55)));
     const order = [2, 0, 5, 7, 8, 9, 6, 4, 3, 1];
-    const lights = order.map((o) => { if (dawn) return 0; if (t > 6.5) return o === 7 ? 1 : 1 - step(t, 6.72 + o * .012, 6.8 + o * .012); const a = part(p4, .42 + o * .035, .45 + o * .035); return a <= 0 || a >= 1 || calm ? Math.round(a) : (Math.sin(a * 40 + o) > -.1 ? .35 + a * .65 : .08); });
+    const lights = order.map((o) => { if (dawn) return dk; if (t > 6.5) return o === 7 ? 1 : 1 - step(t, 6.72 + o * .012, 6.8 + o * .012); const a = part(p4, .42 + o * .035, .45 + o * .035); return a <= 0 || a >= 1 || calm ? Math.round(a) : (Math.sin(a * 40 + o) > -.1 ? .35 + a * .65 : .08); });
     set($('dues'), step(p4, .14, .24)); $('shade').classList.toggle('all', t > 3.98); $('shade').style.opacity = t < 3.98 ? step(p4, .10, .24) * (1 - step(t, 3.8, 3.97)) : step(t, 4.0, 4.14) * (1 - .45 * step(t, 4.8, 5.0)) * (1 - step(t, 5.86, 5.98)) + (t < 8.5 ? .82 * step(t, 6.72, 6.95) : 0);
     const sh = $('all').getBoundingClientRect(), sheet = sh.top < 36 && sh.bottom > 36, hide = sh.top <= 0 && sh.bottom >= vh;
-    const lum = sheet || t >= 8.9 ? 0 : t < .7 ? step(t, .27, .32) * (1 - step(t, .42, .47)) : step(t, 1.06, 1.16);
-    const c = Math.round(mix(11, 246, lum)); root.style.setProperty('--ink', `rgb(${c},${c + 3},${c + 6})`); root.classList.toggle('night', lum > .5); $('nav').style.top = `${Math.max(0, lead - y)}px`; $('nav').classList.toggle('solid', sheet); $('nav').classList.toggle('dim', !sheet && $('why').getBoundingClientRect().top < -40 && t < 8.5); $('sky').classList.toggle('night', night > .5);
+    const lum = mix(sheet || t >= 8.9 ? 0 : t < .7 ? step(t, .27, .32) * (1 - step(t, .42, .47)) : step(t, 1.06, 1.16), 1, dk);
+    const c = Math.round(mix(11, 246, lum)); root.style.setProperty('--ink', `rgb(${c},${c + 3},${c + 6})`); root.classList.toggle('night', lum > .5); $('nav').style.top = `${Math.max(0, lead - y)}px`; $('nav').classList.toggle('solid', sheet); $('nav').classList.toggle('dim', !sheet && $('why').getBoundingClientRect().top < -40 && t < 8.5); $('sky').classList.toggle('night', night > .5); $('sky').classList.toggle('above', t < 3.2 || dawn);
 
     /* sound: a clunk for each tower that comes on, and a murmur that follows the camera */
     { const lit = lights.filter((l) => l > .05).length; if (lit > was && t > 3 && t < 4 && now - clunkAt > 60) { Snd.play('clunk', .55, .92 + (lit % 4) * .05); clunkAt = now; } was = lit;
@@ -175,11 +185,11 @@ export function start(root) {
 
     if (p4 > .84 && t < 4.3 && !sent && goal >= t - .01) dues.auto();
 
-    if (!S) $('sky').style.setProperty('--dim', step(t, 1.0, 1.16) * (1 - step(t, 3.2, 3.4)));
+    if (!S) $('sky').style.setProperty('--dim', Math.max(step(t, 1.0, 1.16) * (1 - step(t, 3.2, 3.4)), t < 3.2 || dawn ? .55 * dk : 0));
 
     /* camera */
     const s = at(calm ? (t < .4 ? 0 : t < 1.12 ? 1 : t < 2.02 ? 1.9 : t < 3 ? 2.4 : t < 3.9 ? 3.7 : t < 4.8 ? 4.4 : t < 5.85 ? 5.4 : t < 6.9 ? 6.5 : t < 8.5 ? 7.4 : 9.7) : t);
-    if (S && !hide && !S.draw({ pos: [s[0], Math.max(.05, s[1]), s[2]], to: s.slice(3, 6), fov: s[6], ox: s[7], oy: s[8], night, warm, focus: step(t, 1.42, 1.62) * (1 - step(t, 2.86, 3.02)), sun: dawn ? mix(.07, .62, step(p9, 0, .8)) : mix(.80, .04, step(p4, -.3, .3)), lights, zing: D.zing(), pop: t > 4.9 && t < 6.1 ? D.pop(now) : 0 }, now)) { S = null; ground.abort(); flat(); }
+    if (S && !hide && !S.draw({ pos: [s[0], Math.max(.05, s[1]), s[2]], to: s.slice(3, 6), fov: s[6], ox: s[7], oy: s[8], night, warm, moon: dawn ? 0 : dk * (1 - step(p4, .42, .72)), focus: step(t, 1.42, 1.62) * (1 - step(t, 2.86, 3.02)), sun: dawn ? mix(.07, .62, step(p9, 0, .8)) : mix(.80, .04, step(p4, -.3, .3)), lights, zing: D.zing(), pop: t > 4.9 && t < 6.1 ? D.pop(now) : 0 }, now)) { S = null; ground.abort(); flat(); }
 
     /* the players fly from the middle of the bill to their places */
     const seen = step(p2, .50, .56) * (1 - step(t, 2.76, 2.92)); field.style.visibility = seen < .01 ? 'hidden' : '';
