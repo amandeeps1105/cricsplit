@@ -5,7 +5,8 @@ import { APP, IS_BETA } from "@/config/app";
 export default function robots(): MetadataRoute.Robots {
   if (IS_BETA) return { rules: { userAgent: "*", disallow: "/" } };
   return {
-    rules: { userAgent: "*", allow: ["/", "/privacy", "/terms", "/licences"], disallow: ["/admin", "/teams", "/matches", "/profile", "/dashboard", "/payments"] },
+    rules: { userAgent: "*", allow: ["/", "/privacy", "/terms", "/licences", "/help"], disallow: ["/admin", "/teams", "/matches", "/profile", "/dashboard", "/payments"] },
+    sitemap: `${APP.url}/sitemap.xml`,
     host: APP.url,
   };
 }

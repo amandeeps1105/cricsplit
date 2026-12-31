@@ -12,7 +12,7 @@ const EVER = "cs-splash-shown";     // this phone, for good
  * the name rises. Never in the Home Screen app (its launch screen greets them
  * instead). In a browser, shown only the first time CricSplit is opened on a phone
  * (so opening it from the Home Screen is quick every other time); tap anywhere
- * to skip. A tiny inline script in the layout hides it before the first paint
+ * to skip. Never on the front page, nor after it (owner, 31 Dec 2026). A tiny inline script in the layout hides it before the first paint
  * once it has been seen.
  */
 export function Splash() {
@@ -22,14 +22,18 @@ export function Splash() {
     try {
       // Opened from the Home Screen: the launch screen has already greeted them.
       const homeScreen = (navigator as Navigator & { standalone?: boolean }).standalone || window.matchMedia?.("(display-mode: standalone)").matches;
-      if (homeScreen || sessionStorage.getItem(KEY) || localStorage.getItem(EVER)) {
+      const front = window.location.pathname === "/";
+      const seen = sessionStorage.getItem(KEY) || localStorage.getItem(EVER);
+      if (!homeScreen && !seen) {
+        sessionStorage.setItem(KEY, "1");
+        localStorage.setItem(EVER, "1");
+      }
+      if (homeScreen || seen || front) {
         setGone(true);
         return;
       }
-      sessionStorage.setItem(KEY, "1");
-      localStorage.setItem(EVER, "1");
     } catch {
-      /* private mode: just play it */
+      /* private mode: just play it (the inline script still keeps it off the front page) */
     }
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const t = setTimeout(() => setGone(true), reduce ? 1500 : 5000);

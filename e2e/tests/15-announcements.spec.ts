@@ -37,7 +37,7 @@ test.describe("Announcements", () => {
     await press(admin, "Take down");
     await expect(admin.getByText("No announcement is showing.")).toBeVisible();
     await visitor.reload();
-    await expect(visitor.getByLabel("Mobile number")).toBeVisible();
+    await expect(visitor.getByRole("heading", { level: 1, name: "Match costs, settled." })).toBeVisible();
     await expect(visitor.getByRole("complementary", { name: "Announcement" })).toHaveCount(0);
   });
 
@@ -55,7 +55,7 @@ test.describe("Announcements", () => {
     await expect(player.getByText(title)).toBeVisible();
     const visitor = await as(null);
     await visitor.goto("/");
-    await expect(visitor.getByLabel("Mobile number")).toBeVisible();
+    await expect(visitor.getByRole("heading", { level: 1, name: "Match costs, settled." })).toBeVisible();
     await expect(visitor.getByText(title)).toHaveCount(0);
   });
 });

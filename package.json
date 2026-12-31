@@ -25,6 +25,7 @@
     "@sentry/nextjs": "11.9.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.58.0",
+    "lenis": "1.1.13",
     "next": "^15.5.29",
     "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
@@ -32,7 +33,8 @@
     "react-dom": "^19.1.10",
     "react-easy-crop": "6.2.4",
     "server-only": "^0.0.1",
-    "sharp": "0.35.5"
+    "sharp": "0.35.5",
+    "three": "0.160.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

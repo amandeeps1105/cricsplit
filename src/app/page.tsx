@@ -1,73 +1,33 @@
-import Link from "next/link";
-import { BrandMark } from "@/components/Brand";
-import { Ground, GroundSheet } from "@/components/Ground";
-import { GroundPreload } from "@/components/GroundPreload";
-import { SectionTitle } from "@/components/kit";
-import { Ticket, TicketStub } from "@/components/Ticket";
-import { ui } from "@/components/ui";
-import { APP } from "@/config/app";
-import { LoginForm } from "./login/LoginForm";
-import { LoginLegal } from "./login/LoginLegal";
-import { FormInfo } from "@/components/FormInfo";
+import type { Metadata, Viewport } from "next";
+import share from "@/assets/front/share.jpg";
 import { Announcement } from "@/components/Announcement";
+import { FrontPage } from "@/components/front/FrontPage";
+import { APP, IS_BETA } from "@/config/app";
 import { landingAnnouncement } from "@/lib/announcement";
-import { Steady } from "@/components/Steady";
 
-const points = [
-  { title: "Split in seconds", body: "Tick who played and add the costs. Everyone's share is worked out, even with waivers and reduced fees." },
-  { title: "Collect on UPI", body: "Players get a QR code with the amount already filled in. The treasurer approves with a tap." },
-  { title: "See who pays on time", body: "Every player has a Form, from A+ to E, for how quickly they settle up." },
-  { title: "Want it for your team?", body: "Log in and tap Start a team. We're letting teams in a few at a time: send a short request and we'll message you." },
-];
+const title = `${IS_BETA ? "[Beta] " : ""}${APP.name}: split cricket match costs and collect them`;
+const description = "CricSplit works out who owes what after every cricket match, sends each player his share on WhatsApp with a UPI QR code, and helps the captain collect it.";
+const picture = { url: share.src, width: share.width, height: share.height, alt: "A cricket stadium seen from above, with the words Match costs, settled." };
 
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: APP.name, locale: "en_IN", type: "website", images: [picture] },
+  twitter: { card: "summary_large_image", title, description, images: [picture] },
+};
+
+// The front page has its own sky, the same in light and dark mode.
+export const viewport: Viewport = { themeColor: "#a3c4e0" };
+
+/** The public front page (owner, 31 Dec 2026). Logged-in players never see it: the middleware sends them Home. */
 export default async function Landing() {
   const announcement = await landingAnnouncement();
   return (
     <>
-    <GroundPreload photo="aerial" />
-    <Ground photo="aerial" height={153.85} room={107} top={<>
-      <header className="mx-auto w-full max-w-lg px-4 pt-[max(1.125rem,env(safe-area-inset-top))] sm:px-6">
-        <div className="flex min-h-[2.875rem] items-center gap-[7px] font-display text-lg font-[650] !tracking-[-0.02em]">
-          <BrandMark size={36} variant="glyph" className="-m-1.5 shrink-0" /> {APP.name}
-        </div>
-        <h1 className="px-1.5 pt-3.5 font-display text-[min(3.25rem,14cqw)] font-medium leading-[1.02] !tracking-[-0.05em]">
-          Match costs,<br />settled.
-        </h1>
-      </header>
-      <div aria-hidden className="h-[calc(var(--u)*108-190px)] shrink-0" />
-      </>}>
-      <GroundSheet>
-        <main className="mx-auto w-full max-w-lg px-4 pb-8 sm:px-6"><Steady>
-          {/* Log in right here: phone + WhatsApp code, or Google */}
-          <section id="login" aria-label="Log in"><Steady>
-            <LoginForm next="/dashboard" googleEnabled={process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on"} />
-          </Steady></section>
-          <Announcement data={announcement} className="mt-6" />
-
-          <SectionTitle><span className="normal-case">How a Match Looks</span></SectionTitle>
-          <Ticket title={<>Office XI <span className="text-base text-muted">vs</span> Home XI</>}
-            stub={<TicketStub amount top="Match cost" main="₹6,600" bottom="₹600 each" />}>
-            11 played. Split automatically.
-          </Ticket>
-
-          <ul className={`${ui.card} mt-3 divide-y divide-line px-[1.125rem]`}><Steady>
-            {points.map((p) => (
-              <li key={p.title} className="py-3.5">
-                <p className="font-semibold">{p.title}</p>
-                <p className="text-sm text-muted">{p.body}</p>
-                {p.title.startsWith("See who pays") && <FormInfo />}
-              </li>
-            ))}
-          </Steady></ul>
-
-          <LoginLegal />
-          <nav className="mt-3 flex justify-center gap-6 text-sm text-muted">
-            <Link href="/privacy" className="inline-flex min-h-11 items-center hover:text-ink">Privacy</Link>
-            <a href={`mailto:${APP.supportEmail}`} className="inline-flex min-h-11 items-center hover:text-ink">Contact</a>
-          </nav>
-        </Steady></main>
-      </GroundSheet>
-    </Ground>
+      {/* Above the page, so it moves down to make room; outside .fp, so it looks as it does on Home. */}
+      <div className="relative z-10 mx-auto w-full max-w-lg px-4"><Announcement data={announcement} className="py-3" /></div>
+      <FrontPage />
     </>
   );
 }

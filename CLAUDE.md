@@ -32,6 +32,10 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 ## Where things live
 
 - Next.js 15 App Router + server actions (`src/app`, `src/lib/actions`), Tailwind v4 tokens in `src/app/globals.css`.
+- The public front page (31 Dec 2026): `src/app/page.tsx` and `src/components/front/` (`FrontPage.tsx` the words, `engine.js` scroll and
+  camera path, `stadium.js` the 3D ground, `demos.js` pay/collect/Form/features, `sound.js`). All its styles are inside `.fp`. three and
+  lenis load only there, after the words. No logo intro on it. Files it needs go through `import`, not `public/` (logged-out visitors get
+  the login page for most `public/` addresses: see the matcher in `src/middleware.ts`).
 - Supabase: every rule is in `supabase/migrations` (RLS for reads, security-definer functions for writes, audit triggers).
   The owner runs each new migration in the Supabase SQL Editor; send him the file. Beta first, then Live.
 - Live = branch `main` → cricsplit.com. Beta = branch `beta` → beta.cricsplit.com (own Supabase project). Work goes to `beta`;

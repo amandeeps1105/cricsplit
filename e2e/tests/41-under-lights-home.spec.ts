@@ -184,13 +184,13 @@ test.describe("Under Lights: Home", () => {
   });
 });
 
-test.describe("Under Lights: front page and Log in", () => {
-  test("the form, the sample ticket, the four points and the links; no sideways scrolling; words stay off the grass", async ({ as }) => {
+test.describe("Under Lights: Log in", () => {
+  test("the form and the links; no sideways scrolling; words stay off the grass", async ({ as }) => {
     const page = await as(null);
     for (const colorScheme of ["light", "dark"] as const) for (const width of [320, 360, 390, 768]) {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: 844 });
-      for (const path of ["/", "/login", `/login?next=${encodeURIComponent("/playing/x")}`]) {
+      for (const path of ["/login", `/login?next=${encodeURIComponent("/playing/x")}`]) {
         await page.goto(path);
         await expect(page.getByLabel("Mobile number")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
@@ -201,11 +201,7 @@ test.describe("Under Lights: front page and Log in", () => {
         expect(gap, `${path} at ${width}: text above the grass`).toBeGreaterThan(0);
       }
     }
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "How a Match Looks" })).toBeVisible();
-    for (const t of ["Split in seconds", "Collect on UPI", "See who pays on time", "Want it for your team?"]) await expect(page.getByText(t)).toBeVisible();
-    await expect(page.getByText(/UPI link/)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Contact" })).toHaveAttribute("href", /^mailto:/);
+    await page.goto("/login");
     await expect(page.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     await page.goto("/login?ended=1");
     await expect(page.getByText(/You were logged out here/)).toBeInViewport();
@@ -213,7 +209,7 @@ test.describe("Under Lights: front page and Log in", () => {
 });
 
 test("tablets and computers: the phone's layout in the middle, plain space on both sides", async ({ as }) => {
-  for (const [who, paths] of [[null, ["/", "/login"]], ["amandeep", ["/dashboard", "/teams", "/payments", "/profile"]]] as const) {
+  for (const [who, paths] of [[null, ["/login"]], ["amandeep", ["/dashboard", "/teams", "/payments", "/profile"]]] as const) {
     const page = await as(who);
     for (const width of [768, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
