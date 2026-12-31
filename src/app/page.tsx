@@ -6,7 +6,7 @@ import { APP, IS_BETA } from "@/config/app";
 import { landingAnnouncement } from "@/lib/announcement";
 
 const title = `${IS_BETA ? "[Beta] " : ""}${APP.name}: split cricket match costs and collect them`;
-const description = "CricSplit works out who owes what after every cricket match, sends each player his share on WhatsApp with a UPI QR code, and helps the captain collect it.";
+const description = "CricSplit works out who owes what after every cricket match, sends each player their share on WhatsApp with a UPI QR code, and helps the captain collect it.";
 const picture = { url: share.src, width: share.width, height: share.height, alt: "A cricket stadium seen from above, with the words Match costs, settled." };
 
 export const metadata: Metadata = {
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 // The front page has its own sky, the same in light and dark mode.
-export const viewport: Viewport = { themeColor: "#a3c4e0" };
+export const viewport: Viewport = { themeColor: "#d5d0be" };
 
 /** The public front page (owner, 31 Dec 2026). Logged-in players never see it: the middleware sends them Home. */
 export default async function Landing() {
