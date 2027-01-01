@@ -1,44 +1,97 @@
 #!/usr/bin/env bash
-# On a virtual phone with the test copy installed: shares a made-up receipt into CricSplit, the way a UPI app would, and checks it
-# arrives, is read, and survives Android closing the app. Run by .github/workflows/share-check.yml.
-set -euo pipefail
+# On a virtual phone, with the test copy talking to the local test server (e2e/stack): a stand-in payment app shares a made-up
+# receipt; he logs in, submits it, and the payment must arrive with its picture. Also Back, and the keyboard.
+# Run by .github/workflows/share-check.yml. Needs PGHOST etc. for the last look in the database.
+set -uo pipefail
 PKG=com.cricsplit.app.beta
+SENDER=com.cricsplit.sender
 BAD=""
-ACT="$PKG/.MainActivity"
-fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "ReactNativeJS|FATAL|SharedPicture|tflite|mlkit|Permission Denial|UriGrants" | tail -80 || true; exit 1; }
+SHOTS=${SHOTS:-/tmp/shots}; mkdir -p "$SHOTS"
+S=""
+shot() { adb exec-out screencap -p > "$SHOTS/$1.png" || true; }
+bad() { BAD=1; echo "::error::$1"; shot "bad-$RANDOM"; }
+fail() {
+  bad "$1"; grep -o 'text="[^"]*"' <<<"$S" | sort -u | head -40
+  adb logcat -d | grep -iE "ReactNativeJS|FATAL|SharedPicture|mlkit|Permission Denial" | tail -60 || true
+  exit 1
+}
+screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | sed 's/&quot;/"/g' || true; }
+waits_for() { for _ in $(seq "${2:-40}"); do S=$(screen); grep -qE "$1" <<<"$S" && return 0; sleep 2; done; return 1; }
+# "left top right bottom" of the box with this testID
+where() { S=$(screen); grep -oE "resource-id=\"$1\"[^>]*bounds=\"[^\"]*\"" <<<"$S" | head -1 | grep -oE '\[[0-9,-]+\]\[[0-9,-]+\]' | tr -c '0-9\n-' ' '; }
+tap() { local b; b=($(where "$1")); [ ${#b[@]} -ge 4 ] || fail "no \"$1\" on the screen"; adb shell input tap $(((b[0] + b[2]) / 2)) $(((b[1] + b[3]) / 2)); sleep 1; }
+up() { adb shell input swipe 540 1500 540 900 400; sleep 1; }
+# The box must be wholly above the keyboard.
+above_keyboard() {
+  sleep 2
+  local b top; b=($(where "$1")); shot "keyboard-$1"
+  top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+  echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
+  [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
+  [ "${#b[@]}" -ge 4 ] && [ "${b[3]}" -le "$top" ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
+}
+in_front() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity|ResumedActivity:" | head -1; }
+send() { adb shell am force-stop $SENDER; adb shell am start -W -n $SENDER/.Main --es mode "$1" >/dev/null; }
+# CricSplit in a window of its own, and only one of it.
+own_window() {
+  local all ours theirs
+  all=$(adb shell dumpsys activity activities | grep -E '\* Hist' | grep -oE 'com\.cricsplit\.[a-z.]*/[^ ]* t[0-9]+' | sort -u); echo "$all"
+  ours=$(grep "$PKG" <<<"$all" | grep -oE 't[0-9]+$' | sort -u); theirs=$(grep "$SENDER" <<<"$all" | grep -oE 't[0-9]+$' | sort -u)
+  [ -n "$ours" ] && [ "$ours" != "$theirs" ] && [ "$(wc -l <<<"$ours")" = 1 ] || bad "$1: CricSplit opened inside the payment app's window"
+}
 
 takes() { local list; list=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t '$1'"); grep -q "$PKG" <<<"$list"; }
 for t in image/png image/jpeg image/jpg 'image/*'; do takes "$t" || fail "CricSplit isn't in the Share list for $t"; done
-for t in application/pdf text/plain video/mp4; do takes "$t" && fail "CricSplit is in the Share list for $t"; done
+for t in application/pdf text/plain video/mp4; do if takes "$t"; then fail "CricSplit is in the Share list for $t"; fi; done
 echo "Share list: pictures only. Good."
 
-adb push test/receipt.png /sdcard/Pictures/receipt.png >/dev/null
-adb shell cmd media_scanner scan /sdcard/Pictures/receipt.png >/dev/null 2>&1 || adb shell content call --uri content://media --method scan_file --arg /sdcard/Pictures/receipt.png >/dev/null 2>&1 || true
-ID=""
-for _ in $(seq 20); do
-  ID=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name 2>/dev/null | tr -d '\r' | sed -n 's/.*_id=\([0-9]*\), _display_name=receipt.png.*/\1/p' | head -1)
-  [ -n "$ID" ] && break; sleep 2
-done
-[ -n "$ID" ] || fail "the test picture didn't reach the phone's gallery"
-# Lent for this one share, the way a UPI app does it: CricSplit has no right of its own to the gallery here.
-share() { adb shell am start -W -a android.intent.action.SEND -t image/png -d "content://media/external/images/media/$ID" --eu android.intent.extra.STREAM "content://media/external/images/media/$ID" --grant-read-uri-permission -n "$ACT"; }
-screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | sed 's/&quot;/"/g' || true; }
-waits_for() { for _ in $(seq 40); do S=$(screen); grep -q "$1" <<<"$S" && return 0; sleep 2; done; grep -o '{"status"[^}]*}*' <<<"$S" || echo "$S" | grep -o 'text="[^"]*"' | sort -u | head -40; return 1; }
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+adb shell settings put secure show_ime_with_hard_keyboard 1
 
-share
-waits_for '"opening"\|"picture"\|"problem"' || fail "shared with the app closed: the picture didn't arrive"
+echo "== 1. Shared with the app closed, not logged in"
+send plain
+waits_for '"opening"|"picture"|"problem"' || fail "the picture didn't arrive"
 waits_for '"picture"' || fail "the picture arrived but couldn't be opened"
-echo "Read: $(grep -o '{"status".*}' <<<"$S" | cut -c1-900 || true)"
-grep -q "412345678901" <<<"$S" || { BAD=1; echo "::error::the UTR wasn't read"; adb logcat -d | grep -iE "SharedPicture|mlkit|tflite|Caused by|DynamiteModule|ReactNativeJS" | tail -60 || true; }
-if grep -q '\[50000\]' <<<"$S"; then echo "The amount was read."; else echo "::warning::The amount wasn't read from the made-up receipt (the box then shows what's owed)."; fi
-share
-waits_for '"id":2' || fail "shared with the app open: the second picture didn't arrive"
-waits_for '"picture"' || fail "shared with the app open: the second picture couldn't be opened"
-echo "Shared with the app open. Good."
-adb shell input keyevent KEYCODE_HOME; sleep 3
-adb shell am kill $PKG; sleep 2
-adb shell pidof $PKG >/dev/null && echo "::warning::Android kept the app running, so the next step proves less."
+echo "Read: $(grep -o '{"status".*}' <<<"$S" | cut -c1-600)"
+grep -q "412345678901" <<<"$S" || bad "the UTR wasn't read"
+own_window "shared"
+adb shell input keyevent KEYCODE_HOME; sleep 3; adb shell am kill $PKG; sleep 2
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 waits_for '"picture"' || fail "Android closed the app during the login and the picture was lost"
 echo "Still waiting after Android closed the app. Good."
-[ -z "$BAD" ] || exit 1
+
+echo "== 2. Log in: the picture is next"
+tap phone-input; above_keyboard phone-input
+adb shell input text 9000000003; sleep 1; adb shell input keyevent KEYCODE_ENTER
+waits_for 'resource-id="code-input"' || fail "no code screen"
+adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
+waits_for 'resource-id="shared-amount"' 60 || fail "the screenshot wasn't there after logging in"
+shot shared
+
+echo "== 3. Fill in and submit"
+tap shared-amount; above_keyboard shared-amount
+adb shell input keyevent KEYCODE_BACK; sleep 1
+waits_for 'resource-id="shared-amount"' 5 || fail "closing the keyboard left the screen"
+up; tap how-gpay; tap utr; above_keyboard utr
+adb shell input keyevent KEYCODE_BACK; sleep 1; up; up
+b=($(where submit-payment)); [ ${#b[@]} -ge 4 ] || fail "no submit button"
+shot before-submit
+adb shell input swipe $((b[0] + 60)) $(((b[1] + b[3]) / 2)) $((b[2] - 10)) $(((b[1] + b[3]) / 2)) 700
+waits_for 'In Review' 30 || fail "submitting failed"
+shot submitted
+N=$(psql -d cricsplit_e2e -Atc "select count(*) from payments p join profiles r on r.id = p.player_id where r.full_name = 'Rahul Sharma' and p.status = 'claimed' and p.proof_added_at is not null and p.paid_at > now() - interval '5 minutes'")
+[ "$N" = 1 ] && echo "The payment is In Review with its screenshot. Good." || fail "the payment isn't in the database with its screenshot ($N)"
+
+echo "== 4. Back goes to the payment app"
+for mode in result plain; do
+  send $mode
+  waits_for 'resource-id="shared-picture"' || fail "shared with the app open ($mode): the picture didn't arrive"
+  own_window "$mode"
+  if [ $mode = result ]; then tap back; else adb shell input keyevent KEYCODE_BACK; fi
+  sleep 3; F=$(in_front); echo "$mode, in front after Back: $F"; shot "back-$mode"
+  grep -q "$SENDER" <<<"$F" || bad "Back ($mode) didn't return to the payment app"
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; S=$(screen)
+  grep -q "$PKG" <<<"$S" || bad "CricSplit didn't open again"
+  if grep -q 'resource-id="shared-' <<<"$S"; then bad "the old picture came back"; fi
+done
+[ -z "$BAD" ] && echo "All good."; [ -z "$BAD" ]

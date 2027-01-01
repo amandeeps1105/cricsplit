@@ -10,13 +10,13 @@ type S = Record<string, unknown> & { status: string };
 let mockNow: S;
 const mockListeners = new Set<() => void>();
 const mockSet = (s: S) => { mockNow = s; mockListeners.forEach((l) => l()); };
-const mockShared = { finishShared: jest.fn(), handOver: jest.fn(), leftSharedScreen: jest.fn(), sendShared: jest.fn(), receiveShared: jest.fn() };
+const mockShared = { finishShared: jest.fn(), handOver: jest.fn(), leftSharedScreen: jest.fn(), sendShared: jest.fn(), receiveShared: jest.fn(), returnToSender: jest.fn() };
 jest.mock("@/lib/shared-picture", () => ({
   useShared: () => require("react").useSyncExternalStore((l: () => void) => { mockListeners.add(l); return () => mockListeners.delete(l); }, () => mockNow),
   isShareLink: (p: string) => p.includes("://expo-sharing"),
   finishShared: (...a: unknown[]) => mockShared.finishShared(...a), handOver: (...a: unknown[]) => mockShared.handOver(...a),
   leftSharedScreen: (...a: unknown[]) => mockShared.leftSharedScreen(...a), sendShared: (...a: unknown[]) => mockShared.sendShared(...a),
-  receiveShared: () => mockShared.receiveShared(),
+  receiveShared: () => mockShared.receiveShared(), returnToSender: () => mockShared.returnToSender(),
 }));
 const mockActions = { claimPayment: jest.fn(), recordPayment: jest.fn() };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
@@ -47,6 +47,7 @@ beforeEach(() => {
   for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
   mockLoad.tab.mockReset().mockResolvedValue(tab());
   (router.replace as jest.Mock).mockClear();
+  (router.back as jest.Mock).mockClear();
   (useLocalSearchParams as jest.Mock).mockReturnValue({});
 });
 
@@ -158,6 +159,16 @@ describe("the player", () => {
     await renderScreen(<SharedScreen />);
     expect(screen.getByText("Share a screenshot (a JPG or PNG picture).")).toBeOnTheScreen();
   });
+  it("Back goes to the app he shared from, never to CricSplit's last screen; opened by the share itself, CricSplit rests on Home", async () => {
+    const user = userEvent.setup();
+    await renderScreen(<SharedScreen />);
+    await user.press(await screen.findByTestId("back"));
+    expect(mockShared.returnToSender).toHaveBeenCalledTimes(1);
+    expect(router.back).toHaveBeenCalledTimes(1);
+    (router.canGoBack as jest.Mock).mockReturnValueOnce(false);
+    await user.press(screen.getByTestId("back"));
+    expect(router.replace).toHaveBeenCalledWith("/home");
+  });
   it("leaving the screen lets go of the picture", async () => {
     const r = await renderScreen(<SharedScreen />);
     await screen.findByTestId("shared-amount");
@@ -243,6 +254,16 @@ describe("Record a Payment with a shared screenshot", () => {
     expect(await screen.findByText("The screenshot didn't upload.")).toBeOnTheScreen();
     expect(mockActions.recordPayment).not.toHaveBeenCalled();
     expect(mockShared.finishShared).not.toHaveBeenCalled();
+  });
+  it("Back with the picture still there: to WhatsApp; once it's recorded or removed, the normal Back", async () => {
+    const user = userEvent.setup();
+    await renderScreen(<TeamPayments />);
+    await screen.findByTestId("shared-picture");
+    await user.press(screen.getByTestId("back"));
+    expect(mockShared.returnToSender).toHaveBeenCalledTimes(1);
+    await act(async () => mockSet({ status: "none" }));
+    await user.press(screen.getByTestId("back"));
+    expect(mockShared.returnToSender).toHaveBeenCalledTimes(1);
   });
   it("leaving Payments lets go of the picture", async () => {
     const r = await renderScreen(<TeamPayments />);

@@ -9,6 +9,7 @@ import { ProofPicker, ProofView } from "@/components/Proof";
 import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
 import { ReadNote, SharedPicture } from "@/components/SharedPicture";
 import { discardProof, type PickedProof } from "@/lib/proof";
+import { useBackToSender } from "@/lib/back-to-sender";
 import { finishShared, sendShared, useShared, type Shared } from "@/lib/shared-picture";
 import { startAmount } from "@shared/receipt";
 import { openMatchLabel, openMatches, recordCheckText, type OpenDue } from "@shared/record";
@@ -19,7 +20,7 @@ import { paidWhen, REVERSE_LOCKED_NOTE, reversible, takenBackText, undoable, who
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { paymentMethodLabel, recordedApp } from "@shared/upi";
 import { HeaderBell } from "@/components/HeaderBell";
-import { Fold, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, Ticket } from "@/components/ground";
+import { BackSky, Fold, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, Ticket } from "@/components/ground";
 import { CalendarIcon, CheckIcon } from "@/components/icons";
 import { success, warning } from "@/lib/haptics";
 import { DateField } from "@/components/match-kit";
@@ -48,12 +49,16 @@ export default function TeamPayments() {
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back title="Payments" />;
   // Players see their own Pay screen instead.
   if (!q.data.allowed) return <Redirect href={`/team/${id}/pay`} />;
-  return <Payments d={q.data} refetch={() => q.refetch()} start={sharedId ? "record" : "review"} />;
+  return <Payments d={q.data} refetch={() => q.refetch()} start={sharedId ? "record" : "review"} sharedId={sharedId} />;
 }
 
 type Tab = "review" | "pay-back" | "record";
 
-function Payments({ d, refetch, start }: { d: TeamPaymentsData; refetch: () => Promise<unknown>; start: Tab }) {
+function Payments({ d, refetch, start, sharedId }: { d: TeamPaymentsData; refetch: () => Promise<unknown>; start: Tab; sharedId: number }) {
+  // While the shared screenshot is still here, Back goes to the app it came from.
+  const waiting = useShared();
+  const fromShare = sharedId > 0 && waiting.status === "picture" && waiting.id === sharedId;
+  const backToSender = useBackToSender(fromShare);
   const c = useColors();
   const { team, adminOnly, collector, myId, holding, owed, holders, cashFrom, owing } = d;
   const teamId = team.id;
@@ -203,7 +208,7 @@ function Payments({ d, refetch, start }: { d: TeamPaymentsData; refetch: () => P
   return (
     <PavilionScreen flush testID="team-payments-screen" onRefresh={refetch} tabBar="teams" skyHeight={0}>
       <Ground photo="bails" height={101} room={84} soft top={
-        <GroundHead back backTo={`/team/${teamId}`} bell={<HeaderBell />} space={[82, 173]}>
+        <GroundHead back backTo={`/team/${teamId}`} start={fromShare ? <BackSky onPress={backToSender} /> : undefined} bell={<HeaderBell />} space={[82, 173]}>
           <View style={{ paddingTop: 14 }} accessibilityRole="header" accessibilityLabel={`Payments, ${team.name}`}>
             {/* Nothing to check: the team money instead of a large ₹0 (owner, 24 Dec 2026). */}
             <PhotoLine style={line}>

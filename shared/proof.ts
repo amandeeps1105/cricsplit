@@ -22,6 +22,8 @@ export const PROOF_TEXT = {
   tooBig: "That picture is too big. Pick the screenshot from your UPI app.",
   unreadable: "We couldn't read that picture. Pick a PNG or JPG screenshot.",
   failed: "The screenshot didn't upload. Check your connection and try again.",
+  /** The app couldn't send it, and it isn't the connection. */
+  notSent: "Something went wrong in CricSplit and the screenshot wasn't sent. Enter the UTR instead, or try again.",
   needOne: "Add your payment screenshot, or the UTR if you can't.",
   utrInstead: "Can't upload? Enter the UTR instead",
   /** Shared into the app from another one (0.7.0). */

@@ -7,7 +7,7 @@ jest.mock("expo-blur", () => {
   return { BlurView: View, BlurTargetView: View };
 });
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn(() => Promise.resolve()) }));
-jest.mock("@/lib/sentry", () => ({ SENTRY_ON: false, initSentry: () => {}, Sentry: { wrap: (c: unknown) => c } }));
+jest.mock("@/lib/sentry", () => ({ SENTRY_ON: false, initSentry: () => {}, Sentry: { wrap: (c: unknown) => c, captureException: jest.fn() } }));
 jest.mock("expo-router", () => {
   const router = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), canGoBack: jest.fn(() => true) };
   const { Text } = require("react-native");

@@ -566,12 +566,12 @@ export function PhotoPage({ photo, back, backTo, label, line, title, actions, ch
 }
 
 /** The top of a calm page without a photo (website `PlainPage`): a label in capitals or a line as written, then the name. */
-export function PlainHead({ back, backTo, label, line, title, bell }: {
-  back?: boolean; backTo?: string; label?: string; line?: React.ReactNode; title: string; bell?: React.ReactNode;
+export function PlainHead({ back, backTo, onBack, label, line, title, bell }: {
+  back?: boolean; backTo?: string; onBack?: () => void; label?: string; line?: React.ReactNode; title: string; bell?: React.ReactNode;
 }) {
   return (
     <View style={{ paddingBottom: 24 }}>
-      <GroundHead back={back} backTo={backTo} bell={bell} space={[0, 0]}>
+      <GroundHead back={back} backTo={backTo} start={onBack ? <BackSky onPress={onBack} /> : undefined} bell={bell} space={[0, 0]}>
         <View style={{ paddingTop: 14 }}>
           {label ? <PhotoLabel>{label}</PhotoLabel> : line ? <PhotoLine>{line}</PhotoLine> : null}
           <PhotoTitle>{title}</PhotoTitle>

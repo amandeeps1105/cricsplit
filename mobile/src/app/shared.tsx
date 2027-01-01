@@ -13,6 +13,7 @@ import { Press } from "@/components/Press";
 import { ReadNote, SharedPicture } from "@/components/SharedPicture";
 import { claimPayment } from "@/lib/actions";
 import { loadPaymentsTab } from "@/lib/data";
+import { useBackToSender } from "@/lib/back-to-sender";
 import { success, thunk, warning } from "@/lib/haptics";
 import { keys, refreshTeam } from "@/lib/query";
 import { finishShared, handOver, leftSharedScreen, sendShared, useShared, type Shared } from "@/lib/shared-picture";
@@ -32,10 +33,11 @@ export default function SharedScreen() {
   const id = shared.status === "none" ? 0 : shared.id;
   // Leaving drops the picture, unless it went on to Record a Payment or another one was shared meanwhile.
   useEffect(() => () => { if (id) leftSharedScreen(id); }, [id]);
+  const back = useBackToSender(shared.status !== "none");
   if (shared.status === "none") return <Redirect href="/home" />;
   return (
     <PavilionScreen tabBar={false} testID="shared-screen" skyHeight={0}>
-      <PlainHead back backTo="/home" title="Shared Screenshot" />
+      <PlainHead onBack={back} title="Shared Screenshot" />
       <Body>
         {shared.status === "opening" ? (
           <Card style={{ paddingVertical: 34, alignItems: "center", gap: 12 }}><ActivityIndicator /><Hint>Opening your screenshot…</Hint></Card>

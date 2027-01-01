@@ -1,4 +1,5 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
+import { useKeyboardRoom } from "@/lib/keyboard";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -308,6 +309,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
+  const keyboard = useKeyboardRoom();
   const u = useU();
   // The bar's top edge is 74 up; the rest is the gap between it and the last line (owner, 30 Dec 2026: less blank space).
   const bottom = (tabBar ? 108 : 32) + insets.bottom + (footer ? 84 : 0);
@@ -319,8 +321,8 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
     Animated.timing(footerDrop, { toValue: barHidden && tabBar ? BAR_TRAVEL - 16 : 0, duration: barHidden ? 220 : 260, useNativeDriver: true }).start();
   }, [barHidden, tabBar, footerDrop]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.chalk }} testID={testID}>
-      <ScrollView ref={scrollRef} contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
+    <View style={{ flex: 1, backgroundColor: c.chalk, paddingBottom: keyboard }} testID={testID}>
+      <ScrollView ref={scrollRef} automaticallyAdjustKeyboardInsets contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
         scrollEventThrottle={32} onScroll={tabBar ? (e) => {
@@ -540,9 +542,10 @@ export function FormScreen({ children, testID, ground, grass }: { children: Reac
 }) {
   const c = useColors();
   const u = useU();
+  const keyboard = useKeyboardRoom();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
+      <ScrollView style={{ marginBottom: keyboard }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
         {grass ? <Grass /> : null}
         {ground ? null : <Sky height={300} />}
         {children}

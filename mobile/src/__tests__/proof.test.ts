@@ -4,6 +4,8 @@
  */
 import { File } from "expo-file-system";
 import { ImageManipulator } from "expo-image-manipulator";
+import { convertFormDataAsync } from "expo/src/winter/fetch/convertFormData";
+import { Sentry } from "@/lib/sentry";
 import { discardProof, proofLinks, replaceProof, uploadProof } from "@/lib/proof";
 
 jest.mock("@/lib/config", () => ({ CONFIG: { site: "https://beta.cricsplit.com" }, APP_HEADER: "android/0.5.2" }));
@@ -22,13 +24,14 @@ jest.mock("@/lib/supabase", () => ({
 }));
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 0, 0, 0, 0]);
+const SMALL = new Uint8Array([0xff, 0xd8, 0xff, 1, 2, 3]);
 const PATH = "11111111-1111-1111-1111-111111111111/22222222-2222-2222-2222-222222222222/0123456789abcdef0123456789abcdef.jpg";
 const fetchMock = jest.fn();
 
 /** The picked file and the shrunk copy, as expo-file-system sees them. */
 function files(original: { size: number; bytes: Uint8Array }, smallSize = 200_000) {
   (File as unknown as jest.Mock).mockImplementation((uri: string) => (uri === "file:///small.jpg"
-    ? { size: smallSize }
+    ? { size: smallSize, name: "small.jpg", type: "image/jpeg", bytes: async () => SMALL }
     : { size: original.size, bytes: async () => original.bytes }));
 }
 function shrinker(width: number, height: number) {
@@ -60,6 +63,30 @@ describe("uploadProof", () => {
     expect(body.get("team")).toBe("team-1");
     expect(body.get("player")).toBe("player-2");
     expect(body.get("hash")).toBe("ab".repeat(32));
+  });
+
+  // 0.6.0 and 0.7.0 handed over { uri, name, type }: Expo's fetch refused it, no picture ever left the phone, and a stand-in fetch here
+  // couldn't show it. So the form is turned into bytes by Expo's own code.
+  it("sends a form that Expo's own fetch can really send, with the picture in it", async () => {
+    files({ size: 90_000, bytes: PNG });
+    shrinker(720, 1500);
+    const added: [string, unknown][] = [];
+    const append = jest.spyOn(FormData.prototype, "append").mockImplementation(((k: string, v: unknown) => { added.push([k, v]); }) as never);
+    await uploadProof("file:///picked.png", "team-1");
+    append.mockRestore();
+    const { body } = await convertFormDataAsync({ entries: () => added } as unknown as FormData, "b");
+    const sent = Buffer.from(body).toString("latin1");
+    expect(sent).toContain('name="file"; filename="small.jpg"\r\ncontent-type: image/jpeg\r\n\r\n\xff\xd8\xff\x01\x02\x03');
+    expect(sent).toContain('name="team"\r\n\r\nteam-1');
+  });
+
+  it("a fault of ours isn't blamed on his connection, and we hear about it", async () => {
+    files({ size: 90_000, bytes: PNG });
+    shrinker(720, 1500);
+    fetchMock.mockRejectedValueOnce(new Error("Unsupported FormDataPart implementation"));
+    const r = await uploadProof("file:///picked.png", "team-1");
+    expect(r).toEqual({ error: expect.stringMatching(/went wrong in CricSplit/) });
+    expect(Sentry.captureException).toHaveBeenCalled();
   });
 
   it("keeps a small picture's size", async () => {

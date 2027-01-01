@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A stand-in for Google Pay on GitHub's virtual phone (share-check.yml): shares a made-up receipt the way a payment app does. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.cricsplit.sender" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />
+  <application android:label="Sender" android:theme="@android:style/Theme.DeviceDefault.Light">
+    <activity android:name=".Main" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+    </activity>
+  </application>
+</manifest>

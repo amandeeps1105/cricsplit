@@ -1,6 +1,7 @@
-# The Android app's own phone code: builds a throwaway copy of CricSplit Beta, checks its manifest, and shares a made-up receipt
-# into it on a virtual phone (mobile/scripts/share-check.sh). Runs when that code or the app's settings change. It reports, and
-# isn't part of the lock on `main`. The copy is never kept or given to anyone: builds for phones are made on EAS.
+# The Android app on a virtual phone: builds a throwaway copy of CricSplit Beta that talks to a local test server (e2e/stack, made-up
+# players), checks its manifest, and goes through the whole journey with a stand-in payment app: share, log in, submit, Back, and the
+# keyboard (mobile/scripts/share-check.sh). Runs when the app's code changes. It reports, and isn't part of the lock on `main`.
+# The copy is never kept or given to anyone: builds for phones are made on EAS.
 name: Share check
 
 on:
@@ -8,12 +9,8 @@ on:
     branches: [beta]
     paths:
       - ".github/workflows/share-check.yml"
-      - "mobile/modules/**"
-      - "mobile/app.config.ts"
-      - "mobile/package-lock.json"
-      - "mobile/scripts/share-check.sh"
-      - "mobile/src/lib/shared-picture.ts"
-      - "mobile/src/app/+native-intent.tsx"
+      - "mobile/**"
+      - "shared/**"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +23,15 @@ concurrency:
 jobs:
   share:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     defaults:
       run:
         working-directory: mobile
@@ -34,8 +39,14 @@ jobs:
       APP_VARIANT: beta
       EXPO_PUBLIC_SHARE_CHECK: "1"
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      PGHOST: localhost
+      PGPORT: "5432"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PREVIEW_SITE: http://localhost:3100
+      PREVIEW_SUPABASE_URL: http://localhost:54321
       ANDROID_AVD_HOME: /home/runner/avd
-      AVD: "system-images;android-34;default;x86_64"
+      AVD: "system-images;android-35;google_apis;x86_64"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -60,6 +71,14 @@ jobs:
           up || { echo "::error::the virtual phone didn't start"; df -h /; tail -60 /tmp/emulator.log; exit 1; }
           for a in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $a 0; done
       - run: npm ci
+      - name: Start the local test server
+        working-directory: .
+        run: |
+          V=$(grep -oE 'POSTGREST_VERSION: *"?[v0-9.]+' .github/workflows/tests.yml | grep -oE 'v[0-9.]+')
+          curl -fsSL "https://github.com/PostgREST/postgrest/releases/download/$V/postgrest-$V-linux-static-x86-64.tar.xz" | tar -xJ -C /usr/local/bin
+          npm ci
+          npm run e2e:up
+          echo "PREVIEW_SUPABASE_KEY=$(cd e2e/stack && node -e 'import("./keys.mjs").then(m=>console.log(m.ANON_KEY))')" >> "$GITHUB_ENV"
       - name: Make the Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build the test copy
@@ -73,7 +92,17 @@ jobs:
           for w in android.intent.action.SEND android.intent.action.SEND_MULTIPLE image/png image/jpeg image/jpg; do grep -q "\"$w\"" /tmp/manifest.txt || { echo "::error::$w is missing"; exit 1; }; done
           for w in MlKitInitProvider android.permission.CAMERA android.permission.RECORD_AUDIO; do if grep -q "$w" /tmp/manifest.txt; then echo "::error::$w shouldn't be there"; exit 1; fi; done
           grep "uses-permission" -A1 /tmp/manifest.txt | grep -o '"[a-zA-Z._]*permission[^"]*"' | sort -u
-      - name: Share a picture into CricSplit
+      - name: Share, log in, submit, go back
         run: |
+          for port in 3100 54321; do adb reverse "tcp:$port" "tcp:$port"; done
+          test/sender/build.sh /tmp/sender.apk
+          adb install -r /tmp/sender.apk
           adb install -r android/app/build/outputs/apk/release/app-release.apk
           scripts/share-check.sh
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: phone-pictures
+          path: /tmp/shots
+          retention-days: 3

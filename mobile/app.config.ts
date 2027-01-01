@@ -28,6 +28,13 @@ const withReaderOnlyWhenUsed: ConfigPlugin = (cfg) => withAndroidManifest(cfg, (
   return c;
 });
 
+/** Only for a test copy that talks to the local test server over plain http (PREVIEW_SITE); never in a build for phones. */
+const withLocalServer: ConfigPlugin = (cfg) => (process.env.PREVIEW_SITE?.startsWith("http://localhost") ? withAndroidManifest(cfg, (c) => {
+  const app = c.modResults.manifest.application?.[0];
+  if (app) app.$["android:usesCleartextTraffic"] = "true";
+  return c;
+}) : cfg);
+
 /**
  * Two copies of the app, picked by APP_VARIANT when building:
  *  - beta (default): "CricSplit Beta", com.cricsplit.app.beta, Beta Supabase, gold "test data" strip.
@@ -75,7 +82,7 @@ const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = ENV[VARIANT];
-  return withReaderOnlyWhenUsed(withLeftToRight({
+  return withLocalServer(withReaderOnlyWhenUsed(withLeftToRight({
     ...config,
     name: env.name,
     slug: "cricsplit",
@@ -164,5 +171,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
       eas: { projectId: EAS_PROJECT_ID },
     },
-  }));
+  })));
 };

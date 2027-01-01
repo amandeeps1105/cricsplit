@@ -6,6 +6,7 @@ import { friendly as wordsFor, isNetworkError, OFFLINE } from "@shared/errors";
 import { isProofPath, PROOF_MAX_INPUT_BYTES, PROOF_MAX_UPLOAD_BYTES, PROOF_TEXT, shrunkSize, sniffImage } from "@shared/proof";
 import { APP_HEADER, CONFIG } from "./config";
 import { timedFetch, WAIT } from "./net";
+import { Sentry } from "./sentry";
 import { supabase } from "./supabase";
 
 /**
@@ -60,7 +61,8 @@ export async function uploadProof(uri: string, teamId: string, player?: string):
     const token = data.session?.access_token;
     if (!token) return { error: "Please log in again." };
     const body = new FormData();
-    body.append("file", { uri: small.uri, name: "screenshot.jpg", type: "image/jpeg" } as unknown as Blob);
+    // The file itself, never React Native's old { uri, name, type }: Expo's fetch refuses that before anything is sent (1 Jan 2027).
+    body.append("file", new File(small.uri) as unknown as Blob);
     body.append("team", teamId);
     body.append("hash", hash);
     if (player) body.append("player", player);
@@ -71,7 +73,10 @@ export async function uploadProof(uri: string, teamId: string, player?: string):
     if (!res.ok || !isProofPath(json.path)) return { error: json.error ?? PROOF_TEXT.failed };
     return { proof: { path: json.path, preview: small.uri } };
   } catch (e) {
-    return { error: isNetworkError(e as Error) ? OFFLINE : PROOF_TEXT.failed };
+    if (isNetworkError(e as Error)) return { error: OFFLINE };
+    // A fault of ours, not his connection: we hear about it (Sentry's filter takes out anything personal).
+    Sentry.captureException(e);
+    return { error: PROOF_TEXT.notSent };
   }
 }
 

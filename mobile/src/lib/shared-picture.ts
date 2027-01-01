@@ -18,7 +18,7 @@ export type Shared =
   | { status: "problem"; id: number; text: string }
   | { status: "picture"; id: number; uri: string; /** How many more he shared with it. */ more: number; read: Receipt | null };
 
-const native = requireOptionalNativeModule<{ isRedelivered(): boolean; readText(uri: string): Promise<string> }>("SharedPicture");
+const native = requireOptionalNativeModule<{ isRedelivered(): boolean; returnToSender(): void; readText(uri: string): Promise<string> }>("SharedPicture");
 /** Only in GitHub's test copy (.github/workflows/share-check.yml): the login screen then shows what arrived and what was read. */
 export const SHARE_CHECK = process.env.EXPO_PUBLIC_SHARE_CHECK === "1";
 /** Reading the picture may not keep him waiting (GitHub's virtual phone is much slower than a real one). */
@@ -142,6 +142,9 @@ export function finishShared(id: number, used = false) {
   void AsyncStorage.removeItem(WAITING).catch(() => {});
   set({ status: "none" });
 }
+
+/** Puts CricSplit behind the app the picture was shared from. */
+export function returnToSender() { try { native?.returnToSender(); } catch { /* then he simply stays in CricSplit */ } }
 
 /** On to Record a Payment with it. */
 export function handOver(id: number) { handedOver = id; }
