@@ -1,5 +1,5 @@
 import { OFFLINE_LOAD, OfflineError, useOffline } from "@/lib/net";
-import { useKeyboardRoom } from "@/lib/keyboard";
+import { useKeyboard } from "@/lib/keyboard";
 import { BlurView } from "expo-blur";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -290,9 +290,6 @@ export function useCountUp(target: number, ms = 500) {
 // ---------------------------------------------------------------------------
 // Screens
 
-/** Space kept between the box being typed in and the keyboard (Android stops at the fading edge). */
-const KEYBOARD_GAP = { start: 0, end: 48 };
-
 /** A screen with the sky behind its top, pull-to-refresh, and room for the floating tab bar. */
 /**
  * `tabBar`: true on the tab screens (the tabs layout draws the bar); a tab name ("teams") or
@@ -301,7 +298,7 @@ const KEYBOARD_GAP = { start: 0, end: 48 };
 export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = true, testID, footer, scrollRef, bar, flush }: {
   children: React.ReactNode; onRefresh?: () => Promise<unknown>; skyHeight?: number; tabBar?: boolean | TabName | "none"; testID?: string;
   /** To jump to a section (Help's "For players", "FAQs"). */
-  scrollRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
+  scrollRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   /** A button pinned above the tab bar (`BottomAction`): Finalize, Pay, Create match. */
   footer?: React.ReactNode;
   /** The small top bar (`CompactHeader`), pinned and frosted while the page scrolls under it (website `TopBar`). */
@@ -312,7 +309,9 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
-  const keyboard = useKeyboardRoom();
+  const ownRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const pageRef = scrollRef ?? ownRef;
+  const keyboard = useKeyboard(pageRef);
   const u = useU();
   // The bar's top edge is 74 up; the rest is the gap between it and the last line (owner, 30 Dec 2026: less blank space).
   const bottom = (tabBar ? 108 : 32) + insets.bottom + (footer ? 84 : 0);
@@ -324,14 +323,15 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
     Animated.timing(footerDrop, { toValue: barHidden && tabBar ? BAR_TRAVEL - 16 : 0, duration: barHidden ? 220 : 260, useNativeDriver: true }).start();
   }, [barHidden, tabBar, footerDrop]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.chalk, paddingBottom: keyboard }} testID={testID}>
-      <ScrollView ref={scrollRef} automaticallyAdjustKeyboardInsets fadingEdgeLength={keyboard ? KEYBOARD_GAP : 0} contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
+    <View style={{ flex: 1, backgroundColor: c.chalk, paddingBottom: keyboard.room }} testID={testID} onFocus={keyboard.onFocus}>
+      <ScrollView ref={pageRef} automaticallyAdjustKeyboardInsets contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
-        scrollEventThrottle={32} onScroll={tabBar ? (e) => {
+        scrollEventThrottle={32} onScroll={(e) => {
           const { contentOffset, contentSize, layoutMeasurement } = e.nativeEvent;
-          reportScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
-        } : undefined}
+          keyboard.scrolled(contentOffset.y);
+          if (tabBar) reportScroll(contentOffset.y, contentSize.height - layoutMeasurement.height);
+        }}
         // Pull to refresh in the ball's red, with a tick as it catches (0.6.0).
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} tintColor={c.ball} colors={[c.ball]} progressBackgroundColor={c.card} onRefresh={async () => {
           tick();
@@ -545,10 +545,11 @@ export function FormScreen({ children, testID, ground, grass }: { children: Reac
 }) {
   const c = useColors();
   const u = useU();
-  const keyboard = useKeyboardRoom();
+  const pageRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const keyboard = useKeyboard(pageRef);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID}>
-      <ScrollView style={{ marginBottom: keyboard }} automaticallyAdjustKeyboardInsets fadingEdgeLength={keyboard ? KEYBOARD_GAP : 0} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID} onFocus={keyboard.onFocus}>
+      <ScrollView ref={pageRef} scrollEventThrottle={32} onScroll={(e) => keyboard.scrolled(e.nativeEvent.contentOffset.y)} style={{ marginBottom: keyboard.room }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
         {grass ? <Grass /> : null}
         {ground ? null : <Sky height={300} />}
         {children}

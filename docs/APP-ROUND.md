@@ -1021,3 +1021,12 @@ Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and
   It can't log in, so submitting is covered by `shared.test.tsx` and the owner's own test.
 - **Checked on the virtual phone (1 Jan 2027):** arrives with the app closed and open, survives Android closing the app during the login, UTR read. "₹500" was
   read as "7500", so expect the amount to be filled from the picture only sometimes; otherwise the box starts with what's owed and says so.
+- **After the owner's phone test (1 Jan, 23:30), fixed on `beta`; needs a new build:**
+  - Uploading a screenshot failed from the app everywhere, before anything was sent: Expo's own `fetch` refuses React Native's old `{ uri, name, type }`
+    file, so the picture goes as an expo-file-system `File`. The code and Expo version were the same in 0.6.0. `proof.test.ts` now builds the form with Expo's own code. The
+    error no longer blames the connection when it's our fault, and it goes to Sentry.
+  - Google Pay waits for an answer after sharing, and Android then opened a second CricSplit inside Google Pay's window. The Share list now has our invisible
+    `ShareActivity`, which hands the picture to CricSplit's own window. Never put MainActivity in the Share list.
+  - Back after a share returns to the payment app (`lib/back-to-sender.ts`), also from Record a Payment while the picture is still there.
+  - The keyboard covered the page (the app draws to the phone's edges, so Android no longer moves it): `lib/keyboard.ts`, in `PavilionScreen` and `FormScreen`.
+  - The virtual phone now logs in on the local test server, shares from a stand-in payment app (`mobile/test/sender`), submits, and checks the database.

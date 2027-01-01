@@ -34,7 +34,7 @@ public class Main extends Activity {
       Intent s = new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri);
       s.setClipData(ClipData.newRawUri(null, uri));
       s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-      s.setClassName("com.cricsplit.app.beta", "com.cricsplit.app.beta.MainActivity");
+      s.setClassName("com.cricsplit.app.beta", "com.cricsplit.sharedpicture.ShareActivity");
       if (mode.equals("result")) startActivityForResult(s, 1);
       else startActivity(s);
     } catch (Exception e) {

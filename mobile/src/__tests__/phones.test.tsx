@@ -36,9 +36,10 @@ describe("the build", () => {
     for (const p of paths) expect(p).not.toMatch(/login|check|account|auth|profile/);
   });
   it("is in the Share list for JPG and PNG pictures only, and Google's text reader doesn't start with the app (0.7.0)", () => {
-    const sharing = (out as unknown as { plugins: [string, { android: Record<string, unknown> }][] }).plugins.find((p) => p[0] === "expo-sharing");
-    const pictures = ["image/jpeg", "image/png", "image/jpg"];
-    expect(sharing?.[1].android).toEqual({ enabled: true, singleShareMimeTypes: pictures, multipleShareMimeTypes: pictures });
+    const manifest = readFileSync(join(__dirname, "../../modules/shared-picture/android/src/main/AndroidManifest.xml"), "utf8");
+    expect([...manifest.matchAll(/mimeType="([^"]+)"/g)].map((m) => m[1])).toEqual(["image/jpeg", "image/png", "image/jpg"]);
+    // Through ShareActivity alone: MainActivity itself would open inside the payment app's window.
+    expect(JSON.stringify((out as unknown as { plugins: unknown[] }).plugins)).not.toContain("expo-sharing");
     expect(readFileSync(join(__dirname, "../../app.config.ts"), "utf8")).toContain('"tools:node": "remove"');
   });
   it("never mirrors the layout on Urdu or Arabic phones (Android manifest supportsRtl=false)", () => {

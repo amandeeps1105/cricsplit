@@ -37,13 +37,16 @@ own_window() {
   local all ours theirs
   all=$(adb shell dumpsys activity activities | grep -E '\* Hist' | grep -oE 'com\.cricsplit\.[a-z.]*/[^ ]* t[0-9]+' | sort -u); echo "$all"
   ours=$(grep "$PKG" <<<"$all" | grep -oE 't[0-9]+$' | sort -u); theirs=$(grep "$SENDER" <<<"$all" | grep -oE 't[0-9]+$' | sort -u)
+  grep -q ShareActivity <<<"$all" && bad "$1: the door stayed open"
   [ -n "$ours" ] && [ "$ours" != "$theirs" ] && [ "$(wc -l <<<"$ours")" = 1 ] || bad "$1: CricSplit opened inside the payment app's window"
 }
 
 takes() { local list; list=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t '$1'"); grep -q "$PKG" <<<"$list"; }
 for t in image/png image/jpeg image/jpg 'image/*'; do takes "$t" || fail "CricSplit isn't in the Share list for $t"; done
 for t in application/pdf text/plain video/mp4; do if takes "$t"; then fail "CricSplit is in the Share list for $t"; fi; done
-echo "Share list: pictures only. Good."
+L=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t image/png" | grep "$PKG"); echo "$L"
+[ "$(wc -l <<<"$L")" = 1 ] && grep -q ShareActivity <<<"$L" || fail "CricSplit should be in the Share list once, through ShareActivity"
+echo "Share list: pictures only, once. Good."
 
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell settings put secure show_ime_with_hard_keyboard 1

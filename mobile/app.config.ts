@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from "expo/config";
-import { withAndroidManifest, type ConfigPlugin } from "expo/config-plugins";
+import { AndroidConfig, withAndroidManifest, withStringsXml, type ConfigPlugin } from "expo/config-plugins";
 
 /**
  * Always left to right (security round, group 4): on a phone set to Urdu or Arabic, Android would otherwise flip the
@@ -25,6 +25,16 @@ const withReaderOnlyWhenUsed: ConfigPlugin = (cfg) => withAndroidManifest(cfg, (
     app.provider = [...(app.provider ?? []).filter((p) => p.$["android:name"] !== name),
       { $: { "android:name": name, "android:authorities": "${applicationId}.mlkitinitprovider", "tools:node": "remove" } }];
   }
+  return c;
+});
+
+/**
+ * Receiving a shared picture (0.7.0): the address expo-sharing opens the app with. Its own plugin isn't used: it puts MainActivity in
+ * Android's Share list, which then opens inside the payment app's window. Our ShareActivity is there instead
+ * (modules/shared-picture/android/src/main/AndroidManifest.xml).
+ */
+const withShareScheme: ConfigPlugin<string> = (cfg, scheme) => withStringsXml(cfg, (c) => {
+  c.modResults = AndroidConfig.Strings.setStringItem([{ $: { name: "share_into_scheme", translatable: "false" }, _: scheme }], c.modResults);
   return c;
 });
 
@@ -82,7 +92,7 @@ const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = ENV[VARIANT];
-  return withLocalServer(withReaderOnlyWhenUsed(withLeftToRight({
+  return withShareScheme(withLocalServer(withReaderOnlyWhenUsed(withLeftToRight({
     ...config,
     name: env.name,
     slug: "cricsplit",
@@ -135,11 +145,6 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         { foregroundImage: `./assets/shortcut-${n}.png`, backgroundColor: "#0a7a4d" }])) }],
       // No white strip behind the phone's own buttons: the grass runs to the very bottom (owner, 30 Dec 2026).
       ["expo-navigation-bar", { enforceContrast: false }],
-      // In Android's Share list, for JPG and PNG pictures only (0.7.0). Some payment apps wrongly say "image/jpg".
-      ["expo-sharing", {
-        ios: { enabled: false },
-        android: { enabled: true, singleShareMimeTypes: ["image/jpeg", "image/png", "image/jpg"], multipleShareMimeTypes: ["image/jpeg", "image/png", "image/jpg"] },
-      }],
       // Push notifications (scripts/notification-icons.mjs). The small icon: the split ball, in the logo's colours. Android itself
       // turns small icons into one flat colour on most phones; the coloured logo is the large icon, beside the words.
       ["expo-notifications", { icon: "./assets/notification-icon.png", largeIcon: "./assets/logo.png", color: "#c9392d" }],
@@ -171,5 +176,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
       eas: { projectId: EAS_PROJECT_ID },
     },
-  })));
+  }))), env.scheme);
 };
