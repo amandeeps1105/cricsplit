@@ -28,7 +28,7 @@ above_keyboard() {
   top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
   echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
   [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
-  [ "${#b[@]}" -ge 4 ] && [ "${b[3]}" -lt "$top" ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
+  [ "${#b[@]}" -ge 4 ] && [ $((top - b[3])) -ge 40 ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
 }
 in_front() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity|ResumedActivity:" | head -1; }
 send() { adb shell am force-stop $SENDER; adb shell am start -W -n $SENDER/.Main --es mode "$1" >/dev/null; }

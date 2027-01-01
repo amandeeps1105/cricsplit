@@ -324,7 +324,7 @@ export function PavilionScreen({ children, onRefresh, skyHeight = 300, tabBar = 
   }, [barHidden, tabBar, footerDrop]);
   return (
     <View style={{ flex: 1, backgroundColor: c.chalk, paddingBottom: keyboard.room }} testID={testID} onFocus={keyboard.onFocus}>
-      <ScrollView ref={pageRef} automaticallyAdjustKeyboardInsets contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={pageRef} onLayout={keyboard.onLayout} automaticallyAdjustKeyboardInsets contentContainerStyle={flush ? { flexGrow: 1 } : { flexGrow: 1, paddingBottom: Math.max(u * GRASS_ROOM, bottom) }} keyboardShouldPersistTaps="handled"
         // The tab bar slims while scrolling down (4z, W20).
         // 30 updates a second is plenty for the bar to slim; half the work of 60 (smoothness round).
         scrollEventThrottle={32} onScroll={(e) => {
@@ -549,7 +549,7 @@ export function FormScreen({ children, testID, ground, grass }: { children: Reac
   const keyboard = useKeyboard(pageRef);
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: c.chalk }} edges={ground ? ["left", "right"] : ["left", "right", "bottom"]} testID={testID} onFocus={keyboard.onFocus}>
-      <ScrollView ref={pageRef} scrollEventThrottle={32} onScroll={(e) => keyboard.scrolled(e.nativeEvent.contentOffset.y)} style={{ marginBottom: keyboard.room }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
+      <ScrollView ref={pageRef} onLayout={keyboard.onLayout} scrollEventThrottle={32} onScroll={(e) => keyboard.scrolled(e.nativeEvent.contentOffset.y)} style={{ marginBottom: keyboard.room }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: grass ? u * GRASS_ROOM : ground ? 0 : 40, flexGrow: 1 }}>
         {grass ? <Grass /> : null}
         {ground ? null : <Sky height={300} />}
         {children}

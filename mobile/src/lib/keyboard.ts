@@ -16,33 +16,37 @@ export function useKeyboard(ref: React.RefObject<Scroller | null>) {
   const { bottom } = useSafeAreaInsets();
   const [height, setHeight] = useState(0);
   const offset = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
+  const reveal = useCallback(() => {
+    const box = TextInput.State.currentlyFocusedInput();
+    const page = ref.current?.getNativeScrollRef?.();
+    if (!box || !page) return;
+    page.measureInWindow((_x, pageTop, _w, pageHeight) => box.measureInWindow((_bx, top, _bw, boxHeight) => {
+      const under = top + boxHeight + GAP - (pageTop + pageHeight);
+      if (under > 1) ref.current?.scrollTo({ y: offset.current + under, animated: true });
+    }));
+  }, [ref]);
+  // Twice: a slow phone may not have shrunk the page, or finished Android's own scrolling, the first time.
   const show = useCallback(() => {
     if (Platform.OS !== "android") return;
-    clearTimeout(timer.current);
-    // After the page has given up the keyboard's room.
-    timer.current = setTimeout(() => {
-      const box = TextInput.State.currentlyFocusedInput();
-      const page = ref.current?.getNativeScrollRef?.();
-      if (!box || !page) return;
-      page.measureInWindow((_x, pageTop, _w, pageHeight) => box.measureInWindow((_bx, top, _bw, boxHeight) => {
-        const under = top + boxHeight + GAP - (pageTop + pageHeight);
-        if (under > 0) ref.current?.scrollTo({ y: offset.current + under, animated: true });
-      }));
-    }, 80);
-  }, [ref]);
+    timers.current.forEach(clearTimeout);
+    timers.current = [setTimeout(reveal, 80), setTimeout(reveal, 600)];
+  }, [reveal]);
 
   useEffect(() => {
     if (Platform.OS !== "android") return;
     const shown = Keyboard.addListener("keyboardDidShow", (e) => { setHeight(e.endCoordinates.height); show(); });
     const hidden = Keyboard.addListener("keyboardDidHide", () => setHeight(0));
-    return () => { shown.remove(); hidden.remove(); clearTimeout(timer.current); };
+    const waiting = timers;
+    return () => { shown.remove(); hidden.remove(); waiting.current.forEach(clearTimeout); };
   }, [show]);
 
   // Another box tapped while the keyboard is open.
   const onFocus = useCallback(() => { if (Keyboard.isVisible()) show(); }, [show]);
   const scrolled = useCallback((y: number) => { offset.current = y; }, []);
   // Android counts the keyboard from the top of the phone's own buttons.
-  return { room: height > 0 ? height + bottom : 0, onFocus, scrolled };
+  // The page has just given up the keyboard's room: now the box can be measured against it.
+  const onLayout = useCallback(() => { if (height > 0) show(); }, [height, show]);
+  return { onLayout, room: height > 0 ? height + bottom : 0, onFocus, scrolled };
 }
