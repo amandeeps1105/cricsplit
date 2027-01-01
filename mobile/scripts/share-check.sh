@@ -4,7 +4,7 @@
 set -euo pipefail
 PKG=com.cricsplit.app.beta
 ACT="$PKG/.MainActivity"
-fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "cricsplit|ReactNative|AndroidRuntime|mlkit" | tail -80 || true; exit 1; }
+fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "ReactNativeJS|FATAL|mlkit|Permission Denial|UriGrants" | tail -80 || true; exit 1; }
 
 takes() { local list; list=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t '$1'"); grep -q "$PKG" <<<"$list"; }
 for t in image/png image/jpeg image/jpg 'image/*'; do takes "$t" || fail "CricSplit isn't in the Share list for $t"; done
@@ -19,25 +19,24 @@ for _ in $(seq 20); do
   [ -n "$ID" ] && break; sleep 2
 done
 [ -n "$ID" ] || fail "the test picture didn't reach the phone's gallery"
-# A UPI app lends the picture as it shares it; adb can't, so the test copy may read the gallery.
-adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || true
-
-share() { adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$ID" --grant-read-uri-permission -n "$ACT" >/dev/null; }
+# Lent for this one share, the way a UPI app does it: CricSplit has no right of its own to the gallery here.
+share() { adb shell am start -W -a android.intent.action.SEND -t image/png -d "content://media/external/images/media/$ID" --eu android.intent.extra.STREAM "content://media/external/images/media/$ID" --grant-read-uri-permission -n "$ACT"; }
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml || true; }
 waits_for() { for _ in $(seq 40); do S=$(screen); grep -q "$1" <<<"$S" && return 0; sleep 2; done; echo "$S" | grep -o 'text="[^"]*"' | sort -u | head -40; return 1; }
 
 share
-waits_for "screenshot is waiting" || fail "shared with the app closed: the picture didn't arrive"
+waits_for "opening&quot;\|picture&quot;\|problem&quot;" || fail "shared with the app closed: the picture didn't arrive"
 waits_for "picture&quot;" || fail "the picture arrived but couldn't be opened"
 echo "Read: $(grep -o 'amounts.\{0,120\}' <<<"$S" | sed -n 1p || true)"
 grep -q "412345678901" <<<"$S" || fail "the UTR wasn't read"
 if grep -q '\[50000\]' <<<"$S"; then echo "The amount was read."; else echo "::warning::The amount wasn't read from the made-up receipt (the box then shows what's owed)."; fi
 share
 waits_for "id&quot;:2" || fail "shared with the app open: the second picture didn't arrive"
+waits_for "picture&quot;" || fail "shared with the app open: the second picture couldn't be opened"
 echo "Shared with the app open. Good."
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell am kill $PKG; sleep 2
 adb shell pidof $PKG >/dev/null && echo "::warning::Android kept the app running, so the next step proves less."
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-waits_for "screenshot is waiting" || fail "Android closed the app during the login and the picture was lost"
+waits_for "picture&quot;" || fail "Android closed the app during the login and the picture was lost"
 echo "Still waiting after Android closed the app. Good."

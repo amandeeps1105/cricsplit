@@ -19,6 +19,8 @@ export type Shared =
   | { status: "picture"; id: number; uri: string; /** How many more he shared with it. */ more: number; read: Receipt | null };
 
 const native = requireOptionalNativeModule<{ isRedelivered(): boolean; readText(uri: string): Promise<string> }>("SharedPicture");
+/** Only in GitHub's test copy (.github/workflows/share-check.yml): the login screen then shows what arrived and what was read. */
+export const SHARE_CHECK = process.env.EXPO_PUBLIC_SHARE_CHECK === "1";
 /** The link expo-sharing opens the app with ("cricsplitbeta://expo-sharing"). */
 export const isShareLink = (path: string) => /^[a-z]+:\/\/expo-sharing\/?(\?.*)?$/.test(path);
 /** The picture still waiting, so Android closing the app during the login doesn't lose it, and a finished one never comes back. */
@@ -81,8 +83,8 @@ export async function receiveShared(): Promise<void> {
 }
 
 async function open(id: number, from: string, more: number): Promise<Extract<Shared, { status: "picture" | "problem" }>> {
-  // Only what another app lends us. A "file:" address could point at this app's own files.
-  if (!from.startsWith("content://")) return { status: "problem", id, text: PROOF_TEXT.shareWrong };
+  // Only what another app lends us. A "file:" address, or one of our own, could point at this app's own files.
+  if (!from.startsWith("content://") || /^content:\/\/([^/]*@)?com\.cricsplit\.app/i.test(from)) return { status: "problem", id, text: PROOF_TEXT.shareWrong };
   let uri: string;
   try {
     const lent = new File(from);
@@ -94,10 +96,10 @@ async function open(id: number, from: string, more: number): Promise<Extract<Sha
     const dir = folder();
     if (!dir.exists) dir.create({ intermediates: true });
     const copy = new File(dir, `${id}.${kind === "png" ? "png" : "jpg"}`);
-    copy.write(bytes);
+    await copy.write(bytes);
     uri = copy.uri;
-  } catch {
-    return { status: "problem", id, text: PROOF_TEXT.shareUnreadable };
+  } catch (e) {
+    return { status: "problem", id, text: PROOF_TEXT.shareUnreadable + (SHARE_CHECK ? ` ${String(e)}` : "") };
   }
   const text = native ? await within(native.readText(uri), READ_MS, "") : "";
   return { status: "picture", id, uri, more, read: text ? readReceipt(text) : null };

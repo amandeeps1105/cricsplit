@@ -15,7 +15,8 @@ jest.mock("expo-file-system", () => {
     constructor(a: string | { uri: string }, b?: string) { this.uri = typeof a === "string" ? a : `${a.uri}/${b}`; }
     get size() { return mockFiles.get(this.uri)?.length ?? 0; }
     async bytes() { const b = mockFiles.get(this.uri); if (!b) throw new Error("gone"); return b; }
-    write(b: Uint8Array) { mockFiles.set(this.uri, b); }
+    // Like the phone: writing takes a moment, and the file is there only afterwards.
+    async write(b: Uint8Array) { await new Promise((r) => setTimeout(r, 5)); mockFiles.set(this.uri, b); }
     delete() { if (!mockFiles.delete(this.uri)) throw new Error("gone"); }
   }
   class Directory {
@@ -68,12 +69,15 @@ it("knows the link a share opens the app with, and no other", () => {
 });
 
 it("takes the picture and fills in what it could read", async () => {
-  mockPhone.readText.mockResolvedValue("₹500\nUPI transaction ID\n412345678901");
+  let copyReady = false;
+  // The reader opens the copy: it must be finished by then.
+  (mockPhone.readText as jest.Mock).mockImplementation(async (uri: string) => { copyReady = mockFiles.has(uri); return "₹500\nUPI transaction ID\n412345678901"; });
   share(FROM);
   await S.receiveShared();
   expect(picture()).toMatchObject({ more: 0, read: { amounts: [50000], utr: "412345678901" } });
   expect(copies()).toHaveLength(1);
   expect(mockProof.uploadProof).not.toHaveBeenCalled();
+  expect(copyReady).toBe(true);
 });
 
 it("still works when the picture can't be read", async () => {
@@ -101,9 +105,13 @@ it("a PDF, a video or a text message: says to share a picture", async () => {
 
 it("never opens an address inside the app's own files", async () => {
   mockFiles.set("file:///data/user/0/com.cricsplit.app/secret.png", PNG);
-  share("file:///data/user/0/com.cricsplit.app/secret.png");
-  await S.receiveShared();
-  expect(S.sharedNow()).toMatchObject({ status: "problem" });
+  const own = ["content://com.cricsplit.app.SharingFileProvider/cache/a.png", "content://0@com.cricsplit.app.beta.SharingFileProvider/cache/a.png"];
+  for (const v of ["file:///data/user/0/com.cricsplit.app/secret.png", ...own]) {
+    mockFiles.set(v, PNG);
+    share(v);
+    await S.receiveShared();
+    expect(S.sharedNow()).toMatchObject({ status: "problem" });
+  }
 });
 
 it("a picture that's gone: says to share it again", async () => {
