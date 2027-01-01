@@ -28,7 +28,6 @@ above_keyboard() {
   sleep 2
   local b top; b=($(where "$1")); shot "keyboard-$1"; show "keyboard-$1"
   top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
-  adb logcat -d | grep -oE "keyboard: .*" | tail -4
   echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
   [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
   [ "${#b[@]}" -ge 4 ] && [ $((top - b[3])) -ge 40 ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
@@ -77,7 +76,7 @@ waits_for 'resource-id="shared-amount"' 60 || fail "the screenshot wasn't there 
 shot shared; show shared
 
 echo "== 3. Fill in and submit"
-tap shared-amount; above_keyboard shared-amount
+tap shared-amount; adb shell input text 1; sleep 1; adb shell input keyevent KEYCODE_DEL; above_keyboard shared-amount
 adb shell input keyevent KEYCODE_BACK; sleep 1
 waits_for 'resource-id="shared-amount"' 5 || fail "closing the keyboard left the screen"
 up; tap how-gpay; tap utr; above_keyboard utr
