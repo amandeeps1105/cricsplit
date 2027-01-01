@@ -996,3 +996,7 @@ GitHub: 36 tickets about 10 s before, 1 s after; the test passed 20 of 20 (7 of 
 packages), ws 8.23.4 and 7.5.16, js-yaml 4.3.3 and 3.15.3, and in the app ua-parser-js 1.0.42. `npm audit` 0 for website and app. glob and minimatch
 are pinned in "overrides" of both `package.json` files (move them together). Some were 5 days old (exception to the two-week rule: they are the fix). CricSplit
 doesn't use live connections (ws), and ws isn't in the website's built server files.
+
+**Team requests and emails (1 Jan 2027), code on `beta`; phones get it with the next build:** asking to start a team goes through `POST /api/v1/teams/request` (the admin
+gets an email and a WhatsApp at once; the app on phones now still works, and the admin's email then comes with the daily run). Adding an email that's on
+another account, also as another way of writing the same Gmail address, says so (`email_in_use`).

@@ -125,6 +125,11 @@ export const TEMPLATES = {
   team_request_waitlisted: "cricsplit_team_request_waitlisted",
   /** {{3}} = the reason, on one line. The name doesn't follow the other two on purpose (the owner's). */
   team_request_declined: "cricsplit_team_join_request_declined",
+  /**
+   * To the admin: somebody asks to start a team (1 Jan 2027). {{1}} admin's first name, {{2}} who, {{3}} team, {{4}} city,
+   * {{5}} players. The button's address is fixed in Meta. Sent only with WHATSAPP_ADMIN_TEAM_REQUEST=on (once Meta approves it).
+   */
+  admin_team_request: "cricsplit_admin_team_request",
 } as const;
 export type TemplateKind = keyof typeof TEMPLATES;
 

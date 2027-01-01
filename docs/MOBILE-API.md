@@ -36,6 +36,7 @@ login), `SpeedCheck` timings (web only).
 | `GET /api/v1/me` | `{ playerId }` for this login (checks the token works) | `rpc me` | M1a |
 | `POST /api/v1/profile` | `{ fullName, upiId, playerTypes }`: save profile, then send any UPI-change notice | `src/lib/server/profile.ts` `saveProfile` (also used by the web's `saveProfile` action) | M1a |
 | `POST /api/v1/teams/players` | `{ teamId, name, phone }` → `{ ok, playerId }`: captain adds a player; WhatsApp invite to unregistered players (once per team) | `src/lib/server/teams.ts` `addPlayer` (also used by the web's `addPlayer` action) | M2 |
+| `POST /api/v1/teams/request` | `{ name, city, players, heard }` → `{ ok }`: ask to start a team; the admin is told by email and WhatsApp | `src/lib/server/teams.ts` `requestTeam` (also the web's `askToStartTeam` action) | 1 Jan 2027 (next app build; an older app still asks the database directly, and the admin is told by the daily run) |
 | `POST /api/v1/account/number` | `{ phone }` → `{ ok }`: step 1 of a number change; the link goes to the trusted email | `src/lib/server/account.ts` `requestNumberChange` (also the web's action) | M6 |
 | `POST /api/v1/account/number-changed` | → `{ ok }`: after the new number's code, send the queued notices | `numberChanged` (also the web's) | M6 |
 | `POST /api/v1/payments/confirm` | `{ paymentId }` → `{ ok }`: approve a payment; the player is told on WhatsApp | `src/lib/server/payments.ts` `confirmPayment` (also the web's action) | M4 |

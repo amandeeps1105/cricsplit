@@ -2396,6 +2396,6 @@ reset role;
 -- inside, or is meant to work before login. Trigger functions never belong on it.
 select test.eq((select string_agg(distinct p.proname::text, ',' order by p.proname::text) from pg_proc p
                  where p.pronamespace = 'public'::regnamespace and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')),
-  'app_open,app_update_required,check_statement,claim_account_notices,confirm_contact_change,cron_due_reminders,cron_forget_account_actions,cron_forget_reports,cron_payment_proofs_deleted,cron_payment_proofs_due,current_announcement,join_link_info,last_seen_shared,log_account_notice,log_message,login_code_allowed,my_hold_message,phone_code_allowed,preview_contact_change,proof_marked_for_delete,signups_open,whatsapp_status,whatsapp_undeliverable', 'functions open without a login');
+  'app_open,app_update_required,check_statement,claim_account_notices,claim_admin_alerts,confirm_contact_change,cron_due_reminders,cron_forget_account_actions,cron_forget_reports,cron_payment_proofs_deleted,cron_payment_proofs_due,cron_remind_team_requests,current_announcement,join_link_info,last_seen_shared,log_account_notice,log_message,login_code_allowed,my_hold_message,phone_code_allowed,preview_contact_change,proof_marked_for_delete,signups_open,whatsapp_status,whatsapp_undeliverable', 'functions open without a login');
 
 \echo 'permissions_test.sql: all checks passed'

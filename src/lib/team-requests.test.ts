@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { noticeContent, sendAccountNotices, type Notice } from "./account-notice";
+import { noticeContent, sendAccountNotices, sendAdminAlerts, type Notice } from "./account-notice";
 import { DECLINE_REASONS, HEARD, TEAM_REQUEST_LIMITS, playersLimitText, teamRequestDetail } from "@shared/team-requests";
 
 const sql = readFileSync("supabase/migrations/20261220180000_team_start_requests.sql", "utf8");
@@ -10,16 +10,17 @@ const base = { id: 1, player_id: "p1", created_at: "2026-12-20T12:00:00Z", first
 const wa = { accessToken: "t", phoneNumberId: "123", template: "x", language: "en", apiVersion: "v23.0" };
 const em = { apiKey: "re_test", from: "CricSplit <noreply@cricsplit.com>" };
 
-async function send(n: Notice, whatsapp: typeof wa | null = null) {
+async function send(n: Notice, whatsapp: typeof wa | null = null, admin = false) {
   const logs: Record<string, unknown>[] = [];
   const db = { rpc: vi.fn(async (name: string, args: Record<string, unknown>) => {
-    if (name === "claim_account_notices") return { data: [n], error: null };
+    if (name === (admin ? "claim_admin_alerts" : "claim_account_notices")) return { data: [n], error: null };
     logs.push(args);
     return { data: null, error: null };
   }) } as unknown as SupabaseClient;
   const fetchImpl = vi.fn(async () => new Response("{}", { status: 200 }));
+  if (admin) await sendAdminAlerts(db, { whatsapp: null, adminWhatsapp: whatsapp, email: em, fetchImpl: fetchImpl as unknown as typeof fetch }, "key");
   // The account-change template is off here: team requests don't depend on it.
-  await sendAccountNotices(db, { whatsapp, teamRequestWhatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
+  else await sendAccountNotices(db, { whatsapp, teamRequestWhatsapp: wa, email: em, fetchImpl: fetchImpl as unknown as typeof fetch });
   return { logs, bodies: fetchImpl.mock.calls.map((c) => JSON.parse(String(((c as unknown[])[1] as RequestInit).body))) };
 }
 
@@ -62,5 +63,38 @@ describe("team requests", () => {
 
   it("the email says where to start the team", () => {
     expect(noticeContent({ ...base, kind: "team_request_approved", detail: "Sky Hawks" }).text).toContain("https://cricsplit.com/teams/new");
+  });
+});
+
+describe("telling the admin about a request (1 Jan 2027)", () => {
+  const line = { id: "r1", who: "Rahul Verma", team: "Sky Hawks", city: "Delhi", players: 15, heard: "friend", asked: "2027-01-01T07:35:00Z" };
+  const alert = { ...base, first_name: "Amandeep", kind: "admin_team_request" as const, detail: JSON.stringify(line) };
+
+  it("a new one: email at once; WhatsApp only when its template is switched on", async () => {
+    const off = await send(alert, null, true);
+    expect(off.logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["whatsapp:skipped", "email:sent"]);
+    expect(off.bodies[0].subject).toBe("New team request: Sky Hawks");
+    expect(off.bodies[0].text).toContain("Rahul Verma wants to start Sky Hawks.\nDelhi, about 15 players. Heard from: A friend or teammate.");
+    expect(off.bodies[0].text).toContain("/admin/team-requests");
+
+    const on = await send(alert, wa, true);
+    expect(on.bodies[0].template).toMatchObject({ name: "cricsplit_admin_team_request" });
+    expect(on.bodies[0].template.components).toHaveLength(1);
+    expect(on.bodies[0].template.components[0].parameters.map((p: { text: string }) => p.text)).toEqual(["Amandeep", "Rahul Verma", "Sky Hawks", "Delhi", "15"]);
+  });
+
+  it("still waiting the next day: one email with all of them, never WhatsApp", async () => {
+    const two = { n: 17, list: [line, { ...line, id: "r2", team: "Night Owls", who: "Neha" }] };
+    const r = await send({ ...alert, kind: "admin_requests_waiting", detail: JSON.stringify(two) }, wa, true);
+    expect(r.logs.map((l) => `${l.p_channel}:${l.p_status}`)).toEqual(["email:sent"]);
+    expect(r.bodies[0].subject).toBe("17 team requests are waiting for your answer");
+    expect(r.bodies[0].text).toContain("Sky Hawks, asked by Rahul Verma on 1 Jan 2027, 1:05 pm");
+    expect(r.bodies[0].text).toContain("And 15 more.");
+    const one = noticeContent({ ...alert, kind: "admin_requests_waiting", detail: JSON.stringify({ n: 1, list: [line] }) });
+    expect(one.subject).toBe("Still waiting for your answer: Sky Hawks");
+  });
+
+  it("a message that can't be read still tells the admin", () => {
+    expect(noticeContent({ ...alert, detail: "{" }).text).toContain("Somebody wants to start a team.");
   });
 });

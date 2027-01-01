@@ -4,6 +4,7 @@
 -- while there's no real data (before your team starts using the app).
 -- =============================================================================
 drop trigger if exists on_auth_user_change on auth.users;
+drop trigger if exists guard_one_email on auth.users;
 drop trigger if exists guard_signup on auth.users;
 drop trigger if exists guard_contact_change on auth.users;
 drop trigger if exists after_email_change on auth.users;
@@ -42,7 +43,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','admin_free_number','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks','push_group','register_push_token','forget_push_token','set_push_group','my_push_off','push_targets','push_notification')
+        'team_lifecycle','admin_free_number','claim_admin_alerts','cron_remind_team_requests','team_request_line','team_request_alerts','email_key','email_on_other_account','guard_one_email','email_in_use','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks','push_group','register_push_token','forget_push_token','set_push_group','my_push_off','push_targets','push_notification')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -18763,6 +18764,270 @@ end;
 $$;
 revoke execute on function public.admin_free_number(text) from public, anon;
 grant execute on function public.admin_free_number(text) to authenticated;
+
+commit;
+
+-- =============================================================================
+-- 1 Jan 2027 (owner, GO):
+--  1. The admin hears about a new team request by email and WhatsApp, not only by the bell. A request still unanswered the
+--     next day goes into one email from the daily run; so does one whose first email didn't get through.
+--  2. One email, one account. The login system already refuses the very same address twice; this adds CricSplit's own rule in
+--     the database: capitals don't matter, and the ways of writing one Gmail address (dots, +something) count as the same email.
+-- Run on cricsplit-beta first, then on cricsplit. Changes no existing data.
+-- =============================================================================
+begin;
+
+-- -----------------------------------------------------------------------------
+-- 1. Telling the admin
+-- -----------------------------------------------------------------------------
+alter table public.team_start_requests
+  add column admin_emailed_at timestamptz,    -- the first email got through
+  add column admin_reminded_at timestamptz;   -- it was in a next-day email that got through
+
+alter table public.account_notices drop constraint account_notices_kind_check;
+alter table public.account_notices add constraint account_notices_kind_check
+  check (kind in ('upi_changed', 'upi_removed', 'phone_changed', 'email_changed', 'email_added', 'new_login',
+                  'warning', 'hold', 'ban', 'hold_lifted', 'ban_lifted',
+                  'team_request_approved', 'team_request_waitlisted', 'team_request_declined',
+                  'admin_team_request', 'admin_requests_waiting'));
+-- The admin's notices carry the request (or a list of them) as JSON.
+alter table public.account_notices drop constraint account_notices_detail_check;
+alter table public.account_notices add constraint account_notices_detail_check
+  check (length(detail) <= case when kind in ('admin_team_request', 'admin_requests_waiting') then 6000 else 300 end);
+
+alter table public.message_log drop constraint message_log_template_check;
+alter table public.message_log add constraint message_log_template_check
+  check (template in ('payment_approved', 'dues_reminder', 'team_invite', 'amount_changed', 'account_changed',
+                      'payment_not_received', 'match_due', 'payment_recorded', 'money_sent', 'money_sent_screenshot',
+                      'match_owed', 'team_request_approved', 'team_request_waitlisted', 'team_request_declined',
+                      'admin_team_request', 'admin_requests_waiting'));
+
+-- The bell for a request is written by ask_to_start_team(), so these don't ring it again.
+drop trigger notify_account on public.account_notices;
+create trigger notify_account after insert on public.account_notices
+  for each row when (new.kind not like 'team\_request\_%' and new.kind not like 'admin\_%') execute function public.notify_account();
+
+-- One request as the admin's message shows it. Never the number or the email.
+create function public.team_request_line(r public.team_start_requests) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object('id', r.id, 'who', coalesce(public.notif_text(p.full_name, 50), 'A player'), 'team', r.team_name,
+                            'city', r.city, 'players', r.players, 'heard', r.heard, 'asked', r.asked_at)
+  from public.profiles p where p.id = r.player_id
+$$;
+
+create function public.team_request_alerts() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.status = 'pending' then
+      insert into public.account_notices (player_id, kind, detail)
+      select id, 'admin_team_request', public.team_request_line(new)::text
+        from public.profiles where is_admin and deleted_at is null;
+    end if;
+  elsif new.status <> 'pending' then
+    -- Answered before the message went out: nothing left to tell.
+    delete from public.account_notices where kind = 'admin_team_request' and claimed_at is null and detail::jsonb ->> 'id' = new.id::text;
+  end if;
+  return null;
+end;
+$$;
+create trigger team_request_alerts after insert or update of status on public.team_start_requests
+  for each row execute function public.team_request_alerts();
+
+-- As before, plus: the admin's messages are logged under their own name, and an email that got through is remembered.
+create or replace function public.log_account_notice(p_notice bigint, p_channel text, p_status text, p_detail text default null,
+  p_key text default null, p_meta_id text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_player uuid; v_kind text; v_data text;
+begin
+  select player_id, kind, detail into v_player, v_kind, v_data from public.account_notices where id = p_notice and claimed_at is not null;
+  if v_player is null or not (public.cron_key_ok(p_key) or coalesce(v_player = public.me(), false)) then
+    perform public.deny('Not allowed');
+  end if;
+  insert into public.message_log (template, channel, player_id, status, detail, meta_id)
+  values (case when v_kind like 'team\_request\_%' or v_kind like 'admin\_%' then v_kind else 'account_changed' end, p_channel, v_player, p_status,
+          left(p_detail, 300), case when p_channel = 'whatsapp' then left(p_meta_id, 200) end);
+  if p_channel = 'email' and p_status = 'sent' then
+    if v_kind = 'admin_team_request' then
+      update public.team_start_requests set admin_emailed_at = now() where id = (v_data::jsonb ->> 'id')::uuid;
+    elsif v_kind = 'admin_requests_waiting' then
+      update public.team_start_requests set admin_reminded_at = now()
+       where id in (select (x ->> 'id')::uuid from jsonb_array_elements(v_data::jsonb -> 'list') x);
+    end if;
+  end if;
+end;
+$$;
+
+-- As before, without the admin's messages: they have their own function below, so a website that doesn't know them yet
+-- (between this file and the ship, or after going back a version) never picks one up.
+create or replace function public.claim_account_notices(p_key text default null)
+returns table (id bigint, player_id uuid, kind text, created_at timestamptz, first_name text, phones text[], emails text[],
+               detail text)
+language plpgsql security definer set search_path = public as $$
+declare v_me uuid := public.me(); v_all boolean := public.cron_key_ok(p_key); n record;
+begin
+  if not v_all and v_me is null then perform public.deny('Not allowed'); end if;
+  for n in
+    select a.id, a.player_id, a.kind, a.created_at, a.phones, a.emails, a.detail,
+           split_part(btrim(p.full_name), ' ', 1) as first_name, p.phone,
+           (select u.email from auth.users u
+             where u.id = p.auth_user_id and u.email_confirmed_at is not null and nullif(u.email, '') is not null) as email
+    from public.account_notices a join public.profiles p on p.id = a.player_id
+    where a.claimed_at is null and a.kind not like 'admin\_%' and (v_all or a.player_id = v_me)
+    order by a.id
+    for update of a skip locked
+  loop
+    update public.account_notices set claimed_at = now(), phones = null, emails = null where account_notices.id = n.id;
+    id := n.id; player_id := n.player_id; kind := n.kind; created_at := n.created_at; first_name := n.first_name;
+    phones := coalesce(n.phones, case when n.phone is null then '{}' else array[n.phone] end);
+    emails := coalesce(n.emails, case when n.email is null then '{}' else array[n.email::text] end);
+    detail := n.detail;
+    return next;
+  end loop;
+end;
+$$;
+
+-- The admin's waiting messages, for our server only (the key): right after a request, and in the daily run.
+create function public.claim_admin_alerts(p_key text)
+returns table (id bigint, player_id uuid, kind text, created_at timestamptz, first_name text, phones text[], emails text[],
+               detail text)
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.cron_key_ok(p_key) then perform public.deny('Not allowed'); end if;
+  return query
+  with mine as (
+    select a.id from public.account_notices a
+     where a.claimed_at is null and a.kind in ('admin_team_request', 'admin_requests_waiting') order by a.id for update skip locked
+  ), taken as (
+    update public.account_notices a set claimed_at = now() from mine where a.id = mine.id returning a.*
+  )
+  select t.id, t.player_id, t.kind, t.created_at, split_part(btrim(p.full_name), ' ', 1),
+         case when p.phone is null then '{}'::text[] else array[p.phone] end,
+         coalesce((select array[u.email::text] from auth.users u
+                    where u.id = p.auth_user_id and u.email_confirmed_at is not null and nullif(u.email, '') is not null), '{}'::text[]),
+         t.detail
+  from taken t join public.profiles p on p.id = t.player_id
+  where p.is_admin and p.deleted_at is null
+  order by t.id;
+end;
+$$;
+
+-- The daily run (11 am): one email with every request that waited overnight, or whose first email didn't get through.
+-- Each request is in one such email that gets through. "Not yet" counts as answered.
+create function public.cron_remind_team_requests(p_key text) returns integer
+language plpgsql security definer set search_path = public as $$
+declare v_list jsonb; v_n int; v_today timestamptz := date_trunc('day', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata';
+begin
+  if not public.cron_key_ok(p_key) then perform public.deny('Not allowed'); end if;
+  delete from public.account_notices where kind = 'admin_requests_waiting' and claimed_at is null;
+  with due as (
+    select r as req, r.asked_at, count(*) over () as n from public.team_start_requests r
+     where r.status = 'pending' and r.admin_reminded_at is null
+       and (r.asked_at < v_today or r.admin_emailed_at is null)
+       -- Its first message is still waiting to go out: that goes now.
+       and not exists (select 1 from public.account_notices a
+                       where a.kind = 'admin_team_request' and a.claimed_at is null and a.detail::jsonb ->> 'id' = r.id::text)
+     order by r.asked_at limit 15
+  )
+  select jsonb_agg(public.team_request_line(req) order by asked_at), coalesce(max(n), 0)::int into v_list, v_n from due;
+  if v_list is null then return 0; end if;
+  insert into public.account_notices (player_id, kind, detail)
+  select id, 'admin_requests_waiting', jsonb_build_object('n', v_n, 'list', v_list)::text
+    from public.profiles where is_admin and deleted_at is null;
+  return v_n;
+end;
+$$;
+
+-- As before, plus: a deleted person's name doesn't stay behind in the admin's messages.
+create or replace function public.forget_team_start_requests() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.deleted_at is not null and old.deleted_at is null then
+    delete from public.account_notices a using public.team_start_requests r
+     where r.player_id = new.id and a.kind in ('admin_team_request', 'admin_requests_waiting') and position(r.id::text in a.detail) > 0;
+    delete from public.team_start_requests where player_id = new.id;
+    delete from public.account_notices where player_id = new.id and kind like 'team\_request\_%';
+  end if;
+  return null;
+end;
+$$;
+create or replace function public.cron_forget_team_start_requests() returns void
+language sql security definer set search_path = public as $$
+  delete from public.team_start_requests
+   where (status = 'declined' and decided_at < now() - interval '90 days') or used_at < now() - interval '90 days';
+  delete from public.account_notices
+   where (kind like 'team\_request\_%' or kind like 'admin\_%') and claimed_at < now() - interval '90 days';
+$$;
+
+-- -----------------------------------------------------------------------------
+-- 2. One email, one account
+-- -----------------------------------------------------------------------------
+-- The same inbox gives the same key: small letters; for Gmail no dots, nothing after a +, and googlemail.com is gmail.com.
+create function public.email_key(p_email text) returns text
+language sql immutable set search_path = public as $$
+  select case
+    when v = '' then null
+    when split_part(v, '@', 2) in ('gmail.com', 'googlemail.com')
+      then replace(split_part(split_part(v, '@', 1), '+', 1), '.', '') || '@gmail.com'
+    else v end
+  from (select lower(btrim(coalesce(p_email, ''))) as v) x
+$$;
+
+create function public.email_on_other_account(p_email text, p_user uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from auth.users u
+                 where nullif(u.email, '') is not null and u.id is distinct from p_user and public.email_key(u.email) = public.email_key(p_email))
+$$;
+
+-- Runs when an email is asked for, and again when its link is tapped (so of two people asking at once, the first to confirm gets it).
+-- An email only asked for, never confirmed, doesn't block anyone.
+create function public.guard_one_email() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare v text;
+begin
+  if public.admin_undoing() then return new; end if;
+  foreach v in array array[
+    case when tg_op = 'INSERT' or new.email is distinct from old.email then nullif(new.email, '') end,
+    case when tg_op = 'INSERT' or new.email_change is distinct from old.email_change then nullif(new.email_change, '') end]
+  loop
+    continue when v is null;
+    perform pg_advisory_xact_lock(hashtextextended('email:' || public.email_key(v), 0));
+    if public.email_on_other_account(v, new.id) then
+      raise exception 'That email already belongs to another CricSplit account' using errcode = '42501';
+    end if;
+  end loop;
+  return new;
+end;
+$$;
+create trigger guard_one_email before insert or update of email, email_change on auth.users
+  for each row execute function public.guard_one_email();
+
+-- Why an email was refused, in plain words (the login system only says "error"). Only for someone who has just confirmed
+-- it's him with a WhatsApp code, as for adding an email, and at most 20 times an hour.
+create function public.email_in_use(p_email text) returns boolean
+language plpgsql volatile security definer set search_path = public as $$
+declare v_me uuid := public.require_me();
+begin
+  if not public.recently_signed_in() then return false; end if;
+  if (select count(*) from public.rate_events where actor = v_me and action = 'email_in_use' and at > now() - interval '1 hour') >= 20 then
+    perform public.deny('Too many tries. Please wait a while and try again');
+  end if;
+  insert into public.rate_events (actor, action) values (v_me, 'email_in_use');
+  return public.email_on_other_account(p_email, auth.uid());
+end;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- Who may call what
+-- -----------------------------------------------------------------------------
+revoke execute on function public.team_request_line(public.team_start_requests), public.team_request_alerts(), public.forget_team_start_requests(),
+  public.cron_forget_team_start_requests(), public.email_key(text), public.email_on_other_account(text, uuid), public.guard_one_email()
+  from public, anon, authenticated;
+revoke execute on function public.cron_remind_team_requests(text) from public;
+revoke execute on function public.claim_admin_alerts(text) from public;
+grant execute on function public.cron_remind_team_requests(text), public.claim_admin_alerts(text) to anon, authenticated;   -- both check the server key
+revoke execute on function public.email_in_use(text) from public, anon;
+grant execute on function public.email_in_use(text) to authenticated;
 
 commit;
 

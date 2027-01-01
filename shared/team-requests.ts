@@ -36,6 +36,20 @@ export const DECLINE_REASONS: { value: string; text: string }[] = [
   { value: "test", text: "This looks like a duplicate or test request." },
 ];
 
+/** One request as the database hands it to the admin's message (team_request_line()). Never the number or the email. */
+export interface AdminRequestLine { id: string; who: string; team: string; city: string; players: number; heard: string; asked: string }
+
+/** The admin's message as stored: one request, or the list of those still waiting (n: how many in all). Null if it can't be read. */
+export function adminRequests(detail: string | null | undefined): { n: number; list: AdminRequestLine[] } | null {
+  try {
+    const d = JSON.parse(detail ?? "") as Partial<AdminRequestLine> & { n?: number; list?: AdminRequestLine[] };
+    if (Array.isArray(d.list) && d.list.length > 0) return { n: Math.max(Number(d.n) || 0, d.list.length), list: d.list };
+    return d.id && d.team ? { n: 1, list: [d as AdminRequestLine] } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A message's detail: the team's name, then (declined only) the reason on a second line. */
 export function teamRequestDetail(detail: string | null | undefined) {
   const [team = "", ...rest] = (detail ?? "").split("\n");

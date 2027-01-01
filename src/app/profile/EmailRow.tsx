@@ -8,6 +8,7 @@ import { VerifiedPill } from "@/components/kit";
 import { ConfirmItsYou } from "@/components/ConfirmItsYou";
 import { ui } from "@/components/ui";
 
+const EMAIL_TAKEN = "That email already belongs to another CricSplit account.";
 const when = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
 /** Something that looks like an email, checked without patterns that slow down on long input. */
@@ -68,11 +69,17 @@ export function EmailRow({
     if (next === email) return setError("That's already your email.");
     setBusy(true);
     setError(null);
+    // On another account already, also written another way (a Gmail address without its dots)? The database refuses it too.
+    const { data: taken } = await createClient().rpc("email_in_use", { p_email: next });
+    if (taken === true) {
+      setBusy(false);
+      return setError(EMAIL_TAKEN);
+    }
     const { error } = await createClient().auth.updateUser({ email: next }, { emailRedirectTo: redirect() });
     setBusy(false);
     if (error) {
       if (error.code === "email_exists" || /already.*registered/i.test(error.message)) {
-        setError("That email already belongs to another CricSplit account.");
+        setError(EMAIL_TAKEN);
       } else if (error.status === 429) {
         setError("Too many emails asked for. Please wait a while and try again.");
       } else if (error.status && error.status >= 500) {

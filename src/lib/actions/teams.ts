@@ -1,8 +1,6 @@
 "use server";
 
-import { checkText } from "@shared/text-rules";
-import { TEAM_REQUEST_LIMITS, playersLimitText } from "@shared/team-requests";
-import { addPlayer as addPlayerFor } from "@/lib/server/teams";
+import { addPlayer as addPlayerFor, requestTeam } from "@/lib/server/teams";
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -22,20 +20,7 @@ export async function createTeam(_: ActionResult, form: FormData): Promise<Actio
 
 /** New teams start by request for now (W30): ask the admin. The database checks everything again. */
 export async function askToStartTeam(_: ActionResult, form: FormData): Promise<ActionResult> {
-  const name = str(form, "name");
-  const city = str(form, "city");
-  const players = str(form, "players");
-  const bad = checkText("teamName", name) ?? checkText("text", city, TEAM_REQUEST_LIMITS.city);
-  if (bad) return { error: bad };
-  if (!city) return { error: "Enter your city." };
-  const n = /^[0-9]{1,3}$/.test(players) ? Number(players) : 0;
-  if (n < TEAM_REQUEST_LIMITS.minPlayers) return { error: "Enter roughly how many players you have (at least 2)." };
-  if (!str(form, "heard")) return { error: "Choose how you heard about CricSplit." };
-  const supabase = await createClient();
-  const { data: max } = await supabase.rpc("default_team_max");
-  if (typeof max === "number" && n > max) return { error: `${playersLimitText(max)}.` };
-  const { error } = await supabase.rpc("ask_to_start_team", { p_team_name: name, p_city: city, p_players: n, p_heard: str(form, "heard") });
-  return error ? { error: friendly(error) } : { ok: true };
+  return requestTeam(await createClient(), { name: str(form, "name"), city: str(form, "city"), players: str(form, "players"), heard: str(form, "heard") });
 }
 
 export async function renameTeam(_: ActionResult, form: FormData): Promise<ActionResult> {

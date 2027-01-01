@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { IS_BETA } from "@/config/app";
 import { messagingConfigFromEnv, rupeesText, sendTemplate, WhatsAppSendError, type TemplateKind } from "@/lib/whatsapp";
-import { sendAccountNotices } from "@/lib/account-notice";
+import { sendAccountNotices, sendAdminAlerts } from "@/lib/account-notice";
 import { emailConfigFromEnv } from "@/lib/email";
 import { sendNotReceived } from "@/lib/not-received";
 import { SendLine, type SendResult } from "@/lib/send-line";
@@ -20,7 +20,7 @@ import { PROOF_BUCKET, PROOF_LINK_SECONDS } from "@/lib/server/payment-proof";
  */
 
 type LogArgs = {
-  p_template: Exclude<TemplateKind, "account_changed" | `team_request_${string}`>; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
+  p_template: Exclude<TemplateKind, "account_changed" | "admin_team_request" | `team_request_${string}`>; p_player: string; p_team: string; p_match?: string | null; p_stage?: number | null;
   p_amount_paise?: number | null; p_key?: string | null;
 };
 
@@ -257,5 +257,31 @@ export async function notifyAccountChanges(supabase: SupabaseClient, key?: strin
   } catch {
     /* never block the change; the daily run tries again */
     return { sent: 0, failed: 0, skipped: 0 };
+  }
+}
+
+/**
+ * Tells the admin about a new request to start a team (owner, 1 Jan 2027): email, and WhatsApp once Meta approves the template
+ * (WHATSAPP_ADMIN_TEAM_REQUEST=on). `daily`: the 11 am run, which also lists the requests that waited overnight.
+ * Never stops the request: it's saved, and the bell shows it.
+ */
+export async function notifyAdminRequests(supabase: SupabaseClient, daily = false) {
+  const none = { sent: 0, failed: 0, skipped: 0 };
+  const key = process.env.CRON_SECRET;
+  if (!key) return none;
+  try {
+    if (daily) {
+      const { error } = await supabase.rpc("cron_remind_team_requests", { p_key: key });
+      if (error) throw new Error(error.message);
+    }
+    return await sendAdminAlerts(supabase, {
+      whatsapp: null,
+      adminWhatsapp: process.env.WHATSAPP_ADMIN_TEAM_REQUEST === "on" ? messagingConfigFromEnv() : null,
+      email: emailConfigFromEnv(),
+      skipNumber: isBetaTestNumber,
+    }, key);
+  } catch (e) {
+    serverLog(`telling the admin about a team request failed: ${e instanceof Error ? e.message : String(e)}`, { area: "reminders" });
+    return none;
   }
 }

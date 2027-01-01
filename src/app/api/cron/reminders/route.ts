@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { notifyAccountChanges, runReminders } from "@/lib/notify";
+import { notifyAccountChanges, notifyAdminRequests, runReminders } from "@/lib/notify";
 import { safeEqual } from "@/lib/auth/safe-equal";
 import { serverLog } from "@/lib/server/log";
 import { cleanUpProofs } from "@/lib/server/payment-proof";
@@ -24,6 +24,8 @@ export async function GET(request: Request) {
   const supabase = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false }, global: { fetch: watchedFetch } });
   try {
     const notices = await notifyAccountChanges(supabase, secret);
+    // The admin: team requests nobody has answered since yesterday (1 Jan 2027).
+    const teamRequests = await notifyAdminRequests(supabase, true);
     // Warnings, holds and bans older than 12 months are forgotten (not while a ban lasts).
     await supabase.rpc("cron_forget_account_actions", { p_key: secret });
     // Closed reports and disputes are forgotten after 12 months (3b).
@@ -32,7 +34,7 @@ export async function GET(request: Request) {
     const proofsDeleted = await cleanUpProofs(supabase, secret).catch((e) => { serverLog(`screenshot clean-up failed: ${e instanceof Error ? e.message : String(e)}`, { area: "uploads" }); return -1; });
     // Last: the part that takes longest, so it can never crowd out the clean-ups (28 Dec 2026).
     const counts = await runReminders(supabase, secret);
-    return Response.json({ ...counts, notices, proofsDeleted });
+    return Response.json({ ...counts, notices, teamRequests, proofsDeleted });
   } catch (e) {
     serverLog(`daily reminder run failed: ${e instanceof Error ? e.message : String(e)}`, { area: "reminders" });
     return new Response("Reminder run failed", { status: 500 });

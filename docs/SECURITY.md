@@ -345,6 +345,16 @@ reports about a player show as a flag on him in Admin → Players (nothing happe
 - What's typed is cleaned like other text. City and the admin's note refuse links; the reason is one line (it goes into WhatsApp).
 - Answers go out through `account_notices`, claimed only with the server key, so the admin's browser never gets the number or email.
 - The audit log keeps the answer and the team's name, not who asked or the reason.
+- **Telling the admin** (1 Jan 2027, `20270101170000_admin_request_alerts.sql`): a trigger queues `admin_team_request` for each admin; only our server can
+  take it (`claim_admin_alerts`, server key), so the person asking never sees the admin's number or email. It carries the name, team, city and number of
+  players, never the number or email of the person asking, and no way to answer without logging in to Admin. `claim_account_notices` leaves these
+  out, so an older website can't lose one. Unanswered the next day, or the email failed: the daily run (`cron_remind_team_requests`) sends one
+  list by email. Forgotten after 90 days, or when the person deletes his account.
+
+**One email, one account** (same file). Supabase refuses the very same address twice (unique index on `auth.users`). `guard_one_email` on `auth.users` adds our
+own rule when an email is asked for and again when its link is tapped: capitals ignored, and one Gmail inbox counts once (dots, `+something`,
+googlemail.com; `email_key`). An unconfirmed email blocks nobody. The admin undo bypasses it, like the other guards. `email_in_use` says why an email
+was refused: only within 10 minutes of a login code, 20 times an hour.
 
 ## 16. The match behind a dispute (built on beta 27 Dec 2026)
 

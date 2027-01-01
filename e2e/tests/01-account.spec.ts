@@ -477,6 +477,14 @@ test.describe("Login details: number and email", () => {
     await press(page, "Send link");
     await expect(page.getByText("That email already belongs to another CricSplit account.")).toBeVisible();
 
+    // The same Gmail inbox written another way counts as the same email (1 Jan 2027).
+    const box = `same${uid()}`;
+    sql(`update auth.users set email = '${box}@gmail.com' where id = '${owner.auth}'`);
+    await page.getByLabel("Your email").fill(`${box.slice(0, 3)}.${box.slice(3)}+two@gmail.com`);
+    await press(page, "Send link");
+    await expect(page.getByText("That email already belongs to another CricSplit account.")).toBeVisible();
+    expect(sqlValue(`select coalesce(email_change, '') from auth.users where id = '${me.auth}'`)).toBe("");
+
     await page.goto(`/auth/confirm?token_hash=e2e-${me.auth}&type=email_change&next=/profile`);
     await expect(page).toHaveURL(/\/email-confirmed\?status=expired/);
     await expect(page.getByText("This link has expired")).toBeVisible();

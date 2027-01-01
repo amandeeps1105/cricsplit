@@ -30,6 +30,8 @@ const WHAT = {
   match_owed: "Match finalized, team owes you",
   team_request_approved: "Team request approved", team_request_approved_email: "Team request approved (email)",
   team_request_waitlisted: "Team request: not yet", team_request_waitlisted_email: "Team request: not yet (email)",
+  admin_team_request: "New team request, to you", admin_team_request_email: "New team request, to you (email)",
+  admin_requests_waiting_email: "Team requests waiting, to you (email)",
   team_request_declined: "Team request declined", team_request_declined_email: "Team request declined (email)",
   account_changed: "Account change notice", account_changed_email: "Account change notice (email)",
 } as const;

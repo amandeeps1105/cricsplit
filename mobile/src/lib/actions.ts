@@ -393,14 +393,18 @@ export function looksLikeEmail(v: string) {
   return dot > 0 && domain.length - dot - 1 >= 2;
 }
 
+const EMAIL_TAKEN = "That email already belongs to another CricSplit account.";
+
 /** Add or change your email: Supabase emails a link (to both addresses when replacing one). The link opens the website. */
 export async function setEmail(email: string, current: string | null): Promise<Result> {
   const next = email.trim().toLowerCase();
   if (!looksLikeEmail(next)) return { error: "That email doesn't look right." };
   if (next === current) return { error: "That's already your email." };
+  // On another account already, also written another way (a Gmail address without its dots)? The database refuses it too.
+  if ((await supabase.rpc("email_in_use", { p_email: next })).data === true) return { error: EMAIL_TAKEN };
   const { error } = await supabase.auth.updateUser({ email: next }, { emailRedirectTo: `${CONFIG.site}/auth/confirm?next=${encodeURIComponent("/profile")}` });
   if (!error) return { ok: true };
-  if (error.code === "email_exists" || /already.*registered/i.test(error.message)) return { error: "That email already belongs to another CricSplit account." };
+  if (error.code === "email_exists" || /already.*registered/i.test(error.message)) return { error: EMAIL_TAKEN };
   if (error.status === 429) return { error: "Too many emails asked for. Please wait a while and try again." };
   // Refused by the database: the WhatsApp confirmation ran out, most likely.
   if (error.status && error.status >= 500) return { error: "Confirm it's you again with a WhatsApp code, then send the link." };
@@ -587,7 +591,9 @@ export async function askToStartTeam(input: { name: string; city: string; player
   if (!input.heard) return { error: "Choose how you heard about CricSplit." };
   const { data: max } = await supabase.rpc("default_team_max");
   if (typeof max === "number" && n > max) return { error: `${playersLimitText(max)}.` };
-  return rpc("ask_to_start_team", { p_team_name: name, p_city: city, p_players: n, p_heard: input.heard });
+  // Through our server: it also tells the admin by email and WhatsApp (1 Jan 2027).
+  const r = await api("/api/v1/teams/request", { body: { name, city, players: String(n), heard: input.heard } });
+  return r.error ? { error: r.error } : { ok: true };
 }
 
 /** Push notifications (0.6.0): switch a group on or off for all my phones. Account safety can't be switched off. */

@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { APP } from "../config/app";
 import { EmailSendError, sendEmail, type EmailConfig } from "./email";
 import { sendTemplate, WhatsAppSendError, type WhatsAppConfig } from "./whatsapp";
-import { teamRequestDetail } from "@shared/team-requests";
+import { adminRequests, heardLabel, teamRequestDetail } from "@shared/team-requests";
 
 /**
  * "Your CricSplit UPI ID / login number / email was changed" notices, by WhatsApp
@@ -14,10 +14,13 @@ import { teamRequestDetail } from "@shared/team-requests";
 export type StandingKind = "warning" | "hold" | "ban" | "hold_lifted" | "ban_lifted";
 /** The admin's answer to "can I start a team?" (W30): its own WhatsApp template each, plus email. */
 export type TeamRequestKind = "team_request_approved" | "team_request_waitlisted" | "team_request_declined";
-export type NoticeKind = TeamRequestKind | "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login" | StandingKind;
+/** To the admin about requests to start a team (1 Jan 2027): a new one (email + WhatsApp), and those still waiting the next day (email). */
+export type AdminAlertKind = "admin_team_request" | "admin_requests_waiting";
+export type NoticeKind = AdminAlertKind | TeamRequestKind | "upi_changed" | "upi_removed" | "phone_changed" | "email_changed" | "email_added" | "new_login" | StandingKind;
 
 /** Notices that go by email only (plus the bell): login alerts and the admin's standing decisions (3a). */
-const EMAIL_ONLY = new Set<NoticeKind>(["new_login", "warning", "hold", "ban", "hold_lifted", "ban_lifted"]);
+const EMAIL_ONLY = new Set<NoticeKind>(["new_login", "warning", "hold", "ban", "hold_lifted", "ban_lifted", "admin_requests_waiting"]);
+const isAdminAlert = (k: NoticeKind): k is AdminAlertKind => k === "admin_team_request" || k === "admin_requests_waiting";
 const isTeamRequest = (k: NoticeKind): k is TeamRequestKind => k.startsWith("team_request_");
 const isStanding = (k: NoticeKind): k is StandingKind => ["warning", "hold", "ban", "hold_lifted", "ban_lifted"].includes(k);
 /** How long a hold lasts (the database decides; this only words the email). */
@@ -27,11 +30,11 @@ export const HOLD_DAYS = 14;
 export interface Notice {
   id: number; player_id: string; kind: NoticeKind; created_at: string;
   first_name: string | null; phones: string[] | null; emails: string[] | null;
-  /** new_login: the device, e.g. "Chrome on Android". Warnings, holds, bans, lifts: the admin's reason. Team requests: the team, then the reason on a new line. */
+  /** new_login: the device, e.g. "Chrome on Android". Warnings, holds, bans, lifts: the admin's reason. Team requests: the team, then the reason on a new line. To the admin: the request(s), as JSON. */
   detail?: string | null;
 }
 
-const WHAT: Record<Exclude<NoticeKind, "new_login" | StandingKind | TeamRequestKind>, { thing: string; done: string }> = {
+const WHAT: Record<Exclude<NoticeKind, "new_login" | StandingKind | TeamRequestKind | AdminAlertKind>, { thing: string; done: string }> = {
   upi_changed: { thing: "UPI ID", done: "changed" },
   upi_removed: { thing: "UPI ID", done: "removed" },
   phone_changed: { thing: "login number", done: "changed" },
@@ -132,11 +135,37 @@ function teamRequestContent(kind: TeamRequestKind, name: string, detail: string 
   };
 }
 
+/** To the admin: who wants to start which team. Answering is only possible logged in, so the link is all it needs. */
+function adminAlertContent(kind: AdminAlertKind, name: string, detail: string | null | undefined) {
+  const { n, list } = adminRequests(detail) ?? { n: 1, list: [] };
+  const first = list[0];
+  const about = (r: (typeof list)[number]) => `${r.city}, about ${r.players} players. Heard from: ${heardLabel(r.heard)}.`;
+  const answer = `Approve, Not yet or Decline: ${APP.url}/admin/team-requests`;
+  if (kind === "admin_team_request") {
+    return {
+      whatsapp: first ? [name, first.who, first.team, first.city, String(first.players)] : [],
+      subject: first ? `New team request: ${first.team}` : "New team request",
+      text: [`Hi ${name},`, "", ...(first ? [`${first.who} wants to start ${first.team}.`, about(first)] : ["Somebody wants to start a team."]), "", answer, "", "CricSplit"].join("\n"),
+    };
+  }
+  return {
+    whatsapp: [] as string[],
+    subject: n === 1 ? `Still waiting for your answer: ${first?.team ?? "a team request"}` : `${n} team requests are waiting for your answer`,
+    text: [
+      `Hi ${name},`, "", n === 1 ? "This team request is still waiting for your answer:" : `These ${n} team requests are still waiting for your answer:`, "",
+      ...list.flatMap((r) => [`${r.team}, asked by ${r.who} on ${noticeTime(r.asked)}`, about(r), ""]),
+      ...(n > list.length ? [`And ${n - list.length} more.`, ""] : []),
+      answer, "", "CricSplit",
+    ].join("\n"),
+  };
+}
+
 /** The words of a notice. WhatsApp values match the template: name, what changed, when. */
 export function noticeContent(n: Pick<Notice, "kind" | "created_at" | "first_name"> & { detail?: string | null }) {
   const name = n.first_name?.trim() || "there";
   const when = noticeTime(n.created_at);
   if (isStanding(n.kind)) return standingContent(n.kind, name, n.created_at, n.detail?.trim() || "Not given");
+  if (isAdminAlert(n.kind)) return adminAlertContent(n.kind, name, n.detail);
   if (isTeamRequest(n.kind)) return teamRequestContent(n.kind, name, n.detail);
   if (n.kind === "new_login") {
     // Login alerts go by email only (owner, 26 Nov 2026), plus the bell.
@@ -180,6 +209,8 @@ export interface NoticeSenders {
   whatsapp: WhatsAppConfig | null;
   /** For the answers to team requests, whose templates are approved. Left out: same as `whatsapp`. */
   teamRequestWhatsapp?: WhatsAppConfig | null;
+  /** For the admin's "new team request", whose template has its own switch. Left out: off. */
+  adminWhatsapp?: WhatsAppConfig | null;
   /** null: no Resend key yet. */
   email: EmailConfig | null;
   /** Beta's made-up players never get real messages. */
@@ -192,9 +223,20 @@ export interface NoticeSenders {
  * the daily run (with its key).
  */
 export async function sendAccountNotices(supabase: SupabaseClient, senders: NoticeSenders, key?: string) {
-  const counts = { sent: 0, failed: 0, skipped: 0 };
   const { data, error } = await supabase.rpc("claim_account_notices", { p_key: key ?? null });
   if (error) throw new Error(error.message);
+  return sendNotices(supabase, (data ?? []) as Notice[], senders, key);
+}
+
+/** The admin's waiting messages about team requests: right after a request and in the daily run. Needs the server key. */
+export async function sendAdminAlerts(supabase: SupabaseClient, senders: NoticeSenders, key: string) {
+  const { data, error } = await supabase.rpc("claim_admin_alerts", { p_key: key });
+  if (error) throw new Error(error.message);
+  return sendNotices(supabase, (data ?? []) as Notice[], senders, key);
+}
+
+async function sendNotices(supabase: SupabaseClient, notices: Notice[], senders: NoticeSenders, key?: string) {
+  const counts = { sent: 0, failed: 0, skipped: 0 };
   const log = (n: Notice, channel: "whatsapp" | "email", status: Status, detail: string | null, metaId: string | null = null) => {
     counts[status] += 1;
     return supabase.rpc("log_account_notice", {
@@ -203,7 +245,7 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
       ...(metaId ? { p_meta_id: metaId } : {}),
     });
   };
-  for (const n of (data ?? []) as Notice[]) {
+  for (const n of notices) {
     const words = noticeContent(n);
     // Login alerts and standing notices never go by WhatsApp.
     const emailOnly = EMAIL_ONLY.has(n.kind);
@@ -211,7 +253,7 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
     const emails = [...new Set((n.emails ?? []).filter(Boolean))];
 
     const team = isTeamRequest(n.kind);
-    const whatsapp = team && senders.teamRequestWhatsapp !== undefined ? senders.teamRequestWhatsapp : senders.whatsapp;
+    const whatsapp = isAdminAlert(n.kind) ? (senders.adminWhatsapp ?? null) : team && senders.teamRequestWhatsapp !== undefined ? senders.teamRequestWhatsapp : senders.whatsapp;
 
     if (phones.length === 0 && !emailOnly) await log(n, "whatsapp", "skipped", "No number");
     for (const phone of phones) {
@@ -219,7 +261,7 @@ export async function sendAccountNotices(supabase: SupabaseClient, senders: Noti
       else if (senders.skipNumber?.(phone)) await log(n, "whatsapp", "skipped", "Beta test number");
       else {
         try {
-          const metaId = await sendTemplate(phone, isTeamRequest(n.kind) ? n.kind : "account_changed", words.whatsapp, whatsapp, undefined, senders.fetchImpl);
+          const metaId = await sendTemplate(phone, isTeamRequest(n.kind) || n.kind === "admin_team_request" ? n.kind : "account_changed", words.whatsapp, whatsapp, undefined, senders.fetchImpl);
           await log(n, "whatsapp", "sent", null, metaId);
         } catch (e) {
           await log(n, "whatsapp", "failed", e instanceof WhatsAppSendError ? e.message : "Could not reach WhatsApp");

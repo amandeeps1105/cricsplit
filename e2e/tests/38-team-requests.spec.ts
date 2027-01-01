@@ -1,4 +1,4 @@
-import { expect, newPerson, sql, sqlValue, test, uid } from "./helpers";
+import { emailsTo, expect, newPerson, sql, sqlValue, test, tokenFor, uid } from "./helpers";
 
 // W30 (20 Dec 2026): with "Anyone can start a team" off, people ask and the admin answers.
 const setSwitch = (key: string, on: boolean) => sql(`update app_settings set on_value = ${on} where key = '${key}'`);
@@ -22,6 +22,15 @@ test.describe("Team requests", () => {
     await page.getByLabel("How did you hear about CricSplit?").selectOption("friend");
     await page.getByRole("button", { name: "Send request" }).click();
     await expect(page.getByText("Request sent")).toBeVisible();
+
+    // The admin is emailed at once (1 Jan 2027): who, what, where to answer; never the number.
+    const mine = async () => (await emailsTo("admin@cricsplit.test")).filter((e) => e.subject === `New team request: ${name}`);
+    await expect.poll(async () => (await mine()).length).toBe(1);
+    const mail = (await mine())[0].text;
+    expect(mail).toContain(`Asker ${tag} wants to start ${name}.`);
+    expect(mail).toContain("New Delhi, about 15 players. Heard from: A friend or teammate.");
+    expect(mail).toContain("/admin/team-requests");
+    expect(mail).not.toContain(cap.phone.slice(-10));
 
     const admin = await as("admin");
     await admin.goto("/notifications");
@@ -55,6 +64,31 @@ test.describe("Team requests", () => {
       .toBe("team_request_approved,team_request_waitlisted");
     await page.goto("/notifications");
     await expect(page.getByText(`You can start ${name}`)).toBeVisible();
+  });
+
+  test("nobody answered by the next day: the daily run emails the admin once; the app's route tells him too", async () => {
+    const tag = uid();
+    const cap = newPerson("Waiter " + tag);
+    ready(cap.auth);
+    const name = "Waiting XI " + tag;
+    const res = await fetch("http://localhost:3100/api/v1/teams/request", {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tokenFor(cap)}` },
+      body: JSON.stringify({ name, city: "Agra", players: "11", heard: "other" }),
+    });
+    expect(res.status).toBe(200);
+    const mails = async (match: (e: { subject: string; text: string }) => boolean) => (await emailsTo("admin@cricsplit.test")).filter(match).length;
+    await expect.poll(() => mails((e) => e.subject === `New team request: ${name}`)).toBe(1);
+
+    const secret = sqlValue("select decrypted_secret from vault.decrypted_secrets where name = 'cricsplit_cron_key'");
+    const daily = async () => expect((await fetch("http://localhost:3100/api/cron/reminders", { headers: { authorization: `Bearer ${secret}` } })).status).toBe(200);
+    const reminders = () => mails((e) => /waiting for your answer/i.test(e.subject + e.text) && e.text.includes(name));
+    await daily();
+    expect(await reminders()).toBe(0);
+    sql(`update team_start_requests set asked_at = now() - interval '1 day' where team_name = '${name}'`);
+    await daily();
+    expect(await reminders()).toBe(1);
+    await daily();
+    expect(await reminders()).toBe(1);
   });
 
   test("declined with a reason, and the same name is flagged", async ({ as }) => {
