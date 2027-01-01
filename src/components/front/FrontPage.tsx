@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { APP } from "@/config/app";
-import { AppsSoon } from "./AppsSoon";
+import { Foot } from "./Foot";
 import { saira } from "./font";
 import alone from "./img/alone.webp";
 import low from "./img/low.webp";
@@ -58,7 +58,7 @@ export function FrontPage() {
       <section id="why" aria-labelledby="whyh">
         <h2 id="whyh">&ldquo;I have paid it.&rdquo;</h2>
         <div className="story">
-          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager<br />Engineered by Amandeep</p>
+          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager</p>
           <div className="told">
             <p>I love cricket, and I run a team. Playing was the easy part. Collecting the money afterwards wasn&rsquo;t.</p>
             <p>A player would forget to pay for last week&rsquo;s match. The next week he&rsquo;d pay for the new one. When I asked about the old one, he&rsquo;d say, &ldquo;I have paid it.&rdquo;</p>
@@ -145,10 +145,7 @@ export function FrontPage() {
 
       <footer>
         <nav className="flinks" aria-label="More"><Link className="quiet" href="/login">Log In</Link><Link className="quiet" href="/help">Help</Link><Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link><a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><a className="quiet totop" href="#start">Back to Top</a></nav>
-        <div className="foot">
-          <AppsSoon />
-          <p>Engineered by Amandeep</p>
-        </div>
+        <Foot href="#start" label="CricSplit, back to the top" />
       </footer>
 
       <div id="field" role="group" aria-label="Who played" />

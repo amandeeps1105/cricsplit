@@ -53,7 +53,7 @@
 .site .doc h2{font-size:clamp(25px,2vw,30px)}.site .doc .t>*+*{margin-top:.8em}.site .doc li{position:relative;padding-left:24px}.site .doc li+li{margin-top:.55em}.site .doc li::before{content:"";position:absolute;left:4px;top:.66em;width:7px;height:7px;border-radius:9px;background:var(--ink)}.site .doc .t a{font-weight:600;text-underline-offset:4px}
 
 .site footer{color:#f2f4f7;background:#0b1624;padding:36px max(var(--gut),calc((100vw - var(--wide))/2)) 40px}.site .flinks{display:flex;flex-wrap:wrap;margin:0 -14px}.site .totop{margin-left:auto}
-.site .foot{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;margin-top:26px;padding-top:22px;border-top:1px solid rgb(255 255 255/.18);font-size:17px}
+.site .foot{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;align-items:center;margin-top:26px;padding-top:22px;border-top:1px solid rgb(255 255 255/.18);font-size:17px}
 @media(max-width:1180px){.site .topic{grid-template-columns:minmax(0,1fr)}.site .topic figure{max-width:380px}.site .open{position:static}.site .doc section{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.site .help,.site .terms{grid-template-columns:minmax(0,1fr);gap:36px}.site .toc{position:static;max-height:none;mask-image:none}.site .totop{margin-left:0}.site .nav .quiet{display:none}}
 @media(prefers-reduced-motion:reduce){.site *,.site *::before{animation:none!important;transition:none!important}}
@@ -102,3 +102,4 @@
 .site .login form button{text-transform:capitalize}
 /* No line under Log In, ever (owner, 31 Dec 2026). */
 .site .quiet[href="/login"]{background-image:none}.site .quiet[href="/login"]:hover{opacity:.7}
+.site .foot .brand{text-decoration:none}

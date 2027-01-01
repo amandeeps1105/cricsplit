@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppsSoon } from "@/components/front/AppsSoon";
+import { Foot } from "@/components/front/Foot";
 import { Steady } from "@/components/Steady";
 import { APP } from "@/config/app";
 import { BackToTop, SiteNav } from "./SiteNav";
@@ -18,7 +18,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
           <Link className="quiet" href="/licences">Licences</Link>
           <a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><BackToTop />
         </nav>
-        <div className="foot"><AppsSoon /><p>Engineered by Amandeep</p></div>
+        <Foot href="/" label="CricSplit, front page" />
       </footer>
     </div>
   );
