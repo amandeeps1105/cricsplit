@@ -206,3 +206,26 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "On Profile, tap the three dots, then Delete Account. It needs a fresh WhatsApp code; if you still owe money, it finishes once that's settled. Your number starts fresh if it's used again, unless a team gave up on money you owed in the last 12 months: then that record comes back with it.",
   },
 ];
+
+/**
+ * Help's "Contact" (/help#contact, linked from the website's footer): where to go for what, so an email to CricSplit is the last
+ * stop and not the first. Links as in shared/legal.ts (`inline`).
+ */
+export const CONTACT: { when: string; what: string }[] = [
+  {
+    when: "A payment or an amount is wrong",
+    what: "Ask your captain first: they can check it and fix it. Still not settled? Open the payment or the match in CricSplit and tap **Report a Problem**.",
+  },
+  {
+    when: "You want to start a team",
+    what: "Send a short request: [Request a Team](/teams/new). We're letting teams in a few at a time, and we'll message you.",
+  },
+  {
+    when: "You can't log in, or someone changed your details",
+    what: "Email [hello@cricsplit.com](mailto:hello@cricsplit.com) straight away with your name and your team's name. Never send anyone a login code or a PIN, not even us.",
+  },
+  {
+    when: "Anything else",
+    what: "Email [hello@cricsplit.com](mailto:hello@cricsplit.com). We reply within 7 days.",
+  },
+];

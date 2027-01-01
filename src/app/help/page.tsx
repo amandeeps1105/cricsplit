@@ -2,8 +2,8 @@ import { RopePage } from "@/components/Ground";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ui } from "@/components/ui";
-import { APP } from "@/config/app";
-import { CAPTAIN_GUIDE, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
+import { CAPTAIN_GUIDE, CONTACT, FAQS, PLAYER_GUIDE, type GuideTopic } from "@shared/guide";
+import { Line } from "@/components/LegalText";
 import { Fold } from "@/components/Fold";
 import { COLUMN, GroundHead, PHOTO_TITLE } from "@/components/GroundHead";
 import { PageMain, Steady } from "@/components/Steady";
@@ -60,10 +60,11 @@ export default function HelpPage() {
             </>
           ) },
         ]} />
-        <p className={`${ui.hint} mt-5 text-center`}>
-          Still stuck? Email <a href={`mailto:${APP.supportEmail}`} className={`${ui.link} normal-case`}>{APP.supportEmail}</a>
-        </p>
-        <p className={`${ui.hint} mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1`}>
+        <section id="contact" aria-labelledby="contact-title" className={`${ui.card} mt-5 scroll-mt-20 space-y-3.5 p-[1.125rem] text-[15px] leading-relaxed`}><Steady>
+          <h2 id="contact-title" className="text-lg font-[550] leading-snug tracking-[-0.02em]">Contact</h2>
+          {CONTACT.map((c) => <div key={c.when}><h3 className="font-semibold">{c.when}</h3><p className="text-muted"><Line text={c.what} /></p></div>)}
+        </Steady></section>
+        <p className={`${ui.hint} mt-5 flex flex-wrap justify-center gap-x-4 gap-y-1`}>
           <Link href="/terms" className={ui.link}>Terms of Service</Link>
           <Link href="/privacy" className={ui.link}>Privacy notice</Link>
           <Link href="/licences" className={ui.link}>Open-source licences</Link>

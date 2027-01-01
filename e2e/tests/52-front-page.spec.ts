@@ -37,7 +37,7 @@ test("log in and request a team lead where they should, and the page works again
   await page.goto("/");
   await ready(page);
   const footer = page.getByRole("contentinfo");
-  for (const [name, to] of [["Help", "/help"], ["Privacy", "/privacy"], ["Terms", "/terms"]]) await expect(footer.getByRole("link", { name })).toHaveAttribute("href", to);
+  for (const [name, to] of [["Help", "/help"], ["Contact", "/help#contact"], ["Privacy", "/privacy"], ["Terms", "/terms"]]) await expect(footer.getByRole("link", { name })).toHaveAttribute("href", to);
   await expect(footer.getByRole("link", { name: /@/ })).toHaveAttribute("href", /^mailto:hello@cricsplit\.com/);
   await expect(footer.getByText("iOS and Android apps coming soon")).toBeVisible();
   await expect(footer.getByRole("link", { name: "CricSplit, back to the top" })).toBeVisible();

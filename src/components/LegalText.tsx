@@ -4,8 +4,8 @@ import { PlainPage } from "@/components/PlainPage";
 import { ui } from "@/components/ui";
 import { Steady } from "./Steady";
 
-/** A sentence from shared/legal.ts with its **bold** and [links]. */
-function Line({ text }: { text: string }) {
+/** A sentence from shared/ with its **bold** and [links]. */
+export function Line({ text }: { text: string }) {
   return (
     <>
       {inline(text).map((x, i) =>

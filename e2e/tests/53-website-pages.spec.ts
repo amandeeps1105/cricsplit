@@ -106,3 +106,19 @@ test("Help's back arrow on a phone: the front page for a visitor, Profile for a 
   await player.getByRole("link", { name: "Back" }).click();
   await expect(player).toHaveURL(/\/profile$/);
 });
+
+test("Contact in the footer opens Help at Contact, on a computer and on a phone", async ({ as }) => {
+  for (const screen of [PC, undefined]) {
+    const page = await as(null, screen);
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Contact" }).click();
+    await expect(page).toHaveURL(/\/help#contact$/);
+    const contact = page.getByRole("region", { name: "Contact" });
+    await expect(contact.getByRole("heading", { name: "Contact" })).toBeInViewport();
+    await expect(contact.getByRole("link", { name: "Request a Team" })).toHaveAttribute("href", "/teams/new");
+    await expect(contact.getByRole("link", { name: "hello@cricsplit.com" }).first()).toHaveAttribute("href", "mailto:hello@cricsplit.com");
+    // The same when the address is opened straight.
+    await page.reload();
+    await expect(contact.getByRole("heading", { name: "Contact" })).toBeInViewport();
+  }
+});

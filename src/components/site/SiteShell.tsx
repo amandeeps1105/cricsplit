@@ -14,6 +14,7 @@ export function SiteShell({ children }: { children: React.ReactNode }) {
       <footer>
         <nav className="flinks" aria-label="More">
           <Link className="quiet" href="/login">Log In</Link><Link className="quiet" href="/help">Help</Link>
+          <Link className="quiet" href="/help#contact">Contact</Link>
           <Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link>
           <Link className="quiet" href="/licences">Licences</Link>
           <a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><BackToTop />

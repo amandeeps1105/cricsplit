@@ -144,7 +144,7 @@ export function FrontPage() {
       <div id="phone"><div className="bezel"><div id="screen" /><i id="finger" aria-hidden="true" /></div></div>
 
       <footer>
-        <nav className="flinks" aria-label="More"><Link className="quiet" href="/login">Log In</Link><Link className="quiet" href="/help">Help</Link><Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link><a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><a className="quiet totop" href="#start">Back to Top</a></nav>
+        <nav className="flinks" aria-label="More"><Link className="quiet" href="/login">Log In</Link><Link className="quiet" href="/help">Help</Link><Link className="quiet" href="/help#contact">Contact</Link><Link className="quiet" href="/privacy">Privacy</Link><Link className="quiet" href="/terms">Terms</Link><a className="quiet" href={`mailto:${APP.supportEmail}`}>{APP.supportEmail}</a><a className="quiet totop" href="#start">Back to Top</a></nav>
         <Foot href="#start" label="CricSplit, back to the top" />
       </footer>
 

@@ -116,7 +116,7 @@ export function SiteHelp() {
               {more}
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element -- the pictures are made ready at this size (npm run guide:shots) */}
-            <figure><img key={now.id} src={guidePicture(now.id, false)} alt={`The app: ${now.title}`} /></figure>
+            <figure><img key={now.id} width={760} height={1240} src={guidePicture(now.id, false)} alt={`The app: ${now.title}`} /></figure>
           </div>
         ) : (
           <div className="answer">

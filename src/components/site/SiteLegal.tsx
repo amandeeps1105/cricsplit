@@ -5,7 +5,7 @@ import { titleCase } from "@/lib/title-case";
 import { SiteContents } from "./SiteContents";
 import { Strip } from "./SiteShell";
 
-function Line({ text }: { text: string }) {
+export function Line({ text }: { text: string }) {
   return (
     <>
       {inline(text).map((x, i) => x.bold ? <strong key={i}>{x.text}</strong>
