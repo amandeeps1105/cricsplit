@@ -34,6 +34,7 @@ jobs:
       APP_VARIANT: beta
       EXPO_PUBLIC_SHARE_CHECK: "1"
       SENTRY_DISABLE_AUTO_UPLOAD: "true"
+      ANDROID_AVD_HOME: /home/runner/avd
       AVD: "system-images;android-34;default;x86_64"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -42,6 +43,22 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
+      # First: if it can't start, that shows at once, not after the build.
+      - name: Start a virtual phone
+        run: |
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$ANDROID_AVD_HOME"
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$SDK/sdkmanager" "$AVD" emulator platform-tools > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n phone -k "$AVD" -d pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emulator.log 2>&1 &
+          up() { [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; }
+          for _ in $(seq 120); do up && break; sleep 3; done
+          up || { echo "::error::the virtual phone didn't start"; df -h /; tail -60 /tmp/emulator.log; exit 1; }
+          for a in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $a 0; done
       - run: npm ci
       - name: Make the Android project
         run: npx expo prebuild --platform android --no-install
@@ -56,18 +73,6 @@ jobs:
           for w in android.intent.action.SEND android.intent.action.SEND_MULTIPLE image/png image/jpeg image/jpg; do grep -q "\"$w\"" /tmp/manifest.txt || { echo "::error::$w is missing"; exit 1; }; done
           for w in MlKitInitProvider android.permission.CAMERA android.permission.RECORD_AUDIO; do if grep -q "$w" /tmp/manifest.txt; then echo "::error::$w shouldn't be there"; exit 1; fi; done
           grep "uses-permission" -A1 /tmp/manifest.txt | grep -o '"[a-zA-Z._]*permission[^"]*"' | sort -u
-      - name: Start a virtual phone
-        run: |
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
-          yes | "$SDK/sdkmanager" "$AVD" emulator platform-tools > /dev/null
-          echo no | "$SDK/avdmanager" create avd -n phone -k "$AVD" -d pixel_5
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > /tmp/emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
-          for a in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $a 0; done
       - name: Share a picture into CricSplit
         run: |
           adb install -r android/app/build/outputs/apk/release/app-release.apk
