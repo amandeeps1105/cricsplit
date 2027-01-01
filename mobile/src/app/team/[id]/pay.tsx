@@ -7,8 +7,9 @@ import { clockTime, shortDateTime } from "@shared/format";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { paidForLabel, paidWhen } from "@shared/payments";
 import { waLink } from "@shared/share";
-import { cleanUtr, isValidUtr, matchesCovered, PAY_OPTIONS, payNote, paymentMethodLabel } from "@shared/upi";
+import { isValidUtr, matchesCovered, payNote, paymentMethodLabel } from "@shared/upi";
 import { BackSky, BALL_PHOTO, GlassTabs, Ground, GroundHead, GroundSheet, PhotoAmount, PhotoLine, useU, PlainHead } from "@/components/ground";
+import { HowPills, UtrField } from "@/components/PayForm";
 import { PayBackList } from "@/components/PayBackList";
 import { PayByQr } from "@/components/PayByQr";
 import { PaymentRow } from "@/components/PaymentRow";
@@ -21,20 +22,20 @@ import { ProofPicker } from "@/components/Proof";
 import type { PickedProof } from "@/lib/proof";
 import { PROOF_TEXT } from "@shared/proof";
 import { loadPay, type PayData } from "@/lib/data";
-import { success, thunk, tick, warning } from "@/lib/haptics";
+import { success, thunk, warning } from "@/lib/haptics";
 import { keys, queryClient, refreshTeam } from "@/lib/query";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
 import { useScreenTiming } from "@/lib/speed";
-import { InfoTip } from "@/components/InfoTip";
 import { Press } from "@/components/Press";
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx): pay by scanning the QR, then submit it for review. */
 export default function PayScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `sent`: he has just submitted a screenshot shared from another app (src/app/shared.tsx).
+  const { id, sent: justSent } = useLocalSearchParams<{ id: string; sent?: string }>();
   const q = useQuery({ queryKey: keys.pay(id), queryFn: () => loadPay(id) });
   useScreenTiming("/app/team/[id]/pay", !!q.data);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(justSent === "1");
   if (q.data === null) {
     return (
       <PavilionScreen tabBar="none">
@@ -348,18 +349,7 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
     <View style={{ gap: 20 }} accessibilityLabel={`Tell ${first} you've paid`}>
       <View>
         {heading("How did you pay?")}
-        <View accessibilityRole="radiogroup" accessibilityLabel="How did you pay?" style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 }}>
-          {PAY_OPTIONS.map((o) => {
-            const on = how === o.value;
-            return (
-              <Pressable key={o.value} onPress={() => { tick(); setHow(o.value); }} accessibilityRole="radio" accessibilityState={{ checked: on }} testID={`how-${o.value}`}
-                style={({ pressed }) => ({ width: "32.3%", minHeight: 46, paddingHorizontal: 4, borderRadius: 999, borderWidth: 1, borderColor: on ? c.cta : c.line,
-                  backgroundColor: on ? c.cta : c.card, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.95 : 1 }] })}>
-                <Text style={{ color: on ? c.ctaInk : c.ink, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize", textAlign: "center" }}>{o.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <HowPills how={how} setHow={setHow} />
       </View>
       {how !== "" && !cash && (
         <View style={{ gap: 12 }}>
@@ -367,16 +357,7 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
           <ProofPicker teamId={team.id} value={proof} onUploading={setUploading} hint={PROOF_TEXT.hint}
             onChange={(p, removed) => { setProof(p); if (removed) setShowUtr(true); }} />
           {showUtr || utr !== "" ? (
-            <View style={{ gap: 6 }}>
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ color: c.ink, fontFamily: font.semibold, fontSize: 15 }}>{`UPI reference (UTR)${proof ? ", optional" : ""}`}</Text>
-                <InfoTip id="utr" label="the UTR" />
-              </View>
-              <TextInput value={utr} onChangeText={(t) => setUtr(cleanUtr(t))} keyboardType="number-pad" placeholder="12-digit number" placeholderTextColor={c.muted + "b3"}
-                accessibilityLabel={`UPI reference (UTR)${proof ? ", optional" : ""}`} testID="utr"
-                style={{ minHeight: 54, borderWidth: 1, borderColor: c.line, backgroundColor: c.field, borderRadius: 18, paddingHorizontal: 16, fontSize: 17, letterSpacing: 1.5, color: c.ink }} />
-              <Hint>{utr.length > 0 && utr.length < 12 ? `${utr.length} of 12 digits` : "It's in the payment's details in your UPI app."}</Hint>
-            </View>
+            <UtrField utr={utr} setUtr={setUtr} optional={!!proof} />
           ) : (
             <Press onPress={() => setShowUtr(true)} accessibilityRole="button" hitSlop={8} testID="utr-instead" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 6 }}>
               <T style={{ color: c.muted, fontFamily: font.semibold, fontSize: 15, textDecorationLine: "underline" }}>{PROOF_TEXT.utrInstead}</T>

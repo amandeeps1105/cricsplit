@@ -68,6 +68,10 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   The app is `mobile/` (Expo, its own package.json; how to build and install: `docs/MOBILE-APP.md`). Code both apps use
   lives in `shared/` (no React/Next/Node imports; web imports `@shared/*`, old `src/lib` paths re-export it).
 
+- Shared screenshots (0.7.0, Android): `mobile/src/lib/shared-picture.ts` and our own phone code in `mobile/modules/shared-picture` (docs/APP-ROUND.md, last
+  section). The amount and UTR read from the picture only fill in boxes, never prove anything. Google's ML Kit is named in the Privacy notice:
+  change both together.
+
 - Speed (28 Dec 2026): never ask a table for rows and let RLS do the filtering: the database then checks every row in the app. Always
   filter by team, match or player (`onlyTeams`, `batches` in `shared/batches.ts`). In SQL, filter inside each sum, not only at the end.
 

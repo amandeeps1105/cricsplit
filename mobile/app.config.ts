@@ -13,6 +13,22 @@ const withLeftToRight: ConfigPlugin = (cfg) => withAndroidManifest(cfg, (c) => {
 });
 
 /**
+ * Google's text reader (modules/shared-picture) starts itself with the app. Taken out: our module starts it the first time a
+ * screenshot is shared into CricSplit, so it runs, and tells Google it did, only then. The Privacy notice says so.
+ */
+const withReaderOnlyWhenUsed: ConfigPlugin = (cfg) => withAndroidManifest(cfg, (c) => {
+  const { manifest } = c.modResults;
+  manifest.$["xmlns:tools"] = "http://schemas.android.com/tools";
+  const app = manifest.application?.[0] as { provider?: { $: Record<string, string> }[] } | undefined;
+  if (app) {
+    const name = "com.google.mlkit.common.internal.MlKitInitProvider";
+    app.provider = [...(app.provider ?? []).filter((p) => p.$["android:name"] !== name),
+      { $: { "android:name": name, "android:authorities": "${applicationId}.mlkitinitprovider", "tools:node": "remove" } }];
+  }
+  return c;
+});
+
+/**
  * Two copies of the app, picked by APP_VARIANT when building:
  *  - beta (default): "CricSplit Beta", com.cricsplit.app.beta, Beta Supabase, gold "test data" strip.
  *  - live: "CricSplit", com.cricsplit.app, Live Supabase.
@@ -59,12 +75,12 @@ const EAS_PROJECT_ID = "464e2d9f-e247-48b7-b279-b4ac1bea96cb";
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const env = ENV[VARIANT];
-  return withLeftToRight({
+  return withReaderOnlyWhenUsed(withLeftToRight({
     ...config,
     name: env.name,
     slug: "cricsplit",
     owner: "cricsplits-team",
-    version: "0.6.0",
+    version: "0.7.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
     // Deep links are reserved, not wired yet. Separate schemes so Beta and Live can sit side by side.
@@ -112,6 +128,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         { foregroundImage: `./assets/shortcut-${n}.png`, backgroundColor: "#0a7a4d" }])) }],
       // No white strip behind the phone's own buttons: the grass runs to the very bottom (owner, 30 Dec 2026).
       ["expo-navigation-bar", { enforceContrast: false }],
+      // In Android's Share list, for JPG and PNG pictures only (0.7.0). Some payment apps wrongly say "image/jpg".
+      ["expo-sharing", {
+        ios: { enabled: false },
+        android: { enabled: true, singleShareMimeTypes: ["image/jpeg", "image/png", "image/jpg"], multipleShareMimeTypes: ["image/jpeg", "image/png", "image/jpg"] },
+      }],
       // Push notifications (scripts/notification-icons.mjs). The small icon: the split ball, in the logo's colours. Android itself
       // turns small icons into one flat colour on most phones; the coloured logo is the large icon, beside the words.
       ["expo-notifications", { icon: "./assets/notification-icon.png", largeIcon: "./assets/logo.png", color: "#c9392d" }],
@@ -143,5 +164,5 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? "",
       eas: { projectId: EAS_PROJECT_ID },
     },
-  });
+  }));
 };

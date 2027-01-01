@@ -7,7 +7,10 @@ import { formatRupees, parseRupees } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
 import { ProofPicker, ProofView } from "@/components/Proof";
 import { RecordCheck, type RecordCheckWords } from "@/components/RecordCheck";
+import { ReadNote, SharedPicture } from "@/components/SharedPicture";
 import { discardProof, type PickedProof } from "@/lib/proof";
+import { finishShared, sendShared, useShared, type Shared } from "@/lib/shared-picture";
+import { startAmount } from "@shared/receipt";
 import { openMatchLabel, openMatches, recordCheckText, type OpenDue } from "@shared/record";
 import { PlayerName } from "@/components/PlayerCard";
 import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
@@ -35,19 +38,22 @@ import { Press } from "@/components/Press";
 
 /** A team's Payments (src/app/teams/[id]/payments/page.tsx): approve, record payments and refunds, the history. */
 export default function TeamPayments() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, shared } = useLocalSearchParams<{ id: string; shared?: string }>();
+  // Opened with a screenshot shared from another app (src/app/shared.tsx): leaving this screen drops it.
+  const sharedId = Number(shared) || 0;
+  useEffect(() => () => { if (sharedId) finishShared(sharedId); }, [sharedId]);
   const q = useQuery({ queryKey: keys.teamPayments(id), queryFn: () => loadTeamPayments(id) });
   useScreenTiming("/app/team/[id]/payments", !!q.data);
   if (q.data === null) return <Redirect href="/teams" />;
   if (!q.data) return <Loading error={q.error} onRetry={() => q.refetch()} back title="Payments" />;
   // Players see their own Pay screen instead.
   if (!q.data.allowed) return <Redirect href={`/team/${id}/pay`} />;
-  return <Payments d={q.data} refetch={() => q.refetch()} />;
+  return <Payments d={q.data} refetch={() => q.refetch()} start={sharedId ? "record" : "review"} />;
 }
 
 type Tab = "review" | "pay-back" | "record";
 
-function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<unknown> }) {
+function Payments({ d, refetch, start }: { d: TeamPaymentsData; refetch: () => Promise<unknown>; start: Tab }) {
   const c = useColors();
   const { team, adminOnly, collector, myId, holding, owed, holders, cashFrom, owing } = d;
   const teamId = team.id;
@@ -57,7 +63,7 @@ function Payments({ d, refetch }: { d: TeamPaymentsData; refetch: () => Promise<
   const history = d.payments.filter((p) => p.status !== "claimed");
   // The latest 3, then 10 more at a time (owner, 25 Dec 2026).
   const [shown, setShown] = useState(3);
-  const [tab, setTab] = useState<Tab>("review");
+  const [tab, setTab] = useState<Tab>(start);
   // Money In Review counts as paid for Record a payment (4aa), as the database's advance check counts it.
   const inReviewBy = new Map<string, { paise: number; first: string }>();
   for (const p of pending) {
@@ -562,10 +568,12 @@ function usePlayerProof() {
 }
 
 /** Cash | UPI, and for UPI the optional screenshot for this player (T2). */
-function HowPaid({ teamId, player, playerName, how, setHow, s, prefix, payBack = false }: {
+function HowPaid({ teamId, player, playerName, how, setHow, s, prefix, payBack = false, shared = null }: {
   teamId: string; player: string; playerName?: string; how: "cash" | "upi"; setHow: (h: "cash" | "upi") => void; s: ReturnType<typeof usePlayerProof>; prefix: string;
   /** Paying a player back: by UPI the screenshot is needed, and it goes to him on WhatsApp (11 Dec 2026). */
   payBack?: boolean;
+  /** A screenshot shared from another app, in place of picking one. */
+  shared?: Extract<Shared, { status: "picture" }> | null;
 }) {
   const c = useColors();
   return (
@@ -582,7 +590,7 @@ function HowPaid({ teamId, player, playerName, how, setHow, s, prefix, payBack =
           );
         })}
       </View>
-      {how === "upi" && (player ? (
+      {how === "upi" && (shared ? <SharedPicture shared={shared} /> : player ? (
         <View style={{ gap: 4 }}>
           <ProofPicker teamId={teamId} forPlayer={player} value={s.proof} onChange={(p) => s.setProof(p)} onUploading={s.setUploading}
             label={payBack ? "Add the UPI screenshot" : "Add payment screenshot (optional)"}
@@ -610,10 +618,13 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
   /** Money each player has In Review now (4aa). */
   inReviewTotal: Map<string, number>;
 }) {
+  // A screenshot a player sent him, shared from WhatsApp (0.7.0): attached already, and sent only when he records it.
+  const now = useShared();
+  const shared = now.status === "picture" ? now : null;
   const [forMatch, setForMatch] = useState("");
   const [amount, setAmount] = useState("");
-  const [how, setHow] = useState<"cash" | "upi">("cash");
-  const [details, setDetails] = useState("");
+  const [how, setHow] = useState<"cash" | "upi">(shared ? "upi" : "cash");
+  const [details, setDetails] = useState(shared?.read?.utr ?? "");
   const [date, setDate] = useState(todayIST());
   const [check, setCheck] = useState<RecordCheckWords | null>(null);
   const [saved, setSaved] = useState<{ title: string; line: string } | null>(null);
@@ -626,10 +637,18 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
   const forRows = forMatch ? dues.filter((d) => d.match_id === forMatch) : [];
   const shown = forMatch ? cashFrom.filter((x) => forRows.some((d) => d.player_id === x.player_id)) : cashFrom;
   const name = (id: string) => cashFrom.find((x) => x.player_id === id)?.full_name ?? "the player";
+  /** What he still has to pay, money In Review aside (the match's share when one is picked). */
+  const owes = (id: string, match = forMatch) => dues.find((d) => d.match_id === match && d.player_id === id)?.left_paise
+    ?? Math.max(0, (cashFrom.find((x) => x.player_id === id)?.net_paise ?? 0) - (inReviewTotal.get(id) ?? 0));
+  const seen = shared && s.player ? startAmount(shared.read, owes(s.player)).seen : null;
 
   function pickPlayer(id: string) {
     s.setPlayer(id);
     setOk(false);
+    if (shared) {
+      const { paise } = startAmount(shared.read, owes(id));
+      return setAmount(paise > 0 ? String(paise / 100) : "");
+    }
     const due = forRows.find((d) => d.player_id === id);
     if (due) setAmount((due.left_paise / 100).toString());
   }
@@ -638,7 +657,7 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
     setOk(false);
     if (id && s.player && !dues.some((d) => d.match_id === id && d.player_id === s.player)) { s.setPlayer(""); setAmount(""); }
     const due = dues.find((d) => d.match_id === id && d.player_id === s.player);
-    if (due) setAmount((due.left_paise / 100).toString());
+    if (due) setAmount(String((shared ? startAmount(shared.read, due.left_paise).paise : due.left_paise) / 100));
   }
   function review() {
     setError(null);
@@ -648,21 +667,28 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
     if (!paise || paise <= 0) return setError("Enter the amount.");
     setCheckError(null);
     setCheck(recordCheckText({
-      direction: "in", amount: paise, who: name(s.player), upi: how === "upi", hasProof: !!s.proof,
+      direction: "in", amount: paise, who: name(s.player), upi: how === "upi", hasProof: !!s.proof || !!shared,
       inReview: inReview.get(s.player), dues: dues.filter((d) => d.player_id === s.player), forMatch,
     }));
   }
   const saveKey = useSaveKey();
   async function save() {
     setBusy(true);
+    let proof = how === "upi" ? s.proof?.path ?? null : null;
+    if (how === "upi" && shared) {
+      const up = await sendShared(teamId, s.player);
+      if ("error" in up) { setBusy(false); return setCheckError(up.error); }
+      proof = up.path;
+    }
     const r = await A.recordPayment({ teamId, playerId: s.player, direction: "in", method: how, amount, date,
-      note: how === "upi" ? details : "", proof: how === "upi" ? s.proof?.path ?? null : null, saveKey: saveKey.now() });
+      note: how === "upi" ? details : "", proof, saveKey: saveKey.now() });
     saveKey.after(r);
     setBusy(false);
     if (r.error) return setCheckError(r.error);
     // The form empties at once, so a second tap can't record the money twice (APP-ROUND 38).
     setSaved({ title: "Payment Recorded", line: `${formatRupees(parseRupees(amount) ?? 0)} from ${name(s.player)}` });
     setCheck(null);
+    if (shared) finishShared(shared.id, how === "upi");
     s.setProof(null);
     s.setPlayer("");
     setAmount("");
@@ -693,7 +719,8 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
         })} />
       {forMatch ? <Hint style={{ marginTop: -4 }}>Only players who still owe for this match. Someone else? Pick “Any match”.</Hint> : null}
       <Field label="Amount" placeholderOnly placeholder="Amount, ₹" value={amount} onChangeText={(t) => { setAmount(t.replace(/[^0-9.]/g, "")); setOk(false); }} keyboardType="decimal-pad" testID="cash-amount" />
-      <HowPaid teamId={teamId} player={s.player} how={how} setHow={(h) => { setHow(h); setOk(false); }} s={s} prefix="record" />
+      {shared && s.player ? <ReadNote read={shared.read} seen={seen} paise={parseRupees(amount) ?? 0} /> : null}
+      <HowPaid teamId={teamId} player={s.player} how={how} setHow={(h) => { setHow(h); setOk(false); }} s={s} prefix="record" shared={shared} />
       {how === "upi" && (
         <View style={{ gap: 4 }}>
           <Field label="UPI details (optional)" value={details} onChangeText={setDetails} maxLength={LIMITS.reason} autoComplete="off"

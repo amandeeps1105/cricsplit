@@ -24,6 +24,9 @@ export const PROOF_TEXT = {
   failed: "The screenshot didn't upload. Check your connection and try again.",
   needOne: "Add your payment screenshot, or the UTR if you can't.",
   utrInstead: "Can't upload? Enter the UTR instead",
+  /** Shared into the app from another one (0.7.0). */
+  shareWrong: "Share a screenshot (a JPG or PNG picture).",
+  shareUnreadable: "We couldn't open that picture. Share it again, or take a screenshot of it and share that.",
   none: "No screenshot",
   deleted: `Screenshot deleted after ${PROOF_KEEP_DAYS} days`,
   changed: "Screenshot changed",

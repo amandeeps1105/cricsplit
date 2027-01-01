@@ -1,6 +1,8 @@
 /**
  * Real phones (security round, group 4): large text, left to right, and the version this build reports.
  */
+import { readFileSync } from "fs";
+import { join } from "path";
 import { screen } from "@testing-library/react-native";
 import { T, TEXT_SCALE } from "@/components/pavilion";
 import config from "../../app.config";
@@ -19,7 +21,7 @@ describe("large text", () => {
 
 describe("the build", () => {
   const out = config({ config: {} } as never) as { version: string; mods?: { android?: Record<string, unknown> } };
-  it("is version 0.6.0 (everything at once)", () => expect(out.version).toBe("0.6.0"));
+  it("is version 0.7.0 (sharing a screenshot into the app)", () => expect(out.version).toBe("0.7.0"));
   it("has Android's predictive back, and the Firebase file only from the build's own setting", () => {
     const a = (out as unknown as { android: { predictiveBackGestureEnabled?: boolean; googleServicesFile?: string } }).android;
     expect(a.predictiveBackGestureEnabled).toBe(true);
@@ -32,6 +34,12 @@ describe("the build", () => {
     const paths = f.data.map((d) => d.path ?? d.pathPattern ?? "");
     expect(paths).toContain(`/teams/${".".repeat(36)}/pay`);
     for (const p of paths) expect(p).not.toMatch(/login|check|account|auth|profile/);
+  });
+  it("is in the Share list for JPG and PNG pictures only, and Google's text reader doesn't start with the app (0.7.0)", () => {
+    const sharing = (out as unknown as { plugins: [string, { android: Record<string, unknown> }][] }).plugins.find((p) => p[0] === "expo-sharing");
+    const pictures = ["image/jpeg", "image/png", "image/jpg"];
+    expect(sharing?.[1].android).toEqual({ enabled: true, singleShareMimeTypes: pictures, multipleShareMimeTypes: pictures });
+    expect(readFileSync(join(__dirname, "../../app.config.ts"), "utf8")).toContain('"tools:node": "remove"');
   });
   it("never mirrors the layout on Urdu or Arabic phones (Android manifest supportsRtl=false)", () => {
     expect(out.mods?.android?.manifest).toBeDefined();

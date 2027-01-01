@@ -6,12 +6,16 @@ import { codeRequest, codeScreenNumber, LOGIN_TEXT, RESEND_SECONDS, sendCodeErro
 import { isJunkMobile, toE164 } from "@shared/phone";
 import { useBotCheck } from "@/components/BotCheck";
 import { Ground, GroundHead, GroundSheet, PhotoLine, PhotoTitle, useU } from "@/components/ground";
-import { Button, ErrorText, Field, FormScreen, Hint, T, type InputRef } from "@/components/pavilion";
+import { Button, ErrorText, Field, FormScreen, Hint, Note, T, type InputRef } from "@/components/pavilion";
 import { CONFIG } from "@/lib/config";
 import { useFocusAfterSplash } from "@/lib/splash";
+import { useShared } from "@/lib/shared-picture";
 import { supabase } from "@/lib/supabase";
 import { useColors } from "@/theme/colors";
 import { font } from "@/theme/fonts";
+
+/** Only in GitHub's test copy (.github/workflows/share-check.yml): shows what was read from the made-up receipt it shares. */
+const READ_CHECK = process.env.EXPO_PUBLIC_SHARE_CHECK === "1";
 
 /** Whether new sign-ups are open (asks nothing about any number). */
 async function signupsOpen() {
@@ -27,6 +31,7 @@ async function signupsOpen() {
 export default function Login() {
   const c = useColors();
   const u = useU();
+  const shared = useShared();
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState("");
@@ -136,6 +141,7 @@ export default function Login() {
       </>}>
         <GroundSheet>
           <View style={{ gap: 16 }}>
+            {shared.status === "picture" || shared.status === "opening" ? <Note testID="shared-waiting">{`Log in first. Your screenshot is waiting.${READ_CHECK ? ` ${JSON.stringify(shared)}` : ""}`}</Note> : null}
             {step === "phone" ? (
               <>
                 <View>

@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "30 December 2026",
+  updated: "1 January 2027",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -135,6 +135,34 @@ export const PRIVACY: LegalDoc = {
     ]
    },
    {
+    "title": "Sharing a screenshot into the Android app",
+    "blocks": [
+     {
+      "p": "In the Android app you can share a payment screenshot to CricSplit from another app, such as your UPI app or WhatsApp. It stays on your phone until you submit or record the payment. If you remove it or leave the screen, the app deletes its copy and nothing is kept. Once sent, it's treated like any other payment screenshot."
+     },
+     {
+      "p": "**Reading the amount and UTR (Google ML Kit):** to fill in the amount and the UTR for you, the app reads the words in the picture with Google's ML Kit, a text reader made by Google that is built into the app. The reading happens on your phone. **The picture and the words in it are not sent to Google**, and CricSplit doesn't keep the words. What was read is only a suggestion, which you can change. It never approves a payment."
+     },
+     {
+      "p": "**What Google receives:** when the reader is used, ML Kit sends Google technical information about your phone and how the reader worked. Google says this is:"
+     },
+     {
+      "ul": [
+       "your phone's maker, model, Android version and the hardware it has for this kind of work;",
+       "the app's name and version;",
+       "an identifier for this installation of the app, which Google says isn't meant to identify you or your phone;",
+       "how the reader performed: how long it took, its settings and version, the picture's format and size (not the picture), what it did (such as starting or reading) and any error codes."
+      ]
+     },
+     {
+      "p": "Google uses it to measure, fix and improve ML Kit and to detect misuse. It's encrypted on the way, and Google says ML Kit doesn't pass it to third parties. CricSplit doesn't receive it. ML Kit may also contact Google for fixes and updates. Google explains it in [ML Kit's data disclosure](https://developers.google.com/ml-kit/android-data-disclosure) and its [privacy policy](https://policies.google.com/privacy)."
+     },
+     {
+      "p": "**If you'd rather not use it:** don't share the screenshot into the app. Open Pay in CricSplit and pick it from your gallery, or type the UTR. The reader isn't used there, or anywhere else in CricSplit."
+     }
+    ]
+   },
+   {
     "title": "WhatsApp messages",
     "blocks": [
      {
@@ -213,6 +241,7 @@ export const PRIVACY: LegalDoc = {
        "**WhatsApp (Meta)**: delivers login codes and the messages above.",
        "**Expo and Google (Firebase)**: deliver the app's pop-ups to your phone, if you allow them.",
        "**Google**: only if you choose to sign in with Google.",
+       "**Google (ML Kit)**: reads the amount and UTR on your phone when you share a screenshot into the Android app. Google receives technical information about your phone and the reader, never the picture or its words (see \"Sharing a screenshot into the Android app\").",
        "**A login security check (Cloudflare)**: checks that a person, not a bot, is asking for a login code.",
        "**Email providers**: send the links that confirm your email address or a new number, the account-safety notices above and the answer to a request to start a team, and hold the emails you send us.",
        "**An error-reporting service**: tells us when something breaks, with names, numbers and other personal details removed first.",

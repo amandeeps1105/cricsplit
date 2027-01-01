@@ -5,7 +5,7 @@ import { usePush } from "@/lib/push";
 import * as SplashScreen from "expo-splash-screen";
 import { NavigationBar } from "expo-navigation-bar";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { I18nManager, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { HoldStrip } from "@/components/HoldStrip";
@@ -15,6 +15,7 @@ import { UpdateRequired } from "@/components/UpdateRequired";
 import { SIGNED_IN } from "@/lib/gate";
 import { preloadTabs, wirePrefetch } from "@/lib/prefetch";
 import { persistOptions, queryClient } from "@/lib/query";
+import { finishShared, sharedNow, tidyShared } from "@/lib/shared-picture";
 import { resetSpeed } from "@/lib/speed";
 import { useSplashState } from "@/lib/splash";
 import { initSentry, Sentry } from "@/lib/sentry";
@@ -47,7 +48,7 @@ function Gated() {
     const here = segments[0] as string | undefined;
     if (here === "legal") return;   // Privacy and Terms open from any gate (Login, Welcome, Profile)
     if (gate === "home") {
-      if (!here || !SIGNED_IN.has(here)) router.replace("/home");
+      if (!here || !SIGNED_IN.has(here)) router.replace(sharedNow().status === "none" ? "/home" : "/shared");
     } else if (here !== gate) {
       router.replace(`/${gate}`);
     }
@@ -58,6 +59,14 @@ function Gated() {
   useEffect(() => {
     if (gate === "login") { queryClient.clear(); resetSpeed(); }
     if (gate === "home") void preloadTabs();
+  }, [gate]);
+
+  // A screenshot shared before he logged in waits for him; one left over at logout goes, so the next person never sees it.
+  useEffect(() => { tidyShared(); }, []);
+  const wasIn = useRef(false);
+  useEffect(() => {
+    if (gate === "login" && wasIn.current) { const s = sharedNow(); if (s.status !== "none") finishShared(s.id); }
+    if (gate === "home" || gate === "login") wasIn.current = gate === "home";
   }, [gate]);
 
   // Android's launch screen stays until we know who's here and whether the opening animation
@@ -102,6 +111,7 @@ function Gated() {
           <Stack.Screen name="team/[id]/match/new" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="match/[id]/index" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="team/[id]/pay" options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="shared" options={{ animation: "slide_from_bottom" }} />
           <Stack.Screen name="help" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/number" options={{ animation: "slide_from_right" }} />
           <Stack.Screen name="account/delete" options={{ animation: "slide_from_right" }} />

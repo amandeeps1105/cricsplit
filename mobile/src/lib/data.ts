@@ -792,7 +792,7 @@ async function loadPaymentsTabRaw() {
       .map((m) => ({ ...m, left_paise: Number(m.left_paise) })))] as const)).then((x) => new Map(x)),
     sameNamesOf(teams, myId),
   ]);
-  return { teams, managed, owing, owe, toConfirm, paidFor, waivers, mine: toPayments(pays), openMatches, sameName };
+  return { myId, teams, managed, owing, owe, toConfirm, paidFor, waivers, mine: toPayments(pays), openMatches, sameName };
 }
 
 /** Pay your dues (src/app/teams/[id]/pay/page.tsx). */

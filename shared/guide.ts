@@ -36,7 +36,7 @@ export const PLAYER_GUIDE: GuideTopic[] = [
     title: "Tell the captain you've paid",
     steps: [
       "Come back to CricSplit, tap I've Paid and choose the app you used.",
-      "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead.",
+      "Tap Add payment screenshot and pick the screenshot your UPI app showed after paying (it shows the amount and the UTR). Can't upload it? Enter the 12-digit UTR instead. Quicker in the Android app: tap Share on the receipt itself and pick CricSplit.",
       "Slide Submit to the end. It shows In Review until the captain or treasurer approves it.",
     ],
   },
@@ -85,7 +85,7 @@ export const CAPTAIN_GUIDE: GuideTopic[] = [
     steps: [
       "Payments players submit appear on your team's Payments, under Review (in the app: In Review).",
       "Check the money arrived in your UPI app (the UTR helps), then Approve.",
-      "Didn't arrive? Mark it Not received. Paid you directly, in cash or by UPI? Record a payment (for UPI you can add the screenshot they sent you). You'll see the details to check before it saves.",
+      "Didn't arrive? Mark it Not received. Paid you directly, in cash or by UPI? Record a payment (for UPI you can add the screenshot they sent you). You'll see the details to check before it saves. In the Android app, share a player's screenshot from WhatsApp to CricSplit, and Record a Payment opens with it attached.",
     ],
   },
   {
@@ -142,6 +142,10 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
   {
     q: "How do I pay?",
     a: "When a match is finalized, CricSplit sends you a QR code on WhatsApp (it's also on your team's Pay screen). Save it, then in any UPI app tap Scan, then the gallery icon, and pick it: the amount fills in by itself. After paying, tap I've paid (or open Pay), choose the app you used, add the screenshot of the payment and submit (no screenshot? enter the 12-digit UTR instead). It shows In Review until the captain or treasurer approves it.",
+  },
+  {
+    q: "Can I share a screenshot straight to CricSplit?",
+    a: "Yes, in the Android app. Tap Share on the receipt in your UPI app, or on a screenshot in WhatsApp or your gallery, and pick CricSplit (tap More if you don't see it). Share one JPG or PNG picture at a time. The app fills in the amount and UTR when it can read them, so check both, then submit. Sharing never approves a payment: your captain or treasurer still checks his bank.",
   },
   {
     q: "Who sees my payment screenshot?",

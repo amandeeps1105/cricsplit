@@ -1000,3 +1000,22 @@ doesn't use live connections (ws), and ws isn't in the website's built server fi
 **Team requests and emails (1 Jan 2027), code on `beta`; phones get it with the next build:** asking to start a team goes through `POST /api/v1/teams/request` (the admin
 gets an email and a WhatsApp at once; the app on phones now still works, and the admin's email then comes with the daily run). Adding an email that's on
 another account, also as another way of writing the same Gmail address, says so (`email_in_use`).
+
+## 0.7.0: share a payment screenshot into the app (1 Jan 2027; Android), on `beta`, waiting for its build
+
+Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and UTR). This build also carries everything above that waited for one
+(speed, swipe to the right, Verified, package security updates, team requests and emails). No SQL.
+- **In Android's Share list** for JPG and PNG only (`expo-sharing` in `app.config.ts`; also `image/jpg`, which some apps wrongly say). The phone opens
+  the app with `<scheme>://expo-sharing`; `+native-intent.tsx` takes the picture at once, logged in or not, and opens `/shared`.
+- **`mobile/src/lib/shared-picture.ts`** holds it: first bytes checked, one copy in the app's cache, sent only on submit (`sendShared`, through
+  `uploadProof`), deleted when sent, removed or left. Only `content://` addresses: a `file://` one could point at the app's own files.
+- **Screens:** `src/app/shared.tsx` (My Payment or A Player's Payment only if both are possible; team, amount, UPI app, UTR, Submit for Review) and
+  Record a Payment (`/team/<id>/payments?shared=<n>`, picture attached). Nothing is ever approved by itself.
+- **Our own phone code, `mobile/modules/shared-picture`:** (1) tells a new share from an old one that Android hands over again (Expo's MainActivity drops
+  the saved state, so it's read before the screen is made); an old one counts only while its picture was still waiting. (2) Reads the words with
+  Google's ML Kit (bundled model, 16.0.1). Its automatic start is taken out of the manifest, so it runs, and reports to Google, only when a picture is shared.
+- **The amount and UTR** (`shared/receipt.ts`): only to fill in the boxes. An amount needs ₹, Rs or INR in front (the reader often sees "₹500" as
+  "2500"). More than he owes: what he owes stays, with "The picture seems to show …".
+- **Privacy notice** names Google ML Kit and lists what Google receives. Change it with the reader. **Google Play's Data safety form must say the same.**
+- **GitHub:** `.github/workflows/share-check.yml` builds a throwaway copy, checks its manifest, and shares a made-up receipt into it on a virtual phone.
+  It can't log in, so submitting is covered by `shared.test.tsx` and the owner's own test.

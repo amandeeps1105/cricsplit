@@ -7,6 +7,7 @@ export const FAQ_GROUPS: [name: string, questions: string[]][] = [
     "I paid in cash. What do I do?",
     "I sent a payment with a mistake. Can I change it?",
     "I paid for the latest match, but an older one shows as paid. Why?",
+    "Can I share a screenshot straight to CricSplit?",
     "Who sees my payment screenshot?",
     "What is Form?",
     "The team owes me money. When do I get it?",

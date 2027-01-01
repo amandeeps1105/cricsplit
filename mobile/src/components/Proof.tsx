@@ -121,7 +121,7 @@ function ZoomImage({ uri }: { uri: string }) {
 }
 
 /** Full screen on black, with Close. */
-function ProofModal({ uri, onClose }: { uri: string | null; onClose: () => void }) {
+export function ProofModal({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
