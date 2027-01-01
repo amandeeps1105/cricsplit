@@ -2,6 +2,7 @@ package com.cricsplit.sharedpicture
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import com.google.mlkit.common.MlKit
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -35,10 +36,15 @@ class SharedPictureModule : Module() {
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         reader.process(image)
           .addOnSuccessListener { promise.resolve(it.text) }
-          .addOnFailureListener { promise.resolve("") }
+          .addOnFailureListener {
+            // Only why it failed, for a phone plugged into a computer; never anything from the picture.
+            Log.w("SharedPicture", "The reader couldn't read it", it)
+            promise.resolve("")
+          }
           .addOnCompleteListener { reader.close() }
       } catch (e: Throwable) {
         // A picture too big for this phone's memory, or a phone the reader can't run on: he types the amount himself.
+        Log.w("SharedPicture", "The reader couldn't start", e)
         promise.resolve("")
       }
     }

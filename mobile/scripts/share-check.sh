@@ -3,8 +3,9 @@
 # arrives, is read, and survives Android closing the app. Run by .github/workflows/share-check.yml.
 set -euo pipefail
 PKG=com.cricsplit.app.beta
+BAD=""
 ACT="$PKG/.MainActivity"
-fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "ReactNativeJS|FATAL|mlkit|Permission Denial|UriGrants" | tail -80 || true; exit 1; }
+fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "ReactNativeJS|FATAL|SharedPicture|tflite|mlkit|Permission Denial|UriGrants" | tail -80 || true; exit 1; }
 
 takes() { local list; list=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t '$1'"); grep -q "$PKG" <<<"$list"; }
 for t in image/png image/jpeg image/jpg 'image/*'; do takes "$t" || fail "CricSplit isn't in the Share list for $t"; done
@@ -27,8 +28,8 @@ waits_for() { for _ in $(seq 40); do S=$(screen); grep -q "$1" <<<"$S" && return
 share
 waits_for '"opening"\|"picture"\|"problem"' || fail "shared with the app closed: the picture didn't arrive"
 waits_for '"picture"' || fail "the picture arrived but couldn't be opened"
-echo "Read: $(grep -o 'amounts.\{0,120\}' <<<"$S" | sed -n 1p || true)"
-grep -q "412345678901" <<<"$S" || fail "the UTR wasn't read"
+echo "Read: $(grep -o '{"status".*}' <<<"$S" | cut -c1-900 || true)"
+grep -q "412345678901" <<<"$S" || { BAD=1; echo "::error::the UTR wasn't read"; adb logcat -d | grep -iE "SharedPicture|mlkit|tflite|Caused by|DynamiteModule|ReactNativeJS" | tail -60 || true; }
 if grep -q '\[50000\]' <<<"$S"; then echo "The amount was read."; else echo "::warning::The amount wasn't read from the made-up receipt (the box then shows what's owed)."; fi
 share
 waits_for '"id":2' || fail "shared with the app open: the second picture didn't arrive"
@@ -40,3 +41,4 @@ adb shell pidof $PKG >/dev/null && echo "::warning::Android kept the app running
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
 waits_for '"picture"' || fail "Android closed the app during the login and the picture was lost"
 echo "Still waiting after Android closed the app. Good."
+[ -z "$BAD" ] || exit 1

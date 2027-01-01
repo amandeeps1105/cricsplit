@@ -21,12 +21,12 @@ export type Shared =
 const native = requireOptionalNativeModule<{ isRedelivered(): boolean; readText(uri: string): Promise<string> }>("SharedPicture");
 /** Only in GitHub's test copy (.github/workflows/share-check.yml): the login screen then shows what arrived and what was read. */
 export const SHARE_CHECK = process.env.EXPO_PUBLIC_SHARE_CHECK === "1";
+/** Reading the picture may not keep him waiting (GitHub's virtual phone is much slower than a real one). */
+const READ_MS = SHARE_CHECK ? 60_000 : 5000;
 /** The link expo-sharing opens the app with ("cricsplitbeta://expo-sharing"). */
 export const isShareLink = (path: string) => /^[a-z]+:\/\/expo-sharing\/?(\?.*)?$/.test(path);
 /** The picture still waiting, so Android closing the app during the login doesn't lose it, and a finished one never comes back. */
 const WAITING = "cs-shared-waiting";
-/** Reading the picture may not keep him waiting. */
-const READ_MS = 4000;
 
 let now: Shared = { status: "none" };
 let nextId = 1;
@@ -101,8 +101,9 @@ async function open(id: number, from: string, more: number): Promise<Extract<Sha
   } catch (e) {
     return { status: "problem", id, text: PROOF_TEXT.shareUnreadable + (SHARE_CHECK ? ` ${String(e)}` : "") };
   }
+  const began = Date.now();
   const text = native ? await within(native.readText(uri), READ_MS, "") : "";
-  return { status: "picture", id, uri, more, read: text ? readReceipt(text) : null };
+  return { status: "picture", id, uri, more, read: text ? readReceipt(text) : null, ...(SHARE_CHECK ? { took: Date.now() - began, text } : {}) };
 }
 
 /** Sends the picture for this team (and player, when the captain records it). Trying again after a problem doesn't send it twice. */
