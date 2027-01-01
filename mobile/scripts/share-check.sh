@@ -9,6 +9,8 @@ BAD=""
 SHOTS=${SHOTS:-/tmp/shots}; mkdir -p "$SHOTS"
 S=""
 shot() { adb exec-out screencap -p > "$SHOTS/$1.png" || true; }
+# A small copy of a picture in the log itself, as text.
+show() { python3 -c "import sys,io,base64; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((300,660)); b=io.BytesIO(); i.save(b,'JPEG',quality=45); print('PICTURE '+sys.argv[2]+' '+base64.b64encode(b.getvalue()).decode())" "$SHOTS/$1.png" "$1" || true; }
 bad() { BAD=1; echo "::error::$1"; shot "bad-$RANDOM"; }
 fail() {
   bad "$1"; grep -o 'text="[^"]*"' <<<"$S" | sort -u | head -40
@@ -24,8 +26,9 @@ up() { adb shell input swipe 540 1500 540 900 400; sleep 1; }
 # The box must be wholly above the keyboard.
 above_keyboard() {
   sleep 2
-  local b top; b=($(where "$1")); shot "keyboard-$1"
+  local b top; b=($(where "$1")); shot "keyboard-$1"; show "keyboard-$1"
   top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+  adb logcat -d | grep -oE "keyboard: .*" | tail -4
   echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
   [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
   [ "${#b[@]}" -ge 4 ] && [ $((top - b[3])) -ge 40 ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
@@ -71,7 +74,7 @@ adb shell input text 9000000003; sleep 1; adb shell input keyevent KEYCODE_ENTER
 waits_for 'resource-id="code-input"' || fail "no code screen"
 adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
 waits_for 'resource-id="shared-amount"' 60 || fail "the screenshot wasn't there after logging in"
-shot shared
+shot shared; show shared
 
 echo "== 3. Fill in and submit"
 tap shared-amount; above_keyboard shared-amount
@@ -83,7 +86,7 @@ b=($(where submit-payment)); [ ${#b[@]} -ge 4 ] || fail "no submit button"
 shot before-submit
 adb shell input swipe $((b[0] + 60)) $(((b[1] + b[3]) / 2)) $((b[2] - 10)) $(((b[1] + b[3]) / 2)) 700
 waits_for 'In Review' 30 || fail "submitting failed"
-shot submitted
+shot submitted; show submitted
 N=$(psql -d cricsplit_e2e -Atc "select count(*) from payments p join profiles r on r.id = p.player_id where r.full_name = 'Rahul Sharma' and p.status = 'claimed' and p.proof_added_at is not null and p.paid_at > now() - interval '5 minutes'")
 [ "$N" = 1 ] && echo "The payment is In Review with its screenshot. Good." || fail "the payment isn't in the database with its screenshot ($N)"
 

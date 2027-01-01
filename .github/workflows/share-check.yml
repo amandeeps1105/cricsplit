@@ -95,6 +95,7 @@ jobs:
       - name: Share, log in, submit, go back
         run: |
           for port in 3100 54321; do adb reverse "tcp:$port" "tcp:$port"; done
+          pip install --break-system-packages -q pillow
           test/sender/build.sh /tmp/sender.apk
           adb install -r /tmp/sender.apk
           adb install -r android/app/build/outputs/apk/release/app-release.apk

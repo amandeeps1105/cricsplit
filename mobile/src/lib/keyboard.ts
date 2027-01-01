@@ -21,9 +21,11 @@ export function useKeyboard(ref: React.RefObject<Scroller | null>) {
   const reveal = useCallback(() => {
     const box = TextInput.State.currentlyFocusedInput();
     const page = ref.current?.getNativeScrollRef?.();
+    if (process.env.EXPO_PUBLIC_SHARE_CHECK === "1" && (!box || !page)) console.log(`keyboard: box ${!!box} page ${!!page}`);
     if (!box || !page) return;
     page.measureInWindow((_x, pageTop, _w, pageHeight) => box.measureInWindow((_bx, top, _bw, boxHeight) => {
       const under = top + boxHeight + GAP - (pageTop + pageHeight);
+      if (process.env.EXPO_PUBLIC_SHARE_CHECK === "1") console.log(`keyboard: page ${pageTop}+${pageHeight} box ${top}+${boxHeight} offset ${offset.current} under ${under}`);
       if (under > 1) ref.current?.scrollTo({ y: offset.current + under, animated: true });
     }));
   }, [ref]);
