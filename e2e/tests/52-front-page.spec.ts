@@ -42,6 +42,7 @@ test("log in and request a team lead where they should, and the page works again
   await expect(footer.getByText("iOS and Android apps coming soon")).toBeVisible();
   await expect(footer.getByRole("link", { name: "CricSplit, back to the top" })).toBeVisible();
   await expect(page.getByText("Engineered by")).toHaveCount(0);
+  await expect(page.getByText("Creator of CricSplit")).toBeVisible();
 
   const menu = page.getByRole("banner");
   await menu.getByRole("link", { name: "Request a team" }).click();

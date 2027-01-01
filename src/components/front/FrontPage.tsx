@@ -58,7 +58,7 @@ export function FrontPage() {
       <section id="why" aria-labelledby="whyh">
         <h2 id="whyh">&ldquo;I have paid it.&rdquo;</h2>
         <div className="story">
-          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager</p>
+          <p className="by"><b>Amandeep Singh</b>Captain &amp; Team Manager<br />Creator of CricSplit</p>
           <div className="told">
             <p>I love cricket, and I run a team. Playing was the easy part. Collecting the money afterwards wasn&rsquo;t.</p>
             <p>A player would forget to pay for last week&rsquo;s match. The next week he&rsquo;d pay for the new one. When I asked about the old one, he&rsquo;d say, &ldquo;I have paid it.&rdquo;</p>
