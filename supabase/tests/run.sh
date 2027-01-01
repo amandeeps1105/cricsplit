@@ -40,4 +40,5 @@ psql -q -t -v ON_ERROR_STOP=1 -d $DB -f read_rules_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f save_once_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f push_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f app_speed_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f free_number_test.sql -o /dev/null
 echo "All database tests passed."

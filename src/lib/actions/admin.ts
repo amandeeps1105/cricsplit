@@ -9,6 +9,7 @@ import { storagePath } from "@/lib/storage-path";
 import { runDueReminders } from "@/lib/server/admin";
 import { serverLog } from "@/lib/server/log";
 import { notifyAccountChanges } from "@/lib/notify";
+import { toE164 } from "@/lib/phone";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
@@ -129,6 +130,22 @@ export async function adminDeletePlayer(_: ActionResult, form: FormData): Promis
   return data === "deleted"
     ? { ok: true }
     : { error: "Requested. It finishes by itself once they've paid what they owe or the captain writes it off." };
+}
+
+const NOT_FREED: Record<string, string> = {
+  not_held: "This number isn't on hold, so there's nothing to free. It can sign up now.",
+  banned: "This number is banned. Lift the ban first, under Warned, Held, Banned or Flagged.",
+  changed: "Someone just changed their login away from this number. It stays on hold for 7 days so the change can be undone.",
+};
+
+/** A deleted account's number is held for 30 days; this lets it sign up again sooner (owner, 1 Jan 2027: for testing). */
+export async function adminFreeNumber(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const phone = toE164(str(form, "phone"));
+  if (!phone) return { error: "Enter the 10-digit mobile number." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_free_number", { p_phone: phone });
+  if (error) return { error: friendly(error) };
+  return data === "freed" ? { ok: true } : { error: NOT_FREED[String(data)] ?? "That didn't work. Please try again." };
 }
 
 /** Admin tool: a deliberate server error and log line, to check both reach Sentry (Issues and Logs). */

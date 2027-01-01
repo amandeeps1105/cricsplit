@@ -5,7 +5,7 @@ import { Avatar, Chip, EmptyState, GradeBadge, SectionTitle } from "@/components
 import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupees } from "@/lib/money/split";
-import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminMergePlayers, adminSetCanCreateTeams, adminSetStanding } from "@/lib/actions/admin";
+import { adminClearEmailCheck, adminDeletePlayer, adminFixPlayer, adminFreeNumber, adminMergePlayers, adminSetCanCreateTeams, adminSetStanding } from "@/lib/actions/admin";
 import { getAdminPlayers, getPlayersWhoOwe, type AdminPlayer } from "@/lib/admin";
 import { AdminLink } from "../AdminLink";
 import { FilterSelect } from "../FilterSelect";
@@ -169,6 +169,21 @@ export default async function AdminPlayersPage({ searchParams }: { searchParams:
           close={link({ standing: undefined })} />
       )}
 
+      {filter === "deleted" && (
+        <ActionForm action={adminFreeNumber} className={`${ui.card} mt-4 space-y-4 p-[1.125rem]`} success="Freed. This number can sign up again now.">
+          <h2 className={ui.h2}>Free a Deleted Number</h2>
+          <p className="text-sm text-muted">
+            A deleted account&apos;s number can&apos;t sign up again for 30 days. Free it here to use it sooner, e.g. for testing.
+            A banned number stays banned.
+          </p>
+          <div>
+            <label htmlFor="free-phone" className={ui.label}>Mobile number</label>
+            <input id="free-phone" name="phone" type="tel" inputMode="tel" autoComplete="off" placeholder="10-digit number" maxLength={16} className={ui.input} required />
+          </div>
+          <SubmitButton pending="Freeing…">Free This Number</SubmitButton>
+        </ActionForm>
+      )}
+
       {standingMode ? (
         <>
           <SectionTitle>Warned, Held, Banned or Flagged</SectionTitle>
@@ -301,7 +316,7 @@ function PlayerRow({ p, params, link, blocked, standing }: { p: RowPlayer; param
               <input type="hidden" name="player" value={p.player_id} />
               <input type="hidden" name="avatar" value={p.avatar_url ?? ""} />
               <ConfirmSubmit label="Delete Account" confirmLabel="Delete" className={`${ui.moreItem} text-owe`}
-                question="Erases their details and login. If they owe money, it waits until that's settled." />
+                question="Erases their details and login. If they owe money, it waits until that's settled. Their number can't sign up again for 30 days, unless you free it under Deleted." />
             </ActionForm>
           )}
         </PlayerSheet>

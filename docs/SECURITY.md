@@ -214,7 +214,9 @@ he added that WhatsApp couldn't reach within 24 hours pause his adding until the
 (`adding_paused_until`). The admin is exempt.
 
 **Deleting an account.** The number is held for 30 days (`held_numbers`: no sign-up, no number change onto it), and one
-number can be deleted at most twice in 12 months (`number_deletions`, fingerprints only, kept 12 months). Dues still
+number can be deleted at most twice in 12 months (`number_deletions`, fingerprints only, kept 12 months). The admin can free a
+deleted number sooner (`admin_free_number`, 1 Jan 2027, for testing; Admin → Players → Deleted): logged without the number, never a
+banned number or one just changed away from, and its old record still comes back at the next sign-up. Dues still
 have to be settled first, and a "Give up" still comes back (section 7).
 
 **Logins.** Every new login (a row in `auth.sessions`) is recorded (`session_logins`: app or browser, the kind of

@@ -132,6 +132,18 @@ test.describe("Admin", () => {
     await confirm(page, "Delete Account", "Delete");
     await expect.poll(() => sqlValue(`select count(*) from auth.users where id = '${leaver.auth}'`)).toBe("0");
 
+    // His number is held for 30 days; the admin can free it sooner (owner, 1 Jan 2027).
+    const held = () => sqlValue(`select count(*) from held_numbers where fingerprint = phone_fingerprint('${leaver.phone}') and until > now()`);
+    expect(held()).toBe("1");
+    await page.goto("/admin/players?filter=deleted");
+    await page.getByLabel("Mobile number").fill(leaver.phone.slice(2));
+    await press(page, "Free This Number");
+    await expect(page.getByText("Freed. This number can sign up again now.")).toBeVisible();
+    expect(held()).toBe("0");
+    await page.getByLabel("Mobile number").fill(leaver.phone.slice(2));
+    await press(page, "Free This Number");
+    await expect(page.getByText("there's nothing to free")).toBeVisible();
+
     await page.goto(`/admin/teams?team=${team}#t-${team}`);
     await openFold(page, "Delete Team");
     await confirm(page, "Delete this team", "Delete for good");

@@ -24,6 +24,7 @@ export function describeActivity(a: AdminActivity): { text: string; tone: Tone }
       admin_fix_player: "Admin fixed a player's details",
       admin_merge_players: "Admin merged two accounts",
       admin_request_deletion: d.result === "deleted" ? "Admin deleted a player's account" : "Admin asked to delete a player's account",
+      admin_free_number: "Admin freed a deleted number, so it can sign up again",
       admin_refresh_grades: "Admin recalculated everyone's Form",
       restore_former_player: "A returning player's history was brought back",
       admin_set_switch: d.key === "signups_open"
