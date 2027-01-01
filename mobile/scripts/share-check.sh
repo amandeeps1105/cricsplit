@@ -6,7 +6,7 @@ PKG=com.cricsplit.app.beta
 ACT="$PKG/.MainActivity"
 fail() { echo "::error::$1"; adb logcat -d -t 400 | grep -iE "cricsplit|ReactNative|AndroidRuntime|mlkit" | tail -80 || true; exit 1; }
 
-takes() { adb shell cmd package query-activities --brief -a android.intent.action.SEND -t "$1" | grep -q "$PKG"; }
+takes() { local list; list=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEND -t '$1'"); grep -q "$PKG" <<<"$list"; }
 for t in image/png image/jpeg image/jpg 'image/*'; do takes "$t" || fail "CricSplit isn't in the Share list for $t"; done
 for t in application/pdf text/plain video/mp4; do takes "$t" && fail "CricSplit is in the Share list for $t"; done
 echo "Share list: pictures only. Good."
@@ -24,14 +24,14 @@ adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES || true
 
 share() { adb shell am start -W -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$ID" --grant-read-uri-permission -n "$ACT" >/dev/null; }
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml || true; }
-waits_for() { for _ in $(seq 40); do S=$(screen); echo "$S" | grep -q "$1" && return 0; sleep 2; done; echo "$S" | grep -o 'text="[^"]*"' | sort -u | head -40; return 1; }
+waits_for() { for _ in $(seq 40); do S=$(screen); grep -q "$1" <<<"$S" && return 0; sleep 2; done; echo "$S" | grep -o 'text="[^"]*"' | sort -u | head -40; return 1; }
 
 share
 waits_for "screenshot is waiting" || fail "shared with the app closed: the picture didn't arrive"
 waits_for "picture&quot;" || fail "the picture arrived but couldn't be opened"
-echo "Read: $(echo "$S" | grep -o 'amounts.\{0,120\}' | head -1)"
-echo "$S" | grep -q "412345678901" || fail "the UTR wasn't read"
-if echo "$S" | grep -q '\[50000\]'; then echo "The amount was read."; else echo "::warning::The amount wasn't read from the made-up receipt (the box then shows what's owed)."; fi
+echo "Read: $(grep -o 'amounts.\{0,120\}' <<<"$S" | sed -n 1p || true)"
+grep -q "412345678901" <<<"$S" || fail "the UTR wasn't read"
+if grep -q '\[50000\]' <<<"$S"; then echo "The amount was read."; else echo "::warning::The amount wasn't read from the made-up receipt (the box then shows what's owed)."; fi
 share
 waits_for "id&quot;:2" || fail "shared with the app open: the second picture didn't arrive"
 echo "Shared with the app open. Good."
