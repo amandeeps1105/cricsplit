@@ -27,7 +27,8 @@ export function start(root) {
   // The other side's two batters and the umpire: on the field, never on your bill
   const others = [['bat', .55, -7.7], ['bat', 2.3, 7.7], ['umpire', .4, 12.6]].map(([role, x, z]) => ({ role, x, z, len: 1, on: 1, ring: 0, s: '' })), all = [...men, ...others];
   Object.assign(men[0], { endtall: -3.3 }); Object.assign(others[1], { end: 4.4, endtall: 3.4 }); Object.assign(others[2], { tall: -.55 });
-  const costs = [['Ground', 4400, true], ['Umpire', 1100, false], ['Two Balls', 1100, false], ['Lunch', 1650, false]].map(([name, amount, on]) => ({ name, amount, on }));
+  // Only costs that a waiver covers in the app (ground, umpire, balls): food would need explaining (owner, 1 Jan 2027)
+  const costs = [['Ground', 4400, true], ['Umpire', 1100, false], ['Two Balls', 1100, false]].map(([name, amount, on]) => ({ name, amount, on }));
   // `count`: how many played (typed by the visitor). `touched`: they changed the bill themselves, so scrolling no longer does. `sent`: the dues went out
   let fly = 0, count = 11, touched = false, playing = false, sent = false, w = -1, cards = [], ok = new Set(), waiting = null;
   const team = () => men.slice(0, count), payers = () => team().filter((m) => !m.s), bill = () => costs.reduce((a, c) => a + (c.on ? c.amount : 0), 0);
@@ -88,7 +89,7 @@ export function start(root) {
     // a changed bill starts the week again
     men.forEach((m) => m.no = false); ok = new Set(); waiting = null; cards = pay.filter((m) => m.name !== 'You').slice(0, 4); D.collect(cards); D.pay(cards[0]); tags(); words();
   }
-  $('reset').onclick = () => { men.forEach((m) => m.s = ''); costs.forEach((c, i) => c.on = i < 3); show('Back to everyone paying, with the umpire and the balls.'); $('reset').hidden = true; };
+  $('reset').onclick = () => { men.forEach((m) => m.s = ''); costs.forEach((c) => c.on = true); show('Back to everyone paying, with the umpire and the balls.'); $('reset').hidden = true; };
 
   /* The two questions on the first screen */
   const num = (el) => parseInt(el.value.replace(/\D/g, ''), 10) || 0;

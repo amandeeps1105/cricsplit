@@ -76,7 +76,7 @@ test("the first screen: what the ground cost and how many played decide the shar
   await expect(players).toHaveValue("11");
 });
 
-test("the captain's demo: waive a player, add lunch, and the shares follow; start over", async ({ as }) => {
+test("the captain's demo: waive a player, take the umpire off, and the shares follow; start over", async ({ as }) => {
   const page = await as(null);
   await page.goto("/");
   await ready(page);
@@ -86,8 +86,9 @@ test("the captain's demo: waive a player, add lunch, and the shares follow; star
   await page.getByRole("button", { name: /^Arjun: pays ₹600/ }).click();
   await expect(each).toHaveText("₹660");
   await expect(page.locator("#togo")).toHaveText("10");
-  await page.locator("#costs").getByRole("button", { name: /Lunch/ }).click();
-  await expect(each).toHaveText("₹825");
+  await page.locator("#costs").getByRole("button", { name: /Umpire/ }).click();
+  await expect(each).toHaveText("₹550");
+  await expect(page.locator("#costs button")).toHaveCount(3);   // no food: a waiver in the app doesn't cover it
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(each).toHaveText("₹600");
 });
