@@ -1019,3 +1019,5 @@ Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and
 - **Privacy notice** names Google ML Kit and lists what Google receives. Change it with the reader. **Google Play's Data safety form must say the same.**
 - **GitHub:** `.github/workflows/share-check.yml` builds a throwaway copy, checks its manifest, and shares a made-up receipt into it on a virtual phone.
   It can't log in, so submitting is covered by `shared.test.tsx` and the owner's own test.
+- **Checked on the virtual phone (1 Jan 2027):** arrives with the app closed and open, survives Android closing the app during the login, UTR read. "₹500" was
+  read as "7500", so expect the amount to be filled from the picture only sometimes; otherwise the box starts with what's owed and says so.

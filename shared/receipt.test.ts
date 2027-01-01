@@ -10,6 +10,8 @@ describe("readReceipt", () => {
     expect(readReceipt("Rs. 1,00,250.50\nUPI Ref. No: 6123 4567 8901")).toEqual({ amounts: [10025050], utr: "612345678901" });
   });
   it("never takes a number without ₹, Rs or INR as the amount (₹500 is often read as 2500)", () => {
+    // What Google's reader really gave for a made-up ₹500 receipt on GitHub's virtual phone (1 Jan 2027).
+    expect(readReceipt("To Test Captain\n7500\nCompleted\n1 Jan 2027, 7:30 pm\nUPI transaction ID\n412345678901")).toEqual({ amounts: [], utr: "412345678901" });
     expect(readReceipt("2500\nPaid\nF500\n7500.00").amounts).toEqual([]);
   });
   it("leaves out half-read amounts, zero and silly ones", () => {

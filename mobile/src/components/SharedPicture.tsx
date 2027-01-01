@@ -39,6 +39,9 @@ export function ReadNote({ read, seen, paise }: { read: Receipt | null; seen: nu
   if (seen !== null && paise !== seen) {
     return <T accessibilityRole="alert" testID="read-differs" style={{ color: c.goldInk, fontSize: 14, lineHeight: 20 }}>{`The picture seems to show ${formatRupees(seen)}. Please check the amount.`}</T>;
   }
-  if (seen === null && !read?.utr) return null;
+  if (seen === null) {
+    // "₹500" is often read as "7500", so the amount is left alone unless it's sure (shared/receipt.ts).
+    return <Hint testID="read-note">{`We couldn't read the amount, so this is what's owed. Please check it.${read?.utr ? " The UTR is from your picture." : ""}`}</Hint>;
+  }
   return <Hint testID="read-note">Filled in from your picture, on your phone. Please check it.</Hint>;
 }

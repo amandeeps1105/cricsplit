@@ -77,6 +77,12 @@ describe("the player", () => {
     expect(screen.getByTestId("read-note")).toBeOnTheScreen();
     expect(screen.getByText("You'll still owe ₹250 after this.")).toBeOnTheScreen();
   });
+  it("only the UTR could be read: says the amount is what's owed, not what the picture shows", async () => {
+    mockNow = pic({ read: { amounts: [], utr: "412345678901" } });
+    await renderScreen(<SharedScreen />);
+    expect(await screen.findByTestId("shared-amount")).toHaveDisplayValue("500");
+    expect(screen.getByTestId("read-note")).toHaveTextContent("We couldn't read the amount, so this is what's owed. Please check it. The UTR is from your picture.");
+  });
   it("keeps what he owes when the picture shows more, and asks him to check", async () => {
     mockNow = pic({ read: { amounts: [60000], utr: null } });
     await renderScreen(<SharedScreen />);
