@@ -12,7 +12,7 @@ shot() { adb exec-out screencap -p > "$SHOTS/$1.png" || true; }
 bad() { BAD=1; echo "::error::$1"; shot "bad-$RANDOM"; }
 fail() {
   bad "$1"; grep -o 'text="[^"]*"' <<<"$S" | sort -u | head -40
-  adb logcat -d | grep -iE "ReactNativeJS|FATAL|SharedPicture|mlkit|Permission Denial" | tail -60 || true
+  adb logcat -d | grep -iE "ReactNativeJS|FATAL|SharedPicture|Permission Denial" | tail -60 || true
   exit 1
 }
 screen() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml | sed 's/&quot;/"/g' || true; }
@@ -28,7 +28,7 @@ above_keyboard() {
   top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
   echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
   [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
-  [ "${#b[@]}" -ge 4 ] && [ "${b[3]}" -le "$top" ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
+  [ "${#b[@]}" -ge 4 ] && [ "${b[3]}" -lt "$top" ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
 }
 in_front() { adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity|ResumedActivity:" | head -1; }
 send() { adb shell am force-stop $SENDER; adb shell am start -W -n $SENDER/.Main --es mode "$1" >/dev/null; }
@@ -61,7 +61,9 @@ waits_for '"picture"' || fail "Android closed the app during the login and the p
 echo "Still waiting after Android closed the app. Good."
 
 echo "== 2. Log in: the picture is next"
+sleep 6   # the opening animation, then the number box takes the keyboard by itself
 tap phone-input; above_keyboard phone-input
+for _ in $(seq 12); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text 9000000003; sleep 1; adb shell input keyevent KEYCODE_ENTER
 waits_for 'resource-id="code-input"' || fail "no code screen"
 adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
