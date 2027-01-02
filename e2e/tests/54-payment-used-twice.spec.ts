@@ -41,7 +41,8 @@ async function submitWith(page: Page, team: string, proof: { file: Awaited<Retur
     await page.locator("input[name=utr]").fill(proof.utr);
   }
   await submitButton(page).click();
-  await expect(page.getByText("In Review").first()).toBeVisible();
+  // Saved, not only shown: on a slow connection the captain's page would open too early.
+  await expect.poll(() => sqlValue(`select count(*) from payments where team_id = '${team}' and status = 'claimed'`), { timeout: 20_000 }).toBe("1");
 }
 
 test("recording: the same screenshot from another phone gets a warning, another receipt doesn't, and he can still record it", async ({ as }) => {

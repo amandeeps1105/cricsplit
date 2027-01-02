@@ -110,7 +110,8 @@ log_in() {
   adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_ENTER
   waits_for 'resource-id="code-input"' || fail "no code screen ($1)"
   adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
-  waits_for 'resource-id="(home-screen|pay-screen|shared-screen)"' 60 || fail "nothing opened after the login ($1)"
+  waits_for 'resource-id="(home-screen|welcome-tour|pay-screen|shared-screen)"' 60 || fail "nothing opened after the login ($1)"
+  sleep 4; S=$(screen); if grep -q 'resource-id="tour-skip"' <<<"$S"; then tap tour-skip; fi   # the first-visit tour stands over Home
   sleep 3; S=$(screen); shot "login-$1"; show "login-$1"
   if grep -q 'resource-id="home-screen"' <<<"$S" && ! grep -qE 'resource-id="(pay-screen|shared-screen)"' <<<"$S"; then echo "Home after the login ($1). Good."; else bad "the login didn't start on Home ($1)"; fi
 }
@@ -118,8 +119,10 @@ log_in() {
 adb shell am force-stop $PKG
 adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://team/$TEAM/pay" $PKG >/dev/null; sleep 8
 S=$(screen); shot link-pay; show link-pay; grep -q 'resource-id="pay-screen"' <<<"$S" || bad "the link didn't open the Pay page"
-adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://profile" $PKG >/dev/null; sleep 4
-for _ in 1 2 3 4 5 6; do [ -n "$(where log-out)" ] && break; up; done
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://team/$TEAM" $PKG; sleep 5; S=$(screen); shot link-open-app; show link-open-app
+if grep -q 'resource-id="pay-screen"' <<<"$S"; then bad "a link tapped while the app was open didn't open its page"; fi
+tap tab-profile; waits_for 'resource-id="more-menu"' 20 || fail "Profile didn't open"
+tap more-menu; waits_for 'resource-id="log-out"' 10 || fail "the menu didn't open"
 tap log-out; waits_for 'android:id/button1' 10 && tap android:id/button1
 log_in after-a-link 9000000002
 # The app opened by that link, closed by Android, not logged in.
