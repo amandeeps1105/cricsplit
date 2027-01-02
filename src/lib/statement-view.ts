@@ -1,13 +1,11 @@
+import type { PayBack } from "@shared/pay-back";
+import type { MatchExpense, MatchParticipant, MatchShare } from "@shared/match-view";
+import { splitTable, type SplitTableCell } from "@shared/split-explain";
 import { formatRupees } from "./money/split";
 
 /**
- * What the match PDF says about each player and how the money moved (owner, 12 Dec 2026), kept
- * apart from the drawing so the unit test checks every case:
- *  - the collector: "Own share" (he never pays himself);
- *  - waived (nothing to pay): "Waived", dated when the match was finalized;
- *  - paid more upfront than his share: "Paid back" once the team repaid him (with when and how),
- *    "Team owes ₹30" until then; a line under the table explains it;
- *  - everyone else: "Paid" with when and how ("11 Dec | Google Pay"), or "₹236 due".
+ * What the match PDF says (owner, 2 Jan 2027: "The Scorecard", two pages), kept apart from the drawing so the unit
+ * test checks every case. Page 1: each player's status with when and how he paid. Page 2: every player's split.
  */
 
 export interface StatementPlayer {
@@ -22,7 +20,7 @@ export interface StatementPlayer {
   paid_back?: { date: string; method: string; amount_paise: number }[];
 }
 
-export type Tone = "paid" | "due" | "back" | "owes" | "waived" | "own";
+export type Tone = "paid" | "due" | "owes" | "waived" | "own";
 
 const APP: Record<string, string> = { gpay: "Google Pay", phonepe: "PhonePe", paytm: "Paytm", cred: "CRED", bhim: "BHIM" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -34,85 +32,173 @@ export function shortDate(s: string) {
   return `${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]}`;
 }
 
-/** "11 Dec | Google Pay, 12 Dec | Cash" (one per day and way). */
-function whenHow(items: { date: string; method: string; app?: string | null }[]) {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const i of items) {
-    const how = i.method === "UPI" ? (i.app && APP[i.app]) || "UPI" : "Cash";
-    const t = `${shortDate(i.date)} | ${how}`;
-    if (!seen.has(t)) { seen.add(t); out.push(t); }
-  }
-  return out.join(", ");
+const sum = (items: number[]) => items.reduce((t, n) => t + n, 0);
+const list = (names: string[]) => names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+const isUpi = (method: string | null) => method?.toLowerCase() === "upi";
+
+/** "11 Dec, Google Pay and 12 Dec, Cash" (one per day and way); then a shorter way to say it, for when there's no room. */
+function whenHow(items: { date: string; method: string; app?: string | null }[]): string[] {
+  if (items.length === 0) return [];
+  const each = [...new Set(items.map((i) => `${shortDate(i.date)}, ${isUpi(i.method) ? (i.app && APP[i.app]) || "UPI" : "Cash"}`))];
+  return each.length === 1 ? each : [list(each), `${each.length} payments, last on ${shortDate(items[items.length - 1].date)}`];
 }
 
 export const isWaived = (p: StatementPlayer) => p.share_paise === 0 && (p.waived || (p.notes ?? []).some((n) => n.startsWith("Waived")));
 
-/** The Left column's tag and the Paid on column for one player. */
-export function playerStatus(p: StatementPlayer, finalizedAt: string | null): { tag: string; tone: Tone; paidOn: string } {
-  if (p.collector) return { tag: "Own share", tone: "own", paidOn: "" };
-  if (isWaived(p)) return { tag: "Waived", tone: "waived", paidOn: finalizedAt ? shortDate(finalizedAt) : "" };
+/** One player on page 1: his status, and the words beside it (the longest first: the page takes the first that fits). */
+export function playerStatus(p: StatementPlayer, someoneIsOwed = false): { tag: string; tone: Tone; detail: string[] } {
+  if (p.collector) return { tag: "COLLECTOR", tone: "own", detail: [someoneIsOwed ? "Collects the money and pays back" : "Collects the money"] };
   const owed = p.owed_paise ?? 0;
   if (owed > 0) {
     const left = p.owed_left_paise ?? 0;
     const back = p.paid_back ?? [];
-    if (left > 0) {
-      return { tag: `Team owes ${formatRupees(left)}`, tone: "owes", paidOn: back.length ? `${formatRupees(owed - left)} back ${whenHow(back)}` : "" };
-    }
-    return { tag: "Paid back", tone: "back", paidOn: back.length ? whenHow(back) : "Against his other dues" };
+    const got = formatRupees(sum(back.map((b) => b.amount_paise)));
+    const said = back.length === 0 ? []
+      : back.length === 1 ? [`${got} on ${whenHow(back)[0]}`]
+      : [`${got} on ${whenHow(back)[0]}`, `${got} in ${back.length} payments, last on ${shortDate(back[back.length - 1].date)}`];
+    if (left > 0) return { tag: `${formatRupees(left)} TO GET`, tone: "owes", detail: said.map((t) => t.replace(" ", " paid back ")) };
+    return back.length ? { tag: "PAID BACK", tone: "paid", detail: said } : { tag: "SETTLED", tone: "paid", detail: ["Used for his other dues"] };
   }
-  if (p.left_paise > 0) return { tag: `${formatRupees(p.left_paise)} due`, tone: "due", paidOn: whenHow(p.paid_how ?? []) };
+  if (isWaived(p)) {
+    const why = p.waive_reason ?? (p.notes ?? []).find((n) => n.startsWith("Waived"))?.replace(/^Waived(?: \([^)]*\))?:? ?/, "");
+    return { tag: "WAIVED", tone: "waived", detail: why ? [why] : [] };
+  }
   const how = whenHow(p.paid_how ?? []);
-  return { tag: "Paid", tone: "paid", paidOn: how || ((p.upfront_paise ?? 0) > 0 ? "From his upfront" : p.paid_paise > 0 ? "Credit" : "") };
-}
-
-/** Lines under the Players table for each player the team owed for this match. */
-export function payBackNotes(players: StatementPlayer[]) {
-  const collector = players.find((p) => p.collector)?.name.split(" ")[0] ?? "The collector";
-  return players.filter((p) => !p.collector && (p.owed_paise ?? 0) > 0).map((p) => {
-    const first = p.name.split(" ")[0];
-    const owed = p.owed_paise ?? 0;
-    const left = p.owed_left_paise ?? 0;
-    const start = `${first} paid ${formatRupees(p.upfront_paise ?? 0)} upfront and his share is ${formatRupees(p.share_paise)}, so the team owed him ${formatRupees(owed)}.`;
-    const back = (p.paid_back ?? []).map((b) => `${formatRupees(b.amount_paise)} ${b.method === "UPI" ? "by UPI" : "in cash"} on ${shortDate(b.date)}`);
-    if (left === 0) return `${start} ${back.length ? `Paid back: ${back.join(", ")}.` : "Settled against what he owed for other matches."}`;
-    return `${start} ${back.length ? `Paid back so far: ${back.join(", ")}. ` : ""}Still to pay back: ${formatRupees(left)} (${collector} pays him once the others have paid).`;
-  });
-}
-
-/** "How the money moved": who paid upfront, what was collected and paid back, and what's still owed. */
-export function moneyMoved(players: StatementPlayer[], costs: { amount_paise: number; paid_by: string; category: string }[],
-  label: (category: string) => string) {
-  const lines: string[] = [];
-  const byPayer = new Map<string, { amount: number; what: string[] }>();
-  for (const c of costs) {
-    const e = byPayer.get(c.paid_by) ?? { amount: 0, what: [] };
-    e.amount += c.amount_paise;
-    if (!e.what.includes(label(c.category))) e.what.push(label(c.category));
-    byPayer.set(c.paid_by, e);
+  if (p.left_paise > 0) {
+    if (p.paid_paise <= 0) return { tag: "NOT PAID", tone: "due", detail: [] };
+    const paid = `${formatRupees(p.paid_paise)} paid`;
+    return { tag: `${formatRupees(p.left_paise)} LEFT`, tone: "due", detail: [...how.map((h) => `${paid}, ${h}`), paid] };
   }
-  for (const [who, e] of byPayer) lines.push(`${who} paid ${formatRupees(e.amount)} upfront (${e.what.join(", ")}).`);
-  const others = players.filter((p) => !p.collector);
-  const collected = others.reduce((s, p) => s + Math.max(0, p.paid_paise - Math.min(p.share_paise, p.upfront_paise ?? 0)), 0);
-  const payers = others.filter((p) => p.paid_paise - Math.min(p.share_paise, p.upfront_paise ?? 0) > 0).length;
-  if (collected > 0) lines.push(`${formatRupees(collected)} collected from ${payers} player${payers === 1 ? "" : "s"} for their shares.`);
-  const back = others.reduce((s, p) => s + (p.paid_back ?? []).reduce((t, b) => t + b.amount_paise, 0), 0);
-  if (back > 0) lines.push(`${formatRupees(back)} paid back to players who paid upfront.`);
-  const toBack = others.reduce((s, p) => s + (p.owed_left_paise ?? 0), 0);
-  if (toBack > 0) lines.push(`${formatRupees(toBack)} still to be paid back.`);
-  const due = others.filter((p) => p.left_paise > 0);
-  lines.push(due.length
-    ? `${formatRupees(due.reduce((s, p) => s + p.left_paise, 0))} still to collect from ${due.length} player${due.length === 1 ? "" : "s"}.`
-    : "Nobody owes anything more for this match.");
-  return lines;
+  if (p.share_paise === 0) return { tag: "NOTHING TO PAY", tone: "own", detail: [] };
+  return { tag: "PAID", tone: "paid", detail: how.length ? how : [(p.upfront_paise ?? 0) > 0 ? "From what he paid upfront" : "From his credit"] };
 }
 
-/** The tags in the Left column and what each means (a small table at the end of the PDF, owner 12 Dec 2026). */
-export const TAG_KEY: { tag: string; tone: Tone; meaning: string }[] = [
-  { tag: "Paid", tone: "paid", meaning: "Paid his share in full" },
-  { tag: "₹ due", tone: "due", meaning: "Still has this much to pay" },
-  { tag: "Waived", tone: "waived", meaning: "Nothing to pay for this match" },
-  { tag: "Own share", tone: "own", meaning: "Collector's share, already with him" },
-  { tag: "Team owes", tone: "owes", meaning: "Paid extra; not repaid yet" },
-  { tag: "Paid back", tone: "back", meaning: "Team repaid what he paid extra" },
-];
+/** Who still owes first, then everyone else, each A to Z. */
+export const dueFirst = (players: StatementPlayer[]) => {
+  const due = (p: StatementPlayer) => Number(!p.collector && p.left_paise > 0);
+  return [...players].sort((a, b) => due(b) - due(a) || a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+};
+
+/** The words in the Total row. */
+export function totalLine(players: StatementPlayer[]) {
+  const due = players.filter((p) => !p.collector && p.left_paise > 0).length;
+  if (due > 0) return `${due} still to pay`;
+  const back = sum(players.filter((p) => !p.collector).map((p) => p.owed_left_paise ?? 0));
+  return back > 0 ? `${formatRupees(back)} still to pay back` : "Everyone has paid";
+}
+
+/* ---- Page 2: every player's split ---- */
+
+export interface SplitRow {
+  name: string; cells: SplitTableCell[]; share: number; upfront: number; net: number;
+  collector: boolean; played: boolean;
+  /** Only for a player who paid more than his share, and isn't the collector. */
+  back: { left_paise: number; paid: { date: string; method: string; amount_paise: number }[] } | null;
+}
+export interface StatementSplit {
+  collector: string;
+  columns: { label: string; amount: number; paidBy: string }[];
+  rows: SplitRow[];
+  /** "How each cost was split", costs shared the same way together. */
+  how: { title: string; text: string }[];
+}
+
+/** First names, except where two in this match share one (then the full names). */
+export function shortNames(names: string[]) {
+  const first = (n: string) => n.trim().split(/\s+/)[0];
+  const count = new Map<string, number>();
+  for (const n of new Set(names)) count.set(first(n), (count.get(first(n)) ?? 0) + 1);
+  return (n: string) => (n === "Former player" || (count.get(first(n)) ?? 0) > 1 ? n : first(n));
+}
+
+/** From the amounts saved for this match. Costs added after it was finalized are in it, so page 2 adds up to page 1. */
+export function statementSplit(opts: {
+  expenses: MatchExpense[]; shares: MatchShare[]; participants: MatchParticipant[]; payBacks: Map<string, PayBack>;
+  name: (id: string) => string; collector: string | null;
+}): StatementSplit {
+  const { shares, participants, payBacks, name, collector } = opts;
+  const costs = opts.expenses.map((e) => ({ ...e, adjustment_id: null }));
+  const table = splitTable({ costs, shares, participants, name, me: null });
+  const short = shortNames(table.rows.map((r) => r.name));
+  const played = participants.length;
+  const matchReason = new Map(participants.map((p) => [p.player_id, p.waive_reason]));
+
+  // Costs shared the same way read as one line: "Balls and Umpire".
+  const groups = new Map<string, { titles: string[]; each: string[]; text: (each: string[]) => string }>();
+  costs.forEach((e, i) => {
+    const its = shares.filter((s) => s.expense_id === e.id).map((s) => ({ ...s, who: name(s.player_id) })).sort((a, b) => a.who.localeCompare(b.who, "en"));
+    const title = table.columns[i].label;
+    if (e.split_type === "single" || its.length === 1) {
+      groups.set(e.id, { titles: [title], each: [], text: () => `Only ${its.length ? short(its[0].who) : "one player"}, ${formatRupees(e.amount_paise)}.` });
+      return;
+    }
+    const waived = its.filter((s) => s.adjustment !== "fixed" && s.amount_paise === 0);
+    const reduced = its.filter((s) => s.adjustment === "fixed");
+    const normal = its.filter((s) => s.adjustment !== "fixed" && s.amount_paise > 0);
+    const amounts = [...new Set(normal.map((s) => s.amount_paise))].sort((a, b) => a - b);
+    const each = amounts.length === 0 ? "" : amounts.length === 1 ? formatRupees(amounts[0])
+      : `${formatRupees(amounts[0])} ${amounts.length === 2 ? "or" : "to"} ${formatRupees(amounts[amounts.length - 1])}`;
+    const sharing = normal.length + reduced.length;
+    const people = sharing === played ? `all ${played} players` : `${sharing} of ${played} players`;
+    const extra: string[] = [];
+    for (const s of reduced) extra.push(`${short(s.who)} pays ${formatRupees(s.amount_paise)}${s.adjustment_reason ? ` (${s.adjustment_reason})` : ""}.`);
+    if (waived.length > 0) {
+      extra.push(`Waived for ${list(waived.map((s) => {
+        const why = s.adjustment === "waived" ? s.adjustment_reason : matchReason.get(s.player_id);
+        return `${short(s.who)}${why ? ` (${why})` : ""}`;
+      }))}.`);
+    }
+    const text = (all: string[]) => [`Shared by ${people}${all[0] ? `${all.length > 1 ? ":" : ","} ${list(all)} each` : ""}.`, ...extra].join(" ");
+    const key = `${normal.map((s) => s.player_id).join()}|${extra.join()}|${amounts.length}`;
+    const same = reduced.length === 0 && amounts.length === 1 ? groups.get(key) : undefined;
+    if (same) { same.titles.push(title); same.each.push(each); } else groups.set(reduced.length === 0 && amounts.length === 1 ? key : e.id, { titles: [title], each: [each], text });
+  });
+
+  return {
+    collector: collector ? name(collector) : "the collector",
+    columns: table.columns.map((c, i) => ({ label: c.label, amount: c.amount, paidBy: short(name(costs[i].paid_by)) })),
+    rows: table.rows.map((r) => {
+      const b = payBacks.get(r.player_id);
+      return {
+        name: r.name, cells: r.cells, share: r.share, upfront: r.upfront, net: r.net, collector: r.player_id === collector,
+        played: participants.some((p) => p.player_id === r.player_id),
+        back: r.net < 0 && r.player_id !== collector && b
+          ? { left_paise: b.left_paise, paid: b.paid_back.map((p) => ({ date: p.date, method: isUpi(p.method) ? "UPI" : "Cash", amount_paise: p.amount_paise })) } : null,
+      };
+    }),
+    how: [...groups.values()].map((g) => ({ title: list(g.titles), text: g.text(g.each) })),
+  };
+}
+
+/** The small words under "gets ₹740" on page 2. */
+export function backNote(r: SplitRow): string {
+  if (r.net >= 0) return "";
+  if (r.collector) return "collector";
+  if (!r.back) return "";
+  if (r.back.left_paise > 0) return r.back.paid.length ? `${formatRupees(r.back.left_paise)} still to get` : "still to get";
+  return r.back.paid.length ? `paid back ${shortDate(r.back.paid[r.back.paid.length - 1].date)}` : "settled";
+}
+
+/** "Everyone pays Amandeep, the collector. He then pays back any other player who is owed: Vikram got ₹740 on 2 Jan by UPI." */
+export function whoGetsTheMoney(s: StatementSplit): string {
+  const short = shortNames(s.rows.map((r) => r.name));
+  const start = `Everyone pays ${s.rows.some((r) => r.collector) ? short(s.collector) : s.collector}${s.collector === "the collector" ? "" : ", the collector"}.`;
+  const owed = s.rows.filter((r) => r.back);
+  if (owed.length === 0) return start;
+  const each = owed.map((r) => {
+    const { left_paise: left, paid } = r.back!;
+    const got = paid.map((p) => `${formatRupees(p.amount_paise)} on ${shortDate(p.date)} ${p.method === "UPI" ? "by UPI" : "in cash"}`);
+    const still = left > 0 ? `${got.length ? "still gets" : "will get"} ${formatRupees(left)}` : "";
+    return `${short(r.name)} ${[got.length ? `got ${list(got)}` : "", still].filter(Boolean).join(" and ") || "had his used for other dues"}`;
+  });
+  return `${start} He then pays back any other player who is owed: ${each.join("; ")}.`;
+}
+
+/** Someone who paid a cost but didn't play isn't in the database's list: he still shows on page 1 if the team owed him. */
+export function withPayers(players: StatementPlayer[], split: StatementSplit): StatementPlayer[] {
+  const extra = split.rows.filter((r) => r.back && !r.played && r.share === 0).map((r): StatementPlayer => ({
+    name: r.name, waived: false, waive_reason: null, share_paise: 0, paid_paise: 0, left_paise: 0, collector: false, paid_on: [],
+    upfront_paise: r.upfront, owed_paise: -r.net, owed_left_paise: r.back!.left_paise, paid_back: r.back!.paid,
+  }));
+  return [...players, ...extra];
+}

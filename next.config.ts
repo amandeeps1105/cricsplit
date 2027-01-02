@@ -46,7 +46,8 @@ const nextConfig: NextConfig = {
   },
   // The match PDF reads the app's font files at run time.
   outputFileTracingIncludes: {
-    "/api/statements/[match]": ["./node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin*-{400,700,800}-normal.woff"],
+    "/api/statements/[match]": ["./src/lib/statement-font-files/*.ttf", "./src/lib/statement-art/*.jpg"],
+    "/api/v1/admin/statement": ["./src/lib/statement-font-files/*.ttf", "./src/lib/statement-art/*.jpg"],
   },
   async headers() {
     return [

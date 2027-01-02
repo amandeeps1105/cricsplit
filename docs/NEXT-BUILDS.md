@@ -95,6 +95,9 @@ Archived matches can't be reopened; corrections become adjustments with a reason
 **Owner, 28 Dec 2026: the match PDF is kept for a Pro version.** Until then only the admin has it (in "•••" on a finalized match).
 **Owner, 2 Jan 2027:** everyone else sees "Match PDF: Coming Soon" once a match is settled (everyone has paid): "•••" on the website, under the
 costs in the app. When it opens to everyone, only on settled matches.
+**New look, owner, 2 Jan 2027 ("The Scorecard"):** two pages in the website's Day colours, font and stadium. Page 1: who has paid (NOT PAID and
+₹ LEFT in red, PAID and PAID BACK in green, ₹ TO GET and WAIVED in gold, COLLECTOR), with dates. Page 2: "Every Player's Split", how each cost was split,
+and who gets the money. Never pastel labels, cards, icons, charts or initials. 30 players or many costs can take a third page.
 
 Adjustments after a match is locked (talked through 14 Nov):
 - A locked match can't be edited, but an adjustment can be added **any time** (not while the team is closed): an extra cost

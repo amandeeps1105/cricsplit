@@ -9,4 +9,4 @@ Loaded by `src/app/fonts.ts` with `next/font/local` (preloaded, served from the 
 | `saira-condensed-semibold.woff2` | Saira Condensed 600, Latin only (18 KB): the money on the public front page, like a scoreboard. Loaded only there (`src/components/front/font.ts`) | `@fontsource/saira-condensed@5.3.1` |
 
 All are under the SIL Open Font License (the `OFL-*.txt` files).
-The match PDFs still use Plus Jakarta Sans from `@fontsource/plus-jakarta-sans`.
+The match PDFs use the same Urbanist and ₹ as TTF files: `src/lib/statement-font-files/` (from `@expo-google-fonts/urbanist`).

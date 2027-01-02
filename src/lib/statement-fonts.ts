@@ -1,16 +1,17 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type { StatementFonts } from "@/lib/statement-pdf";
+import type { StatementFiles } from "@/lib/statement-pdf";
 
-/** The app's font for the match PDF, read once per server instance. */
-const DIR = path.join(process.cwd(), "node_modules", "@fontsource", "plus-jakarta-sans", "files");
-const file = (subset: "latin" | "latin-ext", weight: number) => readFile(path.join(DIR, `plus-jakarta-sans-${subset}-${weight}-normal.woff`));
+/** The website's font and the day stadium for the match PDF, read once per server instance. next.config.ts sends the files along. */
+const read = (...name: string[]) => readFile(path.join(process.cwd(), "src", "lib", ...name));
+const font = (name: string) => read("statement-font-files", `${name}.ttf`);
 
-let cached: Promise<StatementFonts> | null = null;
-export function statementFonts(): Promise<StatementFonts> {
-  cached ??= Promise.all([file("latin", 400), file("latin", 700), file("latin", 800), file("latin-ext", 400), file("latin-ext", 700)])
-    .then(([regular, bold, extraBold, regularExt, boldExt]) => ({ regular, bold, extraBold, regularExt, boldExt }))
+let cached: Promise<StatementFiles> | null = null;
+export function statementFiles(): Promise<StatementFiles> {
+  cached ??= Promise.all([font("Urbanist_400Regular"), font("Urbanist_500Medium"), font("Urbanist_600SemiBold"), font("Urbanist_700Bold"), font("Rupee"),
+    read("statement-art", "stadium-day.jpg")])
+    .then(([light, medium, semi, bold, rupee, stadium]) => ({ light, medium, semi, bold, rupee, stadium }))
     .catch((e) => { cached = null; throw e; });
   return cached;
 }

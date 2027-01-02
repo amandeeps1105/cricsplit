@@ -73,6 +73,10 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
   change both together.
 - The same payment used twice (2 Jan 2027): `src/lib/server/proof-look.ts`, `shared/doubts.ts`, `payment_doubts`. It warns the captain or treasurer and never refuses.
 
+- Match PDF (2 Jan 2027; replaces the older note about a 16pt gap in the project doc WORKING-NOTES): `src/lib/statement-pdf.ts` draws, in the design's own
+  pixels (794 × 1123); `statement-view.ts` holds every word and the split; `server/statement.ts` reads the data with the admin's login and refuses to make a
+  PDF if the two pages don't add up. Look at samples before pushing: `PDF_OUT=/tmp/pdfs npx vitest run src/lib/statement-pdf.test.ts`.
+
 - Speed (28 Dec 2026): never ask a table for rows and let RLS do the filtering: the database then checks every row in the app. Always
   filter by team, match or player (`onlyTeams`, `batches` in `shared/batches.ts`). In SQL, filter inside each sum, not only at the end.
 

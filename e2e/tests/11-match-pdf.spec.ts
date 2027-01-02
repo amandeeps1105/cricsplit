@@ -16,6 +16,8 @@ test.describe("Match PDF", () => {
     expect(file.suggestedFilename()).toMatch(/^CricSplit-CS-\d{4}-\d{5}-Office-XI-.*\.pdf$/);
     const bytes = await (await file.createReadStream()).toArray();
     const pdf = await PDFDocument.load(Buffer.concat(bytes));
+    expect(pdf.getPageCount()).toBe(2); // who has paid, then every player's split (owner, 2 Jan 2027)
+    await file.saveAs("/tmp/preview/match.pdf");
     const ref = sqlValue("select ref from match_statements order by id desc limit 1");
     expect(pdf.getTitle()).toBe(`CricSplit statement ${ref}`);
     const token = sqlValue("select token from match_statements order by id desc limit 1");
