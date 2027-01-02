@@ -67,6 +67,9 @@
 }
 
 html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+/* On a computer, a touchpad stretched the page past its top and bottom and showed white behind it (owner, 2 Jan 2027).
+   Only up and down, so swiping sideways still goes back; phones keep "pull down to refresh". */
+@media (hover: hover) and (pointer: fine) { html, body { overscroll-behavior-y: none; } }
 /* Opening "Paid back" can make a tall computer window need a scrollbar: its room is kept, so the page doesn't jump sideways. */
 html:has(.pay-back-sign) { scrollbar-gutter: stable; }
 

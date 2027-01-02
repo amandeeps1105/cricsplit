@@ -122,3 +122,17 @@ test("Contact in the footer opens Help at Contact, on a computer and on a phone"
     await expect(contact.getByRole("heading", { name: "Contact" })).toBeInViewport();
   }
 });
+
+test("a computer's touchpad can't stretch the page past its ends; phones keep pull to refresh (owner, 2 Jan 2027)", async ({ as, browser }) => {
+  const edge = (p: import("@playwright/test").Page) => p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY);
+  const pc = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const page = await pc.newPage();
+  for (const at of ["/", "/login", "/help"]) {
+    await page.goto(`http://localhost:3100${at}`);
+    expect(await edge(page)).toBe("none");
+  }
+  await pc.close();
+  const phone = await as("rahul");
+  await phone.goto("/");
+  expect(await edge(phone)).toBe("auto");
+});
