@@ -378,3 +378,18 @@ was refused: only within 10 minutes of a login code, 20 times an hour.
   outsider, on hold, banned, admin, ended login): one row too many or too few fails the build. If the owner changes who may see something, change
   the rule and `test.plain_rows` together.
 - Writing a new rule: put anything about the person in `(select ...)`, e.g. `team_id = any ((select public.my_team_ids())::uuid[])`.
+
+## 19. The same payment used twice (built on beta 2 Jan 2027)
+
+`20270102110000_payment_doubts.sql`. An exact copy of a screenshot, or a UTR another player already sent, is still refused. This adds warnings for what slipped past.
+
+- **Who can ask:** `record_doubts` and `review_doubts` answer only the team's captain, treasurer or admin, and only about that team's payments. The
+  answer holds the other payment's player, amount and date; never a UPI ID, number or UTR. `payment_doubts` is internal: no login can call it.
+- **Who can write:** `proof_looks` and `note_proof` need the server key and work only for the person who uploaded the file, before it's attached to
+  a payment. After that nobody can change what was found.
+- **What's kept:** a grey copy of the screenshot, 96 by 192 points, too small to read, and the CricSplit code if the app read one. Both are in the file's row in
+  `payment_proof_files` (no login can read it) and go when the screenshot is deleted. In the Privacy notice since 2 Jan 2027.
+- **It never refuses:** two real receipts can look almost the same, and a cropped or edited copy isn't noticed. The captain's bank is the check.
+- **The payer's first name and last initial** are in the UPI note, next to the CricSplit code: seen by whoever collects, both UPI apps and both banks.
+
+**App logins (same day):** every login opens Home. A notification tapped before the login, or already opened, never opens again for the next person.

@@ -1047,3 +1047,7 @@ Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and
 - **Match squad list:** a name with one line under it stands centred beside the picture. **"New login"** opens `/account/logins`.
 - **Pop-ups stay above the phone's own Back, Home and Recents buttons** (`ModalBackdrop`): on Android 11 they lay over the first-visit tour's Skip and Next.
 - The virtual phone check runs on Android 15 and 11, and also logs in after a link and after a logout.
+- **Match PDF** (owner, 2 Jan; website and app; `0fd57aa`): everyone but the admin's account sees "Match PDF: Coming Soon" (greyed out) once everyone has paid
+  for the match (`matchSettled`): in the "•••" menu on the website, under the costs in the app. The admin's own download is unchanged, on any finalized match.
+- **To watch:** an old shared picture was still on screen once after Back on the Android 15 phone (2 Jan); 18 more tries were clean. Cause not known.
+- **Owner's phone test:** the list is in CricSplit-PLAN-SHARE-TO-APP, section 9. SQL on `cricsplit-beta` since 2 Jan; `cricsplit` only before the ship.
