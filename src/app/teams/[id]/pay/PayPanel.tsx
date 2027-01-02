@@ -24,6 +24,7 @@ export function PayPanel({
   owedPaise,
   payee,
   payRef,
+  payer,
   openMatches = [],
 }: {
   teamId: string;
@@ -32,6 +33,8 @@ export function PayPanel({
   payee: { name: string; upiMasked: string | null; upiForLink: string | null; role: string; upiChangedAt?: string | null };
   /** This payment's reference, put in the UPI note so the collector can find it. */
   payRef?: string | null;
+  /** His own name, for the payment note. */
+  payer?: string | null;
   /** Matches still owed for, oldest first: the note names the one(s) this amount clears. */
   openMatches?: OpenMatch[];
 }) {
@@ -98,7 +101,7 @@ export function PayPanel({
             <PayByQr
               payTo={first}
               payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, payRef,
-                note: payNote({ payRef, team: teamName, matches: matchesCovered(openMatches, paise) }) }}
+                note: payNote({ payRef, payer, team: teamName, matches: matchesCovered(openMatches, paise) }) }}
               ticket={{ upiMasked: payee.upiMasked, role: payee.role, next: paid }}
             />
           </>

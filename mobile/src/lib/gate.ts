@@ -36,6 +36,18 @@ export function gateFor(f: GateFacts): Gate {
 }
 
 /**
+ * Where to go now, or null to stay. Every login starts on Home, whatever was open before or whatever link the app was opened with
+ * (owner, 2 Jan 2027: after a login the last person's page was in front once). Only a screenshot waiting to be submitted comes first.
+ */
+export function nextScreen(o: { gate: Gate; here: string | undefined; justLoggedIn: boolean; shareWaiting: boolean }): string | null {
+  if (o.gate === "loading" || o.gate === "update") return null;
+  if (o.here === "legal") return null; // Privacy and Terms open from any gate (Login, Welcome, Profile)
+  if (o.gate !== "home") return o.here === o.gate ? null : `/${o.gate}`;
+  if (!o.justLoggedIn && o.here && SIGNED_IN.has(o.here)) return null;
+  return o.shareWaiting ? "/shared" : "/home";
+}
+
+/**
  * The first part of the route for every signed-in screen. A logged-in player on any other
  * screen is sent to Home, so every screen inside the "home" gate in app/_layout.tsx must be
  * listed here (src/__tests__/gate.test.ts checks this).

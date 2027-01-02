@@ -244,10 +244,15 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         collector: collector ? { id: collector.player_id, name: collector.full_name } : null,
       }).map((r, i) => {
         const back = payBack(r.player_id);
+        const lines = [r.paidText, r.reviewText, ...r.extras, back ? `Paid ${formatRupees(back.upfront)} upfront` : r.upfrontText].filter((t): t is string => !!t);
+        const shots = d.proofsBy.get(r.player_id) ?? [];
+        const canWaive = editable && (everyoneCosts.length > 0 || r.waived);
+        // Only a name and one line under it ("Paid 2 Jan"): the two together stand centred beside the picture (owner, 2 Jan 2027).
+        const simple = lines.length === 1 && r.notes.length === 0 && (!r.netText || !!back) && shots.length === 0 && !canWaive;
         return (
           <View key={r.player_id} style={{ paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }} testID={`owes-${r.player_id}`}>
             <PayBackRow>
-              <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: simple ? "center" : "flex-start", gap: 12 }}>
                 <Avatar name={r.name} src={photos.get(r.player_id)} size={44} top />
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
@@ -258,6 +263,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                         {r.you ? <T style={{ color: c.muted }}> (You)</T> : null}
                       </View>
                       {r.notes.map((n) => <T key={n.text} style={{ fontSize: 14, color: n.gold ? c.goldInk : c.muted }}>{n.text}</T>)}
+                      {simple ? <T style={{ color: c.muted, fontSize: 14 }}>{lines[0]}</T> : null}
                     </View>
                     <View style={{ alignItems: "flex-end", maxWidth: 150 }}>
                       {r.amount !== undefined && <T style={{ fontSize: 19, fontFamily: font.medium, fontVariant: ["tabular-nums"], lineHeight: 24 }}>{formatRupees(r.amount)}</T>}
@@ -265,14 +271,14 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
                       {r.partText ? <T style={{ color: c.muted, fontSize: 14, marginTop: 2, textAlign: "right" }}>{r.partText}</T> : null}
                     </View>
                   </View>
-                  {[r.paidText, r.reviewText, ...r.extras, back ? `Paid ${formatRupees(back.upfront)} upfront` : r.upfrontText].filter((t): t is string => !!t).map((t) => (
+                  {(simple ? [] : lines).map((t) => (
                     <T key={t} style={{ color: c.muted, fontSize: 14 }}>{t}</T>
                   ))}
                   {r.netText && !back ? <T style={{ fontSize: 14, fontFamily: font.semibold }} testID="net-line">{r.netText}</T> : null}
-                  {(d.proofsBy.get(r.player_id) ?? []).map((pid, k, all) => (
+                  {shots.map((pid, k, all) => (
                     <ProofView key={pid} paymentId={pid} link={all.length > 1 ? `View screenshot ${k + 1}` : "View screenshot"} testID={`match-proof-${r.player_id}`} />
                   ))}
-                  {editable && (everyoneCosts.length > 0 || r.waived) && (
+                  {canWaive && (
                     <Waiver matchId={id} playerId={r.player_id} playerName={r.name} waived={r.waived} effect={waiveEffect(r.player_id)} after={after} />
                   )}
                 </View>

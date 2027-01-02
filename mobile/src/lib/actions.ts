@@ -1,3 +1,4 @@
+import type { Doubt } from "@shared/doubts";
 import { playersLimitText, TEAM_REQUEST_LIMITS } from "@shared/team-requests";
 import { codeRequest } from "@shared/login";
 import { File, Paths } from "expo-file-system";
@@ -298,6 +299,14 @@ export async function confirmPayment(paymentId: string, method?: "cash" | "upi")
 export async function rejectPayment(paymentId: string, reason: string, neverArrived: boolean): Promise<Result> {
   const r = await api("/api/v1/payments/reject", { body: { paymentId, reason, neverArrived } });
   return r.error ? { error: r.error } : { ok: true };
+}
+
+/** Before he records a UPI payment: others it may be the same as (2 Jan 2027). Only a warning, so no answer means none. */
+export async function recordDoubts(teamId: string, playerId: string, proof: string | null, note: string): Promise<Doubt[]> {
+  try {
+    const { data, error } = await supabase.rpc("record_doubts", { p_team: teamId, p_player: playerId, p_proof: proof, p_note: note.trim() || null });
+    return error ? [] : ((data ?? []) as Doubt[]);
+  } catch { return []; }
 }
 
 export async function recordPayment(x: {

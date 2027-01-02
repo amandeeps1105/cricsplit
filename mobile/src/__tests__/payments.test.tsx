@@ -11,7 +11,7 @@ import { renderScreen } from "../../test/render";
 
 const mockActions = {
   claimPayment: jest.fn(), confirmPayment: jest.fn(), rejectPayment: jest.fn(), recordPayment: jest.fn(), restorePayment: jest.fn(),
-  recordHandover: jest.fn(), settleWriteOff: jest.fn(), takeBackPayment: jest.fn(),
+  recordDoubts: jest.fn(), recordHandover: jest.fn(), settleWriteOff: jest.fn(), takeBackPayment: jest.fn(),
 };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/query", () => ({
@@ -39,7 +39,7 @@ const payment = (o: Record<string, unknown>) => ({
   claimed_by_player: true, not_received: false, ...o,
 });
 const payData = () => ({
-  team, myId: "p1", iCollect: false, owed: [], owedUpi: {}, payRef: "CS-DB559E" as string | null,
+  team, myId: "p1", myName: "Karan Singh", iCollect: false, owed: [], owedUpi: {}, payRef: "CS-DB559E" as string | null,
   paidFor: new Map<string, { opponent: string | null; match_date: string }[]>(),
   openMatches: [{ opponent: "Royal Strikers", match_date: "2026-11-04", left_paise: 110500 }],
   pos: { balance: 110500, holding: 0, heldByMe: 0, passOn: 0, teamOwesMe: 0, toPay: 110500, pending: 0 },
@@ -50,6 +50,7 @@ const payData = () => ({
 beforeEach(() => {
   (useLocalSearchParams as jest.Mock).mockReturnValue({ id: "t1" });
   for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+  mockActions.recordDoubts.mockResolvedValue([]);
   for (const f of Object.values(mockProof)) f.mockReset().mockResolvedValue(undefined);
   mockProof.pickFromGallery.mockResolvedValue("file:///picked.png");
   mockProof.uploadProof.mockResolvedValue({ proof: { path: PROOF, preview: "file:///small.jpg" } });
@@ -65,7 +66,7 @@ describe("Pay your dues", () => {
     const qr = await screen.findByTestId("qr-code");
     const link = qr.props.accessibilityHint as string;
     expect(link.startsWith("upi://pay?pa=amandeep%40okhdfc&pn=Amandeep%20Singh&am=1105.00&cu=INR&tn=")).toBe(true);
-    expect(decodeURIComponent(link.split("tn=")[1])).toBe("CS-DB559E Office XI v Royal Strikers 4 Nov");
+    expect(decodeURIComponent(link.split("tn=")[1])).toBe("CS-DB559E Karan S, Office XI v Royal Striker 4 Nov");
     expect(screen.getByText("₹1,105 to Amandeep")).toBeOnTheScreen();
     expect(within(screen.getByTestId("pay-ref")).getByText("CS-DB559E")).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Save QR to (gallery|Photos)$/)).toBeOnTheScreen();
@@ -399,6 +400,28 @@ describe("A team's Payments", () => {
     await user.press(screen.getByTestId("cash-save"));
     await user.press(screen.getByTestId("record-check-yes"));
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ playerId: "p1", method: "upi", amount: "500", proof: PROOF }));
+  });
+
+  it("the same payment used twice: a warning before recording, and in Review; it can still be recorded (2 Jan 2027)", async () => {
+    const user = userEvent.setup();
+    const doubt = { kind: "picture", player_id: "p2", full_name: "Ammy Singh", amount_paise: 100, paid_at: "2027-01-02T04:12:00Z" };
+    mockLoad.team.mockResolvedValue({ ...teamPay({ cashFrom: [{ player_id: "p1", full_name: "Rahul Sharma", net_paise: 90000, held_paise: 0, member_status: "active" }] }),
+      doubts: [{ ...doubt, payment_id: "c1" }] });
+    mockActions.recordDoubts.mockResolvedValue([doubt]);
+    await renderScreen(<TeamPayments />);
+    expect(await screen.findByTestId("payment-doubt")).toHaveTextContent("This looks like the screenshot used for Ammy Singh's payment (₹1, 2 Jan). Check that your bank shows both before you approve.");
+    await openTab("record");
+    await user.press(await screen.findByTestId("record-how-upi"));
+    await user.press(screen.getByTestId("cash-player"));
+    await user.press(screen.getAllByText(/^Rahul Sharma/).at(-1)!);
+    await user.press(screen.getByText("Add payment screenshot (optional)"));
+    await screen.findByText("Screenshot added");
+    await user.type(screen.getByTestId("cash-amount"), "70");
+    await user.press(screen.getByTestId("cash-save"));
+    expect(mockActions.recordDoubts).toHaveBeenCalledWith("t1", "p1", PROOF, "");
+    expect(await screen.findByTestId("record-check-warning")).toHaveTextContent(/^This looks like the screenshot used for Ammy Singh's payment/);
+    await user.press(screen.getByTestId("record-check-yes"));
+    expect(mockActions.recordPayment).toHaveBeenCalledTimes(1);
   });
 
   it("For which match? narrows the players, fills in what's left, and says where the money goes (T3)", async () => {

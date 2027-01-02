@@ -82,6 +82,17 @@ describe("the short payment note", () => {
     expect(payNote({ team: "Sky Hawks" })).toBe("CricSplit Sky Hawks");
   });
 
+  it("names the payer after the code (owner, 2 Jan 2027), still within 50 characters", () => {
+    const m = [{ opponent: "Spartan XI", match_date: "2027-01-01", left_paise: 100 }];
+    expect(payNote({ payRef: "CS-C78A8E", payer: "Karan Singh", team: "Sky Hawks", matches: m })).toBe("CS-C78A8E Karan S, Sky Hawks v Spartan XI 1 Jan");
+    expect(payNote({ payRef: "CS-C78A8E", payer: "Ammy", team: "Sky Hawks", matches: m })).toBe("CS-C78A8E Ammy, Sky Hawks v Spartan XI 1 Jan");
+    const long = payNote({ payRef: "CS-C78A8E", payer: "Chandrasekharan Venkataraman", team: "Mumbai Corporate Thunderbolts",
+      matches: [{ opponent: "Long Named Opposition", match_date: "2026-12-25", left_paise: 1 }] });
+    expect(long.length).toBeLessThanOrEqual(50);
+    expect(long).toMatch(/^CS-C78A8E Chandrasekh V, .* v Lon.* 25 Dec$/);
+    expect(payNote({ payRef: "CS-C78A8E", payer: "करण सिंह", team: "Sky Hawks", matches: [] })).toBe("CS-C78A8E CricSplit Sky Hawks");
+  });
+
   it("stays within 50 characters, reference first, both names showing", () => {
     const n = payNote({ payRef: "CS-DB559E", team: "Mumbai Corporate Cricket Club Thunderbolts",
       matches: [{ opponent: "Long Named Opposition Cricket Club", match_date: "2026-12-25", left_paise: 100 }] });
@@ -92,6 +103,7 @@ describe("the short payment note", () => {
   });
 
   it("leaves out marks some UPI apps refuse", () => {
+    expect(payNote({ payRef: "CS-C78A8E", payer: "D'Arcy O'Neil", team: "Sky Hawks", matches: [] })).toBe("CS-C78A8E DArcy O, CricSplit Sky Hawks");
     expect(payNote({ team: "D'Souza XI & Co", matches: [{ opponent: "St. John's", match_date: "2026-01-02", left_paise: 1 }] }))
       .toBe("DSouza XI Co v St. Johns 2 Jan");
   });

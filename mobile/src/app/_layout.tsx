@@ -12,7 +12,7 @@ import { HoldStrip } from "@/components/HoldStrip";
 import { BetaStrip } from "@/components/pavilion";
 import { Splash } from "@/components/Splash";
 import { UpdateRequired } from "@/components/UpdateRequired";
-import { SIGNED_IN } from "@/lib/gate";
+import { nextScreen } from "@/lib/gate";
 import { preloadTabs, wirePrefetch } from "@/lib/prefetch";
 import { persistOptions, queryClient } from "@/lib/query";
 import { finishShared, sharedNow, tidyShared } from "@/lib/shared-picture";
@@ -42,16 +42,19 @@ function Gated() {
   const segments = useSegments();
   const c = useColors();
 
+  // From the login screen until Home: the next signed-in page is Home, not one that was open before.
+  const loggingIn = useRef(false);
   // Move to the right screen whenever the gate changes (login, logout, Welcome done...).
   useEffect(() => {
-    if (gate === "loading" || gate === "update") return;
-    const here = segments[0] as string | undefined;
-    if (here === "legal") return;   // Privacy and Terms open from any gate (Login, Welcome, Profile)
-    if (gate === "home") {
-      if (!here || !SIGNED_IN.has(here)) router.replace(sharedNow().status === "none" ? "/home" : "/shared");
-    } else if (here !== gate) {
-      router.replace(`/${gate}`);
+    if (gate === "login") loggingIn.current = true;
+    const justLoggedIn = gate === "home" && loggingIn.current;
+    const to = nextScreen({ gate, here: segments[0] as string | undefined, justLoggedIn, shareWaiting: sharedNow().status !== "none" });
+    if (!to) return;
+    if (justLoggedIn) {
+      loggingIn.current = false;
+      if (router.canDismiss()) router.dismissAll();
     }
+    router.replace(to as never);
   }, [gate, segments, router]);
 
   // Logged out (or someone else logged in): forget the last player's screens, on the phone too.
@@ -77,7 +80,7 @@ function Gated() {
   }, [gate, splash]);
 
   // Push notifications (0.6.0): register this phone once signed in, and open what's tapped.
-  usePush(gate === "home");
+  usePush(gate === "home", gate === "login");
   if (gate === "update") return <UpdateRequired />;
   // Until we know who's here, keep the splash: mounting the screens early would drop a
   // link the app was opened with (a notification, /team/...) before the gate allows it.

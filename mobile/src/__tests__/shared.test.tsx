@@ -18,7 +18,7 @@ jest.mock("@/lib/shared-picture", () => ({
   leftSharedScreen: (...a: unknown[]) => mockShared.leftSharedScreen(...a), sendShared: (...a: unknown[]) => mockShared.sendShared(...a),
   receiveShared: () => mockShared.receiveShared(), returnToSender: () => mockShared.returnToSender(),
 }));
-const mockActions = { claimPayment: jest.fn(), recordPayment: jest.fn() };
+const mockActions = { claimPayment: jest.fn(), recordPayment: jest.fn(), recordDoubts: jest.fn() };
 jest.mock("@/lib/actions", () => new Proxy({}, { get: (_t, k: string) => (...a: unknown[]) => (mockActions as Record<string, jest.Mock>)[k](...a) }));
 jest.mock("@/lib/query", () => ({
   keys: { teamPayments: (id: string) => ["tp", id], paymentsTab: ["pt"], bell: ["bell"], managesTeam: ["m"] }, refreshTeam: jest.fn(), queryClient: { setQueryData: jest.fn() },
@@ -45,6 +45,7 @@ beforeEach(() => {
   for (const f of Object.values(mockShared)) f.mockReset();
   mockShared.sendShared.mockResolvedValue({ path: "P" });
   for (const f of Object.values(mockActions)) f.mockReset().mockResolvedValue({ ok: true });
+  mockActions.recordDoubts.mockResolvedValue([]);
   mockLoad.tab.mockReset().mockResolvedValue(tab());
   (router.replace as jest.Mock).mockClear();
   (router.back as jest.Mock).mockClear();
@@ -226,9 +227,12 @@ describe("Record a Payment with a shared screenshot", () => {
     await user.press(screen.getByText("Rahul Sharma, owes ₹500"));
     expect(screen.getByTestId("cash-amount")).toHaveDisplayValue("500");
     expect(screen.getByTestId("record-upi-details")).toHaveDisplayValue("412345678901");
-    await user.press(screen.getByTestId("cash-save"));
     expect(mockShared.sendShared).not.toHaveBeenCalled();
+    await user.press(screen.getByTestId("cash-save"));
+    // It goes up first, so the check can say whether it was used before (2 Jan 2027); nothing is recorded yet.
     expect(await screen.findByText(/screenshot added/)).toBeOnTheScreen();
+    expect(mockActions.recordDoubts).toHaveBeenCalledWith("t5", "p1", "P", "412345678901");
+    expect(mockActions.recordPayment).not.toHaveBeenCalled();
     await user.press(screen.getByTestId("record-check-yes"));
     expect(mockShared.sendShared).toHaveBeenCalledWith("t5", "p1");
     expect(mockActions.recordPayment).toHaveBeenCalledWith(expect.objectContaining({ teamId: "t5", playerId: "p1", method: "upi", amount: "500", proof: "P", note: "412345678901" }));
@@ -250,7 +254,7 @@ describe("Record a Payment with a shared screenshot", () => {
     await user.press(await screen.findByTestId("cash-player"));
     await user.press(screen.getByText("Rahul Sharma, owes ₹500"));
     await user.press(screen.getByTestId("cash-save"));
-    await user.press(await screen.findByTestId("record-check-yes"));
+    expect(screen.queryByTestId("record-check-yes")).toBeNull();
     expect(await screen.findByText("The screenshot didn't upload.")).toBeOnTheScreen();
     expect(mockActions.recordPayment).not.toHaveBeenCalled();
     expect(mockShared.finishShared).not.toHaveBeenCalled();

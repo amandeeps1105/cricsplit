@@ -1,3 +1,4 @@
+import type { Doubt } from "@shared/doubts";
 import type { TeamStart } from "@shared/team-requests";
 import type { ReportMatches } from "@shared/reports";
 import type { Category } from "@/components/icons";
@@ -835,6 +836,8 @@ async function loadPayRaw(teamId: string) {
   const payeeRow = players.find((r) => r.player_id === collector);
   return {
     team, myId, iCollect, pos, owed, owedUpi, payRef, openMatches, paidFor,
+    // His own name, for the payment note.
+    myName: players.find((r) => r.player_id === myId)?.full_name ?? null,
     payee: {
       id: collector, name: payeeRow?.full_name ?? "the treasurer", avatar: payeeRow?.avatar_url ?? null, upiMasked: payeeRow?.upi_id ?? null,
       upiForLink: payeeUpi, role: team.treasurer_id ? "Treasurer" : "Captain", upiChangedAt: typeof changed === "string" ? changed : null,
@@ -909,11 +912,16 @@ async function loadTeamPaymentsRaw(teamId: string) {
   for (const r of (nr ?? []) as { player_id: string }[]) notReceived.set(r.player_id, (notReceived.get(r.player_id) ?? 0) + 1);
   const payments = toPayments(pays);
   // Thumbnails next to Approve (section T): 5-minute links for payments In Review with a screenshot.
-  const proofThumbs = manager
-    ? await proofLinks(payments.filter((p) => p.status === "claimed" && proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>())
-    : new Map<string, string>();
+  // And whether one of them may have been used already (2 Jan 2027).
+  const toCheck = payments.filter((p) => p.status === "claimed");
+  const [proofThumbs, doubts] = await Promise.all([
+    manager ? proofLinks(toCheck.filter((p) => proofStatus(p) === "kept").map((p) => p.id)).catch(() => new Map<string, string>()) : new Map<string, string>(),
+    manager && toCheck.some((p) => p.method === "upi" && p.direction === "in")
+      ? supabase.rpc("review_doubts", { p_team: teamId }).then(({ data }) => (data ?? []) as (Doubt & { payment_id: string })[], () => [])
+      : [],
+  ]);
   return { team, allowed: true as const, adminOnly: !manager, admin: unlocked === true, reverseUntil, myId, collector, roster: players, payments, ...view, notReceived, takenBack, payBackUpi,
-    disputes: (disputeRows.rows ?? []) as TeamDispute[], disputeMatches: new Map(disputeRows.matches.map((m) => [m.report_id, m])), proofThumbs,
+    disputes: (disputeRows.rows ?? []) as TeamDispute[], disputeMatches: new Map(disputeRows.matches.map((m) => [m.report_id, m])), proofThumbs, doubts,
     openDues: openDuesRaw.map((d) => ({ ...d, amt: Number(d.amt), left_paise: Number(d.left_paise), review_paise: Number(d.review_paise) })),
     owedBack, paidFor, reverseOpen: access.reverseOpen, advanceOpen: access.advanceOpen };
 }

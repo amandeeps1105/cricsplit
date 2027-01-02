@@ -24,6 +24,13 @@ describe("readReceipt", () => {
     expect(readReceipt("Paid to +91 98765 43210\nUPI transaction ID is shown in your bank statement after some time").utr).toBeNull();
     expect(readReceipt("UTR T26120119301234567890123").utr).toBeNull();
   });
+  it("reads the CricSplit code from the payment note, also with letters mixed up", () => {
+    expect(readReceipt("Note\nCS-C78A8E KARAN S, SKY HAWKS V SPARTAN XI 1 JAN").ref).toBe("CS-C78A8E");
+    expect(readReceipt("cs - c7BA8e karan").ref).toBe("CS-C7BA8E");
+    expect(readReceipt("CS-O1lA5S x").ref).toBe("CS-011A55");
+    expect(readReceipt("CS-C78A8E and CS-FFFFFF").ref).toBeUndefined();
+    expect(readReceipt("SPECS-C78A8E, CS-C78A8EX").ref).toBeUndefined();
+  });
   it("is fine with nothing at all", () => expect(readReceipt("")).toEqual({ amounts: [], utr: null }));
 });
 

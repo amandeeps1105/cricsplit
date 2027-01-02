@@ -20,6 +20,8 @@ export interface ConfirmSpec {
   body: React.ReactNode;
   /** A heads-up in gold above the question, e.g. the same amount already In Review. */
   warning?: string | null;
+  /** A heads-up that has to be looked up first (the same payment used twice, 2 Jan 2027): Yes waits for it, a few seconds at most. */
+  later?: Promise<string | null>;
   yes: string;
   /** Once saved, the box says so for a moment, with a tick (owner, 28 Dec 2026). */
   done?: { title: string; line: string };
@@ -158,8 +160,26 @@ export function ActionForm({
   );
 }
 
+/** How long Yes waits for a looked-up warning; without an answer he carries on without it. */
+const LATER_MS = 6000;
+function useLater(later?: Promise<string | null>) {
+  const [answer, setAnswer] = useState<{ of: Promise<string | null>; text: string | null } | null>(null);
+  useEffect(() => {
+    if (!later) return;
+    let on = true;
+    const tell = (text: string | null) => { if (on) { on = false; setAnswer({ of: later, text }); } };
+    const t = setTimeout(() => tell(null), LATER_MS);
+    later.then(tell, () => tell(null));
+    return () => { on = false; clearTimeout(t); };
+  }, [later]);
+  const mine = answer?.of === later ? answer : null;
+  return { checking: !!later && !mine, text: mine?.text ?? null };
+}
+
 /** The "Check before you record" box: the details written out, Go back or Yes. On <body>, so it stands above the bottom bar on every screen. */
 function ConfirmDialog({ spec, saving, done, onYes, onNo }: { spec: ConfirmSpec; saving: boolean; done: boolean; onYes: () => void; onNo: () => void }) {
+  const { checking, text: found } = useLater(spec.later);
+  const warning = [found, spec.warning].filter(Boolean).join(" ");
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onNo();
     window.addEventListener("keydown", onKey);
@@ -183,13 +203,13 @@ function ConfirmDialog({ spec, saving, done, onYes, onNo }: { spec: ConfirmSpec;
         className="w-full max-w-md rounded-[2rem] bg-card p-6 text-ink shadow-xl" onClick={(e) => e.stopPropagation()} data-testid="confirm-box">
         <h2 id="confirm-title" className="text-lg font-bold">{spec.title}</h2>
         <div id="confirm-body" className="mt-2 space-y-2 text-[15px]">{spec.body}</div>
-        {spec.warning && (
-          <p className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm font-medium text-gold-ink" role="note">{spec.warning}</p>
+        {warning && (
+          <p className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm font-medium text-gold-ink" role="note">{warning}</p>
         )}
         <div className="mt-5 flex gap-2.5">
           <button type="button" onClick={onNo} autoFocus disabled={saving} className={`${ui.buttonGhost} flex-1`}>Go back</button>
-          <button type="button" onClick={onYes} aria-disabled={saving} className={`${ui.button} flex-1`}>
-            {saving ? <Pending>Saving…</Pending> : spec.yes}
+          <button type="button" onClick={() => { if (!checking) onYes(); }} aria-disabled={saving || checking} className={`${ui.button} flex-1`}>
+            {saving ? <Pending>Saving…</Pending> : checking ? <Pending>Checking…</Pending> : spec.yes}
           </button>
         </div>
       </div>

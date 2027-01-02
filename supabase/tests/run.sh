@@ -17,6 +17,7 @@ psql -q -t -v ON_ERROR_STOP=1 -d $DB -f pay_qr_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f last_seen_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f treasurer_upi_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f payment_proof_test.sql -o /dev/null
+psql -q -t -v ON_ERROR_STOP=1 -d $DB -f payment_doubts_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f waiver_reasons_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f advance_switch_test.sql -o /dev/null
 psql -q -t -v ON_ERROR_STOP=1 -d $DB -f approve_with_method_test.sql -o /dev/null

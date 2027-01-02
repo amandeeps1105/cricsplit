@@ -27,7 +27,7 @@ up() { adb shell input swipe 540 1500 540 900 400; sleep 1; }
 above_keyboard() {
   sleep 2
   local b top; b=($(where "$1")); shot "keyboard-$1"; show "keyboard-$1"
-  top=$(adb shell dumpsys window | grep -iE 'type=ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+  top=$(adb shell dumpsys window | grep -iE 'type=(itype_)?ime.*frame=.*visible=true' | grep -oE 'frame=\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
   echo "keyboard from ${top:-?}, \"$1\" ends at ${b[3]:-?}"
   [ -n "$top" ] || { bad "the keyboard didn't open for $1"; return; }
   [ "${#b[@]}" -ge 4 ] && [ $((top - b[3])) -ge 40 ] && [ $((b[3] - b[1])) -gt 60 ] || bad "the keyboard covers $1"
@@ -50,7 +50,7 @@ L=$(adb shell "cmd package query-activities --brief -a android.intent.action.SEN
 [ "$(wc -l <<<"$L")" = 1 ] && grep -q ShareActivity <<<"$L" || fail "CricSplit should be in the Share list once, through ShareActivity"
 echo "Share list: pictures only, once. Good."
 
-adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null || true   # from Android 13
 adb shell settings put secure show_ime_with_hard_keyboard 1
 
 echo "== 1. Shared with the app closed, not logged in"
@@ -101,4 +101,30 @@ for mode in result plain; do
   grep -q "$PKG" <<<"$S" || bad "CricSplit didn't open again"
   if grep -q 'resource-id="shared-' <<<"$S"; then bad "the old picture came back"; fi
 done
+echo "== 5. Every login starts on Home (owner, 2 Jan 2027)"
+SCHEME=cricsplitbeta
+TEAM=$(psql -d cricsplit_e2e -Atc "select m.team_id from team_members m join profiles r on r.id = m.player_id where r.full_name = 'Rahul Sharma' limit 1")
+log_in() {
+  waits_for 'resource-id="phone-input"' 30 || fail "no login screen ($1)"
+  tap phone-input; for _ in $(seq 12); do adb shell input keyevent KEYCODE_DEL; done
+  adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_ENTER
+  waits_for 'resource-id="code-input"' || fail "no code screen ($1)"
+  adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
+  waits_for 'resource-id="(home-screen|pay-screen|shared-screen)"' 60 || fail "nothing opened after the login ($1)"
+  sleep 3; S=$(screen); shot "login-$1"; show "login-$1"
+  if grep -q 'resource-id="home-screen"' <<<"$S" && ! grep -qE 'resource-id="(pay-screen|shared-screen)"' <<<"$S"; then echo "Home after the login ($1). Good."; else bad "the login didn't start on Home ($1)"; fi
+}
+# The app is started by a link to a Pay page, he logs out there, and someone else logs in.
+adb shell am force-stop $PKG
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://team/$TEAM/pay" $PKG >/dev/null; sleep 8
+S=$(screen); shot link-pay; show link-pay; grep -q 'resource-id="pay-screen"' <<<"$S" || bad "the link didn't open the Pay page"
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://profile" $PKG >/dev/null; sleep 4
+for _ in 1 2 3 4 5 6; do [ -n "$(where log-out)" ] && break; up; done
+tap log-out; waits_for 'android:id/button1' 10 && tap android:id/button1
+log_in after-a-link 9000000002
+# The app opened by that link, closed by Android, not logged in.
+adb shell pm clear $PKG >/dev/null; adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell am start -W -a android.intent.action.VIEW -d "$SCHEME://team/$TEAM/pay" $PKG >/dev/null; sleep 8
+log_in link-before-login 9000000003
+
 [ -z "$BAD" ] && echo "All good."; [ -z "$BAD" ]

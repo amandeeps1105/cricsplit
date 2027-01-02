@@ -1030,3 +1030,19 @@ Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and
   - Back after a share returns to the payment app (`lib/back-to-sender.ts`), also from Record a Payment while the picture is still there.
   - The keyboard covered the page (the app draws to the phone's edges, so Android no longer moves it): `lib/keyboard.ts`, in `PavilionScreen` and `FormScreen`.
   - The virtual phone now logs in on the local test server, shares from a stand-in payment app (`mobile/test/sender`), submits, and checks the database.
+
+### After the second phone test (2 Jan 2027, owner "YES"), on `beta`; needs a new build and one SQL file
+
+- **The same payment used twice** (website and app; `20270102110000_payment_doubts.sql`). He recorded one payment twice with the same Google Pay receipt: the
+  two files differed, and only an exact copy was refused. Now `src/lib/server/proof-look.ts` keeps a 96 by 192 grey copy of each screenshot and
+  compares it with the team's newest 60 (no point may differ by more than 24; measured: WhatsApp and re-saved copies 21 at most, real second
+  payments 29 or more). Also checked: the UTR (also in "UPI details" of a recorded payment) and the CricSplit code read from a shared picture.
+  **It only warns** the captain or treasurer (`shared/doubts.ts`): in "Check before you record" (`record_doubts`) and above Approve (`review_doubts`). Two
+  real receipts can look almost the same, so never refuse because of it. Without the SQL everything works, without warnings.
+- **The payer's name in the UPI note** (`payNote`): "CS-C78A8E Karan S, Sky Hawks v Spartan XI 1 Jan", 50 characters at most; the WhatsApp QR has the first name.
+- **Every login starts on Home** (`nextScreen` in `lib/gate.ts`), whatever was open or whatever link opened the app; a waiting screenshot comes first.
+  Found on the way: a notification tapped while the app was open was never forgotten, so after a logout it opened its page (often Pay) for
+  whoever logged in next. `usePush` now forgets a tap once it's opened, and any tap from before a login.
+- **Each share has its own number** (`ShareActivity`, `shareNumber`): one he finished never opens again.
+- **Match squad list:** a name with one line under it stands centred beside the picture. **"New login"** opens `/account/logins`.
+- The virtual phone check runs on Android 15 and 11, and also logs in after a link and after a logout.

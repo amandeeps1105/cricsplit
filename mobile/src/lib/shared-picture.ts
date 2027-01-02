@@ -18,7 +18,7 @@ export type Shared =
   | { status: "problem"; id: number; text: string }
   | { status: "picture"; id: number; uri: string; /** How many more he shared with it. */ more: number; read: Receipt | null };
 
-const native = requireOptionalNativeModule<{ isRedelivered(): boolean; returnToSender(): void; readText(uri: string): Promise<string> }>("SharedPicture");
+const native = requireOptionalNativeModule<{ isRedelivered(): boolean; /** Each share has its own number (ShareActivity.kt). */ shareNumber?(): string | null; returnToSender(): void; readText(uri: string): Promise<string> }>("SharedPicture");
 /** Only in GitHub's test copy (.github/workflows/share-check.yml): the login screen then shows what arrived and what was read. */
 export const SHARE_CHECK = process.env.EXPO_PUBLIC_SHARE_CHECK === "1";
 /** Reading the picture may not keep him waiting (GitHub's virtual phone is much slower than a real one). */
@@ -27,6 +27,19 @@ const READ_MS = SHARE_CHECK ? 60_000 : 5000;
 export const isShareLink = (path: string) => /^[a-z]+:\/\/expo-sharing\/?(\?.*)?$/.test(path);
 /** The picture still waiting, so Android closing the app during the login doesn't lose it, and a finished one never comes back. */
 const WAITING = "cs-shared-waiting";
+/** The numbers of the shares he's done with: whatever Android hands over again later, they never open twice (2 Jan 2027). */
+const DONE = "cs-shared-done";
+let number: string | null = null;
+async function doneBefore(n: string) {
+  try { return (JSON.parse((await AsyncStorage.getItem(DONE)) ?? "[]") as string[]).includes(n); } catch { return false; }
+}
+async function markDone(n: string | null) {
+  if (!n) return;
+  try {
+    const old = JSON.parse((await AsyncStorage.getItem(DONE).catch(() => null)) ?? "[]") as string[];
+    await AsyncStorage.setItem(DONE, JSON.stringify([n, ...old.filter((x) => x !== n)].slice(0, 30)));
+  } catch { /* then the other check (WAITING) still holds */ }
+}
 
 let now: Shared = { status: "none" };
 let nextId = 1;
@@ -63,10 +76,12 @@ const within = <V,>(p: Promise<V>, ms: number, otherwise: V) =>
 export async function receiveShared(): Promise<void> {
   let payloads: { value: string; shareType: string }[] = [];
   let again = false;
+  let mine: string | null = null;
   try {
     payloads = getSharedPayloads();
     if (payloads.length === 0) return;
     again = native?.isRedelivered() ?? false;
+    mine = native?.shareNumber?.() ?? null;
     clearSharedPayloads();
   } catch { return; }
   const id = nextId++;
@@ -74,7 +89,8 @@ export async function receiveShared(): Promise<void> {
   tidyShared();
   set({ status: "opening", id });
   const from = payloads[0].value;
-  if (again && (await AsyncStorage.getItem(WAITING).catch(() => null)) !== from) { if (now.status !== "none" && now.id === id) set({ status: "none" }); return; }
+  if ((mine && await doneBefore(mine)) || (again && (await AsyncStorage.getItem(WAITING).catch(() => null)) !== from)) { if (now.status !== "none" && now.id === id) set({ status: "none" }); return; }
+  number = mine;
   const result = await open(id, from, payloads.length - 1);
   // He shared another one meanwhile: that one counts.
   if (now.status === "none" || now.id !== id) { if (result.status === "picture") remove(result.uri); return; }
@@ -109,11 +125,11 @@ async function open(id: number, from: string, more: number): Promise<Extract<Sha
 /** Sends the picture for this team (and player, when the captain records it). Trying again after a problem doesn't send it twice. */
 export async function sendShared(teamId: string, player?: string): Promise<{ path: string } | { error: string }> {
   if (now.status !== "picture") return { error: PROOF_TEXT.shareUnreadable };
-  const { id, uri } = now;
+  const { id, uri, read } = now;
   const key = `${teamId}/${player ?? ""}`;
   if (sent && sent.id === id && sent.key === key) return { path: sent.path };
   forgetSent(true);
-  const r = await uploadProof(uri, teamId, player);
+  const r = await uploadProof(uri, teamId, player, read?.ref);
   if ("error" in r) return r;
   // He left meanwhile: nothing stays on the server either.
   if (now.status !== "picture" || now.id !== id) { void discardProof(r.proof.path).catch(() => {}); remove(r.proof.preview); return { error: PROOF_TEXT.failed }; }
@@ -139,6 +155,8 @@ function drop(used = false) {
 export function finishShared(id: number, used = false) {
   if (now.status === "none" || now.id !== id) return;
   drop(used);
+  void markDone(number);
+  number = null;
   void AsyncStorage.removeItem(WAITING).catch(() => {});
   set({ status: "none" });
 }

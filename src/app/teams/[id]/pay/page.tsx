@@ -253,7 +253,7 @@ export default async function PayPage({
                 </Steady></div>
               )}
             </OnFirstStep>
-            {paying && <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} openMatches={openMatches} />}
+            {paying && <PayPanel teamId={id} teamName={team.name} owedPaise={toPay} payee={payee} payRef={payRef} payer={roster.find((r) => r.player_id === me)?.full_name} openMatches={openMatches} />}
             <OnFirstStep>{history}</OnFirstStep>
           </PageMain>
         </GroundSheet>

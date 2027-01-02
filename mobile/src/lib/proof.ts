@@ -35,8 +35,11 @@ export async function pickFromGallery(): Promise<string | null> {
   return res.assets[0].uri;
 }
 
-/** Checks, shrinks and uploads a picked picture. `player`: the captain recording someone else's payment (T2). */
-export async function uploadProof(uri: string, teamId: string, player?: string): Promise<{ proof: PickedProof } | { error: string }> {
+/**
+ * Checks, shrinks and uploads a picked picture. `player`: the captain recording someone else's payment (T2). `ref`: the CricSplit code
+ * read in a shared picture, so a code that was used already can be noticed.
+ */
+export async function uploadProof(uri: string, teamId: string, player?: string, ref?: string | null): Promise<{ proof: PickedProof } | { error: string }> {
   try {
     const original = new File(uri);
     if (original.size > PROOF_MAX_INPUT_BYTES) return { error: PROOF_TEXT.tooBig };
@@ -66,6 +69,7 @@ export async function uploadProof(uri: string, teamId: string, player?: string):
     body.append("team", teamId);
     body.append("hash", hash);
     if (player) body.append("player", player);
+    if (ref) body.append("ref", ref);
     const res = await timedFetch(`${CONFIG.site}/api/v1/payments/screenshot`, {
       method: "POST", body, headers: { authorization: `Bearer ${token}`, "x-cricsplit-app": APP_HEADER },
     }, WAIT.file);

@@ -71,6 +71,7 @@ Refresh with `graphify update .` after changing code. `.graphifyignore` leaves o
 - Shared screenshots (0.7.0, Android): `mobile/src/lib/shared-picture.ts` and our own phone code in `mobile/modules/shared-picture` (docs/APP-ROUND.md, last
   section). The amount and UTR read from the picture only fill in boxes, never prove anything. Google's ML Kit is named in the Privacy notice:
   change both together.
+- The same payment used twice (2 Jan 2027): `src/lib/server/proof-look.ts`, `shared/doubts.ts`, `payment_doubts`. It warns the captain or treasurer and never refuses.
 
 - Speed (28 Dec 2026): never ask a table for rows and let RLS do the filtering: the database then checks every row in the app. Always
   filter by team, match or player (`onlyTeams`, `batches` in `shared/batches.ts`). In SQL, filter inside each sum, not only at the end.

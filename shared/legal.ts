@@ -26,7 +26,7 @@ export function inline(text: string): Inline[] {
 
 export const PRIVACY: LegalDoc = {
   title: "Privacy notice",
-  updated: "1 January 2027",
+  updated: "2 January 2027",
   intro: "In plain words: what CricSplit keeps about you, and why.",
   sections: [
    {
@@ -58,7 +58,8 @@ export const PRIVACY: LegalDoc = {
        "**The matches you play, your share of each, and your payments** (with the UPI reference you enter), to work out who owes what.",
        "**Your answer when your captain asks who's playing** (In, Out or Maybe, and whether you or your captain gave it), so your team can plan the match. An answer never changes what you owe.",
        "**Your request to start a team, if you send one**: the team's name and city, roughly how many players you have, how you heard about CricSplit, and our answer with the reason. It's only so we can decide; only the admin sees it.",
-       "**A screenshot of a UPI payment, if you or your captain or treasurer add one**, as proof of the payment. Only you and your team's captain and treasurer can see it. It's deleted 30 days after the payment is approved or marked not received.",
+       "**A screenshot of a UPI payment, if you or your captain or treasurer add one**, as proof of the payment. Only you and your team's captain and treasurer can see it. It's deleted 30 days after the payment is approved or marked not received. To notice when one payment is used twice, we compare it with your team's other payment screenshots: for that we keep a tiny grey copy, too small to read, and, when the Android app could read it, the CricSplit code in the picture. Both are deleted with the screenshot. A likely match is only ever a warning to your captain or treasurer, with the other payment's name, amount and date.",
+       "**Your first name and the first letter of your last name in the payment note** of your QR code, next to your CricSplit code, so your captain or treasurer can recognise your payment. Your UPI app and both banks see that note, like any payment note.",
        "**Your Form (A+ to E) and on-time streak**, worked out from how quickly you pay.",
        "**A record of every change** to matches and payments, with who made it, so mistakes and disputes can be sorted out.",
        "**Warnings, holds and bans**, if CricSplit ever gives your account one: what was decided, the reason, who decided and when, so every decision is fair and can be appealed.",
@@ -138,10 +139,10 @@ export const PRIVACY: LegalDoc = {
     "title": "Sharing a screenshot into the Android app",
     "blocks": [
      {
-      "p": "In the Android app you can share a payment screenshot to CricSplit from another app, such as your UPI app or WhatsApp. It stays on your phone until you submit or record the payment. If you remove it or leave the screen, the app deletes its copy and nothing is kept. Once sent, it's treated like any other payment screenshot."
+      "p": "In the Android app you can share a payment screenshot to CricSplit from another app, such as your UPI app or WhatsApp. It stays on your phone until you tap Submit or Record payment. If you remove it or leave the screen, the app deletes its copy and nothing is kept. Once sent, it's treated like any other payment screenshot."
      },
      {
-      "p": "**Reading the amount and UTR (Google ML Kit):** to fill in the amount and the UTR for you, the app reads the words in the picture with Google's ML Kit, a text reader made by Google that is built into the app. The reading happens on your phone. **The picture and the words in it are not sent to Google**, and CricSplit doesn't keep the words. What was read is only a suggestion, which you can change. It never approves a payment."
+      "p": "**Reading the amount and UTR (Google ML Kit):** to fill in the amount and the UTR for you, the app reads the words in the picture with Google's ML Kit, a text reader made by Google that is built into the app. The reading happens on your phone. **The picture and the words in it are not sent to Google**, and CricSplit doesn't keep the words, except the CricSplit code from the payment note (like CS-7A2F9C), which is sent along with the picture. What was read is only a suggestion, which you can change. It never approves a payment."
      },
      {
       "p": "**What Google receives:** when the reader is used, ML Kit sends Google technical information about your phone and how the reader worked. Google says this is:"

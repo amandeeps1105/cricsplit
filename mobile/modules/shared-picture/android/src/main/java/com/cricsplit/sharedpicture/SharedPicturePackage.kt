@@ -13,6 +13,10 @@ import expo.modules.core.interfaces.ReactActivityLifecycleListener
 internal object ShareArrival {
   @Volatile
   var redelivered = false
+
+  /** The number ShareActivity gave it. */
+  @Volatile
+  var number: String? = null
 }
 
 private fun isShare(intent: Intent?) = intent?.action == Intent.ACTION_SEND || intent?.action == Intent.ACTION_SEND_MULTIPLE
@@ -29,6 +33,7 @@ class SharedPicturePackage : Package {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
           private fun note(activity: Activity, saved: Bundle?) {
             if (!isShare(activity.intent)) return
+            ShareArrival.number = activity.intent.getStringExtra(SHARE_NUMBER)
             val fromRecents = activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
             ShareArrival.redelivered = saved != null || fromRecents
           }
@@ -53,7 +58,10 @@ class SharedPicturePackage : Package {
     listOf(object : ReactActivityLifecycleListener {
       // Shared while the app was open: always a new one.
       override fun onNewIntent(intent: Intent?): Boolean {
-        if (isShare(intent)) ShareArrival.redelivered = false
+        if (isShare(intent)) {
+          ShareArrival.redelivered = false
+          ShareArrival.number = intent?.getStringExtra(SHARE_NUMBER)
+        }
         return false
       }
     })

@@ -10,7 +10,7 @@ describe("matchDueMessage", () => {
   it("names the match, the share, what he owes and who to pay; QR for what he owes, reference first", () => {
     const m = matchDueMessage(row);
     expect(m.body).toEqual(["Rahul", "Sky Hawks v Delhi Dominators on 28 Nov", "273", "273", "Amandeep"]);
-    expect(m.qr).toEqual({ upiId: "amandeep@okhdfc", payeeName: "Amandeep Singh", amountPaise: 27300, note: "CS-7532EF Sky Hawks v Delhi Dominators 28 Nov" });
+    expect(m.qr).toEqual({ upiId: "amandeep@okhdfc", payeeName: "Amandeep Singh", amountPaise: 27300, note: "CS-7532EF Rahul, Sky Hawks v Delhi Dominato 28 Nov" });
     expect(m.urlSuffix).toBe("teams/t1/pay");
   });
   it("owing for older matches too: the QR asks for all of it and the note names the team", () => {
@@ -18,6 +18,6 @@ describe("matchDueMessage", () => {
     expect(m.body[1]).toBe("Sky Hawks on 28 Nov");
     expect(m.body[3]).toBe("546");
     expect(m.qr.amountPaise).toBe(54600);
-    expect(m.qr.note).toBe("CS-7532EF CricSplit Sky Hawks");
+    expect(m.qr.note).toBe("CS-7532EF Rahul, CricSplit Sky Hawks");
   });
 });

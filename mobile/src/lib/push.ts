@@ -2,7 +2,7 @@ import Constants from "expo-constants";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { router } from "expo-router";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Linking, Platform } from "react-native";
 import { bellTarget } from "@/lib/bell-link";
 import { CONFIG } from "@/lib/config";
@@ -94,16 +94,26 @@ function openLink(data: Record<string, unknown> | undefined) {
 }
 
 /** Signed in: register this phone and open tapped notifications, including the one that started the app. */
-export function usePush(signedIn: boolean) {
+export function usePush(signedIn: boolean, loggedOut = false) {
+  // The phone remembers the last tapped notification until it's told to forget it. One that was opened already, or tapped before
+  // a login, must not open again for whoever logs in next (2 Jan 2027).
+  const afterLogin = useRef(false);
   useEffect(() => {
-    if (!signedIn || Platform.OS === "web") return;
+    if (Platform.OS === "web") return;
+    if (loggedOut) { afterLogin.current = true; forgetLastTap(); return; }
+    if (!signedIn) return;
     void registerForPush();
-    const last = Notifications.getLastNotificationResponse();
-    if (last) {
-      openLink(last.notification.request.content.data);
-      void Notifications.clearLastNotificationResponseAsync?.().catch(() => {});
-    }
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => openLink(r.notification.request.content.data));
+    const last = afterLogin.current ? null : Notifications.getLastNotificationResponse();
+    afterLogin.current = false;
+    forgetLastTap();
+    if (last) openLink(last.notification.request.content.data);
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+      forgetLastTap();
+      openLink(r.notification.request.content.data);
+    });
     return () => sub.remove();
-  }, [signedIn]);
+  }, [signedIn, loggedOut]);
+}
+function forgetLastTap() {
+  try { Notifications.clearLastNotificationResponse(); } catch { /* nothing to forget */ }
 }

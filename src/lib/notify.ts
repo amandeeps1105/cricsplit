@@ -165,7 +165,7 @@ export function matchDueMessage(d: MatchDue) {
   const matchText = `${d.team_name}${d.opponent ? ` v ${d.opponent}` : ""} on ${dayMonth(d.match_date)}`;
   // The note names this match when the amount is only for it; otherwise the team.
   const note = payNote({
-    payRef: d.pay_ref, team: d.team_name,
+    payRef: d.pay_ref, payer: d.first_name, team: d.team_name,
     matches: owed <= share ? [{ opponent: d.opponent, match_date: d.match_date, left_paise: owed }] : [],
   });
   return {

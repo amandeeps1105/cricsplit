@@ -6,7 +6,8 @@ import { SubmitButton } from "@/components/forms";
 import { GlassTabs } from "@/components/GlassTabs";
 import { ProofPicker, type PickedProof } from "@/components/ProofPicker";
 import { ui } from "@/components/ui";
-import { discardPaymentProof, recordPayment } from "@/lib/actions/payments";
+import { discardPaymentProof, recordDoubts, recordPayment } from "@/lib/actions/payments";
+import { doubtText } from "@shared/doubts";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { HINTS, LIMITS } from "@shared/text-rules";
 import { matchLabel, whereItGoes, type OpenDue } from "@shared/record";
@@ -156,6 +157,13 @@ function usePlayerProof() {
   return { player, setPlayer, proof, setProof, busy, setBusy, clear };
 }
 
+/** UPI with a screenshot or a UTR in the details: has that payment been used already? (2 Jan 2027) */
+function usedTwice(teamId: string, form: FormData, name: (id: string) => string): Promise<string | null> | undefined {
+  const player = String(form.get("player") ?? ""), proof = String(form.get("proof") ?? ""), note = String(form.get("note") ?? "");
+  if (form.get("method") !== "upi" || (!proof && !/\d{12}/.test(note))) return undefined;
+  return recordDoubts(teamId, player, proof, note).then((d) => doubtText(d, { who: name(player), recording: true }));
+}
+
 /**
  * Team → Payments → Record a payment (money in). "For which match?" (option A, 5 Dec): narrows the
  * players to those who owe for it and fills in what's left; the money still clears the oldest
@@ -190,7 +198,11 @@ export function RecordPaymentForm({ teamId, players, inReview, dues, today }: {
   return (
     <ActionForm once action={recordPayment} className="space-y-4" success="Payment recorded."
       onResult={(r) => { if (r.ok) { s.clear(); setAmount(""); setForMatch(""); } }}
-      confirm={(f) => recordCheck(f, { name, direction: "in", inReview, dues })}>
+      confirm={(f) => {
+        const spec = recordCheck(f, { name, direction: "in", inReview, dues });
+        const later = spec ? usedTwice(teamId, f, name) : undefined;
+        return spec && later ? { ...spec, later } : spec;
+      }}>
       <input type="hidden" name="team" value={teamId} />
       <input type="hidden" name="direction" value="in" />
       {matches.length > 0 && (

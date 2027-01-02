@@ -30,6 +30,7 @@ export function bellTarget(link: string | null | undefined): BellTarget {
   if (path === "/admin") return { app: "/admin" };
   if (path === "/profile/number") return { app: "/account/number" };
   if (path === "/profile/delete") return { app: "/account/delete" };
+  if (path === "/profile/logins") return { app: "/account/logins" };
   if (path === "/profile/reports") return { app: "/account/reports" };
   // Who's playing (APP-ROUND 17).
   m = new RegExp(`^/playing/(${UUID})$`, "i").exec(path);

@@ -26,6 +26,7 @@ import { RejectControl } from "./RejectControl";
 import { ReviewActions } from "./ReviewActions";
 import { ProofView } from "@/components/ProofView";
 import { proofLinks } from "@/lib/server/payment-proof";
+import { type Doubt, doubtText } from "@shared/doubts";
 import { PROOF_TEXT, proofStatus } from "@shared/proof";
 import { PayBackList } from "../PayBackList";
 import { forMatchesText, matchesInReview, owedForText, owedParts, reviewMatchesText } from "@shared/dues-by-match";
@@ -105,9 +106,14 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
     : [];
   const reviewFor = matchesInReview(openDues, pending);
   // Section T: 5-minute links to the screenshots (captain and treasurer only; the database checks).
-  const proofs = manager
-    ? await proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id))
-    : new Map<string, string>();
+  // And whether a payment to check may be one that was used already (2 Jan 2027).
+  const [proofs, doubtsRes] = await Promise.all([
+    manager ? proofLinks(supabase, payments.filter((p) => proofStatus(p) === "kept").map((p) => p.id)) : new Map<string, string>(),
+    manager && pending.some((p) => p.method === "upi" && p.direction === "in") ? supabase.rpc("review_doubts", { p_team: id }) : { data: [] },
+  ]);
+  const doubts = (doubtsRes.data ?? []) as (Doubt & { payment_id: string })[];
+  const doubtOf = (p: { id: string; player_id: string }) =>
+    doubtText(doubts.filter((d) => d.payment_id === p.id), { who: name.get(p.player_id) ?? "the player", recording: false });
   const now = Date.now();
   const undoable = (p: { status: string; rejected_at: string | null; reject_kind?: string | null }) => canUndo(p, now);
 
@@ -255,6 +261,9 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                   )}
                   {pending.length > 1 && <p className="numerals mt-3">{i + 1} of {pending.length}</p>}
                 </Ticket>
+                {doubtOf(p) && (
+                  <p className="mt-3 rounded-2xl bg-gold-soft px-3.5 py-2.5 text-sm font-medium text-gold-ink" role="note" data-testid="payment-doubt">{doubtOf(p)}</p>
+                )}
                 <div className="space-y-1 text-center text-sm">
                   {p.method === "upi" && proofs.get(p.id) && p.proof_changes ? <p className="mt-2 text-muted">{PROOF_TEXT.changed}</p> : null}
                   {(notReceived.get(p.player_id) ?? 0) > 0 && (

@@ -332,7 +332,7 @@ function PayPanel({ d, step, amount, setAmount, tell, onSent }: {
             {payee.upiChangedAt && <View style={{ marginBottom: 16 }}><UpiChanged name={payee.name} role={payee.role} at={payee.upiChangedAt} /></View>}
             <PayByQr payTo={first} ticket={{ upiMasked: payee.upiMasked, role: payee.role, next: paid }}
               payment={{ upiId: payee.upiForLink, payeeName: payee.name, amountPaise: paise, payRef,
-                note: payNote({ payRef, team: team.name, matches: matchesCovered(openMatches, paise) }) }} />
+                note: payNote({ payRef, payer: d.myName, team: team.name, matches: matchesCovered(openMatches, paise) }) }} />
           </>
         ) : (
           <>

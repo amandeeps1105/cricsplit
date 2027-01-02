@@ -43,7 +43,7 @@ begin
         'admin_log','admin_teams','admin_find_players','admin_possible_duplicates','admin_set_captain','admin_rename_team',
         'admin_fix_player','admin_merge_players','admin_refresh_grades','upi_key','mask_upi','mask_phone','profiles_upi_follow',
         'decrypt_upi','my_private_details','upi_for_payment','restore_payment','money_held','record_handover',
-        'team_lifecycle','admin_free_number','claim_admin_alerts','cron_remind_team_requests','team_request_line','team_request_alerts','email_key','email_on_other_account','guard_one_email','email_in_use','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks','push_group','register_push_token','forget_push_token','set_push_group','my_push_off','push_targets','push_notification')
+        'team_lifecycle','proof_looks','note_proof','payment_doubts','record_doubts','review_doubts','admin_free_number','claim_admin_alerts','cron_remind_team_requests','team_request_line','team_request_alerts','email_key','email_on_other_account','guard_one_email','email_in_use','delete_team','close_team','reopen_team','players_owed','reopen_match','my_deletion_check','complete_pending_deletions','team_deletion_requests','recently_signed_in','mask_email','admin_overview','admin_players','admin_team_list','admin_matches','admin_attention','admin_activity','team_match_progress','match_allocation','match_unpaid','app_open','runs_open_team','one_team_stops_me','guard_one_team','default_team_max','give_up_allowed','admin_set_switch','guard_creation','refresh_hold','my_hold','settle_write_off','team_given_up','phone_fingerprint','merge_profiles','restore_former','forget_expired_numbers','write_off_portions','write_off_cover_options','cron_key_ok','set_auto_reminders','due_reminders','cron_due_reminders','admin_due_reminders','log_message','payment_message_data','invite_message_data','admin_messages','is_admin_account','admin_check','admin_set_can_create_teams','admin_blocked_from_teams','can_i_create_teams','signups_open','guard_signup','match_fingerprint','match_payment_dates','admin_match_statement','check_statement','team_former_players','log_nav_timing','admin_nav_timings','archive_due_matches','match_archived','archive_match','guard_share_sign','match_original_total','count_adjustment','promote_adjustments','add_adjustment','cancel_adjustment','correct_adjustment','question_adjustment','answer_question','withdraw_question','admin_settle_adjustment','adjustment_message_data','match_adjustment_list','my_questioned_adjustments','current_announcement','admin_post_announcement','admin_end_announcement','admin_announcements','pay_grade_inputs','on_time_streak_calc','my_on_time_streak','recent_announcements','my_activity','admin_weekly_money','match_paid_status','match_payments_for','match_pay_details','my_payment_matches','mark_announcements_seen','clean_team_name','clean_ground','clean_free_text','storage_url_ok','refuse_repeat','clean_line','clean_multiline','has_link','mixed_alphabets','clean_name','clean_message_text','clean_profile_text','clean_team_text','clean_match_text','clean_expense_text','clean_adjustment_text','clean_question_text','clean_waive_text','clean_share_text','clean_payment_text','clean_transfer_text','clean_announcement_text','rate_limit','limit_claims','limit_add_player','limit_create_team','limit_create_match','limit_question','my_upi_status','upi_recently_changed','claim_account_notices','log_account_notice','cricsplit_number','admin_undoing','check_new_number','email_state','guard_contact_change','after_number_change','after_email_change','my_number_change','request_number_change','confirm_contact_change','preview_contact_change','cancel_number_change','phone_code_allowed','cancel_email_change','my_email_trust','admin_contact_changes','admin_undo_contact_change','notif_rupees','notif_text','notif_first_name','notif_match_label','notify','my_bell_status','mark_notifications_read','open_notification','delete_old_notifications','notify_payment','clear_reject_kind','notify_match','notify_member','notify_team','notify_adjustment','notify_question','notify_account','forget_notifications','not_received_message_data','version_parts','app_update_required','admin_set_app_version','login_code_allowed','my_session_id','session_live','admin_email_ok','device_label','india_time','after_new_session','email_check_needed','claim_session','my_logins','log_out_everywhere','my_email_check','start_email_check','verify_email_check','admin_clear_email_check','junk_mobile','undeliverable_code','whatsapp_undeliverable','adding_paused_until','add_player_allowance','admin_set_team_max_players','deletion_allowed_from','standing_of','hold_message','me_active','require_me_to_pay','my_hold_message','guard_team_roles','standing_target','standing_notice','hand_over_teams','admin_warn','admin_hold','admin_ban','admin_lift','standing_flags','admin_standings','admin_player_standing','my_standing','cron_forget_account_actions','report_kind','report_target','raise_report','withdraw_report','my_reports','team_disputes','admin_reports','admin_set_report','cron_forget_reports','touch_last_seen','last_seen_shared','team_last_seen','whatsapp_status','admin_message_totals','can_upload_payment_proof','can_see_payment_proof','proof_marked_for_delete','start_payment_proof','take_payment_proof','replace_payment_proof','discard_payment_proof','payment_proof_paths','payment_has_proof','admin_view_payment_proof','cron_payment_proofs_due','cron_payment_proofs_deleted','take_payment_proof_for','match_payment_ids_for','match_proofs','team_open_dues','waiver_reason_problem','check_waive_reason','check_share_reason','rupees_text','waiver_notes','even_share','waivers_for','my_waivers','player_card','new_short_id','cat_label','usual_share','match_log','normal_share','advance_allowed','check_advance','recorded_payment_message_data','player_match_dues','player_covered_paise','team_owed_back_by_match','match_owed_message_data','team_payment_matches','reverse_allowed','match_paybacks_for','name_key','create_match_with_costs','team_join_link','share_join_link','stop_join_link','join_link_info','ask_to_join','my_join_requests','team_join_requests_list','answer_join_request','settle_join_request','forget_join_requests','cron_forget_join_requests','availability_allowed','require_availability','availability_when','check_availability','ask_availability','change_availability','cancel_availability','answer_availability','my_availability','availability_question','create_match_from_question','forget_availability','cron_forget_availability','team_start_problem','my_team_start','team_start_approved','ask_to_start_team','admin_team_requests','team_decline_text','admin_answer_team_request','forget_team_start_requests','cron_forget_team_start_requests','admin_set_default_team_max','start_admin_reconfirm','payment_match_ids','report_matches','my_team_ids','my_managed_team_ids','my_player_ids','save_key','saved_before','remember_save','tell_once','match_paybacks','push_group','register_push_token','forget_push_token','set_push_group','my_push_off','push_targets','push_notification')
   loop
     execute format('drop function if exists %s cascade', r.sig);
   end loop;
@@ -19028,6 +19028,126 @@ revoke execute on function public.claim_admin_alerts(text) from public;
 grant execute on function public.cron_remind_team_requests(text), public.claim_admin_alerts(text) to anon, authenticated;   -- both check the server key
 revoke execute on function public.email_in_use(text) from public, anon;
 grant execute on function public.email_in_use(text) to authenticated;
+
+commit;
+
+-- =============================================================================
+-- 2 Jan 2027 (owner, YES): the same payment used twice.
+-- An exact copy of a screenshot is refused already (proof_hash). The same picture from another phone or through WhatsApp is a
+-- different file, so it got past. Now CricSplit also notices, and only warns the captain or treasurer (two real receipts can look
+-- almost the same):
+--   picture   the screenshot looks like the one of another payment in this team (a small fingerprint, compared by our server)
+--   utr       the UTR is on another payment, also when it was typed while recording
+--   ref       the CricSplit code read from the picture (CS-7K2Q9A) is another payment's
+--   ref_other the code is the one in another player's QR code
+-- The fingerprint and the code are kept with the screenshot's file row and go when the screenshot is deleted.
+-- Run on cricsplit-beta first, then on cricsplit. Changes no existing data.
+-- =============================================================================
+begin;
+
+alter table public.payment_proof_files
+  add column look bytea check (octet_length(look) <= 20000),
+  add column looks_like uuid references public.payments(id) on delete set null,
+  add column seen_ref text check (seen_ref ~ '^CS-[0-9A-F]{6}$');
+create index payment_proof_files_looks_like on public.payment_proof_files (looks_like) where looks_like is not null;
+
+-- Server only (the key): the fingerprints to compare a just-uploaded screenshot with. This team's payments, newest first.
+create function public.proof_looks(p_key text, p_path text) returns table (payment_id uuid, look bytea)
+language plpgsql stable security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  if not public.cron_key_ok(p_key) then perform public.deny('Not allowed'); end if;
+  select f.team_id into v_team from public.payment_proof_files f
+   where f.path = p_path and f.uploaded_by = public.me() and f.payment_id is null and f.delete_marked_at is null;
+  if v_team is null then perform public.deny('Not allowed'); end if;
+  return query
+  select f.payment_id, f.look
+    from public.payment_proof_files f
+    join public.payments p on p.id = f.payment_id
+   where f.team_id = v_team and f.look is not null and f.delete_marked_at is null
+     and p.status <> 'rejected' and p.direction = 'in'
+   order by f.created_at desc
+   limit 60;
+end;
+$$;
+
+-- Server only (the key): what it found out about that screenshot.
+create function public.note_proof(p_key text, p_path text, p_look bytea, p_like uuid, p_ref text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.cron_key_ok(p_key) then perform public.deny('Not allowed'); end if;
+  update public.payment_proof_files f
+     set look = p_look,
+         looks_like = (select p.id from public.payments p where p.id = p_like and p.team_id = f.team_id),
+         seen_ref = case when p_ref ~ '^CS-[0-9A-F]{6}$' then p_ref end
+   where f.path = p_path and f.uploaded_by = public.me() and f.payment_id is null and f.delete_marked_at is null;
+end;
+$$;
+
+-- Other money-in payments of this team that this one may be the same as. Internal: the two functions below decide who may ask.
+create function public.payment_doubts(p_team uuid, p_player uuid, p_path text, p_utr text, p_except uuid)
+returns table (kind text, player_id uuid, full_name text, amount_paise bigint, paid_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  with f as (select x.looks_like, x.seen_ref from public.payment_proof_files x where x.path = p_path and x.team_id = p_team),
+  hits as (
+    select 'utr' as kind, 1 as ord, p.id from public.payments p
+     where p_utr ~ '^[0-9]{12}$' and p.team_id = p_team
+       and (p.utr = p_utr or p.note ~ ('(^|[^0-9])' || p_utr || '([^0-9]|$)'))
+    union all
+    select 'ref', 2, p.id from f join public.payments p on p.team_id = p_team and p.pay_ref = f.seen_ref
+    union all
+    select 'picture', 3, p.id from f join public.payments p on p.id = f.looks_like
+  ),
+  best as (select distinct on (h.id) h.kind, h.id from hits h order by h.id, h.ord)
+  (select b.kind, p.player_id, pr.full_name, p.amount_paise, p.paid_at
+     from best b join public.payments p on p.id = b.id left join public.profiles pr on pr.id = p.player_id
+    where p.team_id = p_team and p.direction = 'in' and p.status <> 'rejected' and p.id is distinct from p_except
+    order by p.paid_at limit 3)
+  union all
+  (select 'ref_other', m.player_id, pr.full_name, null::bigint, null::timestamptz
+     from f join public.team_members m on m.team_id = p_team and m.player_id <> p_player
+     join public.profiles pr on pr.id = m.player_id
+    where f.seen_ref is not null
+      and not exists (select 1 from public.payments p where p.team_id = p_team and p.pay_ref = f.seen_ref)
+      and f.seen_ref <> public.pay_ref_for(p_team, p_player)
+      and f.seen_ref = public.pay_ref_for(p_team, m.player_id)
+    limit 1)
+$$;
+revoke execute on function public.payment_doubts(uuid, uuid, text, text, uuid) from public, anon, authenticated;
+
+-- Before the captain or treasurer records a payment: his just-uploaded screenshot and the UTR he typed.
+create function public.record_doubts(p_team uuid, p_player uuid, p_proof text default null, p_note text default null)
+returns table (kind text, player_id uuid, full_name text, amount_paise bigint, paid_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare v_me uuid := public.require_me(); v_path text;
+begin
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can record payments'); end if;
+  select f.path into v_path from public.payment_proof_files f
+   where f.path = p_proof and f.team_id = p_team and f.uploaded_by = v_me and f.payment_id is null;
+  return query select * from public.payment_doubts(p_team, p_player, v_path,
+    (regexp_match(coalesce(p_note, ''), '(?:^|[^0-9])([0-9]{12})(?:[^0-9]|$)'))[1], null);
+end;
+$$;
+
+-- For the payments In Review: shown to the captain or treasurer above Approve.
+create function public.review_doubts(p_team uuid)
+returns table (payment_id uuid, kind text, player_id uuid, full_name text, amount_paise bigint, paid_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.require_me();
+  if not public.is_manager(p_team) then perform public.deny('Only the captain or treasurer can see this'); end if;
+  return query
+  select p.id, d.kind, d.player_id, d.full_name, d.amount_paise, d.paid_at
+    from public.payments p
+    cross join lateral public.payment_doubts(p_team, p.player_id, p.proof_path, p.utr, p.id) d
+   where p.team_id = p_team and p.status = 'claimed' and p.direction = 'in' and p.method = 'upi';
+end;
+$$;
+
+revoke execute on function public.proof_looks(text, text), public.note_proof(text, text, bytea, uuid, text),
+  public.record_doubts(uuid, uuid, text, text), public.review_doubts(uuid) from public, anon;
+grant execute on function public.proof_looks(text, text), public.note_proof(text, text, bytea, uuid, text),
+  public.record_doubts(uuid, uuid, text, text), public.review_doubts(uuid) to authenticated;
 
 commit;
 

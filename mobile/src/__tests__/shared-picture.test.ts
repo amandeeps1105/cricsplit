@@ -28,7 +28,7 @@ jest.mock("expo-file-system", () => {
   }
   return { File, Directory, Paths: { cache: "file:///cache" } };
 });
-const mockPhone = { isRedelivered: jest.fn(() => false), readText: jest.fn(async () => "") };
+const mockPhone = { isRedelivered: jest.fn(() => false), shareNumber: jest.fn((): string | null => null), readText: jest.fn(async () => "") };
 jest.mock("expo", () => ({ requireOptionalNativeModule: () => mockPhone }));
 const mockSharing = { getSharedPayloads: jest.fn(), clearSharedPayloads: jest.fn() };
 jest.mock("expo-sharing", () => ({ getSharedPayloads: () => mockSharing.getSharedPayloads(), clearSharedPayloads: () => mockSharing.clearSharedPayloads() }));
@@ -56,6 +56,7 @@ beforeEach(() => {
   mockFiles.set(FROM, PNG);
   mockKept.clear();
   mockPhone.isRedelivered.mockReset().mockReturnValue(false);
+  mockPhone.shareNumber.mockReset().mockReturnValue(null);
   mockPhone.readText.mockReset().mockResolvedValue("");
   mockProof.uploadProof.mockReset().mockImplementation(async (_u: string, t: string, p?: string) => ({ proof: { path: `${t}/${p ?? "me"}.jpg`, preview: "file:///cache/small.jpg" } }));
   mockProof.discardProof.mockClear();
@@ -130,6 +131,30 @@ it("Android opening a finished share again: nothing comes back", async () => {
   share(FROM);
   await S.receiveShared();
   expect(S.sharedNow()).toEqual({ status: "none" });
+});
+
+it("a finished share never opens again, even when the phone calls it new; the next share does (2 Jan 2027)", async () => {
+  mockPhone.shareNumber.mockReturnValue("one");
+  share(FROM);
+  await S.receiveShared();
+  S.finishShared(picture().id);
+  await new Promise((r) => setTimeout(r, 5));
+  restart();
+  share(FROM);
+  await S.receiveShared();
+  expect(S.sharedNow()).toEqual({ status: "none" });
+  mockPhone.shareNumber.mockReturnValue("two");
+  share(FROM);
+  await S.receiveShared();
+  expect(picture()).toBeTruthy();
+});
+
+it("sends the CricSplit code it read along with the picture", async () => {
+  mockPhone.readText.mockResolvedValue("₹500\nCS-C78A8E Karan S");
+  share(FROM);
+  await S.receiveShared();
+  await S.sendShared("t1", "p2");
+  expect(mockProof.uploadProof).toHaveBeenCalledWith(expect.any(String), "t1", "p2", "CS-C78A8E");
 });
 
 it("Android closing the app during the login: the picture is still there", async () => {

@@ -148,6 +148,10 @@ export const FAQS: { q: string; a: string; id?: string; picture?: string }[] = [
     a: "Yes, in the Android app. Tap Share on the receipt in your UPI app, or on a screenshot in WhatsApp or your gallery, and pick CricSplit (tap More if you don't see it). Share one JPG or PNG picture at a time. The app fills in the amount and UTR when it can read them, so check both, then submit. Sharing never approves a payment: your captain or treasurer still checks his bank.",
   },
   {
+    q: "What if the same payment is used twice?",
+    a: "The same screenshot file, or a UTR another player already sent, is refused. If a screenshot only looks the same, or its UTR or CricSplit code belongs to another payment, the captain or treasurer sees a warning with that payment's name, amount and date before he records or approves. It's a warning, not proof: his bank decides.",
+  },
+  {
     q: "Who sees my payment screenshot?",
     a: "Only you and your team's captain and treasurer. It's deleted 30 days after the payment is approved or marked not received. You can change it up to 3 times while the payment is In Review. In a money dispute you can let the CricSplit admin see it; you're told each time they do. When your captain pays you back by UPI, the screenshot of that payment is also sent to you on WhatsApp.",
   },

@@ -86,7 +86,7 @@ test.describe("Payments", () => {
     expect(ref).toMatch(/^CS-[0-9A-F]{6}$/);
     // The note: reference first, then the team and the match this payment clears.
     const tn = async () => decodeURIComponent(/tn=([^&#;]*)/.exec(await upiLink())?.[1] ?? "");
-    expect(await tn()).toMatch(new RegExp(`^${ref} Pay Test \\w+ v Dues FC \\d{1,2} [A-Z][a-z]{2}$`));
+    expect(await tn()).toMatch(new RegExp(`^${ref} Rahul S, Pay Test \\w+ v Dues FC \\d{1,2} [A-Z][a-z]{2}$`));
     expect((await tn()).length).toBeLessThanOrEqual(50);
 
     // Section T: UPI needs a screenshot or the UTR; a short UTR can't be submitted.

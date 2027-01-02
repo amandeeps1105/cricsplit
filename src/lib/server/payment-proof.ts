@@ -7,6 +7,7 @@ import {
   isProofPath, PROOF_MAX_SIDE, PROOF_MAX_UPLOAD_BYTES, PROOF_TEXT, sniffImage,
 } from "@shared/proof";
 import { serverLog } from "./log";
+import { looksSame, packLook, proofLook, unpackLook } from "./proof-look";
 
 /**
  * Payment screenshots (section T). Shared by the website (/api/payments/screenshot and its
@@ -49,7 +50,7 @@ export function proofFingerprint(file: Uint8Array): string {
 
 /** Upload one screenshot for the logged-in player (the client acts as him). Returns its file name. */
 export async function uploadProof(
-  supabase: SupabaseClient, input: { team: string; file: Uint8Array; player?: string; hash?: string },
+  supabase: SupabaseClient, input: { team: string; file: Uint8Array; player?: string; hash?: string; ref?: string },
 ): Promise<Result<{ path: string }>> {
   const key = process.env.CRON_SECRET;
   if (!key) return { ok: false, error: "Screenshots aren't set up yet. Enter the UTR instead.", status: 503 };
@@ -77,7 +78,26 @@ export async function uploadProof(
     serverLog(`payment proof upload failed: ${upErr.message}`, { area: "uploads" });
     return { ok: false, error: PROOF_TEXT.failed, status: 502 };
   }
+  await lookAround(supabase, key, path, clean, input.ref);
   return { ok: true, path };
+}
+
+/**
+ * Does it look like another payment's screenshot? Kept with the file, for the captain's warning (2 Jan 2027). `ref`: the CricSplit
+ * code the app read in the picture. Never in the way of the upload.
+ */
+async function lookAround(supabase: SupabaseClient, key: string, path: string, clean: Buffer, ref?: string) {
+  try {
+    const [look, { data, error }] = await Promise.all([proofLook(clean), supabase.rpc("proof_looks", { p_key: key, p_path: path })]);
+    if (error) throw new Error(error.message);
+    const like = ((data ?? []) as { payment_id: string; look: string }[]).find((r) => looksSame(look, unpackLook(r.look)));
+    const { error: noteErr } = await supabase.rpc("note_proof", {
+      p_key: key, p_path: path, p_look: packLook(look), p_like: like?.payment_id ?? null, p_ref: ref ?? null,
+    });
+    if (noteErr) throw new Error(noteErr.message);
+  } catch (e) {
+    serverLog(`look-alike check failed: ${(e as Error).message}`, { area: "uploads", level: "warn" });
+  }
 }
 
 /** "Remove" before submitting: marked by the database, then deleted. */
@@ -137,7 +157,7 @@ export async function cleanUpProofs(supabase: SupabaseClient, key: string): Prom
 }
 
 /** Reads "file", "team" and "player" from an upload form ("hash", still sent by clients, is ignored). */
-export async function readProofForm(request: Request): Promise<{ team: string; file: Uint8Array; player?: string } | "too_big" | null> {
+export async function readProofForm(request: Request): Promise<{ team: string; file: Uint8Array; player?: string; ref?: string } | "too_big" | null> {
   const length = Number(request.headers.get("content-length") ?? 0);
   if (length > PROOF_MAX_UPLOAD_BYTES + 64 * 1024) return "too_big";
   try {
@@ -146,6 +166,7 @@ export async function readProofForm(request: Request): Promise<{ team: string; f
     if (!(file instanceof Blob)) return null;
     return {
       team: String(form.get("team") ?? ""), player: String(form.get("player") ?? "") || undefined,
+      ref: /^CS-[0-9A-F]{6}$/.exec(String(form.get("ref") ?? ""))?.[0],
       file: new Uint8Array(await file.arrayBuffer()),
     };
   } catch {

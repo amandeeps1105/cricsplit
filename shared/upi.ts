@@ -33,13 +33,23 @@ function cut(t: string, n: number) {
   return (sp > n / 2 ? s.slice(0, sp) : s).trim();
 }
 
+/** "Karan Singh" -> "Karan S" (two Karans in a team). Nothing for a name in other letters: UPI apps refuse those in a note. */
+function payerName(full?: string | null) {
+  const words = safe(full ?? "").replace(/[.,()]/g, "").split(" ").filter(Boolean);
+  if (words.length === 0) return "";
+  const last = words.length > 1 ? ` ${words[words.length - 1][0].toUpperCase()}` : "";
+  return words[0].slice(0, 11) + last;
+}
+
 /**
  * The UPI payment note, 50 characters at most, reference first so it's never cut off:
  * "CS-DB559E Sky Hawks v Royal Strikers 4 Nov", "CS-DB559E Sky Hawks, 3 matches", or
  * "CS-DB559E CricSplit Sky Hawks" when the payment isn't for a match (paying ahead).
+ * With `payer`, his name comes second (owner, 2 Jan 2027): "CS-DB559E Karan S, Sky Hawks v Royal Strikers 4 Nov".
  */
-export function payNote(opts: { payRef?: string | null; team: string; matches?: OpenMatch[] }) {
-  const ref = opts.payRef ? `${opts.payRef} ` : "";
+export function payNote(opts: { payRef?: string | null; payer?: string | null; team: string; matches?: OpenMatch[] }) {
+  const payer = payerName(opts.payer);
+  const ref = (opts.payRef ? `${opts.payRef} ` : "") + (payer ? `${payer}, ` : "");
   const room = 50 - ref.length;
   const team = safe(opts.team);
   const ms = opts.matches ?? [];

@@ -12,8 +12,9 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Three small things for a screenshot shared into CricSplit (src/lib/shared-picture.ts):
+ * Four small things for a screenshot shared into CricSplit (src/lib/shared-picture.ts):
  *  - isRedelivered: Android is opening an old share again, not a new one.
+ *  - shareNumber: each share has its own, so one he finished never opens twice.
  *  - returnToSender: back to the app he shared from.
  *  - readText: the words in the picture, read on the phone. Empty when it can't; it never fails.
  * Google's reader is started here, on first use, and not with the app (app.config.ts takes out its automatic start),
@@ -24,6 +25,8 @@ class SharedPictureModule : Module() {
     Name("SharedPicture")
 
     Function("isRedelivered") { ShareArrival.redelivered }
+
+    Function("shareNumber") { ShareArrival.number }
 
     // Back after a share: CricSplit's own window goes behind, and the app he shared from is in front again.
     Function("returnToSender") { appContext.currentActivity?.moveTaskToBack(true) }

@@ -7,6 +7,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import java.util.UUID
+
+internal const val SHARE_NUMBER = "com.cricsplit.SHARE_NUMBER"
 
 /**
  * The door a shared picture comes in by. Nothing is shown: it hands the share to CricSplit's own window and closes, so the payment
@@ -23,6 +26,8 @@ class ShareActivity : Activity() {
         val pictures = pictures()
         if (intent.action == Intent.ACTION_SEND) pictures.firstOrNull()?.let { share.putExtra(Intent.EXTRA_STREAM, it) }
         else share.putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(pictures))
+        // Its own number, so a share he finished never opens a second time.
+        share.putExtra(SHARE_NUMBER, UUID.randomUUID().toString())
         // The right to read the pictures, passed on.
         if (pictures.isNotEmpty()) {
           share.clipData = ClipData.newRawUri(null, pictures[0]).apply { pictures.drop(1).forEach { addItem(ClipData.Item(it)) } }

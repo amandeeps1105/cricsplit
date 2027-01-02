@@ -3,6 +3,7 @@ import { Redirect, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { todayIST } from "@shared/format";
+import { doubtText } from "@shared/doubts";
 import { formatRupees, parseRupees } from "@shared/money/split";
 import { useSaveKey } from "@/lib/save-key";
 import { ProofPicker, ProofView } from "@/components/Proof";
@@ -131,6 +132,7 @@ function Payments({ d, refetch, start, sharedId }: { d: TeamPaymentsData; refetc
           <Deck items={pending} focus={focus} render={(p, i) => (
             <ReviewCard key={p.id} p={p} index={i} total={pending.length} name={name.get(p.player_id) ?? "Former player"} known={name.has(p.player_id)} photo={photo.get(p.player_id) ?? null}
               thumb={d.proofThumbs.get(p.id) ?? null} forText={reviewMatchesText(reviewFor.get(p.id) ?? [])} cashTo={iCollect ? "you" : collectorFirst}
+              doubt={doubtText((d.doubts ?? []).filter((x) => x.payment_id === p.id), { who: name.get(p.player_id) ?? "the player", recording: false })}
               notReceived={d.notReceived.get(p.player_id) ?? 0} takenBack={d.takenBack.get(p.player_id) ?? 0} adminOnly={adminOnly} teamId={teamId} />
           )} />
         </>
@@ -260,11 +262,13 @@ function Deck<T>({ items, render, focus }: { items: T[]; render: (item: T, i: nu
   );
 }
 
-function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBack, adminOnly, teamId, thumb, forText, cashTo }: {
+function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBack, adminOnly, teamId, thumb, forText, cashTo, doubt }: {
   p: PaymentRow; index: number; total: number; name: string; known: boolean; photo: string | null; notReceived: number; takenBack: number;
   adminOnly: boolean; teamId: string; thumb: string | null;
   /** Which match(es) the money is for: "Infosys, 21 Dec". */
   forText: string | null;
+  /** "This looks like the screenshot used for Ammy's payment…" */
+  doubt: string | null;
   /** Who the cash went to: "you" or the collector's first name. */
   cashTo: string;
 }) {
@@ -331,6 +335,7 @@ function ReviewCard({ p, index, total, name, known, photo, notReceived, takenBac
         ) : null}
         {total > 1 ? <T style={{ marginTop: 12, color: c.muted, fontSize: 14 }}>{index + 1} of {total}</T> : null}
       </Ticket>
+      {doubt ? <View style={{ marginTop: 12 }}><Note testID="payment-doubt">{doubt}</Note></View> : null}
       {p.method === "upi" && thumb && p.proof_changes ? <T style={{ marginTop: 8, textAlign: "center", color: c.muted, fontSize: 14 }}>{PROOF_TEXT.changed}</T> : null}
       {notReceived > 0 && (
         <T style={{ marginTop: 8, textAlign: "center", color: c.owe, fontFamily: font.semibold, fontSize: 14 }}>
@@ -637,6 +642,7 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
   const [error, setError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [ok, setOk] = useState(false);
+  const [looking, setLooking] = useState(false);
   const s = usePlayerProof();
   const matches = openMatches(dues);
   const forRows = forMatch ? dues.filter((d) => d.match_id === forMatch) : [];
@@ -664,17 +670,28 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
     const due = dues.find((d) => d.match_id === id && d.player_id === s.player);
     if (due) setAmount(String((shared ? startAmount(shared.read, due.left_paise).paise : due.left_paise) / 100));
   }
-  function review() {
+  async function review() {
+    if (looking) return;
     setError(null);
     setOk(false);
     const paise = parseRupees(amount);
     if (!s.player) return setError("Choose the player.");
     if (!paise || paise <= 0) return setError("Enter the amount.");
     setCheckError(null);
-    setCheck(recordCheckText({
+    // Was this payment used already? Asked before the box opens, so the warning is in it (2 Jan 2027). The shared picture goes up first.
+    let used: string | null = null;
+    if (how === "upi" && (shared || s.proof || /\d{12}/.test(details))) {
+      setLooking(true);
+      const up = shared ? await sendShared(teamId, s.player) : null;
+      if (up && "error" in up) { setLooking(false); return setError(up.error); }
+      used = doubtText(await A.recordDoubts(teamId, s.player, up?.path ?? s.proof?.path ?? null, details), { who: name(s.player), recording: true });
+      setLooking(false);
+    }
+    const words = recordCheckText({
       direction: "in", amount: paise, who: name(s.player), upi: how === "upi", hasProof: !!s.proof || !!shared,
       inReview: inReview.get(s.player), dues: dues.filter((d) => d.player_id === s.player), forMatch,
-    }));
+    });
+    setCheck({ ...words, warning: [used, words.warning].filter(Boolean).join(" ") || null });
   }
   const saveKey = useSaveKey();
   async function save() {
@@ -736,7 +753,7 @@ function RecordPayment({ teamId, cashFrom, owing, dues, inReview, inReviewTotal 
       <DateField label="Date received" value={date} onChange={setDate} />
       <ErrorText>{error}</ErrorText>
       {ok && <Note tone="green" role="status">Payment recorded.</Note>}
-      <Button title="Record payment" disabled={s.uploading} onPress={review} testID="cash-save" />
+      <Button title="Record payment" busy={looking} busyTitle="Checking…" disabled={s.uploading} onPress={() => void review()} testID="cash-save" />
       <RecordCheck words={check} saving={busy} error={checkError} onYes={() => void save()} onBack={() => setCheck(null)}
         done={saved} onDoneClose={() => setSaved(null)} />
     </Card>

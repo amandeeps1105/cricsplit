@@ -24,6 +24,11 @@ jobs:
   share:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        # Android 15, and Android 11 (the owner's phone).
+        api: [35, 30]
     services:
       postgres:
         image: postgres:16
@@ -46,7 +51,7 @@ jobs:
       PREVIEW_SITE: http://localhost:3100
       PREVIEW_SUPABASE_URL: http://localhost:54321
       ANDROID_AVD_HOME: /home/runner/avd
-      AVD: "system-images;android-35;google_apis;x86_64"
+      AVD: "system-images;android-${{ matrix.api }};google_apis;x86_64"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -104,6 +109,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: phone-pictures
+          name: phone-pictures-${{ matrix.api }}
           path: /tmp/shots
           retention-days: 3

@@ -7,7 +7,7 @@ import { cleanUtr, isValidUtr } from "./upi";
  * Careful on purpose: an empty box is better than a wrong number. The reader often sees "₹" as a 2, 7 or F ("₹500" becomes
  * "2500"), so a number counts as an amount only with ₹, Rs or INR in front of it.
  */
-export interface Receipt { amounts: number[]; utr: string | null }
+export interface Receipt { amounts: number[]; utr: string | null; /** The CricSplit code from the payment note ("CS-7K2Q9A"), when it shows. */ ref?: string | null }
 
 const AMOUNT = /(?:₹|\bRs\.?|\bINR)\s*(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d{2})?(?![\d.,]*\d)/gi;
 const TWELVE = /(?<![\d+])\d(?:[ ]?\d){11}(?![ ]?\d)/g;
@@ -21,7 +21,17 @@ export function readReceipt(text: string): Receipt {
     const paise = Math.round(Number(m[1].replace(/,/g, "") + (m[2] ?? "")) * 100);
     if (paise > 0 && paise <= MOST) amounts.add(paise);
   }
-  return { amounts: [...amounts], utr: readUtr(text) };
+  const ref = readRef(text);
+  return { amounts: [...amounts], utr: readUtr(text), ...(ref ? { ref } : {}) };
+}
+
+/** Six digits or letters A to F, so what the reader often mixes up can only mean one thing. Two different codes: neither. */
+const MIXED_UP: Record<string, string> = { O: "0", I: "1", L: "1", S: "5", Z: "2", G: "6" };
+function readRef(text: string): string | null {
+  const found = [...text.matchAll(/(?<![A-Z0-9])CS\s?[-–—]\s?([0-9A-FOILSZG]{6})(?![A-Z0-9])/gi)]
+    .map((m) => `CS-${m[1].toUpperCase().replace(/[OILSZG]/g, (x) => MIXED_UP[x])}`);
+  const different = [...new Set(found)];
+  return different.length === 1 ? different[0] : null;
 }
 
 function readUtr(text: string): string | null {

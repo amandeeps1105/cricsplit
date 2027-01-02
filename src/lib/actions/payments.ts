@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { parseRupees } from "@/lib/money/split";
 import { cleanUtr, isValidUtr, PAY_OPTIONS } from "@/lib/upi";
 import { discardProof, replaceProof } from "@/lib/server/payment-proof";
+import type { Doubt } from "@shared/doubts";
 import { isProofPath, PROOF_TEXT } from "@shared/proof";
 import { friendly, type ActionResult } from "./result";
 
@@ -87,6 +88,13 @@ export async function recordPayment(_: ActionResult, form: FormData): Promise<Ac
     team: str(form, "team"), player: str(form, "player"), direction: str(form, "direction"), method: str(form, "method"),
     amount: str(form, "amount"), date: str(form, "date"), note: str(form, "note"), proof: str(form, "proof"), saveKey: str(form, "save_key"),
   });
+}
+
+/** Before he records a UPI payment: others it may be the same as (2 Jan 2027). Only a warning, so no answer means none. */
+export async function recordDoubts(team: string, player: string, proof: string, note: string): Promise<Doubt[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("record_doubts", { p_team: team, p_player: player, p_proof: proof || null, p_note: note || null });
+  return error ? [] : ((data ?? []) as Doubt[]);
 }
 
 /** Undo a "Not received" or a reversal (within 7 days): Paid again at the original time. */
