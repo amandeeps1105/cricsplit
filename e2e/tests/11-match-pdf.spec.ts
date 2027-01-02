@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { expect, openMore, PC, PEOPLE, sql, sqlValue, test, fits } from "./helpers";
+import { expect, fits, makeTeam, newPerson, openMore, PC, PEOPLE, rpc, sql, sqlValue, test, uid } from "./helpers";
 
 const finalized = () => sqlValue(`select m.id from matches m join teams t on t.id = m.team_id
   where t.name = 'Office XI' and m.status = 'finalized' order by m.match_date desc limit 1`);
@@ -71,5 +71,32 @@ test.describe("Match PDF", () => {
     } finally {
       sql(`delete from team_members where team_id = '${team}' and player_id = '${adminProfile}'`);
     }
+  });
+
+  test("everyone else sees Coming Soon, and only once the match is settled (owner, 2 Jan 2027)", async ({ as }) => {
+    const pays = newPerson(`Pays ${uid()}`);
+    const { team, ids } = await makeTeam("amandeep", "Pdf Test " + uid(), [{ name: pays.name, phone: pays.phone }]);
+    const me = sqlValue(`select id from profiles where auth_user_id = '${PEOPLE.amandeep.auth}'`);
+    const match = await rpc<string>("amandeep", "create_match", {
+      p_team: team, p_match_date: new Date().toISOString().slice(0, 10), p_opponent: "Pdf FC", p_venue: "Test Ground", p_players: [me, ids[pays.name]],
+    });
+    await rpc("amandeep", "save_expense", { p_expense: null, p_match: match, p_amount_paise: 20000, p_category: "ground", p_description: null, p_paid_by: me, p_split_type: "all", p_sharers: [] });
+    await rpc("amandeep", "finalize_match", { p_match: match });
+    const player = await as(pays), captain = await as("amandeep");
+    for (const page of [player, captain]) {
+      await page.goto(`/matches/${match}`);
+      await openMore(page);
+      await expect(page.getByRole("link", { name: "Report a problem with this match" })).toBeVisible();
+      await expect(page.getByTestId("pdf-soon")).toHaveCount(0);
+    }
+    await rpc("amandeep", "record_payment", { p_team: team, p_player: ids[pays.name], p_amount_paise: 10000, p_direction: "in", p_method: "cash", p_paid_at: new Date().toISOString(), p_note: null });
+    for (const page of [player, captain]) {
+      await page.goto(`/matches/${match}`);
+      await openMore(page);
+      await expect(page.getByTestId("pdf-soon").getByRole("button", { name: "Coming Soon" })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Download match PDF" })).toHaveCount(0);
+      await fits(page, "pdf-soon");
+    }
+    await player.screenshot({ path: "/tmp/preview/pdf-web.png" });
   });
 });

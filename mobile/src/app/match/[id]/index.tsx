@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Alert, Linking, Pressable, Text, View } from "react-native";
 import { longDate, matchTitle, todayIST } from "@shared/format";
 import { calendarLink } from "@/lib/native";
-import { isArchived, lockLabel } from "@shared/matches";
+import { isArchived, lockLabel, matchSettled } from "@shared/matches";
 import { byName, CAT_LABEL, COST_COLOURS, matchView, PAID_LOOK, whoOwes, type PaidStatus } from "@shared/match-view";
 import { payBackView } from "@shared/pay-back";
 import { explainCosts, mySum, onlyMine, splitTable } from "@shared/split-explain";
@@ -232,6 +232,13 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
         </Press>
       )}
       {d.adminAccount && !draft && <MatchPdf matchId={id} unlocked={d.admin} />}
+      {/* Everyone else: "Coming Soon" once everyone has paid (owner, 2 Jan 2027). The PDF itself is still only the admin's. */}
+      {!d.adminAccount && !draft && matchSettled(d.progress) && (
+        <Card style={{ marginTop: 16, paddingHorizontal: 18, paddingVertical: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }} testID="pdf-soon">
+          <T style={{ flexShrink: 1, fontFamily: font.semibold }}>Match PDF</T>
+          <SmallButton title="Coming Soon" disabled onPress={() => {}} />
+        </Card>
+      )}
     </>
   );
 

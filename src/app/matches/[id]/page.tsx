@@ -18,7 +18,7 @@ import { ui } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { canManage, getAdjustments, getMatch, getMatchDetail, getMatchProgress, getMe, getRoster, getTeam, isArchived, roleOf } from "@/lib/data";
 import { archiveMatch } from "@/lib/actions/adjustments";
-import { lockLabel } from "@shared/matches";
+import { lockLabel, matchSettled } from "@shared/matches";
 import { AdjustmentForm } from "./AdjustmentForm";
 import { AdjustmentList } from "./Adjustments";
 import { deleteMatch, finalizeMatch, reopenMatch } from "@/lib/actions/matches";
@@ -169,6 +169,8 @@ export default async function MatchPage({
 
   const p = progress.get(id);
   const pdf = adminAccount && !draft;
+  // Everyone else: "Coming Soon" once everyone has paid (owner, 2 Jan 2027). The PDF itself is still only the admin's.
+  const pdfSoon = !pdf && !draft && matchSettled(p);
   const firstCaptain = captainName?.split(" ")[0] ?? "your captain";
   const collectorFirst = treasurer?.full_name.split(" ")[0] ?? "Your captain";
   const share = myShare ?? 0;
@@ -201,6 +203,12 @@ export default async function MatchPage({
           ) : (
             <Link href="/admin" className={`${ui.buttonSmall} mt-3`}>Confirm it&apos;s you in Admin first</Link>
           )}
+        </div>
+      )}
+      {pdfSoon && (
+        <div className="flex items-center justify-between gap-3 border-t border-line px-1.5 py-3.5" data-testid="pdf-soon">
+          <p className="font-semibold">Match PDF</p>
+          <button type="button" disabled className={ui.buttonSmall}>Coming Soon</button>
         </div>
       )}
       {!editable && log.length > 0 && <MatchLog lines={log} />}

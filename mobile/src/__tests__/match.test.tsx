@@ -78,6 +78,22 @@ describe("Match", () => {
     expect(router.push).toHaveBeenCalledWith("/team/t1/pay");
   });
 
+  it("Match PDF: Coming Soon for everyone, only once the match is settled; the admin keeps his download (owner, 2 Jan 2027)", async () => {
+    const user = userEvent.setup();
+    const see = async (paid: number, o: object = {}) => {
+      mockLoadMatch.mockResolvedValue({ ...matchData({ me: "p1", manager: false, status: "finalized" }), progress: { due_paise: 200000, paid_paise: paid }, ...o });
+      const s = await renderScreen(<MatchScreen />);
+      await user.press(await screen.findByTestId("tab-scorecard"));
+      const found = { soon: !!screen.queryByTestId("pdf-soon"), pdf: !!screen.queryByTestId("match-pdf"), button: screen.queryByRole("button", { name: "Coming Soon" }) };
+      if (found.button) expect(found.button).toBeDisabled();
+      await s.unmount();
+      return [found.soon, found.pdf];
+    };
+    expect(await see(100000)).toEqual([false, false]);
+    expect(await see(200000)).toEqual([true, false]);
+    expect(await see(200000, { adminAccount: true })).toEqual([false, true]);
+  });
+
   it("shows View screenshot on a paid line, and opens it full screen (section T2)", async () => {
     const user = userEvent.setup();
     mockLoadMatch.mockResolvedValue(matchData({ me: "cap", manager: true, status: "finalized", proofsBy: new Map([["p1", ["pay-1"]], ["p2", ["pay-2", "pay-3"]]]) }));
