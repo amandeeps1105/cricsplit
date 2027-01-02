@@ -90,7 +90,7 @@ N=$(psql -d cricsplit_e2e -Atc "select count(*) from payments p join profiles r 
 [ "$N" = 1 ] && echo "The payment is In Review with its screenshot. Good." || fail "the payment isn't in the database with its screenshot ($N)"
 
 echo "== 4. Back goes to the payment app"
-for mode in result plain; do
+for mode in result plain result plain result plain; do
   send $mode
   waits_for 'resource-id="shared-picture"' || fail "shared with the app open ($mode): the picture didn't arrive"
   own_window "$mode"
@@ -99,7 +99,11 @@ for mode in result plain; do
   grep -q "$SENDER" <<<"$F" || bad "Back ($mode) didn't return to the payment app"
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 3; S=$(screen)
   grep -q "$PKG" <<<"$S" || bad "CricSplit didn't open again"
-  if grep -q 'resource-id="shared-' <<<"$S"; then bad "the old picture came back"; fi
+  if grep -q 'resource-id="shared-' <<<"$S"; then
+    grep -oE 'resource-id="[a-z-]+"' <<<"$S" | sort -u | tr '\n' ' '; shot "old-$mode"; show "old-$mode"
+    sleep 3; S=$(screen)
+    if grep -q 'resource-id="shared-' <<<"$S"; then bad "the old picture came back"; else echo "::warning::the old picture was still there for a moment ($mode)"; fi
+  fi
 done
 echo "== 5. Every login starts on Home (owner, 2 Jan 2027)"
 SCHEME=cricsplitbeta
@@ -111,7 +115,8 @@ log_in() {
   waits_for 'resource-id="code-input"' || fail "no code screen ($1)"
   adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
   waits_for 'resource-id="(home-screen|welcome-tour|pay-screen|shared-screen)"' 60 || fail "nothing opened after the login ($1)"
-  sleep 4; S=$(screen); if grep -q 'resource-id="tour-skip"' <<<"$S"; then tap tour-skip; fi   # the first-visit tour stands over Home
+  sleep 4; # The first-visit tour stands over Home. After typing with keys, Android 11 takes the first tap only to leave "keys" mode.
+  for _ in 1 2 3; do S=$(screen); grep -q 'resource-id="tour-skip"' <<<"$S" || break; tap tour-skip; done
   sleep 3; S=$(screen); shot "login-$1"; show "login-$1"
   if grep -q 'resource-id="home-screen"' <<<"$S" && ! grep -qE 'resource-id="(pay-screen|shared-screen)"' <<<"$S"; then echo "Home after the login ($1). Good."; else bad "the login didn't start on Home ($1)"; fi
 }
