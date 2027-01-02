@@ -116,7 +116,7 @@ log_in() {
   adb shell input text 123456; sleep 1; adb shell input keyevent KEYCODE_ENTER
   waits_for 'resource-id="(home-screen|welcome-tour|pay-screen|shared-screen)"' 60 || fail "nothing opened after the login ($1)"
   sleep 4; # The first-visit tour stands over Home. After typing with keys, Android 11 takes the first tap only to leave "keys" mode.
-  for _ in 1 2 3; do S=$(screen); grep -q 'resource-id="tour-skip"' <<<"$S" || break; tap tour-skip; done
+  for _ in 1 2 3; do S=$(screen); grep -q 'resource-id="tour-skip"' <<<"$S" || break; echo "tour-skip at $(where tour-skip)"; tap tour-skip; done
   sleep 3; S=$(screen); shot "login-$1"; show "login-$1"
   if grep -q 'resource-id="home-screen"' <<<"$S" && ! grep -qE 'resource-id="(pay-screen|shared-screen)"' <<<"$S"; then echo "Home after the login ($1). Good."; else bad "the login didn't start on Home ($1)"; fi
 }

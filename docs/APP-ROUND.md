@@ -1045,4 +1045,5 @@ Owner's plan: CricSplit-PLAN-SHARE-TO-APP (GO 1 Jan, with reading the amount and
   whoever logged in next. `usePush` now forgets a tap once it's opened, and any tap from before a login.
 - **Each share has its own number** (`ShareActivity`, `shareNumber`): one he finished never opens again.
 - **Match squad list:** a name with one line under it stands centred beside the picture. **"New login"** opens `/account/logins`.
+- **Pop-ups stay above the phone's own Back, Home and Recents buttons** (`ModalBackdrop`): on Android 11 they lay over the first-visit tour's Skip and Next.
 - The virtual phone check runs on Android 15 and 11, and also logs in after a link and after a logout.

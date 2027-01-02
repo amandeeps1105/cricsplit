@@ -394,11 +394,13 @@ export function OfflineBanner({ bottom = 10 }: { bottom?: number }) {
 export function ModalBackdrop({ children, onClose, closeLabel = "Close", padding = 16 }: {
   children: React.ReactNode; onClose?: () => void; closeLabel?: string; padding?: number;
 }) {
+  // Above the phone's own Back, Home and Recents buttons: they lay over the first-visit tour's Skip and Next (Android 11, 2 Jan 2027).
+  const { bottom } = useSafeAreaInsets();
   return (
     <View style={{ flex: 1 }}>
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(11,15,20,0.55)" }]} testID="modal-dim" />
       {onClose ? <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={closeLabel} /> : null}
-      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding }}>{children}</View>
+      <View pointerEvents="box-none" style={{ flex: 1, justifyContent: "center", padding, paddingBottom: padding + bottom }}>{children}</View>
     </View>
   );
 }
