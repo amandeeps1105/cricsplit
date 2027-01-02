@@ -804,7 +804,9 @@ export function Button({ title, busyTitle, onPress, busy, disabled, variant = "p
   );
 }
 
-export function SmallButton({ title, onPress, primary, danger, whatsapp, disabled, busy, testID, icon, accessibilityLabel }: {
+export function SmallButton({ title, onPress, primary, danger, whatsapp, disabled, resting, busy, testID, icon, accessibilityLabel }: {
+  /** With `disabled`: full strength instead of faded ("Coming Soon"). */
+  resting?: boolean;
   title: string; onPress: () => void; primary?: boolean; danger?: boolean; whatsapp?: boolean; disabled?: boolean; busy?: boolean; testID?: string; icon?: React.ReactNode;
   accessibilityLabel?: string;
 }) {
@@ -815,7 +817,7 @@ export function SmallButton({ title, onPress, primary, danger, whatsapp, disable
   return (
     <Pressable onPress={withTap(onPress)} disabled={off} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} accessibilityState={{ disabled: !!off, busy: !!busy }} testID={testID}
       style={({ pressed }) => [{ minHeight: 44, paddingHorizontal: 16, borderRadius: 999, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, alignSelf: "flex-start",
-        backgroundColor: bg === c.card && pressed ? c.wash : bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: busy ? 0.85 : off ? 0.6 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
+        backgroundColor: bg === c.card && pressed ? c.wash : bg, borderWidth: primary || danger || whatsapp ? 0 : 1, borderColor: c.line, opacity: busy ? 0.85 : off && !resting ? 0.6 : pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon}
       <Text maxFontSizeMultiplier={TEXT_SCALE.control} style={{ color: fg, fontFamily: font.semibold, fontSize: 15, textTransform: "capitalize" }}>{title}</Text>
     </Pressable>

@@ -94,6 +94,7 @@ test.describe("Match PDF", () => {
       await page.goto(`/matches/${match}`);
       await openMore(page);
       await expect(page.getByTestId("pdf-soon").getByRole("button", { name: "Coming Soon" })).toBeDisabled();
+      await expect(page.getByTestId("pdf-soon").getByRole("button")).toHaveCSS("opacity", "1");
       await expect(page.getByRole("button", { name: "Download match PDF" })).toHaveCount(0);
       await fits(page, "pdf-soon");
     }

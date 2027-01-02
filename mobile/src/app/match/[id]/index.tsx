@@ -236,7 +236,7 @@ function Match({ d, justFinalized, refetch }: { d: MatchData; justFinalized: boo
       {!d.adminAccount && !draft && matchSettled(d.progress) && (
         <Card style={{ marginTop: 16, paddingHorizontal: 18, paddingVertical: 14, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }} testID="pdf-soon">
           <T style={{ flexShrink: 1, fontFamily: font.semibold }}>Match PDF</T>
-          <SmallButton title="Coming Soon" disabled onPress={() => {}} />
+          <SmallButton title="Coming Soon" disabled resting onPress={() => {}} />
         </Card>
       )}
     </>

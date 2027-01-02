@@ -208,7 +208,8 @@ export default async function MatchPage({
       {pdfSoon && (
         <div className="flex items-center justify-between gap-3 border-t border-line px-1.5 py-3.5" data-testid="pdf-soon">
           <p className="font-semibold">Match PDF</p>
-          <button type="button" disabled className={ui.buttonSmall}>Coming Soon</button>
+          {/* Full strength, not the faded "switched off" look: too light in Day mode (owner, 2 Jan 2027). */}
+          <button type="button" disabled className={`${ui.buttonSmall} pointer-events-none disabled:opacity-100`}>Coming Soon</button>
         </div>
       )}
       {!editable && log.length > 0 && <MatchLog lines={log} />}
